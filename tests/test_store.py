@@ -10,7 +10,7 @@ from unittest.mock import patch
 import pytest
 
 from custom_components.game_ledger.const import EPIC, STEAM, XBOX
-from custom_components.game_ledger.store import distribute, iter_days, month_bounds
+from custom_components.game_ledger.store import Store, distribute, iter_days, month_bounds
 
 from .conftest import TZ
 
@@ -68,6 +68,40 @@ def test_meta_and_days(store):
     assert store.meta("k") == [2]
     assert store.day_of(ts("2026-12-09 00:30")) == "2026-12-09"
     assert store.day_start("2026-12-09") == ts("2026-12-09 00:00")
+
+
+def test_migration_unwraps_double_encoded_meta(tmp_path):
+    path = tmp_path / "imported.db"
+    raw = sqlite3.connect(path)
+    raw.execute("CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT)")
+    values = {
+        "snapshot": '"{\\"ts\\": 5}"',  # an object encoded twice
+        "list": '"[1, 2]"',  # a list encoded twice
+        "steam_assets_at": '"1796868217"',  # a timestamp stored as a string
+        "label_at": '"soon"',  # not a number: kept
+        "xbox_base": '"https://example.invalid/"',  # a plain string: kept
+        "xbox_xuid": '"2533274800000000"',  # digits outside an *_at key stay a string
+        "number": "7",
+    }
+    raw.executemany("INSERT INTO meta VALUES(?,?)", values.items())
+    raw.commit()
+    raw.close()
+
+    db = Store(path, TZ)
+    assert db.meta("snapshot") == {"ts": 5}
+    assert db.meta("list") == [1, 2]
+    assert db.meta("steam_assets_at") == 1796868217
+    assert db.meta("label_at") == "soon"
+    assert db.meta("xbox_base") == "https://example.invalid/"
+    assert db.meta("xbox_xuid") == "2533274800000000"
+    assert db.meta("number") == 7
+    assert db.one("PRAGMA user_version")["user_version"] == 1
+    # Already migrated: a later value that looks double-encoded is left alone.
+    db.set_meta("later", "[x]")
+    db.close()
+    db = Store(path, TZ)
+    assert db.meta("later") == "[x]"
+    db.close()
 
 
 def test_upsert_game(store):

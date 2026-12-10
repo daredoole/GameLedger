@@ -1,0 +1,82 @@
+"""Security properties: input validation, authentication, injection, static files and secret handling."""
+
+from __future__ import annotations
+
+import logging
+
+import pytest
+
+from custom_components.game_ledger.api import ApiError, AuthError
+from custom_components.game_ledger.const import EPIC, STATIC_URL, STEAM, XBOX
+
+from .conftest import DATA, setup
+
+SECRETS = (DATA["steam_api_key"], DATA["xbox_api_key"], DATA["steam_id"])
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        {"type": "game_ledger/daily", "days": 0},
+        {"type": "game_ledger/daily", "days": 9201},
+        {"type": "game_ledger/daily", "days": "30; DROP TABLE daily"},
+        {"type": "game_ledger/sessions", "days": -1},
+        {"type": "game_ledger/recent", "limit": 0},
+        {"type": "game_ledger/recent", "limit": 201},
+        {"type": "game_ledger/game", "platform": "playstation", "game_id": "1"},
+        {"type": "game_ledger/game", "platform": STEAM},
+        {"type": "game_ledger/summary", "extra": "field"},
+    ],
+)
+async def test_websocket_rejects_malformed_input(hass, deps, clients, hass_ws_client, message):
+    await setup(hass)
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id(message)
+    reply = await client.receive_json()
+    assert reply["success"] is False
+    assert reply["error"]["code"] == "invalid_format"
+
+
+async def test_websocket_requires_authentication(hass, deps, clients, hass_client_no_auth):
+    await setup(hass)
+    client = await hass_client_no_auth()
+    async with client.ws_connect("/api/websocket") as ws:
+        assert (await ws.receive_json())["type"] == "auth_required"
+        await ws.send_json({"type": "auth", "access_token": "not-a-token"})
+        assert (await ws.receive_json())["type"] == "auth_invalid"
+
+
+@pytest.mark.parametrize("game_id", ["' OR '1'='1", "1; DROP TABLE games; --", "Sugar' --", "%", "_"])
+async def test_game_ids_are_bound_not_interpolated(hass, deps, clients, hass_ws_client, game_id):
+    await setup(hass)
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "game_ledger/game", "platform": EPIC, "game_id": game_id})
+    assert (await client.receive_json())["error"]["code"] == "not_found"
+    await client.send_json_auto_id({"type": "game_ledger/games"})
+    assert {g["platform"] for g in (await client.receive_json())["result"]} == {STEAM, XBOX, EPIC}
+
+
+async def test_static_path_serves_only_the_panel(hass, deps, clients, hass_client):
+    await setup(hass)
+    client = await hass_client()
+    ok = await client.get(f"{STATIC_URL}/game-ledger-panel.js")
+    assert ok.status == 200
+    assert "javascript" in ok.headers["Content-Type"]
+    for path in ("/../manifest.json", "/%2e%2e/manifest.json", "/..%2fapi.py", "/__init__.py", "/"):
+        response = await client.get(STATIC_URL + path)
+        assert response.status in (400, 403, 404), path  # 400: HA's security filter
+
+
+async def test_failures_never_log_credentials(hass, deps, clients, caplog):
+    caplog.set_level(logging.DEBUG)
+    clients.steam.player.side_effect = RuntimeError("player exploded")
+    clients.steam.owned.side_effect = ApiError("Steam is down")
+    clients.xbox.titles.side_effect = AuthError("OpenXBL rejected the API key (HTTP 401)")
+    clients.epic.playtime.side_effect = ApiError("Epic is down")
+    entry = await setup(hass)
+    assert "player exploded" in caplog.text  # the failures were logged
+    for secret in SECRETS:
+        assert secret not in caplog.text
+    assert DATA["epic_token"]["account_id"] not in caplog.text
+    for state in entry.runtime_data.ledger.status.values():
+        assert not any(secret in str(state) for secret in SECRETS)

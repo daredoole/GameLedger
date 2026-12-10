@@ -3,11 +3,14 @@
 Every name and number is made up. Run from the repository root:
     python tools/demo.py && python -m http.server 8000
 then open http://localhost:8000/tools/preview/
+
+``python tools/demo.py tests/ui/fixtures/demo.json`` refreshes the browser-test
+fixture; the tests freeze the page clock at its ``generated_at`` time.
 """
 
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 import json
 from pathlib import Path
 import random
@@ -95,6 +98,7 @@ def build(path: Path) -> Store:
 
 
 def main() -> None:
+    out = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else OUT
     with tempfile.TemporaryDirectory() as tmp:
         store = build(Path(tmp) / "demo.db")
         summary = store.summary()
@@ -110,13 +114,12 @@ def main() -> None:
             "recent": store.recent(60),
             "sessions": {str(days): store.sessions(days) for days in (371, 9200)},
             "game": {f"{g['platform']}/{g['id']}": store.game_detail(g["platform"], g["id"]) for g in games},
+            "generated_at": int(time.time()),
         }
         store.close()
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(json.dumps(data))
-    print(
-        f"wrote {OUT.relative_to(ROOT)} ({OUT.stat().st_size // 1024} KiB) at {datetime.now(UTC) + timedelta(0):%H:%M}"
-    )
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(data, sort_keys=True))
+    print(f"wrote {out.relative_to(ROOT)} ({out.stat().st_size // 1024} KiB)")
 
 
 if __name__ == "__main__":

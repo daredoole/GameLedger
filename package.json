@@ -1,0 +1,14 @@
+{
+  "name": "game-ledger-ui-tests",
+  "private": true,
+  "description": "Browser tests for the GameLedger sidebar panel.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "test:ui": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "monocart-coverage-reports": "3.3.1"
+  }
+}

@@ -28,6 +28,10 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: GameLed
     return {
         "entry": async_redact_data(dict(entry.data), REDACT),
         "options": dict(entry.options),
-        "status": entry.runtime_data.ledger.status,
+        # A job's result can name the account (the Xbox job returns the gamertag): keep only its type.
+        "status": {
+            job: {**state, "result": type(state["result"]).__name__} if "result" in state else state
+            for job, state in entry.runtime_data.ledger.status.items()
+        },
         "rows": await hass.async_add_executor_job(counts),
     }

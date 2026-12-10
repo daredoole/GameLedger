@@ -1,0 +1,144 @@
+import { data, expect, noErrors, open, test } from "./fixtures.mjs";
+
+const dialog = (page) => page.locator("#modal");
+
+test("most-played row opens the game dialog; close button closes it", async ({ page }) => {
+  await open(page);
+  const first = page.locator("#top .top-row").first();
+  const name = await first.locator(".name").textContent();
+  await first.click();
+  await expect(dialog(page)).toBeVisible();
+  await expect(dialog(page).locator("h2")).toHaveText(name);
+  await expect(dialog(page).locator(".m-stats > div")).not.toHaveCount(0);
+  await expect(dialog(page).locator("h4").first()).toBeVisible();
+  await dialog(page).locator(".m-close").click();
+  await expect(dialog(page)).toBeHidden();
+  await noErrors(page);
+});
+
+test("dialog closes on Escape and on a backdrop click, not on a click inside", async ({ page }) => {
+  await open(page);
+  await page.locator("#library .tile").first().click();
+  await expect(dialog(page)).toBeVisible();
+  await dialog(page).locator(".m-body").click();
+  await expect(dialog(page)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog(page)).toBeHidden();
+  await page.locator("#library .tile").first().click();
+  await expect(dialog(page)).toBeVisible();
+  await page.mouse.click(5, 5);
+  await expect(dialog(page)).toBeHidden();
+});
+
+test("keyboard opens a most-played game with Enter or Space; other keys do nothing", async ({ page }) => {
+  await open(page);
+  const row = page.locator("#top .top-row").first();
+  await row.focus();
+  await page.keyboard.press("a");
+  await expect(dialog(page)).toBeHidden();
+  await page.keyboard.press("Enter");
+  await expect(dialog(page)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await row.focus();
+  await page.keyboard.press(" ");
+  await expect(dialog(page)).toBeVisible();
+});
+
+test("hero and recent achievements open their game", async ({ page }) => {
+  await open(page);
+  await page.locator("#hero .hero-main").click();
+  await expect(dialog(page).locator("h2")).toHaveText("Starfall Tactics");
+  await page.keyboard.press("Escape");
+  const card = page.locator("#recent .ach").first();
+  const game = await card.locator(".g").textContent();
+  await card.click();
+  await expect(dialog(page).locator("h2")).toHaveText(game);
+});
+
+test("a recent achievement whose game is unknown opens nothing", async ({ page }) => {
+  await open(page, { data: data((d) => { d.recent[0].game_id = "gone"; }) });
+  await page.locator("#recent .ach").first().click();
+  await expect(dialog(page)).toBeHidden();
+});
+
+test("a game on two platforms switches between them in the dialog", async ({ page }) => {
+  const both = data((d) => {
+    const steam = d.games.find((g) => g.id === "900002");
+    d.games.push({ ...steam, platform: "xbox", id: "NEON", minutes: undefined, cover: [], hero: [], ach_total: 0, ach_unlocked: 0, score_total: 0 });
+    d.game["xbox/NEON"] = { game: d.games.at(-1), achievements: [], daily: [], sessions: [] };
+  });
+  await open(page, { data: both });
+  await page.fill("#q", "neon drift");
+  await expect(page.locator("#library .tile")).toHaveCount(1);
+  await expect(page.locator("#library .tile .badge")).toHaveCount(2);
+  await page.locator("#library .tile").click();
+  const badges = dialog(page).locator(".m-head .badge");
+  await expect(badges).toHaveCount(2);
+  await badges.nth(1).click();
+  await expect(dialog(page).locator(".m-stats")).toContainText("lifetime on Xbox");
+  await expect(dialog(page).locator(".m-stats")).toContainText("no achievements");
+  await expect(dialog(page).locator("h4")).toHaveCount(0);
+  await badges.nth(0).click();
+  await expect(dialog(page).locator(".m-stats")).toContainText("lifetime on Steam");
+});
+
+test("the dialog still opens when the game details cannot be loaded", async ({ page }) => {
+  await open(page, { fail: { game: true } });
+  await page.locator("#library .tile").first().click();
+  await expect(dialog(page)).toBeVisible();
+  await expect(dialog(page).locator(".m-stats")).toBeVisible();
+});
+
+test("dialog details: gamerscore, rarity pills, locked and untitled achievements, play-history tooltips", async ({ page }) => {
+  const rich = data((d) => {
+    const det = d.game["xbox/1A2B3C4D"];
+    Object.assign(det.game, { score_total: 1000, score_unlocked: 250, hero: ["http://img.test/hero.png"] });
+    det.achievements = [
+      { id: "u", name: "Ultra", description: "rare one", unlocked: 1, unlocked_at: det.game.last_played, rarity: 0.4, score: 50, icon_url: "http://img.test/a.png" },
+      { id: "r", name: "Rare", unlocked: 1, unlocked_at: det.game.last_played, rarity: 7.5, score: 0, icon_url: "http://img.test/bad.png" },
+      { id: "c", name: "", description: "", unlocked: 0, unlocked_at: null, rarity: null },
+      { id: "p", name: "Common", unlocked: 1, unlocked_at: null, rarity: 60 },
+    ];
+  });
+  await open(page, { data: rich });
+  await page.click('#f-platform button:text-is("Xbox")');
+  await page.locator("#library .tile", { hasText: "Velocity Circuit" }).click();
+  const dlg = dialog(page);
+  await expect(dlg.locator(".m-stats")).toContainText("gamerscore");
+  await expect(dlg.locator(".m-stats")).toContainText("250/1,000");
+  await expect(dlg.locator(".pill.ultra")).toHaveText("Ultra rare 0.4%");
+  await expect(dlg.locator(".pill.rare")).toHaveText("Rare 7.5%");
+  await expect(dlg.locator(".ach.locked b")).toHaveText("Achievement");
+  await expect(dlg.locator(".ach-list")).toContainText("60% of players");
+  await expect(dlg.locator(".ach-list .ph")).toHaveCount(3); // two without icons and a broken one
+  await expect(dlg.locator(".m-hero")).toHaveAttribute("style", /hero\.png/);
+  const bar = dlg.locator(".chart svg > rect").first();
+  await bar.hover();
+  await expect(page.locator("#tip")).toHaveClass(/on/);
+  await page.mouse.move(2, 2);
+  await expect(page.locator("#tip")).not.toHaveClass(/on/);
+});
+
+test("dialog play history uses weeks or months for long histories and hides estimates when tracked only", async ({ page }) => {
+  const long = data((d) => {
+    const det = d.game["steam/900003"];
+    det.daily = [
+      { day: "2019-01-05", minutes: 120, est: 1 },
+      { day: "2019-02-05", minutes: 30, est: 0 },
+      ...det.daily,
+    ];
+    const week = d.game["steam/900004"];
+    week.daily = [{ day: "2026-01-10", minutes: 60, est: 1 }, ...week.daily];
+  });
+  await open(page, { data: long });
+  for (const name of ["Hollow Lantern", "Tiny Harbor"]) {
+    await page.locator("#library .tile", { hasText: name }).click();
+    await expect(dialog(page).locator("h4").first()).toContainText("hatched = estimated");
+    await dialog(page).locator(".chart svg > rect").first().hover();
+    await expect(page.locator("#tip .tt")).toBeVisible();
+    await page.keyboard.press("Escape");
+  }
+  await page.click('#f-est button:text-is("Tracked only")');
+  await page.locator("#library .tile", { hasText: "Hollow Lantern" }).click();
+  await expect(dialog(page).locator("h4").first()).toHaveText("Play history");
+});

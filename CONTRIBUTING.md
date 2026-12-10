@@ -8,13 +8,24 @@ Thanks for helping! Bug reports, ideas and pull requests are all welcome.
 python3.13 -m venv .venv
 .venv/bin/pip install -r requirements_test.txt
 .venv/bin/pytest
+
+# The Games page, in a real browser (Node 24):
+npm ci
+npx playwright install chromium
+npx playwright test
 ```
+
+`npx playwright test` fails unless every line, branch and function of the panel ran. When you run only some
+tests (`npx playwright test modal`), set `UI_COVERAGE_REPORT_ONLY=1` to report coverage without failing on it;
+`coverage-ui/index.html` shows what is missing.
 
 ## Ground rules
 
-- **Tests stay at 100% line and branch coverage.** CI fails below that. Prefer tests that exercise real behaviour (the store is a real SQLite file in tests; HTTP is faked at the session level).
+- **Tests stay at 100% coverage**: every line and branch of the integration (pytest) and every line, branch and function of the panel (Playwright, `tests/ui/`). CI fails below that. Prefer tests that exercise real behaviour (the store is a real SQLite file in tests; HTTP is faked at the session level).
 - **Lint and format with ruff**: `ruff check . && ruff format --check .`
 - **The Games page is `tools/panel.html`.** Edit that, then run `python tools/build_panel.py`; CI checks the bundle is up to date. `python tools/demo.py` plus `python -m http.server` gives you a preview with made-up data at `/tools/preview/` (add `?open` to show a game's detail, `?narrow` for the phone layout).
+- **Panel tests click, not call.** `tests/ui/` drives the shipped `game-ledger-panel.js` against a stand-in for Home Assistant and synthetic data (`tests/ui/fixtures/demo.json`, refreshed with `python tools/demo.py tests/ui/fixtures/demo.json`). Cover a new control by using it the way a person would.
+- **Text from Steam, Xbox and Epic is untrusted.** The panel builds every element with `textContent` and attributes, never `innerHTML`; `tests/ui/security.spec.mjs` checks hostile names and URLs stay inert.
 - **Never log or return secrets.** API keys travel in request parameters and headers; errors must not include URLs or response bodies that could carry them. Diagnostics redact every credential.
 - **Be gentle with the APIs.** OpenXBL's free tier allows 150 calls an hour, and Steam's Web API has daily limits. New calls should fit the existing schedule in `ledger.py`.
 - Keep user-facing text in `strings.json` (and copy it to `translations/en.json`).

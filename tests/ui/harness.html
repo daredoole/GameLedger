@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>GameLedger test harness</title></head>
+<body>
+<script type="module">
+// Stand-in for Home Assistant. The test injects window.__GL__ = {data, fail, narrow, mount}.
+const cfg = window.__GL__;
+window.calls = [];
+window.errors = [];
+addEventListener("error", (e) => window.errors.push(String(e.message)));
+addEventListener("unhandledrejection", (e) => window.errors.push(String(e.reason)));
+const answer = (msg) => {
+  const kind = msg.type.split("/")[1];
+  const data = cfg.data;
+  if (kind === "daily" || kind === "sessions") return data[kind][String(msg.days)] ?? data[kind]["371"];
+  if (kind === "game") return data.game[`${msg.platform}/${msg.game_id}`];
+  if (kind === "sync") return { ok: true };
+  return data[kind];
+};
+window.hass = {
+  callWS: async (msg) => {
+    window.calls.push(msg);
+    const kind = msg.type.split("/")[1];
+    if (cfg.fail && cfg.fail[kind]) throw new Error(`${kind} failed`);
+    return structuredClone(answer(msg));
+  },
+};
+await import("/custom_components/game_ledger/frontend/game-ledger-panel.js");
+window.mount = () => {
+  const panel = document.createElement("game-ledger-panel");
+  if (cfg.hassFirst) panel.hass = window.hass;
+  panel.narrow = !!cfg.narrow;
+  panel.panel = { config: {} };
+  document.body.append(panel);
+  panel.hass = window.hass;
+  window.panel = panel;
+};
+if (cfg.mount !== false) window.mount();
+</script>
+</body>
+</html>
