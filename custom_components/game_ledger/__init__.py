@@ -66,6 +66,7 @@ PLATFORMS = [
     Platform.NUMBER,
     Platform.SWITCH,
     Platform.TIME,
+    Platform.TODO,
 ]
 TICK = timedelta(seconds=10)
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)

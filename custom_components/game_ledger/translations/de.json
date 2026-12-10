@@ -226,6 +226,18 @@
   "exceptions": {
     "not_loaded": {
       "message": "Dieser GameLedger-Spieler ist nicht eingerichtet oder nicht geladen."
+    },
+    "game_not_found": {
+      "message": "In dieser Bibliothek gibt es kein Spiel namens „{name}“."
+    },
+    "game_ambiguous": {
+      "message": "Mehrere Spiele passen zu „{name}“: {games}. Gib den vollständigen Namen an."
+    },
+    "item_not_found": {
+      "message": "Dieses Spiel steht nicht auf der Backlog-Liste."
+    },
+    "rename_not_supported": {
+      "message": "Spiele behalten ihre Namen; füge stattdessen das gemeinte Spiel hinzu."
     }
   },
   "entity": {
@@ -274,6 +286,11 @@
     "calendar": {
       "sessions": {
         "name": "Spielsitzungen"
+      }
+    },
+    "todo": {
+      "backlog": {
+        "name": "Backlog"
       }
     },
     "number": {

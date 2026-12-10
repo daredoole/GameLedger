@@ -304,6 +304,7 @@ async def ws_set_notes(hass: HomeAssistant, connection: Any, msg: dict[str, Any]
         msg["notes"].strip(),
         msg.get("price"),
     )
+    await data.coordinator.async_request_refresh()  # the backlog list follows
     connection.send_result(msg["id"], {"notes": saved})
 
 

@@ -866,6 +866,32 @@ class Store:
             game_id,
         )
 
+    def update_notes(self, platform: str, game_id: str, **changes: Any) -> dict[str, Any] | None:
+        """Change some of one game's notes and keep the rest."""
+        current = self.notes(platform, game_id) or {"status": None, "rating": None, "notes": "", "price": None}
+        merged = {**current, **changes}
+        return self.set_notes(
+            platform, game_id, merged["status"], merged["rating"], merged["notes"] or "", merged["price"]
+        )
+
+    def backlog(self) -> list[dict[str, Any]]:
+        """Games in the backlog (most recently added first), then those beaten or completed."""
+        return self.q(
+            "SELECT n.platform, n.game_id, g.name, n.status, n.notes FROM game_notes n JOIN games g "
+            "ON g.platform=n.platform AND g.game_id=n.game_id WHERE n.status IN ('backlog','beaten','completed') "
+            "ORDER BY n.status!='backlog', n.updated DESC, g.name"
+        )
+
+    def find_games(self, name: str, limit: int = 20) -> list[dict[str, Any]]:
+        """Library games whose name contains the text, most played first."""
+        pattern = "%" + name.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+        return self.q(
+            "SELECT platform, game_id, name FROM games WHERE name LIKE ? ESCAPE '\\' "
+            "ORDER BY minutes_total DESC LIMIT ?",
+            pattern,
+            limit,
+        )
+
     def set_notes(
         self, platform: str, game_id: str, status: str | None, rating: int | None, notes: str, price: float | None
     ) -> dict[str, Any] | None:
@@ -1353,6 +1379,7 @@ class Store:
         out["today"] = sum(p["today"] for p in out["platforms"].values())
         out["week"] = sum(p["week"] for p in out["platforms"].values())
         out["screen_time"] = self.screen_time_status(out["today"], today)
+        out["backlog"] = self.backlog()
         return out
 
     # ---- screen time ----------------------------------------------------------------
