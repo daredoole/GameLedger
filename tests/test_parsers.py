@@ -145,6 +145,18 @@ def test_fix_xbox_img():
         "https://store-images.s-microsoft.com/a?x=1&w=99"
     )
     assert p.fix_xbox_img("https://other/a") == "https://other/a"
+    # Only the Microsoft store CDN itself, not a URL that merely mentions it.
+    for url in (
+        "https://evil.example/store-images.s-microsoft.com/a",
+        "https://store-images.s-microsoft.com.evil.example/a",
+        "https://evil.example/a?next=store-images.s-microsoft.com",
+    ):
+        assert p.fix_xbox_img(url) == url
+    sized = "https://store-images.s-microsoft.com/a?w=300"
+    assert p.fix_xbox_img(sized) == sized
+    assert p.fix_xbox_img("https://store-images.s-microsoft.com/a?raw=1") == (
+        "https://store-images.s-microsoft.com/a?raw=1&w=600"
+    )
 
 
 def test_unwrap_xbl():

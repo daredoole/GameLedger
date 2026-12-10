@@ -7,6 +7,7 @@ import contextlib
 from datetime import UTC, datetime
 import re
 from typing import Any
+from urllib.parse import parse_qs, urlsplit
 
 STEAM_ASSET_BASE = "https://shared.steamstatic.com/store_item_assets/"
 XBOX_SHELL_TITLES = {"home", "online", "xbox app", "xbox"}
@@ -161,6 +162,8 @@ def parse_steam_achievements(player: Any, schema: Any = None, rarity: Any = None
 
 # ---- Xbox (OpenXBL) -------------------------------------------------------------
 
+XBOX_IMAGE_HOST = "store-images.s-microsoft.com"
+
 
 def fix_xbox_img(url: str | None, width: int = 600) -> str | None:
     """Force https and request a sized rendition from the Microsoft store CDN."""
@@ -168,8 +171,9 @@ def fix_xbox_img(url: str | None, width: int = 600) -> str | None:
         return url
     if url.startswith("http://"):
         url = "https://" + url[7:]
-    if "store-images.s-microsoft.com" in url and "w=" not in url:
-        url += ("&" if "?" in url else "?") + f"w={width}"
+    parts = urlsplit(url)
+    if parts.hostname == XBOX_IMAGE_HOST and "w" not in parse_qs(parts.query):
+        url += ("&" if parts.query else "?") + f"w={width}"
     return url
 
 
