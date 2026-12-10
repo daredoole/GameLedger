@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.venv/
+.coverage
+coverage.md
+htmlcov/
+.pytest_cache/
+.ruff_cache/
+dist/
+*.db
+*.db-wal
+*.db-shm
+tools/preview/demo.json

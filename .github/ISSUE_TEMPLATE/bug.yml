@@ -1,0 +1,27 @@
+name: Bug report
+description: Something is broken
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened and what did you expect?
+    validations: { required: true }
+  - type: dropdown
+    id: source
+    attributes:
+      label: Which account?
+      multiple: true
+      options: [Steam, Xbox, Epic Games, The Games page, Entities]
+  - type: input
+    id: versions
+    attributes:
+      label: GameLedger and Home Assistant versions
+      placeholder: "0.1.0 / 2026.12.1"
+    validations: { required: true }
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: Settings → Devices & services → GameLedger → ⋮ → Download diagnostics. Keys and tokens are removed automatically.
+      render: json

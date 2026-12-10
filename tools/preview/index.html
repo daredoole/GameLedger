@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GameLedger preview</title>
+</head>
+<body>
+<script type="module">
+// Stand-in for Home Assistant: answers the panel's websocket commands from demo.json.
+const demo = await (await fetch("demo.json")).json();
+const answer = (msg) => {
+  const kind = msg.type.split("/")[1];
+  if (kind === "daily" || kind === "sessions") return demo[kind][String(msg.days)] ?? demo[kind]["371"];
+  if (kind === "game") return demo.game[`${msg.platform}/${msg.game_id}`];
+  if (kind === "sync") return { ok: true };
+  return demo[kind];
+};
+window.previewErrors = [];
+addEventListener("error", (e) => window.previewErrors.push(String(e.message)));
+addEventListener("unhandledrejection", (e) => window.previewErrors.push(String(e.reason)));
+await import("../../custom_components/game_ledger/frontend/game-ledger-panel.js");
+const panel = document.createElement("game-ledger-panel");
+panel.narrow = new URLSearchParams(location.search).has("narrow");
+document.body.append(panel);
+panel.hass = { callWS: async (msg) => structuredClone(answer(msg)) };
+// ?open shows the first game's detail dialog; errors are reported in the page title.
+setTimeout(() => {
+  if (new URLSearchParams(location.search).has("open")) document.querySelector(".top-row")?.click();
+  setTimeout(() => { document.title = "errors:" + JSON.stringify(window.previewErrors); }, 1000);
+}, 1500);
+</script>
+</body>
+</html>

@@ -1,0 +1,792 @@
+"""SQLite history store. Synchronous by design: the ledger calls it in the executor."""
+
+from __future__ import annotations
+
+from collections.abc import Iterable
+from datetime import datetime, timedelta, tzinfo
+from itertools import pairwise
+import json
+import math
+from pathlib import Path
+import sqlite3
+import threading
+import time
+from typing import Any
+
+from .const import EPIC, MIN_VALID_TS, STEAM, XBOX
+from .parsers import steam_art
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS games(
+  platform TEXT, game_id TEXT, name TEXT, cover_urls TEXT, hero_urls TEXT,
+  minutes_total INTEGER DEFAULT 0, last_played INTEGER, ach_unlocked INTEGER,
+  ach_total INTEGER, score_unlocked INTEGER, score_total INTEGER, devices TEXT,
+  ach_synced_at INTEGER, ach_sig TEXT, first_seen INTEGER, updated INTEGER,
+  PRIMARY KEY(platform, game_id));
+CREATE TABLE IF NOT EXISTS samples(platform TEXT, game_id TEXT, ts INTEGER, minutes_total INTEGER);
+CREATE INDEX IF NOT EXISTS samples_game ON samples(platform, game_id, ts);
+CREATE TABLE IF NOT EXISTS daily(
+  platform TEXT, game_id TEXT, day TEXT, minutes REAL, PRIMARY KEY(platform, game_id, day));
+CREATE TABLE IF NOT EXISTS sessions(
+  id INTEGER PRIMARY KEY, platform TEXT, game_id TEXT, name TEXT,
+  start INTEGER, end INTEGER, open INTEGER DEFAULT 1, source TEXT DEFAULT 'live');
+CREATE INDEX IF NOT EXISTS sessions_time ON sessions(start);
+CREATE TABLE IF NOT EXISTS achievements(
+  platform TEXT, game_id TEXT, ach_id TEXT, name TEXT, description TEXT,
+  icon_url TEXT, unlocked INTEGER, unlocked_at INTEGER, rarity REAL, score INTEGER,
+  PRIMARY KEY(platform, game_id, ach_id));
+CREATE INDEX IF NOT EXISTS ach_time ON achievements(unlocked_at);
+CREATE TABLE IF NOT EXISTS profile(
+  platform TEXT PRIMARY KEY, name TEXT, avatar_url TEXT, score INTEGER, updated INTEGER);
+CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT);
+CREATE TABLE IF NOT EXISTS estimates(
+  platform TEXT, game_id TEXT, day TEXT, minutes REAL, kind TEXT DEFAULT 'evidence',
+  PRIMARY KEY(platform, game_id, day));
+"""
+
+EST_DAY_CAP = 300  # minutes per game per day; overflow stays undated
+EST_GAP_DAYS = 14  # days between two evidence days that may share the time
+EST_GAP_WEIGHT = 0.25  # weight of an in-between day relative to an evidence day
+REPLAY_DAY_CAP = 720
+LIVE_WINDOW = 420  # an open session older than this is not "now playing"
+TABLES_PER_GAME = ("games", "samples", "daily", "sessions", "estimates", "achievements")
+
+
+def now() -> int:
+    """Current epoch seconds (patched in tests)."""
+    return int(time.time())
+
+
+def iter_days(first: str, last: str) -> Iterable[str]:
+    """Every YYYY-MM-DD from first to last inclusive."""
+    day, end = datetime.strptime(first, "%Y-%m-%d"), datetime.strptime(last, "%Y-%m-%d")
+    while day <= end:
+        yield day.strftime("%Y-%m-%d")
+        day += timedelta(days=1)
+
+
+def month_bounds(year_month: str) -> tuple[str, str]:
+    """First and last day of a YYYY-MM month."""
+    year, month = map(int, year_month.split("-"))
+    first = datetime(year, month, 1)
+    following = datetime(year + (month == 12), month % 12 + 1, 1)
+    return first.strftime("%Y-%m-%d"), (following - timedelta(days=1)).strftime("%Y-%m-%d")
+
+
+def distribute(
+    minutes: float,
+    anchors: dict[str, int] | Iterable[str],
+    exclude: Iterable[str] = (),
+    window: tuple[str, str] | None = None,
+    day_cap: float | None = None,
+) -> tuple[dict[str, float], float]:
+    """Spread minutes over evidence days and short gaps between them.
+
+    anchors maps day to evidence count (unlocks); busier days get more time. Without
+    a window two evidence days are needed. Returns ({day: minutes}, leftover).
+    """
+    if not isinstance(anchors, dict):
+        anchors = dict.fromkeys(anchors, 1)
+    excluded = set(exclude)
+    strength = {
+        day: 1.0 + math.log2(count) if count > 1 else 1.0 for day, count in anchors.items() if day not in excluded
+    }
+    days = sorted(strength)
+    weights: dict[str, float] = {}
+    if window:
+        low, high = window
+        for day in iter_days(low, high):
+            if day not in excluded:
+                weights[day] = strength.get(day, EST_GAP_WEIGHT)
+    elif len(days) >= 2:
+        weights.update({day: strength[day] for day in days})
+        for first, second in pairwise(days):
+            gap = list(iter_days(first, second))[1:-1]
+            if len(gap) <= EST_GAP_DAYS:
+                for day in gap:
+                    if day not in excluded:
+                        weights.setdefault(day, EST_GAP_WEIGHT)
+    top = max(weights.values(), default=1.0)
+    cap = {day: (day_cap or EST_DAY_CAP) * min(1.0, 0.4 + 0.6 * weight / top) for day, weight in weights.items()}
+    out: dict[str, float] = {}
+    left = float(minutes)
+    while True:  # water-fill under the per-day caps: each pass places everything or fills a day
+        open_days = {d: w for d, w in weights.items() if out.get(d, 0) < cap[d] - 1e-6}
+        total_weight = sum(open_days.values())
+        if left < 0.5 or not total_weight:
+            break
+        placed = 0.0
+        for day, weight in open_days.items():
+            add = min(left * weight / total_weight, cap[day] - out.get(day, 0))
+            out[day] = out.get(day, 0) + add
+            placed += add
+        left -= placed
+    return out, max(0.0, left)
+
+
+class Store:
+    """Play history: lifetime samples, per-day minutes, sessions, achievements, estimates."""
+
+    def __init__(self, path: Path, tz: tzinfo) -> None:
+        """Open (and migrate) the database."""
+        path.parent.mkdir(parents=True, exist_ok=True)
+        self.tz = tz
+        self.lock = threading.RLock()
+        self.db = sqlite3.connect(path, isolation_level=None, check_same_thread=False)
+        self.db.row_factory = sqlite3.Row
+        self.db.execute("PRAGMA journal_mode=WAL")
+        self.db.executescript(SCHEMA)
+
+    def close(self) -> None:
+        """Close the connection."""
+        with self.lock:
+            self.db.close()
+
+    # ---- primitives -------------------------------------------------------------
+    def q(self, sql: str, *args: Any) -> list[dict[str, Any]]:
+        """All rows as dicts."""
+        with self.lock:
+            return [dict(r) for r in self.db.execute(sql, args).fetchall()]
+
+    def one(self, sql: str, *args: Any) -> dict[str, Any] | None:
+        """First row as a dict, or None."""
+        with self.lock:
+            row = self.db.execute(sql, args).fetchone()
+        return dict(row) if row else None
+
+    def run(self, sql: str, *args: Any) -> None:
+        """Execute one statement."""
+        with self.lock:
+            self.db.execute(sql, args)
+
+    def meta(self, key: str, default: Any = None) -> Any:
+        """Read a JSON meta value."""
+        row = self.one("SELECT value FROM meta WHERE key=?", key)
+        return json.loads(row["value"]) if row else default
+
+    def set_meta(self, key: str, value: Any) -> None:
+        """Write a JSON meta value."""
+        self.run(
+            "INSERT INTO meta(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+            key,
+            json.dumps(value),
+        )
+
+    def day_of(self, ts: float) -> str:
+        """Local calendar day of an epoch time."""
+        return datetime.fromtimestamp(ts, self.tz).strftime("%Y-%m-%d")
+
+    def day_start(self, day: str) -> int:
+        """Epoch seconds of local midnight starting a day."""
+        return int(datetime.strptime(day, "%Y-%m-%d").replace(tzinfo=self.tz).timestamp())
+
+    # ---- games and playtime -----------------------------------------------------
+    def upsert_game(self, platform: str, game_id: str, **fields: Any) -> None:
+        """Create a game row if needed and set the given non-None fields."""
+        ts = now()
+        values = {k: json.dumps(v) if isinstance(v, list | dict) else v for k, v in fields.items() if v is not None}
+        with self.lock:
+            self.db.execute(
+                "INSERT OR IGNORE INTO games(platform,game_id,first_seen,updated) VALUES(?,?,?,?)",
+                (platform, game_id, ts, ts),
+            )
+            if values:
+                sets = ",".join(f"{k}=?" for k in values)
+                self.db.execute(
+                    f"UPDATE games SET {sets},updated=? WHERE platform=? AND game_id=?",  # noqa: S608
+                    (*values.values(), ts, platform, game_id),
+                )
+
+    def record_total(self, platform: str, game_id: str, total: int, ts: int, discount: float = 0) -> int:
+        """Store a lifetime-minutes reading; attribute any increase (less idle time) to days."""
+        total = int(total or 0)
+        with self.lock:
+            last = self.one(
+                "SELECT ts, minutes_total FROM samples WHERE platform=? AND game_id=? ORDER BY ts DESC LIMIT 1",
+                platform,
+                game_id,
+            )
+            if last and total == last["minutes_total"]:
+                return 0
+            self.db.execute(
+                "INSERT INTO samples(platform,game_id,ts,minutes_total) VALUES(?,?,?,?)",
+                (platform, game_id, ts, total),
+            )
+            self.db.execute(
+                "UPDATE games SET minutes_total=? WHERE platform=? AND game_id=?",
+                (total, platform, game_id),
+            )
+            if not last or total < last["minutes_total"]:
+                return 0  # the first reading is the baseline; a decrease re-baselines
+            delta = total - last["minutes_total"]
+            counted = delta - min(delta, int(discount))
+            if counted > 0:
+                self.attribute(platform, game_id, last["ts"], ts, counted)
+            return counted
+
+    def attribute(self, platform: str, game_id: str, prev_ts: int, ts: int, minutes: int) -> None:
+        """Spread minutes over the wall time just before ts (not before prev_ts), split at midnight."""
+        start = max(prev_ts, ts - minutes * 60)
+        if ts - start < 60:
+            start = ts - 60
+        span = ts - start
+        cursor = start
+        while cursor < ts:
+            local = datetime.fromtimestamp(cursor, self.tz)
+            midnight = (local.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)).timestamp()
+            segment_end = min(ts, midnight)
+            self.run(
+                "INSERT INTO daily(platform,game_id,day,minutes) VALUES(?,?,?,?) "
+                "ON CONFLICT(platform,game_id,day) DO UPDATE SET minutes=minutes+excluded.minutes",
+                platform,
+                game_id,
+                local.strftime("%Y-%m-%d"),
+                minutes * (segment_end - cursor) / span,
+            )
+            cursor = segment_end
+
+    def set_profile(self, platform: str, name: str | None, avatar: str | None = None, score: int | None = None) -> None:
+        """Account name, avatar and score for a platform."""
+        self.run(
+            "INSERT INTO profile(platform,name,avatar_url,score,updated) VALUES(?,?,?,?,?) "
+            "ON CONFLICT(platform) DO UPDATE SET name=excluded.name, "
+            "avatar_url=COALESCE(excluded.avatar_url, profile.avatar_url), "
+            "score=COALESCE(excluded.score, profile.score), updated=excluded.updated",
+            platform,
+            name,
+            avatar,
+            score,
+            now(),
+        )
+
+    def forget_games(self, platform: str, game_ids: Iterable[str]) -> None:
+        """Delete every trace of the given games."""
+        with self.lock:
+            for game_id in game_ids:
+                for table in TABLES_PER_GAME:
+                    self.db.execute(
+                        f"DELETE FROM {table} WHERE platform=? AND game_id=?",  # noqa: S608
+                        (platform, game_id),
+                    )
+
+    # ---- presence sessions --------------------------------------------------------
+    def presence(self, platform: str, game_id: str | None, name: str | None, ts: int, max_gap: int) -> None:
+        """Extend, close or open the platform's live session."""
+        with self.lock:
+            if game_id:
+                self.upsert_game(platform, game_id, name=name)
+            current = self.one("SELECT * FROM sessions WHERE platform=? AND open=1 ORDER BY id DESC LIMIT 1", platform)
+            if current and (ts - current["end"] > max_gap or current["game_id"] != game_id):
+                self.db.execute("UPDATE sessions SET open=0 WHERE id=?", (current["id"],))
+                current = None
+            if game_id is None:
+                return
+            if current:
+                self.db.execute("UPDATE sessions SET end=?, name=? WHERE id=?", (ts, name, current["id"]))
+            else:
+                self.db.execute(
+                    "INSERT INTO sessions(platform,game_id,name,start,end,open) VALUES(?,?,?,?,?,1)",
+                    (platform, game_id, name, ts, ts),
+                )
+
+    def end_session(self, platform: str, at: int) -> None:
+        """Close the platform's open session, ending it no later than `at`."""
+        self.run("UPDATE sessions SET open=0, end=MAX(start, MIN(end, ?)) WHERE platform=? AND open=1", at, platform)
+
+    # ---- achievements -------------------------------------------------------------
+    def put_achievements(self, platform: str, game_id: str, items: list[dict[str, Any]]) -> None:
+        """Upsert a game's achievement list and its unlocked/total/score counts."""
+        with self.lock:
+            for item in items:
+                self.db.execute(
+                    "INSERT INTO achievements(platform,game_id,ach_id,name,description,icon_url,unlocked,"
+                    "unlocked_at,rarity,score) VALUES(?,?,?,?,?,?,?,?,?,?) "
+                    "ON CONFLICT(platform,game_id,ach_id) DO UPDATE SET name=excluded.name, "
+                    "description=excluded.description, icon_url=COALESCE(excluded.icon_url, achievements.icon_url), "
+                    "unlocked=excluded.unlocked, unlocked_at=COALESCE(excluded.unlocked_at, achievements.unlocked_at), "
+                    "rarity=COALESCE(excluded.rarity, achievements.rarity), "
+                    "score=COALESCE(excluded.score, achievements.score)",
+                    (
+                        platform,
+                        game_id,
+                        item["id"],
+                        item.get("name"),
+                        item.get("description"),
+                        item.get("icon"),
+                        1 if item.get("unlocked") else 0,
+                        item.get("unlocked_at"),
+                        item.get("rarity"),
+                        item.get("score"),
+                    ),
+                )
+            fields: dict[str, Any] = {
+                "ach_unlocked": sum(1 for i in items if i.get("unlocked")),
+                "ach_total": len(items),
+                "ach_synced_at": now(),
+            }
+            scores = [i["score"] for i in items if i.get("score") is not None]
+            if scores:
+                fields["score_total"] = sum(scores)
+                fields["score_unlocked"] = sum(i["score"] for i in items if i.get("unlocked") and i.get("score"))
+            self.upsert_game(platform, game_id, **fields)
+
+    # ---- platform writers -----------------------------------------------------------
+    def apply_steam_owned(
+        self,
+        games: list[dict[str, Any]],
+        assets: dict[str, dict[str, str]],
+        ts: int,
+        idle: dict[str, float],
+    ) -> dict[str, float]:
+        """Steam library plus lifetime totals; returns the idle minutes not yet consumed."""
+        with self.lock:
+            if self.meta("steam_2w_snapshot") is None:
+                self.set_meta(
+                    "steam_2w_snapshot",
+                    {"ts": ts, "games": {g["game_id"]: g["recent"] for g in games if g["recent"]}},
+                )
+            left = dict(idle)
+            for game in games:
+                cover, hero = steam_art(game["game_id"], assets.get(game["game_id"]))
+                before = self.one(
+                    "SELECT minutes_total FROM games WHERE platform=? AND game_id=?", STEAM, game["game_id"]
+                )
+                self.upsert_game(
+                    STEAM,
+                    game["game_id"],
+                    name=game["name"],
+                    cover_urls=cover,
+                    hero_urls=hero,
+                    last_played=game["last_played"],
+                    devices=["PC"],
+                )
+                discount = left.get(game["game_id"], 0)
+                self.record_total(STEAM, game["game_id"], game["minutes"], ts, discount=discount)
+                grew = game["minutes"] - ((before or {}).get("minutes_total") or 0)
+                if discount and before and grew > 0:
+                    left[game["game_id"]] = max(0.0, discount - grew)
+            return {k: v for k, v in left.items() if v > 0}
+
+    def steam_achievement_queue(self, limit: int) -> list[dict[str, Any]]:
+        """Played Steam games whose achievements changed or are a week old."""
+        return self.q(
+            "SELECT game_id, minutes_total FROM games WHERE platform=? AND minutes_total>0 "
+            "AND (ach_sig IS NULL OR ach_sig != CAST(minutes_total AS TEXT) OR ach_synced_at < ?) "
+            "ORDER BY ach_synced_at IS NOT NULL, last_played DESC LIMIT ?",
+            STEAM,
+            now() - 7 * 86400,
+            limit,
+        )
+
+    def apply_xbox_titles(self, titles: list[dict[str, Any]]) -> None:
+        """Xbox title history: names, art, devices, last played, achievement totals."""
+        with self.lock:
+            for title in titles:
+                self.upsert_game(
+                    XBOX,
+                    title["game_id"],
+                    name=title["name"],
+                    cover_urls=title["cover"] or None,
+                    hero_urls=title["hero"] or None,
+                    last_played=title["last_played"],
+                    devices=title["devices"],
+                    score_total=title["score_total"],
+                    score_unlocked=title["score_unlocked"],
+                    ach_total=title["ach_total"],
+                    ach_unlocked=title["ach_unlocked"],
+                )
+
+    def xbox_minute_ids(self, since: int) -> list[str]:
+        """Xbox titles played since `since`, most recent first."""
+        return [
+            r["game_id"]
+            for r in self.q(
+                "SELECT game_id FROM games WHERE platform=? AND COALESCE(last_played,0)>=? ORDER BY last_played DESC",
+                XBOX,
+                since,
+            )
+        ]
+
+    def apply_totals(self, platform: str, totals: dict[str, int], ts: int) -> int:
+        """Lifetime minutes for known games; returns how many were stored."""
+        stored = 0
+        with self.lock:
+            for game_id, minutes in totals.items():
+                if self.one("SELECT 1 FROM games WHERE platform=? AND game_id=?", platform, game_id):
+                    if self.record_total(platform, game_id, minutes, ts) > 0:
+                        self.upsert_game(platform, game_id, last_played=ts)
+                    stored += 1
+        return stored
+
+    def xbox_achievement_queue(self, limit: int) -> list[dict[str, Any]]:
+        """Xbox titles whose unlocked count or gamerscore changed since their last sync."""
+        rows = self.q(
+            "SELECT game_id, devices, ach_unlocked, score_unlocked FROM games WHERE platform=? "
+            "AND (COALESCE(ach_total,0)>0 OR COALESCE(ach_unlocked,0)>0) "
+            "AND (ach_sig IS NULL OR ach_sig != (COALESCE(ach_unlocked,0)||'/'||COALESCE(score_unlocked,0))) "
+            "ORDER BY COALESCE(ach_unlocked,0)>0 DESC, ach_synced_at IS NOT NULL, minutes_total DESC, "
+            "last_played DESC LIMIT ?",
+            XBOX,
+            limit,
+        )
+        for row in rows:
+            devices = json.loads(row["devices"] or "[]")
+            row["x360"] = bool(devices) and all(d.lower() == "xbox360" for d in devices)
+            row["sig"] = f"{row['ach_unlocked'] or 0}/{row['score_unlocked'] or 0}"
+        return rows
+
+    def epic_named(self) -> set[str]:
+        """Epic games that already have a catalog name."""
+        return {r["game_id"] for r in self.q("SELECT game_id FROM games WHERE platform=? AND name IS NOT NULL", EPIC)}
+
+    # ---- estimates --------------------------------------------------------------------
+    def rebuild_estimates(self) -> int:
+        """Place pre-tracking lifetime minutes on days with evidence; return rows written."""
+        with self.lock:
+            rows, undated, replay_years = self._estimate_rows()
+            self.db.execute("BEGIN")
+            try:
+                self.db.execute("DELETE FROM estimates")
+                self.db.executemany("INSERT INTO estimates(platform,game_id,day,minutes,kind) VALUES(?,?,?,?,?)", rows)
+                self.db.execute("COMMIT")
+            except sqlite3.Error:
+                self.db.execute("ROLLBACK")
+                raise
+            self.set_meta(
+                "estimate_info",
+                {
+                    "undated": {k: round(v) for k, v in undated.items()},
+                    "minutes": round(sum(r[3] for r in rows if r[4] == "evidence")),
+                    "replay_minutes": round(sum(r[3] for r in rows if r[4] == "month")),
+                    "replay_years": sorted(replay_years),
+                    "built": now(),
+                },
+            )
+            return len(rows)
+
+    def _estimate_rows(self) -> tuple[list[tuple[Any, ...]], dict[str, float], set[str]]:
+        snapshot = self.meta("steam_2w_snapshot") or {}
+        replay = self.meta("steam_replay") or {}
+        replay_months: dict[str, dict[str, list[int]]] = {}
+        replay_year: dict[str, dict[str, int]] = {}
+        for year, data in replay.items():
+            for appid, months in (data.get("months") or {}).items():
+                replay_months.setdefault(appid, {}).update(months)
+            for appid, seconds in (data.get("year") or {}).items():
+                replay_year.setdefault(appid, {})[year] = seconds
+        unlocks: dict[tuple[str, str], dict[str, int]] = {}
+        for row in self.q(
+            "SELECT platform, game_id, unlocked_at FROM achievements WHERE unlocked=1 AND unlocked_at>?",
+            MIN_VALID_TS,
+        ):
+            per = unlocks.setdefault((row["platform"], row["game_id"]), {})
+            day = self.day_of(row["unlocked_at"])
+            per[day] = per.get(day, 0) + 1
+        rows: list[tuple[Any, ...]] = []
+        undated: dict[str, float] = {}
+        for game in self.q("SELECT platform, game_id, last_played FROM games WHERE minutes_total>0"):
+            key = (game["platform"], game["game_id"])
+            first = self.one(
+                "SELECT ts, minutes_total FROM samples WHERE platform=? AND game_id=? ORDER BY ts LIMIT 1", *key
+            )
+            if not first or not first["minutes_total"]:
+                continue
+            game_rows, rest = self._estimate_game(
+                game, first, unlocks.get(key, {}), snapshot, replay_months, replay_year, set(replay)
+            )
+            rows += game_rows
+            if rest >= 1:
+                undated[game["platform"]] = undated.get(game["platform"], 0) + rest
+        return rows, undated, set(replay)
+
+    def _estimate_game(
+        self,
+        game: dict[str, Any],
+        first: dict[str, Any],
+        unlock_days: dict[str, int],
+        snapshot: dict[str, Any],
+        replay_months: dict[str, dict[str, list[int]]],
+        replay_year: dict[str, dict[str, int]],
+        replay_years: set[str],
+    ) -> tuple[list[tuple[Any, ...]], float]:
+        key = (game["platform"], game["game_id"])
+        t0 = first["ts"]
+        t0_day = self.day_of(t0)
+        before = self.q("SELECT start, end FROM sessions WHERE platform=? AND game_id=? AND start<?", *key, t0)
+        real_days = {self.day_of(s["start"]) for s in before} | {self.day_of(s["end"]) for s in before}
+        left = first["minutes_total"] - sum((min(s["end"], t0) - s["start"]) / 60 for s in before)
+        if left < 1:
+            return [], 0.0
+        steam = game["platform"] == STEAM
+        all_anchors = {d: n for d, n in unlock_days.items() if d < t0_day}
+        last_played = game["last_played"]
+        if last_played and last_played < t0:
+            all_anchors.setdefault(self.day_of(last_played), 1)
+        anchors = {d: n for d, n in all_anchors.items() if not (steam and d[:4] in replay_years)}
+        months = replay_months.get(game["game_id"], {}) if steam else {}
+        placed: list[tuple[Any, ...]] = []
+        unplaced = 0.0  # Replay time known to belong to a month or year but too thin to place on days
+        # Steam Replay: exact totals per month; only the days inside a month are estimated.
+        for year_month, (seconds, _sessions) in months.items():
+            low, high = month_bounds(year_month)
+            if high >= t0_day:
+                continue  # tracking covers the month it started in
+            tracked = sum((s["end"] - s["start"]) / 60 for s in before if low <= self.day_of(s["start"]) <= high)
+            want = min(left, seconds / 60 - tracked)
+            if want < 1:
+                continue
+            part, _rest = distribute(
+                want,
+                {d: n for d, n in all_anchors.items() if low <= d <= high},
+                real_days,
+                window=(low, high),
+                day_cap=REPLAY_DAY_CAP,
+            )
+            kept = [(*key, d, m, "month") for d, m in part.items() if m >= 0.5]
+            placed += kept
+            left -= want
+            unplaced += want - sum(r[3] for r in kept)
+        # The rest of each Replay year: its total is exact, its months are not.
+        month_days = {d for ym in months for d in iter_days(*month_bounds(ym))}
+        for year, seconds in (replay_year.get(game["game_id"], {}) if steam else {}).items():
+            low, high = f"{year}-01-01", min(f"{year}-12-31", self.day_of(t0 - 86400))
+            want = min(left, seconds / 60 - sum(v[0] for ym, v in months.items() if ym.startswith(year)) / 60)
+            if want < 1 or low > high:
+                continue
+            in_year = {d: n for d, n in all_anchors.items() if low <= d <= high}
+            excluded = real_days | month_days
+            part, rest = distribute(want, in_year, excluded) if len(in_year) >= 2 else ({}, want)
+            if rest >= 1:  # no usable evidence that year: spread across it
+                more, rest = distribute(rest, in_year, excluded | set(part), window=(low, high))
+                part.update(more)
+            kept = [(*key, d, m, "evidence") for d, m in part.items() if m >= 0.5]
+            placed += kept
+            left -= want
+            unplaced += want - sum(r[3] for r in kept)
+        taken = {r[2] for r in placed}
+        estimate: dict[str, float] = {}
+        recent = (snapshot.get("games") or {}).get(game["game_id"]) if steam else None
+        if recent and snapshot.get("ts"):
+            window_start = snapshot["ts"] - 14 * 86400
+            high = self.day_of(min(last_played, t0)) if last_played and last_played < t0 else self.day_of(t0 - 86400)
+            low = self.day_of(snapshot["ts"] - 13 * 86400)
+            in_window = sum(
+                (min(s["end"], t0) - max(s["start"], window_start)) / 60 for s in before if s["end"] > window_start
+            )
+            want = min(left, max(0, recent - in_window))
+            if low <= high and want >= 1:
+                part, rest = distribute(want, anchors, real_days | taken, window=(low, high))
+                estimate.update(part)
+                left -= want - rest
+        part, rest = distribute(left, anchors, real_days | set(estimate) | taken)
+        for day, minutes in part.items():
+            estimate[day] = estimate.get(day, 0) + minutes
+        placed += [(*key, d, m, "evidence") for d, m in estimate.items() if m >= 0.5]
+        return placed, rest + unplaced
+
+    # ---- read models ------------------------------------------------------------------
+    def session_minutes_by_day(self, since_ts: int) -> dict[tuple[str, str, str], float]:
+        """Minutes per (platform, game_id, day) observed through presence sessions."""
+        out: dict[tuple[str, str, str], float] = {}
+        for session in self.q("SELECT platform, game_id, start, end FROM sessions WHERE end>=?", since_ts):
+            cursor, end = max(session["start"], since_ts), session["end"]
+            while cursor < end:
+                local = datetime.fromtimestamp(cursor, self.tz)
+                midnight = (local.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)).timestamp()
+                segment_end = min(end, midnight)
+                key = (session["platform"], session["game_id"], local.strftime("%Y-%m-%d"))
+                out[key] = out.get(key, 0) + (segment_end - cursor) / 60
+                cursor = segment_end
+        return out
+
+    def daily(self, days: int, estimates: bool = True) -> list[dict[str, Any]]:
+        """Per-day minutes per game: tracked (larger of total deltas and sessions) plus estimates."""
+        start_day = (datetime.now(self.tz) - timedelta(days=days - 1)).strftime("%Y-%m-%d")
+        merged = {
+            (r["platform"], r["game_id"], r["day"]): r["minutes"]
+            for r in self.q("SELECT platform, game_id, day, minutes FROM daily WHERE day>=?", start_day)
+        }
+        for key, minutes in self.session_minutes_by_day(self.day_start(start_day)).items():
+            merged[key] = max(merged.get(key, 0), minutes)
+        names = {(g["platform"], g["game_id"]): g["name"] for g in self.q("SELECT platform, game_id, name FROM games")}
+        rows = [
+            {"platform": p, "id": g, "name": names.get((p, g)), "day": d, "minutes": round(m, 1)}
+            for (p, g, d), m in merged.items()
+            if m >= 0.5
+        ]
+        if estimates:
+            rows += [
+                {
+                    "platform": r["platform"],
+                    "id": r["game_id"],
+                    "name": names.get((r["platform"], r["game_id"])),
+                    "day": r["day"],
+                    "minutes": round(r["minutes"], 1),
+                    "est": True,
+                    "kind": r["kind"],
+                }
+                for r in self.q("SELECT platform, game_id, day, minutes, kind FROM estimates WHERE day>=?", start_day)
+            ]
+        return sorted(rows, key=lambda r: r["day"])
+
+    @staticmethod
+    def game_view(game: dict[str, Any]) -> dict[str, Any]:
+        """A game as the panel sees it."""
+        return {
+            "platform": game["platform"],
+            "id": game["game_id"],
+            "name": game["name"],
+            "minutes": game["minutes_total"] or 0,
+            "last_played": game["last_played"],
+            "ach_unlocked": game["ach_unlocked"],
+            "ach_total": game["ach_total"],
+            "score_unlocked": game["score_unlocked"],
+            "score_total": game["score_total"],
+            "devices": json.loads(game["devices"] or "[]"),
+            "cover": json.loads(game["cover_urls"] or "[]"),
+            "hero": json.loads(game["hero_urls"] or "[]"),
+        }
+
+    def games(self) -> list[dict[str, Any]]:
+        """Every game, most recently played first."""
+        return [
+            self.game_view(g)
+            for g in self.q("SELECT * FROM games ORDER BY COALESCE(last_played,0) DESC, minutes_total DESC")
+        ]
+
+    def live(self) -> list[dict[str, Any]]:
+        """Open sessions seen in the last few minutes."""
+        return self.q(
+            "SELECT platform, game_id, name, start, end FROM sessions WHERE open=1 AND end>=? ORDER BY start DESC",
+            now() - LIVE_WINDOW,
+        )
+
+    def summary(self) -> dict[str, Any]:
+        """Profiles, live sessions, last played game, totals and estimate notes."""
+        last = self.one(
+            "SELECT platform, game_id, name, last_played FROM games WHERE last_played IS NOT NULL "
+            "ORDER BY last_played DESC LIMIT 1"
+        )
+        last_session = self.one(
+            "SELECT platform, game_id, name, end AS last_played FROM sessions ORDER BY end DESC LIMIT 1"
+        )
+        if last_session and (not last or last_session["last_played"] > (last["last_played"] or 0)):
+            last = last_session
+        totals = (
+            self.one(
+                "SELECT SUM(minutes_total) m, COUNT(*) n, SUM(CASE WHEN minutes_total>0 THEN 1 ELSE 0 END) p FROM games"
+            )
+            or {}
+        )
+        tracking = self.one("SELECT MIN(ts) t FROM samples") or {}
+        return {
+            "now": now(),
+            "tz": str(self.tz),
+            "profiles": {p["platform"]: p for p in self.q("SELECT * FROM profile")},
+            "live": self.live(),
+            "last": last,
+            "idle": self.meta("steam_idle"),
+            "tracking_since": tracking.get("t"),
+            "estimates": self.meta("estimate_info"),
+            "totals": {
+                "minutes": totals.get("m") or 0,
+                "games": totals.get("n") or 0,
+                "played": totals.get("p") or 0,
+                "achievements": (self.one("SELECT COUNT(*) n FROM achievements WHERE unlocked=1") or {}).get("n", 0),
+            },
+        }
+
+    def timeline(self) -> list[dict[str, Any]]:
+        """Unlocks per platform per day."""
+        counts: dict[tuple[str, str], int] = {}
+        for row in self.q(
+            "SELECT platform, unlocked_at FROM achievements WHERE unlocked=1 AND unlocked_at>? ORDER BY unlocked_at",
+            MIN_VALID_TS,
+        ):
+            key = (row["platform"], self.day_of(row["unlocked_at"]))
+            counts[key] = counts.get(key, 0) + 1
+        return [{"platform": p, "day": d, "count": c} for (p, d), c in sorted(counts.items(), key=lambda kv: kv[0][1])]
+
+    def recent(self, limit: int) -> list[dict[str, Any]]:
+        """Latest unlocks with their game name."""
+        return self.q(
+            "SELECT a.platform, a.game_id, a.ach_id, a.name, a.description, a.unlocked_at, a.rarity, a.score, "
+            "a.icon_url, g.name AS game FROM achievements a JOIN games g USING(platform, game_id) "
+            "WHERE a.unlocked=1 AND a.unlocked_at>? ORDER BY a.unlocked_at DESC LIMIT ?",
+            MIN_VALID_TS,
+            limit,
+        )
+
+    def sessions(self, days: int) -> list[dict[str, Any]]:
+        """Closed and open sessions that ended within `days`."""
+        return self.q(
+            "SELECT platform, game_id, name, start, end FROM sessions WHERE end>=? AND end>start ORDER BY start",
+            now() - days * 86400,
+        )
+
+    def game_detail(self, platform: str, game_id: str) -> dict[str, Any] | None:
+        """One game with its achievements, play history and latest sessions."""
+        game = self.one("SELECT * FROM games WHERE platform=? AND game_id=?", platform, game_id)
+        if not game:
+            return None
+        return {
+            "game": self.game_view(game),
+            "achievements": self.q(
+                "SELECT ach_id, name, description, unlocked, unlocked_at, rarity, score, icon_url FROM achievements "
+                "WHERE platform=? AND game_id=? ORDER BY unlocked DESC, unlocked_at DESC, rarity ASC",
+                platform,
+                game_id,
+            ),
+            "daily": [d for d in self.daily(9200) if d["platform"] == platform and d["id"] == game_id],
+            "sessions": self.q(
+                "SELECT start, end FROM sessions WHERE platform=? AND game_id=? ORDER BY start DESC LIMIT 20",
+                platform,
+                game_id,
+            ),
+        }
+
+    def sensor_snapshot(self) -> dict[str, Any]:
+        """Values the HA entities show."""
+        today = datetime.now(self.tz)
+        today_key = today.strftime("%Y-%m-%d")
+        week_key = (today - timedelta(days=today.weekday())).strftime("%Y-%m-%d")
+        tracked = self.daily(8, estimates=False)
+        live = {s["platform"]: s for s in self.live()}
+        covers = {
+            (g["platform"], g["game_id"]): json.loads(g["cover_urls"] or "[]")
+            for g in self.q("SELECT platform, game_id, cover_urls FROM games WHERE cover_urls IS NOT NULL")
+        }
+        profiles = {p["platform"]: p for p in self.q("SELECT * FROM profile")}
+        out: dict[str, Any] = {"platforms": {}}
+        for platform in (STEAM, XBOX, EPIC):
+            session = live.get(platform)
+            stats = (
+                self.one(
+                    "SELECT COALESCE(SUM(minutes_total),0) m, COALESCE(SUM(ach_unlocked),0) a "
+                    "FROM games WHERE platform=?",
+                    platform,
+                )
+                or {}
+            )
+            out["platforms"][platform] = {
+                "playing": session["name"] if session else None,
+                "game_id": session["game_id"] if session else None,
+                "since": session["start"] if session else None,
+                "cover": (covers.get((platform, session["game_id"])) or [None])[0] if session else None,
+                "today": round(
+                    sum(r["minutes"] for r in tracked if r["platform"] == platform and r["day"] == today_key)
+                ),
+                "week": round(sum(r["minutes"] for r in tracked if r["platform"] == platform and r["day"] >= week_key)),
+                "lifetime": stats.get("m", 0),
+                "achievements": stats.get("a", 0),
+                "account": (profiles.get(platform) or {}).get("name"),
+                "score": (profiles.get(platform) or {}).get("score"),
+            }
+        current = next(iter(sorted(live.values(), key=lambda s: s["end"], reverse=True)), None)
+        out["playing"] = current["name"] if current else None
+        out["playing_platform"] = current["platform"] if current else None
+        out["since"] = current["start"] if current else None
+        out["cover"] = out["platforms"][current["platform"]]["cover"] if current else None
+        out["today"] = sum(p["today"] for p in out["platforms"].values())
+        out["week"] = sum(p["week"] for p in out["platforms"].values())
+        return out

@@ -1,0 +1,124 @@
+"""GameLedger: Steam, Xbox and Epic Games play history for Home Assistant."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from typing import Any
+
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import Platform
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.helpers.typing import ConfigType
+from homeassistant.util import dt as dt_util
+
+from .api import EpicClient, SteamClient, XboxClient
+from .const import (
+    CONF_EPIC_TOKEN,
+    CONF_IDLE_MINUTES,
+    CONF_SHOW_PANEL,
+    CONF_SOURCES,
+    CONF_STEAM_API_KEY,
+    CONF_STEAM_ID,
+    CONF_XBOX_API_KEY,
+    DB_FILE,
+    DEFAULT_IDLE_MINUTES,
+    DOMAIN,
+    EPIC,
+    STEAM,
+    XBOX,
+)
+from .coordinator import GameLedgerCoordinator
+from .ledger import Ledger
+from .panel import async_register_panel, async_unregister_panel
+from .store import Store
+from .websocket_api import async_register_commands
+
+PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.BUTTON]
+TICK = timedelta(seconds=10)
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+
+@dataclass
+class GameLedgerData:
+    """Runtime objects of a loaded entry."""
+
+    store: Store
+    ledger: Ledger
+    coordinator: GameLedgerCoordinator
+    options: dict[str, Any] = field(default_factory=dict)
+
+
+type GameLedgerConfigEntry = ConfigEntry[GameLedgerData]
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Register the panel's websocket commands."""
+    async_register_commands(hass)
+    return True
+
+
+async def async_setup_entry(hass: HomeAssistant, entry: GameLedgerConfigEntry) -> bool:
+    """Open the store, build the configured sources and start syncing."""
+    tz = dt_util.get_time_zone(hass.config.time_zone) or UTC
+    store = await hass.async_add_executor_job(Store, Path(hass.config.path(DB_FILE)), tz)
+    session = async_get_clientsession(hass)
+    data = entry.data
+    sources = data.get(CONF_SOURCES, [])
+
+    async def save_token(token: dict[str, Any]) -> None:
+        hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_EPIC_TOKEN: token})
+
+    ledger = Ledger(
+        hass,
+        entry,
+        store,
+        steam=SteamClient(session, data[CONF_STEAM_API_KEY], data[CONF_STEAM_ID]) if STEAM in sources else None,
+        xbox=XboxClient(session, data[CONF_XBOX_API_KEY]) if XBOX in sources else None,
+        epic=EpicClient(session, data.get(CONF_EPIC_TOKEN), save_token) if EPIC in sources else None,
+        idle_minutes=entry.options.get(CONF_IDLE_MINUTES, DEFAULT_IDLE_MINUTES),
+    )
+    coordinator = GameLedgerCoordinator(hass, entry, store, ledger)
+    await coordinator.async_config_entry_first_refresh()
+    entry.runtime_data = GameLedgerData(store, ledger, coordinator, dict(entry.options))
+
+    async def tick(_now: datetime | None = None) -> None:
+        if await ledger.async_tick():
+            await coordinator.async_refresh()
+
+    entry.async_on_unload(async_track_time_interval(hass, tick, TICK, name="GameLedger sync"))
+    entry.async_create_background_task(hass, tick(), "GameLedger first sync")
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    if entry.options.get(CONF_SHOW_PANEL, True):
+        await async_register_panel(hass)
+    entry.async_on_unload(entry.add_update_listener(_async_entry_updated))
+    return True
+
+
+async def _async_entry_updated(hass: HomeAssistant, entry: GameLedgerConfigEntry) -> None:
+    """Reload when options change (not when the Epic token rotates)."""
+    if dict(entry.options) != entry.runtime_data.options:
+        await hass.config_entries.async_reload(entry.entry_id)
+
+
+async def async_unload_entry(hass: HomeAssistant, entry: GameLedgerConfigEntry) -> bool:
+    """Stop syncing, remove the panel and close the store."""
+    unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    if unloaded:
+        async_unregister_panel(hass)
+        await hass.async_add_executor_job(entry.runtime_data.store.close)
+    return unloaded
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: GameLedgerConfigEntry) -> None:
+    """Delete the history database when the integration is removed."""
+
+    def remove() -> None:
+        for suffix in ("", "-wal", "-shm"):
+            Path(hass.config.path(DB_FILE + suffix)).unlink(missing_ok=True)
+
+    await hass.async_add_executor_job(remove)

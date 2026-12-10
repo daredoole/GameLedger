@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
+        with:
+          python-version: "3.13"
+      - run: uv venv && uv pip install ruff==0.17.6
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - name: Panel bundle matches its source
+        run: uv run python tools/build_panel.py --check
+      - name: Panel bundle parses
+        run: node --check custom_components/game_ledger/frontend/game-ledger-panel.js
+
+  home-assistant:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
+        with:
+          python-version: "3.13"
+      - run: uv venv && uv pip install -r requirements_test.txt
+      - name: Tests with 100% line and branch coverage
+        run: |
+          uv run pytest -q -p no:cacheprovider --cov --cov-report=term \
+            --cov-report=markdown:coverage.md
+      - name: Coverage summary
+        if: always()
+        run: test -f coverage.md && cat coverage.md >> "$GITHUB_STEP_SUMMARY" || true
+
+  home-assistant-current:
+    name: home-assistant (current)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
+        with:
+          python-version: "3.14"
+      - run: uv venv && uv pip install "pytest-homeassistant-custom-component==0.13.375" pytest-cov
+      - name: Tests on current Home Assistant, deprecations are errors
+        run: uv run pytest -q -p no:cacheprovider --cov -W error::DeprecationWarning

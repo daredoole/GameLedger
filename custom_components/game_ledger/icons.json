@@ -1,0 +1,18 @@
+{
+  "entity": {
+    "sensor": {
+      "now_playing": { "default": "mdi:controller" },
+      "play_time_today": { "default": "mdi:timer-outline" },
+      "play_time_week": { "default": "mdi:calendar-week" },
+      "lifetime_play_time": { "default": "mdi:history" },
+      "achievements": { "default": "mdi:trophy" },
+      "gamerscore": { "default": "mdi:star-circle" }
+    },
+    "binary_sensor": {
+      "playing": { "default": "mdi:controller-off", "state": { "on": "mdi:controller" } }
+    },
+    "button": {
+      "sync": { "default": "mdi:sync" }
+    }
+  }
+}

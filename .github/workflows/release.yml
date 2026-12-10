@@ -1,0 +1,61 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Check versions match the tag
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import re
+          import tomllib
+          from pathlib import Path
+
+          tag = os.environ["GITHUB_REF_NAME"].removeprefix("v")
+          versions = {
+              "manifest": json.loads(Path("custom_components/game_ledger/manifest.json").read_text())["version"],
+              "pyproject": tomllib.loads(Path("pyproject.toml").read_text())["project"]["version"],
+              "const": re.search(r'^VERSION: Final = "([^"]+)"', Path("custom_components/game_ledger/const.py").read_text(), re.M)[1],
+          }
+          print(f"tag={tag}, versions={versions}")
+          assert all(version == tag for version in versions.values()), "Version mismatch"
+          PY
+      - name: Zip the integration for HACS
+        run: |
+          mkdir -p dist
+          cd custom_components/game_ledger && zip -r "$GITHUB_WORKSPACE/dist/game_ledger.zip" . -x '__pycache__/*'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: dist
+          path: dist/
+
+  github-release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: dist
+          path: dist/
+      - name: Signed build provenance
+        uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3
+        with:
+          subject-path: dist/*
+      - uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3
+        with:
+          files: dist/*
+          generate_release_notes: true

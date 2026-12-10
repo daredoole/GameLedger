@@ -1,0 +1,388 @@
+"""Network clients for Steam, OpenXBL and Epic Games. No storage; secrets never in messages."""
+
+from __future__ import annotations
+
+import base64
+from collections import deque
+from collections.abc import Awaitable, Callable
+import json
+import re
+import time
+from typing import Any
+
+import aiohttp
+
+from .parsers import (
+    parse_epic_catalog_item,
+    parse_epic_library,
+    parse_epic_playtime,
+    parse_steam_achievements,
+    parse_steam_assets,
+    parse_steam_owned,
+    parse_steam_replay,
+    parse_xbox_account,
+    parse_xbox_achievements,
+    parse_xbox_minutes,
+    parse_xbox_presence,
+    parse_xbox_titles,
+    unwrap_xbl,
+)
+
+TIMEOUT = aiohttp.ClientTimeout(total=30)
+NETWORK_ERRORS = (aiohttp.ClientError, TimeoutError, ValueError)
+
+
+class ApiError(Exception):
+    """A source failed; try again on the next run."""
+
+
+class AuthError(ApiError):
+    """Credentials were rejected; the user must re-authenticate."""
+
+
+class NeedsAction(ApiError):
+    """The source works but the owner must change a setting (shown as a repair issue)."""
+
+    def __init__(self, issue: str) -> None:
+        """Remember which repair issue to raise."""
+        super().__init__(issue)
+        self.issue = issue
+
+
+# ---- Steam ----------------------------------------------------------------------
+
+
+class SteamClient:
+    """Steam Web API."""
+
+    API = "https://api.steampowered.com"
+
+    def __init__(self, session: aiohttp.ClientSession, key: str, steam_id: str) -> None:
+        """Key and SteamID64, vanity name or profile URL."""
+        self.session, self.key, self.raw_id = session, key, steam_id
+        self.steamid: str | None = None
+
+    async def get(self, path: str, ok_status: tuple[int, ...] = (200,), **params: Any) -> Any:
+        """GET a Web API method; map privacy and key failures to typed errors."""
+        params.update(key=self.key, format="json")
+        method = path.split("/")[1]
+        try:
+            async with self.session.get(self.API + path, params=params, timeout=TIMEOUT) as resp:
+                status, text = resp.status, await resp.text()
+        except NETWORK_ERRORS as err:  # never surface the URL: it carries the key
+            raise ApiError(f"Steam {method}: {type(err).__name__}") from None
+        body = None
+        if status in ok_status or status == 403:
+            try:
+                body = json.loads(text)
+            except ValueError:
+                body = None
+        error = str(((body or {}).get("playerstats") or {}).get("error", "")).lower()
+        if status == 403 and "not public" in error:
+            raise NeedsAction("steam_private")
+        if status in (401, 403) and status not in ok_status:
+            raise AuthError(f"Steam rejected the API key (HTTP {status})")
+        if status not in ok_status:
+            raise ApiError(f"Steam {method} HTTP {status}")
+        return body
+
+    async def resolve(self) -> str:
+        """SteamID64 from an ID, vanity name or profile URL."""
+        if self.steamid:
+            return self.steamid
+        raw = self.raw_id.strip().rstrip("/")
+        if match := re.search(r"(\d{17})", raw):
+            self.steamid = match.group(1)
+            return self.steamid
+        vanity = raw.split("/id/")[-1].split("/")[0]
+        data = await self.get("/ISteamUser/ResolveVanityURL/v1/", vanityurl=vanity)
+        steamid = ((data or {}).get("response") or {}).get("steamid")
+        if not steamid:
+            raise ApiError("Steam profile not found")
+        self.steamid = steamid
+        return steamid
+
+    async def player(self) -> dict[str, Any]:
+        """Player summary: name, avatar, persona state and the running game."""
+        data = await self.get("/ISteamUser/GetPlayerSummaries/v2/", steamids=await self.resolve())
+        players = ((data or {}).get("response") or {}).get("players") or []
+        if not players:
+            raise ApiError("Steam profile not returned")
+        return players[0]
+
+    async def owned(self) -> list[dict[str, Any]]:
+        """Owned games with lifetime minutes."""
+        data = await self.get(
+            "/IPlayerService/GetOwnedGames/v1/",
+            steamid=await self.resolve(),
+            include_appinfo=1,
+            include_played_free_games=1,
+        )
+        games = parse_steam_owned(data)
+        if not games and not ((data or {}).get("response") or {}).get("game_count"):
+            raise NeedsAction("steam_library_private")
+        return games
+
+    async def assets(self, appids: list[str]) -> dict[str, dict[str, str]]:
+        """Current (content-hashed) store art, 50 apps per call."""
+        out: dict[str, dict[str, str]] = {}
+        for i in range(0, len(appids), 50):
+            request = {
+                "ids": [{"appid": int(a)} for a in appids[i : i + 50]],
+                "context": {"language": "english", "country_code": "US"},
+                "data_request": {"include_assets": True},
+            }
+            out.update(
+                parse_steam_assets(await self.get("/IStoreBrowseService/GetItems/v1/", input_json=json.dumps(request)))
+            )
+        return out
+
+    async def replay(self, year: int) -> dict[str, Any] | None:
+        """Steam Replay for a year: exact playtime per game per month."""
+        data = await self.get("/ISaleFeatureService/GetUserYearInReview/v1/", steamid=await self.resolve(), year=year)
+        return parse_steam_replay(data)
+
+    async def achievements(self, appid: str) -> list[dict[str, Any]]:
+        """A game's achievements with icons and rarity; [] when it has none."""
+        player = await self.get(
+            "/ISteamUserStats/GetPlayerAchievements/v1/",
+            ok_status=(200, 400),
+            appid=appid,
+            steamid=await self.resolve(),
+            l="english",
+        )
+        stats = (player or {}).get("playerstats") or {}
+        if not stats.get("success") or not stats.get("achievements"):
+            return []
+        schema = rarity = None
+        try:  # icons and rarity are optional extras
+            schema = await self.get("/ISteamUserStats/GetSchemaForGame/v2/", ok_status=(200, 400, 403), appid=appid)
+            rarity = await self.get(
+                "/ISteamUserStats/GetGlobalAchievementPercentagesForApp/v2/", ok_status=(200, 400, 403), gameid=appid
+            )
+        except ApiError:
+            pass
+        return parse_steam_achievements(player, schema, rarity)
+
+
+# ---- Xbox (OpenXBL) ---------------------------------------------------------------
+
+
+class XboxClient:
+    """OpenXBL (xbl.io), with a self-imposed hourly call budget under its 150/hour limit."""
+
+    BASES = ("https://xbl.io/api/v2", "https://api.xbl.io/v2")
+
+    def __init__(self, session: aiohttp.ClientSession, key: str, base: str | None = None, budget: int = 110) -> None:
+        """API key; base is remembered once one answers."""
+        self.session, self.key, self.base, self.budget = session, key, base, budget
+        self.calls: deque[float] = deque()
+        self.paused_until = 0.0
+
+    def budget_left(self) -> int:
+        """Calls still allowed this hour."""
+        cutoff = time.time() - 3600
+        while self.calls and self.calls[0] < cutoff:
+            self.calls.popleft()
+        return self.budget - len(self.calls)
+
+    async def call(self, path: str, method: str = "GET", body: Any = None, base: str | None = None) -> Any:
+        """Call OpenXBL; honours rate-limit headers and pauses before the limit."""
+        if time.time() < self.paused_until or self.budget_left() <= 0:
+            raise ApiError("OpenXBL hourly limit reached; waiting")
+        self.calls.append(time.time())
+        headers = {"X-Authorization": self.key, "Accept": "application/json", "Accept-Language": "en-US"}
+        endpoint = next(part for part in reversed(path.split("/")) if part and not part.isdigit())
+        try:
+            async with self.session.request(
+                method, (base or self.base or self.BASES[0]) + path, headers=headers, json=body, timeout=TIMEOUT
+            ) as resp:
+                status = resp.status
+                remaining = resp.headers.get("X-RateLimit-Remaining", "")
+                data = await resp.json(content_type=None) if status == 200 else None
+        except NETWORK_ERRORS as err:
+            raise ApiError(f"OpenXBL {endpoint}: {type(err).__name__}") from None
+        if remaining.isdigit() and int(remaining) < 5:
+            self.paused_until = time.time() + 900
+        if status == 429:
+            self.paused_until = time.time() + 1800
+            raise ApiError("OpenXBL rate limit (HTTP 429)")
+        if status in (401, 403):
+            raise AuthError(f"OpenXBL rejected the API key (HTTP {status})")
+        if status != 200:
+            raise ApiError(f"OpenXBL {endpoint} HTTP {status}")
+        return unwrap_xbl(data)
+
+    async def account(self) -> dict[str, Any]:
+        """Signed-in account; finds the working API base on first use."""
+        for base in (self.base,) if self.base else self.BASES:
+            try:
+                account = parse_xbox_account(await self.call("/account", base=base))
+            except AuthError:
+                raise
+            except ApiError:
+                continue
+            if account:
+                self.base = base
+                return account
+        raise ApiError("OpenXBL account not returned")
+
+    async def titles(self) -> list[dict[str, Any]]:
+        """Title history."""
+        return parse_xbox_titles(await self.call("/player/titleHistory"))
+
+    async def minutes(self, xuid: str, title_ids: list[str]) -> dict[str, int]:
+        """Lifetime MinutesPlayed for up to 50 titles."""
+        body = {
+            "arrangebyfield": "xuid",
+            "xuids": [xuid],
+            "stats": [{"name": "MinutesPlayed", "titleId": tid} for tid in title_ids],
+        }
+        return parse_xbox_minutes(await self.call("/player/stats", "POST", body))
+
+    async def presence(self, xuid: str) -> tuple[str | None, str | None]:
+        """Foreground title, if any."""
+        return parse_xbox_presence(await self.call(f"/{xuid}/presence"))
+
+    async def achievements(self, xuid: str, title_id: str, x360: bool) -> list[dict[str, Any]]:
+        """A title's achievements (Xbox 360 titles use a different endpoint)."""
+        path = f"/achievements/x360/{xuid}/title/{title_id}" if x360 else f"/achievements/player/{xuid}/{title_id}"
+        return parse_xbox_achievements(await self.call(path), title_id)
+
+
+# ---- Epic Games -------------------------------------------------------------------
+
+
+class EpicClient:
+    """Epic Games launcher API (undocumented; as Legendary and Playnite use it).
+
+    Sign-in exchanges a one-time authorization code for a refresh token; every refresh
+    rotates it, so the caller persists each new token through `on_token`.
+    """
+
+    OAUTH = "https://account-public-service-prod03.ol.epicgames.com/account/api/oauth/token"
+    LIBRARY = "https://library-service.live.use1a.on.epicgames.com/library/api/public"
+    CATALOG = "https://catalog-public-service-prod06.ol.epicgames.com/catalog/api/shared/namespace"
+    # The Epic Games Launcher's public client, embedded in the launcher itself.
+    CLIENT = ("34a02cf8f4414e29b15921876da36f9a", "daafbccc737745039dffe53d94fc76cf")
+
+    def __init__(
+        self,
+        session: aiohttp.ClientSession,
+        token: dict[str, Any] | None,
+        on_token: Callable[[dict[str, Any]], Awaitable[None]] | None = None,
+    ) -> None:
+        """Stored token (refresh_token, refresh_until, account_id, display_name)."""
+        self.session, self.token, self.on_token = session, token or {}, on_token
+        self.access: str | None = None
+        self.access_until = 0.0
+
+    @property
+    def account_id(self) -> str | None:
+        """Epic account id."""
+        return self.token.get("account_id")
+
+    @property
+    def display_name(self) -> str | None:
+        """Epic display name."""
+        return self.token.get("display_name")
+
+    async def _grant(self, **form: str) -> dict[str, Any]:
+        basic = base64.b64encode(":".join(self.CLIENT).encode()).decode()
+        try:
+            async with self.session.post(
+                self.OAUTH,
+                data={**form, "token_type": "eg1"},
+                headers={"Authorization": f"Basic {basic}"},
+                timeout=TIMEOUT,
+            ) as resp:
+                status, data = resp.status, await resp.json(content_type=None)
+        except NETWORK_ERRORS as err:
+            raise ApiError(f"Epic sign-in: {type(err).__name__}") from None
+        if status >= 500:
+            raise ApiError(f"Epic sign-in HTTP {status}")
+        if status >= 400 or not isinstance(data, dict) or "errorCode" in data or "access_token" not in data:
+            raise AuthError("Epic sign-in was refused")
+        self.access = data["access_token"]
+        self.access_until = time.time() + int(data.get("expires_in") or 3600)
+        self.token = {
+            "refresh_token": data["refresh_token"],
+            "refresh_until": int(time.time()) + int(data.get("refresh_expires") or 0),
+            "account_id": data.get("account_id"),
+            "display_name": data.get("displayName"),
+        }
+        if self.on_token:
+            await self.on_token(self.token)
+        return self.token
+
+    async def sign_in(self, code: str) -> dict[str, Any]:
+        """Exchange a one-time authorization code (or the JSON page holding it)."""
+        code = code.strip()
+        if code.startswith("{"):
+            try:
+                code = str(json.loads(code).get("authorizationCode") or "")
+            except ValueError:
+                code = ""
+        if not re.fullmatch(r"[0-9a-fA-F]{32}", code):
+            raise AuthError("That is not an Epic authorization code")
+        return await self._grant(grant_type="authorization_code", code=code)
+
+    async def ensure(self) -> None:
+        """A valid access token, refreshing (and rotating) the refresh token when needed."""
+        if self.access and time.time() < self.access_until - 120:
+            return
+        if not self.token.get("refresh_token") or self.token.get("refresh_until", 0) <= time.time():
+            raise AuthError("Epic sign-in expired")
+        await self._grant(grant_type="refresh_token", refresh_token=self.token["refresh_token"])
+
+    async def _get(self, url: str, params: dict[str, str]) -> tuple[int, Any]:
+        await self.ensure()
+        try:
+            async with self.session.get(
+                url, params=params or None, headers={"Authorization": f"bearer {self.access}"}, timeout=TIMEOUT
+            ) as resp:
+                return resp.status, await resp.json(content_type=None) if resp.status == 200 else None
+        except NETWORK_ERRORS as err:
+            raise ApiError(f"Epic API: {type(err).__name__}") from None
+
+    async def get(self, url: str, **params: str) -> Any:
+        """Authorised GET; one retry with a fresh token on 401."""
+        status, data = await self._get(url, params)
+        if status == 401:
+            self.access = None
+            status, data = await self._get(url, params)
+        if status == 401:
+            raise AuthError("Epic rejected the sign-in")
+        if status != 200:
+            raise ApiError(f"Epic API HTTP {status}")
+        return data
+
+    async def library(self) -> dict[str, tuple[str, str]]:
+        """Owned apps: {appName: (namespace, catalogItemId)}."""
+        records: list[Any] = []
+        cursor = None
+        for _ in range(50):
+            params = {"includeMetadata": "true", **({"cursor": cursor} if cursor else {})}
+            page = await self.get(f"{self.LIBRARY}/items", **params) or {}
+            records += page.get("records") or []
+            cursor = (page.get("responseMetadata") or {}).get("nextCursor")
+            if not cursor:
+                break
+        return parse_epic_library(records)
+
+    async def playtime(self) -> dict[str, int]:
+        """Lifetime seconds per app."""
+        return parse_epic_playtime(await self.get(f"{self.LIBRARY}/playtime/account/{self.account_id}/all"))
+
+    async def catalog(self, namespace: str, catalog_id: str) -> tuple[str | None, list[str], list[str], bool] | None:
+        """Title, art and whether it is a base game; None when the catalog has no entry."""
+        items = await self.get(
+            f"{self.CATALOG}/{namespace}/bulk/items",
+            id=catalog_id,  # one id per call: the endpoint ignores comma lists
+            includeDLCDetails="true",
+            includeMainGameDetails="true",
+            country="US",
+            locale="en-US",
+        )
+        item = (items or {}).get(catalog_id)
+        return parse_epic_catalog_item(item) if item else None
