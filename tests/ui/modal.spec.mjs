@@ -77,7 +77,7 @@ test("a game on two platforms switches between them in the dialog", async ({ pag
   await badges.nth(1).click();
   await expect(dialog(page).locator(".m-stats")).toContainText("lifetime on Xbox");
   await expect(dialog(page).locator(".m-stats")).toContainText("no achievements");
-  await expect(dialog(page).locator("h4").filter({ hasNotText: "Your notes" })).toHaveCount(0);
+  await expect(dialog(page).locator("h4").filter({ hasNotText: /Your notes|On 2 platforms/ })).toHaveCount(0);
   await badges.nth(0).click();
   await expect(dialog(page).locator(".m-stats")).toContainText("lifetime on Steam");
 });
@@ -283,4 +283,51 @@ test("one session, a broken run and no streaks to speak of", async ({ page }) =>
   await expect(dialog(page).locator(".m-stats")).toBeVisible();
   await expect(dialog(page).locator("h4", { hasText: "Sessions and streaks" })).toHaveCount(0);
   await noErrors(page);
+});
+
+test("a game on several platforms shows the split and switches from it by keyboard", async ({ page }) => {
+  const three = data((d) => {
+    const steam = d.games.find((g) => g.id === "900002"); // 3,423 min, 22/30
+    const extra = [
+      { ...steam, platform: "xbox", id: "NEONX", minutes: 1141, ach_total: 0, ach_unlocked: 0, score_total: 0 },
+      { ...steam, platform: "psn", id: "NEONP", minutes: 0, ach_total: 10, ach_unlocked: undefined, score_total: 0 },
+    ];
+    d.games.push(...extra);
+    for (const g of extra) d.game[`${g.platform}/${g.id}`] = { game: g, achievements: [], daily: [], sessions: [], friends: [] };
+  });
+  await open(page, { data: three });
+  await page.fill("#q", "neon drift");
+  await page.locator("#library .tile").click();
+  const split = dialog(page).locator(".split");
+  await expect(split.locator("h4")).toHaveText("On 3 platforms · 76 h in all");
+  await expect(split.locator(".split-bar")).toHaveAttribute("aria-label", "Steam 57 h, Xbox 19 h, PlayStation 0 h");
+  await expect(split.locator(".split-bar > div")).toHaveCount(2); // nothing drawn for no time
+  const items = split.getByRole("button");
+  await expect(items).toHaveText(["Steam57 h (75%) · 22/30 achievements", "Xbox19 h (25%)", "PlayStation0 h (0%) · 0/10 trophies"]);
+  await expect(items.nth(0)).toHaveAttribute("aria-pressed", "true");
+
+  await items.nth(1).focus();
+  await page.keyboard.press("Enter");
+  await expect(dialog(page).locator(".m-stats")).toContainText("lifetime on Xbox");
+  await expect(split.getByRole("button").nth(1)).toHaveAttribute("aria-pressed", "true");
+  await expect(split.getByRole("button").nth(1)).toBeFocused();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  await expect(dialog(page).locator(".m-stats")).toContainText("lifetime on PlayStation");
+  await noErrors(page);
+});
+
+test("a game on several platforms never played has no split bar", async ({ page }) => {
+  const both = data((d) => {
+    const steam = d.games.find((g) => g.id === "900002");
+    steam.minutes = 0;
+    d.games.push({ ...steam, platform: "gog", id: "1207658930", ach_total: 0 });
+    d.game["gog/1207658930"] = { game: d.games.at(-1), achievements: [], daily: [], sessions: [], friends: [] };
+  });
+  await open(page, { data: both });
+  await page.fill("#q", "neon drift");
+  await page.locator("#library .tile").click();
+  await expect(dialog(page).locator(".split h4")).toHaveText("On 2 platforms · 0 h in all");
+  await expect(dialog(page).locator(".split-bar")).toHaveCount(0);
+  await expect(dialog(page).locator(".split-item").nth(1)).toHaveText("GOG0 h");
 });
