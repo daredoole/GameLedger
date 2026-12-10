@@ -1,7 +1,7 @@
 {
   "name": "game-ledger-ui-tests",
   "private": true,
-  "description": "Browser tests for the GameLedger sidebar panel.",
+  "description": "Browser tests for the GameLedger sidebar panel and dashboard cards.",
   "license": "MIT",
   "type": "module",
   "scripts": {

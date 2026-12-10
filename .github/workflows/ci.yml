@@ -28,8 +28,8 @@ jobs:
       - run: uv run ruff format --check .
       - name: Panel bundle matches its source
         run: uv run python tools/build_panel.py --check
-      - name: Panel bundle parses
-        run: node --check custom_components/game_ledger/frontend/game-ledger-panel.js
+      - name: Panel and cards parse
+        run: node --check custom_components/game_ledger/frontend/game-ledger-panel.js && node --check custom_components/game_ledger/frontend/game-ledger-cards.js
 
   home-assistant:
     runs-on: ubuntu-latest

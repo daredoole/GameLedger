@@ -195,3 +195,28 @@ async def test_diagnostics_redact_credentials(hass, deps, clients):
         for state in diag["status"].values()
     )
     assert diag["options"] == {CONF_SHOW_PANEL: True, CONF_IDLE_MINUTES: 10}
+
+
+async def test_cards_load_on_every_dashboard_until_the_last_player_unloads(hass, deps, clients, hass_client):
+    """The dashboard cards are a frontend module: present while any player is loaded."""
+    from custom_components.game_ledger.const import CONF_DB, CONF_IDLE_MINUTES, CONF_SHOW_PANEL
+    from custom_components.game_ledger.panel import CARDS_URL
+
+    from .conftest import DATA
+
+    def cards() -> bool:
+        return CARDS_URL in hass.data[frontend.DATA_EXTRA_MODULE_URL].urls
+
+    first = await setup(hass, options={CONF_SHOW_PANEL: False, CONF_IDLE_MINUTES: 10})
+    assert cards()  # the cards do not depend on the sidebar panel
+    second = await setup(
+        hass, data={**DATA, CONF_DB: "game_ledger_b.db"}, options={CONF_IDLE_MINUTES: 10}, title="B", unique_id="b"
+    )
+    assert list(hass.data[frontend.DATA_EXTRA_MODULE_URL].urls).count(CARDS_URL) == 1
+    await hass.config_entries.async_unload(first.entry_id)
+    assert cards()
+    await hass.config_entries.async_unload(second.entry_id)
+    assert not cards()
+    resp = await (await hass_client()).get(CARDS_URL)
+    assert resp.status == 200  # still served: a dashboard cached in a browser does not break
+    assert "game-ledger-week-card" in await resp.text()

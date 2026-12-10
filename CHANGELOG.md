@@ -4,6 +4,12 @@ All notable changes to GameLedger are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Dashboard cards: now playing, play time per day (7, 14 or 30 days, by platform) and a gamer card. They load on every dashboard automatically, appear in the card picker with a visual editor, follow the theme and support household players.
+
 ## [0.3.0] - 2026-12-10
 
 ### Added

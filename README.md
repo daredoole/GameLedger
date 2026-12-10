@@ -30,6 +30,7 @@ hours per day and week, what you're playing now, achievements, friends and lifet
 ## What you get
 
 - **A Games page in the sidebar.** Hours per day stacked by platform, cumulative achievements, a year-long play calendar, when in the day you play, most-played games, recent unlocks, and your whole library with cover art. Tap any game for its history, sessions and achievements.
+- **Dashboard cards.** Now playing, play time per day and a gamer card, ready in the card picker with a visual editor. They follow your theme, light or dark.
 - **Entities for automations and dashboards.** Now playing (with cover art), playing on/off, play time today and this week, lifetime play time, achievements and Gamerscore.
 - **History from before you installed it.** Lifetime totals are placed on the days you were probably playing, using achievement unlock dates, last-played dates, Steam's two-week total and Steam Replay. These estimates are hatched in the charts, and you can hide them.
 - **Everything about a game.** Release date, developer and publisher, genres, Metacritic score, store and official links, a screenshot viewer, and the latest patch notes and news (Steam), with store info for Xbox and Epic games too.
@@ -119,6 +120,26 @@ automation:
       - action: light.turn_on
         target: { entity_id: light.living_room }
         data: { brightness_pct: 25 }
+```
+
+## Dashboard cards
+
+![The now playing, play time per day and gamer cards](docs/images/cards.webp)
+
+GameLedger adds three cards to every dashboard. There is nothing to install or add as a resource: edit a dashboard, choose **Add card** and search for *GameLedger*.
+
+| Card | Shows |
+|---|---|
+| `custom:game-ledger-now-playing-card` | The game being played, on which platform and for how long, or the last one played. Also today's time left. |
+| `custom:game-ledger-week-card` | Play time per day by platform for the last 7, 14 or 30 days, compared with the period before. Hover or focus a day for details. |
+| `custom:game-ledger-gamer-card` | Profile, platforms with Gamerscore and trophy level, today, the last 7 days, lifetime, achievements and today's limit. |
+
+Every card takes an optional `title` and `entry_id` (a household player; leave it out for the first). The week card also takes `days` (7, 14 or 30).
+
+```yaml
+type: custom:game-ledger-week-card
+title: Gaming
+days: 14
 ```
 
 ## Households
