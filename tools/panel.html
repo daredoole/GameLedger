@@ -242,6 +242,11 @@ dialog::backdrop{background:rgba(4,5,8,.72);backdrop-filter:blur(4px)}
 .m-head{display:flex;gap:18px;padding:0 24px;margin-top:-92px;position:relative;z-index:1}
 .m-head .cover{width:118px;aspect-ratio:2/3;border-radius:12px;overflow:hidden;flex:none;box-shadow:0 12px 30px rgba(0,0,0,.55);background:var(--surface-2);position:relative}
 .m-head h2{margin:44px 0 8px;font-size:26px;line-height:1.1;letter-spacing:-.01em}
+.your-notes .look-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+.your-notes textarea{width:100%;min-height:70px;margin-top:10px;background:var(--surface-2);border:1px solid var(--ring);border-radius:10px;padding:8px 10px;resize:vertical;font:inherit;color:inherit}
+.your-notes .price{width:130px}
+.stars{display:inline-flex}.star{background:none;border:0;padding:2px 3px;font-size:20px;line-height:1;cursor:pointer;color:var(--warn)}
+.star:focus-visible{outline:2px solid var(--accent);outline-offset:1px;border-radius:4px}
 .ach-hi{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:12px;margin-bottom:14px}
 .ach-hi h5{margin:0 0 8px;font-size:12px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--text-2)}
 .ach-hi .ach-col{display:grid;gap:8px}
@@ -1245,6 +1250,37 @@ document.getElementById('modal').addEventListener('close',()=>{
   if(pushedGame){pushedGame=false;history.back();}else setAddress('',true); // a shared link: leave without a back step
 });
 
+/* ---------- your notes ---------- */
+const STATUS_LABEL={playing:'Playing',backlog:'Backlog',beaten:'Beaten',completed:'100%',dropped:'Dropped',wishlist:'Wishlist'};
+// Amounts in Home Assistant's currency when it has one.
+function money(v){const cur=HASS.config&&HASS.config.currency;
+  return cur?new Intl.NumberFormat(undefined,{style:'currency',currency:cur}).format(v):(Math.round(v*100)/100).toLocaleString();}
+// Status, rating, price paid and notes for one game, saved as they change (one save at a time, in order).
+function yourNotes(G,saved){
+  const n={status:null,rating:null,notes:'',price:null,...saved};
+  const out=h('span',{class:'muted look-note',role:'status'});let queue=Promise.resolve();
+  const save=()=>{const msg={platform:G.platform,game_id:G.id,status:n.status,rating:n.rating,notes:n.notes,price:n.price};
+    queue=queue.then(async()=>{out.textContent='Saving…';
+      try{const r=await ws('set_notes',msg);out.textContent='Saved';
+        for(const g of D.games)if(g.platform===G.platform&&g.id===G.id)g.status=r.notes&&r.notes.status;}
+      catch(e){out.textContent=e.code==='unauthorized'?'Only this player or an admin can change these notes.':'Could not save. Try again.';}});};
+  const status=h('select',{class:'btn','aria-label':'Status',onchange:e=>{n.status=e.target.value||null;save();}},
+    h('option',{value:'',text:'No status'}),...Object.entries(STATUS_LABEL).map(([k,t])=>h('option',{value:k,text:t})));
+  status.value=n.status||'';
+  const stars=h('div',{class:'stars',role:'group','aria-label':'Rating'});
+  const drawStars=focus=>{stars.replaceChildren(...[1,2,3,4,5].map(i=>{const on=n.rating!=null&&i<=n.rating;
+      return h('button',{class:'star','aria-label':`${i} of 5`,'aria-pressed':String(on),text:on?'★':'☆',onclick:()=>{n.rating=n.rating===i?null:i;drawStars(i);save();}});}));
+    if(focus)stars.children[focus-1].focus();};
+  drawStars();
+  const cph=h('span',{class:'muted'});
+  const drawCph=()=>{cph.textContent=n.price!=null&&G.minutes>=60?`${money(n.price/(G.minutes/60))} per hour played`:'';};drawCph();
+  const price=h('input',{type:'number',min:'0',step:'0.01',inputmode:'decimal','aria-label':'Price paid',placeholder:'Price paid',class:'search price',
+    value:n.price!=null?String(n.price):'',onchange:e=>{const v=e.target.value.trim();n.price=v===''?null:+v;drawCph();save();}});
+  const notes=h('textarea',{'aria-label':'Notes',placeholder:'Notes: where you left off, tips, what you thought…',maxlength:'2000',
+    onchange:e=>{n.notes=e.target.value.trim();save();}});notes.value=n.notes;
+  return h('section',{class:'your-notes'},h('h4',{text:'Your notes'}),h('div',{class:'look-row'},status,stars,price,cph,out),notes);
+}
+
 /* ---------- modal ---------- */
 // Runs of consecutive days in sorted day keys: the longest, and the one still going (ending today or yesterday).
 function streaks(days){
@@ -1272,7 +1308,7 @@ async function openGame(items,start=0,fromRoute=false){
       h('div',{},h('b',{text:G.ach_total?`${G.ach_unlocked||0}/${G.ach_total}`:(G.ach_unlocked?fmtInt(G.ach_unlocked):'—')}),h('span',{text:G.ach_total?Math.round((G.ach_unlocked||0)/G.ach_total*100)+'% achievements':(G.ach_unlocked?'achievements unlocked':'no achievements')})),
       G.score_total?h('div',{},h('b',{text:`${fmtInt(G.score_unlocked||0)}/${fmtInt(G.score_total)}`}),h('span',{text:G.platform==='psn'?'trophy points':'gamerscore'})):null);
     const about=h('div',{},h('p',{class:'muted',text:'Loading game info…'}));const news=h('div');const achBox=h('div');
-    const body=h('div',{class:'m-body'},stats,about);
+    const body=h('div',{class:'m-body'},stats,yourNotes(G,det.notes),about);
     const friends=det.friends||[];let cmp=null;
     const drawAch=()=>{
       achBox.replaceChildren();if(!det.achievements.length)return;

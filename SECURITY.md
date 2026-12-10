@@ -10,11 +10,13 @@ not in public issues. You can expect a reply within a week.
 
 - **Credentials**: the Steam Web API key, OpenXBL API key and Epic Games sign-in (a refresh token that rotates on every use) are stored in Home Assistant's config entry. They are sent only to the service they belong to, over HTTPS.
 - **Epic Games sign-in** uses the same public launcher client as the Epic Games Launcher and open-source launchers such as Legendary. The one-time authorization code is exchanged immediately and never stored.
+- **Your notes** (status, rating, price paid and notes per game) are stored in the same local database. Only the player's linked Home Assistant user or an admin can change a linked player's notes; notes are capped at 2,000 characters and always shown as text.
 - **Play history** is stored locally in `game_ledger.db` in the Home Assistant config folder and deleted when the integration is removed.
 - **Diagnostics** redact every key, token, account id and gamertag.
 
 ## How it is checked
 
+- `tests/test_notes.py`: every notes field is validated (status, rating, length, price range, NaN and infinity) and only the right user can save them.
 - `tests/test_security.py`: websocket input validation, authentication, SQL injection through game ids, the static file path, and that failures never log credentials.
 - `tests/ui/security.spec.mjs`: hostile game names, achievement text and image URLs render as text and never run script, inject styles or contact other hosts.
 - Diagnostics are tested to contain no keys, tokens, account ids or gamertags.

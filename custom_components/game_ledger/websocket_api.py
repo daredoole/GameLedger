@@ -8,7 +8,7 @@ from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 import voluptuous as vol
 
-from .const import CONF_PERSON, DOMAIN, SOURCES
+from .const import CONF_PERSON, DOMAIN, NOTES_MAX, PRICE_MAX, SOURCES, STATUSES
 
 if TYPE_CHECKING:
     from . import GameLedgerData
@@ -77,6 +77,7 @@ def async_register_commands(hass: HomeAssistant) -> None:
         ws_friend,
         ws_unlocks,
         ws_backgrounds,
+        ws_set_notes,
         ws_sync,
     ):
         websocket_api.async_register_command(hass, command)
@@ -266,6 +267,43 @@ async def ws_backgrounds(hass: HomeAssistant, connection: Any, msg: dict[str, An
         connection.send_error(msg["id"], "invalid_format", "Enter something to search for")
         return
     connection.send_result(msg["id"], await data.ledger.backgrounds(msg["source"], msg["query"], msg["page"]))
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/set_notes",
+        **ENTRY,
+        vol.Required("platform"): vol.In(SOURCES),
+        vol.Required("game_id"): GAME_ID,
+        vol.Optional("status"): vol.Any(None, vol.In(STATUSES)),
+        vol.Optional("rating"): vol.Any(None, vol.All(int, vol.Range(min=1, max=5))),
+        vol.Optional("notes", default=""): vol.All(str, vol.Length(max=NOTES_MAX)),
+        vol.Optional("price"): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0, max=PRICE_MAX))),
+    }
+)
+@websocket_api.async_response
+@_guard
+async def ws_set_notes(hass: HomeAssistant, connection: Any, msg: dict[str, Any], data: GameLedgerData) -> None:
+    """Save the player's status, rating, notes and price paid for one of their games."""
+    # A player linked to a person is theirs to annotate (or an admin's); an unlinked player is the household's.
+    person = hass.states.get(data.ledger.entry.options.get(CONF_PERSON) or "")
+    owner = person.attributes.get("user_id") if person else None
+    if owner and owner != connection.user.id and not connection.user.is_admin:
+        connection.send_error(msg["id"], "unauthorized", "Only this player or an admin can change their notes")
+        return
+    if not await _known_game(hass, data, msg["platform"], msg["game_id"]):
+        connection.send_error(msg["id"], "not_found", "Unknown game")
+        return
+    saved = await hass.async_add_executor_job(
+        data.store.set_notes,
+        msg["platform"],
+        msg["game_id"],
+        msg.get("status"),
+        msg.get("rating"),
+        msg["notes"].strip(),
+        msg.get("price"),
+    )
+    connection.send_result(msg["id"], {"notes": saved})
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/sync", **ENTRY})
