@@ -34,6 +34,7 @@ hours per day and week, what you're playing now, achievements, friends and lifet
 - **History from before you installed it.** Lifetime totals are placed on the days you were probably playing, using achievement unlock dates, last-played dates, Steam's two-week total and Steam Replay. These estimates are hatched in the charts, and you can hide them.
 - **Everything about a game.** Release date, developer and publisher, genres, Metacritic score, store and official links, a screenshot viewer, and the latest patch notes and news (Steam), with store info for Xbox and Epic games too.
 - **Your friends.** Who is online and what they're playing, games you have in common, play time (Steam, PlayStation) or achievements and Gamerscore (Xbox) side by side, and the games they play that you don't own. On any game, see which friends play it and compare achievements or trophies one by one.
+- **The whole household.** Add a player for each person, each with their own accounts, history, devices, daily limit and curfew. The Games page switches between them and opens on your own stats.
 - **Voice.** Ask Assist how long you've played today or what a friend is playing.
 - **Screen time.** A daily limit and a curfew, with time-left and over-limit sensors and a blueprint that warns, then acts.
 - **PlayStation trophies.** Bronze, silver, gold and platinum on every trophy, trophy points per game, and your trophy level.
@@ -119,6 +120,15 @@ automation:
         target: { entity_id: light.living_room }
         data: { brightness_pct: 25 }
 ```
+
+## Households
+
+Add GameLedger again (**Settings → Devices & services → Add integration → GameLedger**) for each player. Give them a name and, optionally, link their Home Assistant person.
+
+- Each player gets their own accounts, history database, devices (for example *GameLedger Alex* and *Alex Steam*), daily limit and curfew. The first player keeps the names they always had.
+- The Games page shows a player switcher. It opens on the signed-in person's own stats and remembers a manual choice.
+- Assist answers for the asker's linked player, or for anyone by name: *"How long has Alex played today?"*
+- Everyone who can open the Games page can see every player's stats.
 
 ## Screen time
 

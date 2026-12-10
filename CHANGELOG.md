@@ -12,6 +12,7 @@ All notable changes to GameLedger are listed here. The format follows
 - `sensor.playstation_trophy_level`, plus PlayStation now-playing, playing, play time and trophy sensors.
 - A PlayStation filter on the Games page. Trophies show their tier instead of points.
 - A repair notice when PlayStation game history is private.
+- Households: add a player per person (name, optional linked person). Each player has their own accounts, database, devices, limit and curfew. The Games page has a player switcher that opens on the signed-in person's stats, and Assist answers per player.
 - Assist: *how long have I played today / this week / on Xbox* and *what am I playing / what is Nova playing*. AI-model assistants get these automatically. The built-in agent uses `custom_sentences/en/game_ledger.yaml` from the repository.
 - Screen time: a daily play limit and a curfew window on the GameLedger device, `sensor.gameledger_play_time_left_today`, `binary_sensor.gameledger_over_daily_limit` and `binary_sensor.gameledger_curfew_active`. The Games page shows today's play against the limit. A **GameLedger screen time** blueprint warns, waits a grace period, then runs your actions.
 - Events: `game_ledger_session_started`, `game_ledger_session_ended` and `game_ledger_achievement_unlocked`, with device triggers on each platform's device and one readable Logbook line per event. Unlocks are only reported for achievements already seen locked, so a first sync never floods automations.

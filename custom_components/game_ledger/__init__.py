@@ -19,6 +19,7 @@ from homeassistant.util import dt as dt_util
 
 from .api import EpicClient, PsnClient, SteamClient, XboxClient
 from .const import (
+    CONF_DB,
     CONF_EPIC_TOKEN,
     CONF_IDLE_MINUTES,
     CONF_PSN_TOKEN,
@@ -70,7 +71,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 async def async_setup_entry(hass: HomeAssistant, entry: GameLedgerConfigEntry) -> bool:
     """Open the store, build the configured sources and start syncing."""
     tz = dt_util.get_time_zone(hass.config.time_zone) or UTC
-    store = await hass.async_add_executor_job(Store, Path(hass.config.path(DB_FILE)), tz)
+    store = await hass.async_add_executor_job(Store, Path(hass.config.path(entry.data.get(CONF_DB, DB_FILE))), tz)
     session = async_get_clientsession(hass)
     data = entry.data
     sources = data.get(CONF_SOURCES, [])
@@ -108,9 +109,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: GameLedgerConfigEntry) -
     if entry.options.get(CONF_SHOW_PANEL, True):
         await async_register_panel(hass)
     async_setup_intents(hass)
-    entry.async_on_unload(lambda: async_remove_intents(hass))
+    entry.async_on_unload(lambda: _remove_intents_if_last(hass, entry))
     entry.async_on_unload(entry.add_update_listener(_async_entry_updated))
     return True
+
+
+def _remove_intents_if_last(hass: HomeAssistant, entry: GameLedgerConfigEntry) -> None:
+    """Intents serve every player; remove them with the last one."""
+    if not [e for e in hass.config_entries.async_loaded_entries(DOMAIN) if e.entry_id != entry.entry_id]:
+        async_remove_intents(hass)
 
 
 async def _async_entry_updated(hass: HomeAssistant, entry: GameLedgerConfigEntry) -> None:
@@ -123,7 +130,9 @@ async def async_unload_entry(hass: HomeAssistant, entry: GameLedgerConfigEntry) 
     """Stop syncing, remove the panel and close the store."""
     unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unloaded:
-        async_unregister_panel(hass)
+        others = [e for e in hass.config_entries.async_loaded_entries(DOMAIN) if e.entry_id != entry.entry_id]
+        if not any(e.options.get(CONF_SHOW_PANEL, True) for e in others):
+            async_unregister_panel(hass)
         await hass.async_add_executor_job(entry.runtime_data.store.close)
     return unloaded
 
@@ -133,6 +142,6 @@ async def async_remove_entry(hass: HomeAssistant, entry: GameLedgerConfigEntry) 
 
     def remove() -> None:
         for suffix in ("", "-wal", "-shm"):
-            Path(hass.config.path(DB_FILE + suffix)).unlink(missing_ok=True)
+            Path(hass.config.path(entry.data.get(CONF_DB, DB_FILE) + suffix)).unlink(missing_ok=True)
 
     await hass.async_add_executor_job(remove)

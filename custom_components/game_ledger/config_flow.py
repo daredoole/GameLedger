@@ -3,12 +3,16 @@
 from __future__ import annotations
 
 from typing import Any
+from uuid import uuid4
 
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult, OptionsFlow
+from homeassistant.const import CONF_NAME
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
     BooleanSelector,
+    EntitySelector,
+    EntitySelectorConfig,
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
@@ -23,9 +27,11 @@ import voluptuous as vol
 
 from .api import ApiError, AuthError, EpicClient, NeedsAction, PsnClient, SteamClient, XboxClient
 from .const import (
+    CONF_DB,
     CONF_EPIC_CODE,
     CONF_EPIC_TOKEN,
     CONF_IDLE_MINUTES,
+    CONF_PERSON,
     CONF_PSN_NPSSO,
     CONF_PSN_TOKEN,
     CONF_SHOW_PANEL,
@@ -120,6 +126,7 @@ class GameLedgerConfigFlow(ConfigFlow, domain=DOMAIN):
         self.data: dict[str, Any] = {}
         self.pending: list[str] = []
         self.new_tokens: set[str] = set()
+        self.player: dict[str, Any] = {}
 
     @staticmethod
     @callback
@@ -142,8 +149,33 @@ class GameLedgerConfigFlow(ConfigFlow, domain=DOMAIN):
         )
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Which accounts to track."""
+        """Which accounts to track; another player first gives their name."""
+        if self._async_current_entries() and not self.player:
+            return await self.async_step_player()
         return await self._sources_step("user", user_input, [STEAM, XBOX])
+
+    async def async_step_player(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Name the new player and optionally link them to a person."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            name = user_input[CONF_NAME].strip()
+            taken = {e.title.casefold() for e in self._async_current_entries()}
+            if not name:
+                errors[CONF_NAME] = "name_required"
+            elif name.casefold() in taken:
+                errors[CONF_NAME] = "name_taken"
+            else:
+                player_id = uuid4().hex[:12]
+                self.player = {"id": player_id, "name": name, CONF_PERSON: user_input.get(CONF_PERSON)}
+                self.data[CONF_DB] = f"game_ledger_{player_id}.db"
+                return await self._sources_step("user", None, [STEAM, XBOX])
+        schema = vol.Schema(
+            {
+                vol.Required(CONF_NAME): TEXT,
+                vol.Optional(CONF_PERSON): EntitySelector(EntitySelectorConfig(domain="person")),
+            }
+        )
+        return self.async_show_form(step_id="player", data_schema=schema, errors=errors)
 
     async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Add or remove sources, or replace keys."""
@@ -186,13 +218,15 @@ class GameLedgerConfigFlow(ConfigFlow, domain=DOMAIN):
                     # The running integration may have rotated the token while this flow was open.
                     self.data[key] = entry.data.get(key)
             return self.async_update_reload_and_abort(entry, data=self.data)
+        options = {CONF_SHOW_PANEL: True, CONF_IDLE_MINUTES: DEFAULT_IDLE_MINUTES, CONF_TRACK_FRIENDS: True}
+        if self.player:
+            await self.async_set_unique_id(f"{DOMAIN}_{self.player['id']}")
+            if self.player.get(CONF_PERSON):
+                options[CONF_PERSON] = self.player[CONF_PERSON]
+            return self.async_create_entry(title=self.player["name"], data=self.data, options=options)
         await self.async_set_unique_id(DOMAIN)
         self._abort_if_unique_id_configured()
-        return self.async_create_entry(
-            title=NAME,
-            data=self.data,
-            options={CONF_SHOW_PANEL: True, CONF_IDLE_MINUTES: DEFAULT_IDLE_MINUTES, CONF_TRACK_FRIENDS: True},
-        )
+        return self.async_create_entry(title=NAME, data=self.data, options=options)
 
     def _done(self, source: str) -> None:
         self.pending.remove(source)
@@ -312,6 +346,7 @@ class GameLedgerOptionsFlow(OptionsFlow):
                     CONF_SHOW_PANEL: user_input[CONF_SHOW_PANEL],
                     CONF_IDLE_MINUTES: int(user_input[CONF_IDLE_MINUTES]),
                     CONF_TRACK_FRIENDS: user_input[CONF_TRACK_FRIENDS],
+                    **({CONF_PERSON: user_input[CONF_PERSON]} if user_input.get(CONF_PERSON) else {}),
                 }
             )
         options = self.config_entry.options
@@ -326,6 +361,9 @@ class GameLedgerOptionsFlow(OptionsFlow):
                     )
                 ),
                 vol.Required(CONF_TRACK_FRIENDS, default=options.get(CONF_TRACK_FRIENDS, True)): BooleanSelector(),
+                vol.Optional(CONF_PERSON, description={"suggested_value": options.get(CONF_PERSON)}): EntitySelector(
+                    EntitySelectorConfig(domain="person")
+                ),
             }
         )
         return self.async_show_form(step_id="init", data_schema=schema)

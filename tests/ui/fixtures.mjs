@@ -1,5 +1,5 @@
 // Shared fixtures: a page with the panel mounted against synthetic data, and V8 coverage.
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { extname, join, resolve } from "node:path";
 import { test as base, expect } from "@playwright/test";
 import MCR from "monocart-coverage-reports";
@@ -26,7 +26,8 @@ export const test = base.extend({
     await page.route("http://ledger.test/**", (route) => {
       const path = new URL(route.request().url()).pathname;
       const file = join(ROOT, path === "/" ? "tests/ui/harness.html" : path);
-      route.fulfill({ body: readFileSync(file), contentType: TYPES[extname(file)] });
+      if (!existsSync(file)) return route.fulfill({ status: 404, body: "" });
+      return route.fulfill({ body: readFileSync(file), contentType: TYPES[extname(file)] });
     });
     await page.route("http://img.test/**", (route) =>
       route.request().url().includes("/bad")
@@ -42,7 +43,7 @@ export const test = base.extend({
 /**
  * Open the panel. Options: data (object), fail ({kind: true}), narrow, hassFirst, mount,
  * storage ({key: value} for localStorage), query (search string), now (epoch ms),
- * delay ({kind: ms} on the page clock before a command answers).
+ * delay ({kind: ms} on the page clock before a command answers), players ({entry_id: data}) and user.
  */
 export async function open(page, opts = {}) {
   if (new URL(page.url()).origin === "http://ledger.test") {
@@ -58,6 +59,8 @@ export async function open(page, opts = {}) {
     narrow: opts.narrow,
     hassFirst: opts.hassFirst,
     mount: opts.mount,
+    players: opts.players,
+    user: opts.user,
   };
   await page.addInitScript(
     ([c, storage]) => {

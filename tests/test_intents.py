@@ -130,6 +130,8 @@ async def test_intents_without_a_loaded_entry(hass: HomeAssistant):
         ("how long did I game in total on ps5", INTENT_PLAY_TIME, {"period": "lifetime", "platform": "playstation"}),
         ("what's my gaming time", INTENT_PLAY_TIME, {}),
         ("how much game time do I have left today", INTENT_PLAY_TIME, {}),
+        ("how long has Alex played today", INTENT_PLAY_TIME, {"player": "Alex", "period": "today"}),
+        ("how much game time does Alex have left", INTENT_PLAY_TIME, {"player": "Alex"}),
         ("what am I playing", INTENT_NOW_PLAYING, {}),
         ("what is Nova playing right now", INTENT_NOW_PLAYING, {"name": "Nova"}),
         ("is Quiet Storm online", INTENT_NOW_PLAYING, {"name": "Quiet Storm"}),

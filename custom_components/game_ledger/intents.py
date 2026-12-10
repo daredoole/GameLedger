@@ -6,13 +6,14 @@ needs the sentences in custom_sentences/en/game_ledger.yaml from the repository.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv, intent
 import voluptuous as vol
 
-from .const import DOMAIN, SOURCE_NAMES, SOURCES
+from .const import CONF_PERSON, DOMAIN, SOURCE_NAMES, SOURCES
 
 if TYPE_CHECKING:
     from . import GameLedgerData
@@ -38,11 +39,41 @@ def spoken(minutes: float | None) -> str:
     return " and ".join(parts)
 
 
-def _data(hass: HomeAssistant) -> GameLedgerData:
+@dataclass(frozen=True)
+class Who:
+    """The player an answer is about, with the grammar for them."""
+
+    data: GameLedgerData
+    name: str = "You"
+    has: str = "have"
+    is_: str = "are"
+    hasnt: str = "haven't"
+
+
+def _person_of(hass: HomeAssistant, entry: Any) -> Any:
+    return hass.states.get(entry.options.get(CONF_PERSON) or "")
+
+
+def _player(hass: HomeAssistant, name: str | None = None, user_id: str | None = None) -> Who | None:
+    """A player by name (theirs or their person's), or the asker's own, or the first; None for an unknown name."""
     entries = hass.config_entries.async_loaded_entries(DOMAIN)
     if not entries:
         raise intent.IntentHandleError("GameLedger is not set up")
-    return entries[0].runtime_data
+    if name:
+        for entry in entries:
+            person = _person_of(hass, entry)
+            names = {entry.title.casefold(), (person.name if person else "").casefold()} - {""}
+            if name.casefold() in names:
+                own = user_id is not None and person is not None and person.attributes.get("user_id") == user_id
+                if own:
+                    return Who(entry.runtime_data)
+                return Who(entry.runtime_data, entry.title, "has", "is", "hasn't")
+        return None
+    for entry in entries:
+        person = _person_of(hass, entry)
+        if user_id and person and person.attributes.get("user_id") == user_id:
+            return Who(entry.runtime_data)
+    return Who(entries[0].runtime_data)
 
 
 def _platform(value: Any) -> str | None:
@@ -60,11 +91,13 @@ class PlayTimeIntent(intent.IntentHandler):
     intent_type = INTENT_PLAY_TIME
     description = (
         "Reports how long the user has played video games today, this week or in total, "
-        "optionally on one platform (Steam, Xbox, PlayStation or Epic), and the time left under the daily limit."
+        "optionally on one platform (Steam, Xbox, PlayStation or Epic), and the time left under the daily limit. "
+        "Give a player's name to ask about someone else in the household."
     )
     slot_schema = {  # noqa: RUF012 - the base class declares it this way
         vol.Optional("period"): vol.In(list(PERIODS)),
         vol.Optional("platform"): cv.string,
+        vol.Optional("player"): cv.string,
     }
     platforms = None
 
@@ -73,32 +106,37 @@ class PlayTimeIntent(intent.IntentHandler):
         slots = self.async_validate_slots(intent_obj.slots)
         period = slots.get("period", {}).get("value", "today")
         platform = _platform(slots.get("platform", {}).get("value"))
-        snapshot = _data(intent_obj.hass).coordinator.data or {}
+        asked = str(slots.get("player", {}).get("value") or "").strip()
+        who = _player(intent_obj.hass, asked, intent_obj.context.user_id)
+        response = intent_obj.create_response()
+        if who is None:
+            response.async_set_speech(f"I don't know a player called {asked}.")
+            return response
+        snapshot = who.data.coordinator.data or {}
         platforms = snapshot.get("platforms") or {}
         if platform:
             total = (platforms.get(platform) or {}).get(period, 0)
             if round(total or 0) > 0:
-                speech = f"You played {spoken(total)} on {SOURCE_NAMES[platform]} {PERIODS[period]}."
+                speech = f"{who.name} played {spoken(total)} on {SOURCE_NAMES[platform]} {PERIODS[period]}."
             else:
-                speech = f"You haven't played on {SOURCE_NAMES[platform]} {NONE_YET[period]}."
+                speech = f"{who.name} {who.hasnt} played on {SOURCE_NAMES[platform]} {NONE_YET[period]}."
         else:
             per = [(p, (platforms.get(p) or {}).get(period, 0)) for p in SOURCES]
             per = [(p, m) for p, m in per if m and round(m) > 0]
             if not per:
-                speech = f"You haven't played {NONE_YET[period]}."
+                speech = f"{who.name} {who.hasnt} played {NONE_YET[period]}."
             else:
-                speech = f"You played {spoken(sum(m for _, m in per))} {PERIODS[period]}"
+                speech = f"{who.name} played {spoken(sum(m for _, m in per))} {PERIODS[period]}"
                 if len(per) > 1:
                     speech += ": " + ", ".join(f"{spoken(m)} on {SOURCE_NAMES[p]}" for p, m in per)
                 speech += "."
         screen_time = snapshot.get("screen_time") or {}
         if period == "today" and not platform and screen_time.get("limit"):
             speech += (
-                " You have reached today's limit."
+                f" {who.name} {who.has} reached today's limit."
                 if screen_time.get("over_limit")
-                else f" {spoken(screen_time.get('remaining'))} left today."
+                else f" {who.name} {who.has} {spoken(screen_time.get('remaining'))} left today."
             )
-        response = intent_obj.create_response()
         response.async_set_speech(speech)
         return response
 
@@ -108,8 +146,8 @@ class NowPlayingIntent(intent.IntentHandler):
 
     intent_type = INTENT_NOW_PLAYING
     description = (
-        "Tells what game the user is playing right now, or, given a friend's name from Steam, Xbox or "
-        "PlayStation, whether that friend is online and what they are playing."
+        "Tells what game the user is playing right now. Given a name, tells what that household player is "
+        "playing, or whether that friend from Steam, Xbox or PlayStation is online and what they are playing."
     )
     slot_schema = {vol.Optional("name"): cv.string}  # noqa: RUF012
     platforms = None
@@ -118,15 +156,16 @@ class NowPlayingIntent(intent.IntentHandler):
         """Answer from the snapshot, or from the friends list."""
         slots = self.async_validate_slots(intent_obj.slots)
         name = str(slots.get("name", {}).get("value") or "").strip()
-        data = _data(intent_obj.hass)
-        if not name:
-            snapshot = data.coordinator.data or {}
+        who = _player(intent_obj.hass, name, intent_obj.context.user_id)
+        if who is not None:
+            snapshot = who.data.coordinator.data or {}
             if snapshot.get("playing"):
                 platform = SOURCE_NAMES.get(snapshot.get("playing_platform"), "")
-                speech = f"You are playing {snapshot['playing']} on {platform}."
+                speech = f"{who.name} {who.is_} playing {snapshot['playing']} on {platform}."
             else:
-                speech = "You are not playing anything right now."
+                speech = f"{who.name} {who.is_} not playing anything right now."
         else:
+            data = _player(intent_obj.hass, None, intent_obj.context.user_id).data  # type: ignore[union-attr]
             friends = await intent_obj.hass.async_add_executor_job(data.store.friends)
             matches = [f for f in friends if (f.get("name") or "").casefold() == name.casefold()]
             if not matches:

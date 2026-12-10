@@ -6,6 +6,11 @@
         "description": "Pick the accounts to track. Each one takes about 30 seconds on the next screens, and GameLedger adds a **Games** page to the sidebar.",
         "data": { "sources": "Accounts" }
       },
+      "player": {
+        "title": "Add a player",
+        "description": "GameLedger is already tracking someone. Name this player: they get their own accounts, history, devices, daily limit and curfew, and a place in the **Games** page's player switcher. Link a person so the Games page opens on their own stats when they sign in.",
+        "data": { "name": "Player name", "person": "Person" }
+      },
       "reconfigure": {
         "title": "Change accounts",
         "description": "Add or remove accounts. Keys you leave blank on the next screens are kept.",
@@ -45,6 +50,8 @@
     },
     "error": {
       "no_sources": "Pick at least one account.",
+      "name_required": "Enter a name.",
+      "name_taken": "Another player already has that name.",
       "steam_auth": "Steam rejected that Web API key.",
       "steam_not_found": "No Steam profile matches that link or name.",
       "steam_private": "Steam hides this library. Set Game details to Public in your Steam privacy settings, then try again.",
@@ -64,10 +71,11 @@
     "step": {
       "init": {
         "title": "GameLedger options",
-        "data": { "show_panel": "Show Games in the sidebar", "idle_minutes": "Idle after", "track_friends": "Track friends" },
+        "data": { "show_panel": "Show Games in the sidebar", "idle_minutes": "Idle after", "track_friends": "Track friends", "person": "Person" },
         "data_description": {
           "idle_minutes": "When Steam reports you Away while a game is open for this long, that time is not counted (for example a crashed game whose launcher stayed open).",
-          "track_friends": "Show your Steam, Xbox and PlayStation friends, what they are playing and how your play time and achievements compare. Turning this off deletes every stored friend."
+          "track_friends": "Show your Steam, Xbox and PlayStation friends, what they are playing and how your play time and achievements compare. Turning this off deletes every stored friend.",
+          "person": "The person these games belong to. When they sign in, the Games page opens on their stats, and Assist answers \"how long have I played\" for them."
         }
       }
     }
