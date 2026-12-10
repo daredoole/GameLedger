@@ -11,6 +11,8 @@ from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
     BooleanSelector,
+    DeviceSelector,
+    DeviceSelectorConfig,
     EntitySelector,
     EntitySelectorConfig,
     NumberSelector,
@@ -25,12 +27,14 @@ from homeassistant.helpers.selector import (
 )
 import voluptuous as vol
 
-from .api import ApiError, AuthError, EpicClient, NeedsAction, PsnClient, SteamClient, XboxClient
+from .api import ApiError, AuthError, EpicClient, NeedsAction, NintendoClient, PsnClient, SteamClient, XboxClient
 from .const import (
     CONF_DB,
     CONF_EPIC_CODE,
     CONF_EPIC_TOKEN,
     CONF_IDLE_MINUTES,
+    CONF_NINTENDO_DEVICE,
+    CONF_NINTENDO_PLAYER,
     CONF_PERSON,
     CONF_PSN_NPSSO,
     CONF_PSN_TOKEN,
@@ -46,6 +50,9 @@ from .const import (
     EPIC,
     EPIC_CODE_URL,
     NAME,
+    NINTENDO,
+    NINTENDO_DOMAIN,
+    NINTENDO_URL,
     PSN,
     PSN_NPSSO_URL,
     PSN_SIGN_IN_URL,
@@ -66,6 +73,7 @@ PLACEHOLDERS = {
     "epic_code_url": EPIC_CODE_URL,
     "psn_sign_in_url": PSN_SIGN_IN_URL,
     "psn_npsso_url": PSN_NPSSO_URL,
+    "nintendo_url": NINTENDO_URL,
 }
 
 
@@ -128,6 +136,7 @@ class GameLedgerConfigFlow(ConfigFlow, domain=DOMAIN):
         self.pending: list[str] = []
         self.new_tokens: set[str] = set()
         self.player: dict[str, Any] = {}
+        self.nintendo_players: list[str] = []
 
     @staticmethod
     @callback
@@ -208,6 +217,7 @@ class GameLedgerConfigFlow(ConfigFlow, domain=DOMAIN):
             (XBOX, (CONF_XBOX_API_KEY,)),
             (EPIC, (CONF_EPIC_TOKEN,)),
             (PSN, (CONF_PSN_TOKEN,)),
+            (NINTENDO, (CONF_NINTENDO_DEVICE, CONF_NINTENDO_PLAYER)),
         ):
             if source not in self.data[CONF_SOURCES]:
                 for key in keys:
@@ -322,6 +332,53 @@ class GameLedgerConfigFlow(ConfigFlow, domain=DOMAIN):
             errors=errors,
             description_placeholders=PLACEHOLDERS,
         )
+
+    async def async_step_nintendo(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """The Switch, from Home Assistant's Nintendo Switch parental controls integration."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            device = user_input[CONF_NINTENDO_DEVICE]
+            try:
+                players = sorted(map(str, await NintendoClient(self.hass, device, "").report()))
+            except NeedsAction:
+                errors["base"] = "nintendo_missing"
+            except ApiError:
+                errors["base"] = "nintendo_failed"
+            else:
+                if not players:
+                    errors["base"] = "nintendo_no_players"
+                else:
+                    self.data[CONF_NINTENDO_DEVICE] = device
+                    self.nintendo_players = players
+                    if len(players) == 1:
+                        return await self.async_step_nintendo_player({CONF_NINTENDO_PLAYER: players[0]})
+                    return await self.async_step_nintendo_player()
+        schema = vol.Schema(
+            {
+                vol.Required(CONF_NINTENDO_DEVICE, default=self.data.get(CONF_NINTENDO_DEVICE, vol.UNDEFINED)): (
+                    DeviceSelector(DeviceSelectorConfig(integration=NINTENDO_DOMAIN))
+                )
+            }
+        )
+        return self.async_show_form(
+            step_id=NINTENDO, data_schema=schema, errors=errors, description_placeholders=PLACEHOLDERS
+        )
+
+    async def async_step_nintendo_player(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Which of the Switch's players this is."""
+        if user_input is not None:
+            self.data[CONF_NINTENDO_PLAYER] = user_input[CONF_NINTENDO_PLAYER]
+            self._done(NINTENDO)
+            return await self._next()
+        current = self.data.get(CONF_NINTENDO_PLAYER)
+        schema = vol.Schema(
+            {
+                vol.Required(
+                    CONF_NINTENDO_PLAYER, default=current if current in self.nintendo_players else vol.UNDEFINED
+                ): SelectSelector(SelectSelectorConfig(options=self.nintendo_players, mode=SelectSelectorMode.LIST))
+            }
+        )
+        return self.async_show_form(step_id="nintendo_player", data_schema=schema)
 
     async def async_step_reauth(self, entry_data: dict[str, Any]) -> ConfigFlowResult:
         """A key was rejected or the Epic sign-in lapsed."""

@@ -38,6 +38,8 @@ lists:
         out: "playstation"
       - in: "(epic|epic games)"
         out: "epic"
+      - in: "(switch|nintendo|nintendo switch)"
+        out: "nintendo"
   name:
     wildcard: true
   player:

@@ -11,12 +11,16 @@ import time
 from typing import Any
 
 import aiohttp
+from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError, ServiceNotFound
 
+from .const import NINTENDO_DOMAIN
 from .parsers import (
     parse_epic_catalog_item,
     parse_epic_details,
     parse_epic_library,
     parse_epic_playtime,
+    parse_nintendo_usage,
     parse_psn_details,
     parse_psn_friends,
     parse_psn_presence,
@@ -497,6 +501,46 @@ class EpicClient:
         )
         item = (items or {}).get(catalog_id)
         return item if isinstance(item, dict) else None
+
+
+# ---- Nintendo Switch -------------------------------------------------------------------
+class NintendoClient:
+    """Today's play per game for one Switch player, read through Home Assistant's Nintendo integration.
+
+    GameLedger holds no Nintendo credentials: the Nintendo Switch parental controls integration
+    signs in and polls Nintendo, and its device usage report action answers for every player.
+    """
+
+    def __init__(self, hass: HomeAssistant, device_id: str, player: str) -> None:
+        """A Switch (its Home Assistant device) and the player's nickname on it."""
+        self.hass, self.device_id, self.player = hass, device_id, player
+
+    async def report(self) -> dict[str, Any]:
+        """Every player's apps today, as the Nintendo integration reports them."""
+        try:
+            response = await self.hass.services.async_call(
+                NINTENDO_DOMAIN,
+                "device_usage_report",
+                {"device_id": self.device_id},
+                blocking=True,
+                return_response=True,
+            )
+        except ServiceNotFound as err:
+            if self.hass.config_entries.async_entries(NINTENDO_DOMAIN):
+                raise ApiError("The Nintendo integration is not loaded yet") from err  # still starting: retry soon
+            raise NeedsAction("nintendo_missing") from err
+        except HomeAssistantError as err:
+            raise ApiError(f"Nintendo usage report failed: {err}") from err
+        if not isinstance(response, dict):
+            raise ApiError("Nintendo usage report returned nothing")
+        return response
+
+    async def usage(self) -> list[dict[str, Any]] | None:
+        """This player's games today; None when the player is no longer on the Switch."""
+        for nickname, apps in (await self.report()).items():
+            if str(nickname).casefold() == self.player.casefold():
+                return parse_nintendo_usage(apps)
+        return None
 
 
 # ---- PlayStation ---------------------------------------------------------------------

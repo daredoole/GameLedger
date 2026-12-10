@@ -66,6 +66,24 @@ def safe_url(value: Any) -> str | None:
     return "https://" + url.split("://", 1)[1]
 
 
+def parse_nintendo_usage(apps: Any) -> list[dict[str, Any]]:
+    """Today's minutes per game from a Nintendo usage report; ids are made from the name, which is all it has."""
+    games: dict[str, dict[str, Any]] = {}
+    for app in apps if isinstance(apps, list) else []:
+        if not isinstance(app, dict) or not isinstance(app.get("name"), str):
+            continue
+        name = clean_text(app["name"], 120)
+        game_id = re.sub(r"[^a-z0-9]+", "-", name.casefold()).strip("-")[:64]
+        minutes = app.get("playing_time")
+        if not game_id or isinstance(minutes, bool) or not isinstance(minutes, int | float):
+            continue
+        game = games.setdefault(
+            game_id, {"id": game_id, "name": name, "minutes": 0, "image": safe_url(app.get("image"))}
+        )
+        game["minutes"] = max(game["minutes"], min(max(int(minutes), 0), 1440))
+    return list(games.values())
+
+
 def iso_day(value: Any) -> str | None:
     """ISO timestamp to YYYY-MM-DD; None for empty and placeholder dates."""
     ts = parse_iso(value)
