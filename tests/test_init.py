@@ -25,6 +25,7 @@ from custom_components.game_ledger.const import (
     DB_FILE,
     EPIC,
     PANEL_URL,
+    PSN,
     STEAM,
     XBOX,
 )
@@ -160,7 +161,7 @@ async def test_websocket_commands(hass, deps, clients, hass_ws_client):
         return await client.receive_json()
 
     summary = (await call("summary"))["result"]
-    assert summary["configured"] == {STEAM: True, XBOX: True, EPIC: True}
+    assert summary["configured"] == {STEAM: True, XBOX: True, PSN: False, EPIC: True}
     assert summary["status"]["epic"]["ok"] is True
     games = (await call("games"))["result"]
     assert {g["platform"] for g in games} == {STEAM, XBOX, EPIC}

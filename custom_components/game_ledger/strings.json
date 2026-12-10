@@ -26,6 +26,12 @@
         "data": { "xbox_api_key": "OpenXBL API key" },
         "data_description": { "xbox_api_key": "Leave blank to keep the current key." }
       },
+      "psn": {
+        "title": "PlayStation",
+        "description": "1. Sign in at [playstation.com]({psn_sign_in_url}) in this browser.\n2. Open [this PlayStation page]({psn_npsso_url}). It shows a short line of text with an **npsso** value.\n3. Paste that value (64 letters and digits) here. You can also paste the whole page.\n\nGameLedger swaps it for its own sign-in, which lasts about two months; Home Assistant asks you to sign in again when it ends. Treat the value like a password, and don't sign out of playstation.com until setup has finished.",
+        "data": { "psn_npsso": "NPSSO value" },
+        "data_description": { "psn_npsso": "Leave blank to keep the current sign-in." }
+      },
       "epic": {
         "title": "Epic Games",
         "description": "1. Sign in at epicgames.com in this browser.\n2. Open [this Epic sign-in link]({epic_code_url}).\n3. Copy the **authorizationCode** value (32 letters and digits) and paste it here. You can also paste the whole page.\n\nThe code works once and expires within minutes; GameLedger swaps it for its own sign-in. Epic counts time played through the Epic Games Launcher.",
@@ -34,7 +40,7 @@
       },
       "reauth_confirm": {
         "title": "Sign in again",
-        "description": "A key was rejected or the Epic sign-in expired. On the next screens, paste a new key or code where needed; anything left blank is kept."
+        "description": "A key was rejected, or the Epic or PlayStation sign-in expired. On the next screens, paste a new key or code where needed; anything left blank is kept."
       }
     },
     "error": {
@@ -43,6 +49,7 @@
       "steam_not_found": "No Steam profile matches that link or name.",
       "steam_private": "Steam hides this library. Set Game details to Public in your Steam privacy settings, then try again.",
       "xbox_auth": "OpenXBL rejected that API key.",
+      "psn_npsso": "PlayStation did not accept that value. Sign in at playstation.com again, then open the link for a fresh one.",
       "epic_code": "Epic did not accept that code. Codes work once and expire within minutes: open the link again for a new one.",
       "cannot_connect": "Could not reach the service. Try again in a moment."
     },
@@ -60,14 +67,14 @@
         "data": { "show_panel": "Show Games in the sidebar", "idle_minutes": "Idle after", "track_friends": "Track friends" },
         "data_description": {
           "idle_minutes": "When Steam reports you Away while a game is open for this long, that time is not counted (for example a crashed game whose launcher stayed open).",
-          "track_friends": "Show your Steam and Xbox friends, what they are playing and how your play time and achievements compare. Turning this off deletes every stored friend."
+          "track_friends": "Show your Steam, Xbox and PlayStation friends, what they are playing and how your play time and achievements compare. Turning this off deletes every stored friend."
         }
       }
     }
   },
   "selector": {
     "sources": {
-      "options": { "steam": "Steam", "xbox": "Xbox", "epic": "Epic Games" }
+      "options": { "steam": "Steam", "xbox": "Xbox", "psn": "PlayStation", "epic": "Epic Games" }
     }
   },
   "issues": {
@@ -78,6 +85,10 @@
     "steam_friends_private": {
       "title": "Steam friends list is private",
       "description": "GameLedger cannot read your Steam friends list. In Steam, open your profile's privacy settings and set **Friends List** to **Public**, or turn off **Track friends** in the GameLedger options. This notice clears on the next sync."
+    },
+    "psn_private": {
+      "title": "PlayStation game history is private",
+      "description": "PlayStation hides your played games from GameLedger. On playstation.com, open **Privacy settings** and set **Gaming | Media** (Games and Game Activity) so you can see it, at least **Only Me**. This notice clears on the next sync."
     },
     "steam_library_private": {
       "title": "Steam library is private",
@@ -91,7 +102,8 @@
       "play_time_week": { "name": "Play time this week" },
       "lifetime_play_time": { "name": "Lifetime play time" },
       "achievements": { "name": "Achievements" },
-      "gamerscore": { "name": "Gamerscore" }
+      "gamerscore": { "name": "Gamerscore" },
+      "trophy_level": { "name": "Trophy level" }
     },
     "binary_sensor": {
       "playing": { "name": "Playing" }

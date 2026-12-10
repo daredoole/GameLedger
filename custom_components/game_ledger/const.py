@@ -11,8 +11,9 @@ VERSION: Final = "0.2.0"
 STEAM: Final = "steam"
 XBOX: Final = "xbox"
 EPIC: Final = "epic"
-SOURCES: Final = (STEAM, XBOX, EPIC)
-SOURCE_NAMES: Final = {STEAM: "Steam", XBOX: "Xbox", EPIC: "Epic Games"}
+PSN: Final = "psn"
+SOURCES: Final = (STEAM, XBOX, PSN, EPIC)
+SOURCE_NAMES: Final = {STEAM: "Steam", XBOX: "Xbox", PSN: "PlayStation", EPIC: "Epic Games"}
 
 CONF_SOURCES: Final = "sources"
 CONF_STEAM_API_KEY: Final = "steam_api_key"
@@ -20,6 +21,8 @@ CONF_STEAM_ID: Final = "steam_id"
 CONF_XBOX_API_KEY: Final = "xbox_api_key"
 CONF_EPIC_CODE: Final = "epic_code"
 CONF_EPIC_TOKEN: Final = "epic_token"  # noqa: S105 - a config key, not a secret
+CONF_PSN_NPSSO: Final = "psn_npsso"
+CONF_PSN_TOKEN: Final = "psn_token"  # noqa: S105 - a config key, not a secret
 CONF_SHOW_PANEL: Final = "show_panel"
 CONF_IDLE_MINUTES: Final = "idle_minutes"
 CONF_TRACK_FRIENDS: Final = "track_friends"
@@ -34,6 +37,9 @@ DB_FILE: Final = "game_ledger.db"
 STEAM_KEY_URL: Final = "https://steamcommunity.com/dev/apikey"
 STEAM_PRIVACY_URL: Final = "https://steamcommunity.com/my/edit/settings"
 XBOX_KEY_URL: Final = "https://xbl.io/"
+PSN_SIGN_IN_URL: Final = "https://www.playstation.com/"
+PSN_NPSSO_URL: Final = "https://ca.account.sony.com/api/v1/ssocookie"
+PSN_PRIVACY_URL: Final = "https://www.playstation.com/acct/management"
 EPIC_CLIENT_ID: Final = "34a02cf8f4414e29b15921876da36f9a"
 EPIC_CODE_URL: Final = f"https://www.epicgames.com/id/api/redirect?clientId={EPIC_CLIENT_ID}&responseType=code"
 

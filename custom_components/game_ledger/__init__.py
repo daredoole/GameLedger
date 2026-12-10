@@ -1,7 +1,8 @@
-"""GameLedger: Steam, Xbox and Epic Games play history for Home Assistant."""
+"""GameLedger: Steam, Xbox, PlayStation and Epic Games play history for Home Assistant."""
 
 from __future__ import annotations
 
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -16,10 +17,11 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.util import dt as dt_util
 
-from .api import EpicClient, SteamClient, XboxClient
+from .api import EpicClient, PsnClient, SteamClient, XboxClient
 from .const import (
     CONF_EPIC_TOKEN,
     CONF_IDLE_MINUTES,
+    CONF_PSN_TOKEN,
     CONF_SHOW_PANEL,
     CONF_SOURCES,
     CONF_STEAM_API_KEY,
@@ -30,6 +32,7 @@ from .const import (
     DEFAULT_IDLE_MINUTES,
     DOMAIN,
     EPIC,
+    PSN,
     STEAM,
     XBOX,
 )
@@ -71,8 +74,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: GameLedgerConfigEntry) -
     data = entry.data
     sources = data.get(CONF_SOURCES, [])
 
-    async def save_token(token: dict[str, Any]) -> None:
-        hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_EPIC_TOKEN: token})
+    def saver(key: str) -> Callable[[dict[str, Any]], Awaitable[None]]:
+        async def save(token: dict[str, Any]) -> None:
+            hass.config_entries.async_update_entry(entry, data={**entry.data, key: token})
+
+        return save
 
     ledger = Ledger(
         hass,
@@ -80,7 +86,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: GameLedgerConfigEntry) -
         store,
         steam=SteamClient(session, data[CONF_STEAM_API_KEY], data[CONF_STEAM_ID]) if STEAM in sources else None,
         xbox=XboxClient(session, data[CONF_XBOX_API_KEY]) if XBOX in sources else None,
-        epic=EpicClient(session, data.get(CONF_EPIC_TOKEN), save_token) if EPIC in sources else None,
+        epic=EpicClient(session, data.get(CONF_EPIC_TOKEN), saver(CONF_EPIC_TOKEN)) if EPIC in sources else None,
+        psn=PsnClient(session, data.get(CONF_PSN_TOKEN), saver(CONF_PSN_TOKEN)) if PSN in sources else None,
         idle_minutes=entry.options.get(CONF_IDLE_MINUTES, DEFAULT_IDLE_MINUTES),
         friends=entry.options.get(CONF_TRACK_FRIENDS, True),
     )

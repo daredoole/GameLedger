@@ -10,7 +10,7 @@
   --bg:#08090d; --surface:#14161c; --surface-2:#1b1e26; --surface-3:#232733;
   --ring:rgba(255,255,255,.08); --grid:#2a2d36; --axis:#474747;
   --text:#efefef; --text-2:#9c9c9c; --text-3:#6f7380;
-  --steam:#338ced; --xbox:#0aac23; --epic:#e24d8b; --gold:#fbb315;
+  --steam:#338ced; --xbox:#0aac23; --psn:#7b61ff; --epic:#e24d8b; --gold:#fbb315;
   --r:16px; --gap:16px;
 }
 *{box-sizing:border-box}
@@ -78,7 +78,7 @@ button,select,input{font:inherit;color:inherit}
 .badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;
   padding:3px 8px;border-radius:999px;background:rgba(11,12,16,.7);border:1px solid var(--ring);color:var(--text)}
 .badge i{width:7px;height:7px;border-radius:50%;display:inline-block}
-.badge.steam i{background:var(--steam)}.badge.xbox i{background:var(--xbox)}.badge.epic i{background:var(--epic)}
+.badge.steam i{background:var(--steam)}.badge.xbox i{background:var(--xbox)}.badge.psn i{background:var(--psn)}.badge.epic i{background:var(--epic)}
 
 /* filters */
 .filters{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:18px 0 14px}
@@ -146,6 +146,8 @@ details.table td:first-child,details.table th:first-child{text-align:left}
 .pill{border-radius:999px;padding:1px 7px;font-weight:650;font-size:11px;border:1px solid var(--ring)}
 .pill.rare{color:#0b0b0b;background:var(--gold);border-color:transparent}
 .pill.ultra{color:#fff;background:linear-gradient(90deg,#9887ef,#e24d8b);border-color:transparent}
+.pill.tier{display:inline-flex;align-items:center;gap:5px}.pill.tier::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--t)}
+.pill.tier.bronze{--t:#c98a5a}.pill.tier.silver{--t:#c3cad6}.pill.tier.gold{--t:#e8b93c}.pill.tier.platinum{--t:#b9d3f0}
 
 /* library */
 .lib-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:28px 0 14px}
@@ -332,7 +334,7 @@ h4{margin:18px 0 10px;font-size:14px;font-weight:650}
       <button data-v="7">7D</button><button data-v="30">30D</button><button data-v="90">90D</button><button data-v="365">1Y</button><button data-v="all">All</button>
     </div>
     <div class="seg" id="f-platform" aria-label="Platform">
-      <button data-v="all">All</button><button data-v="steam">Steam</button><button data-v="xbox">Xbox</button><button data-v="epic" hidden>Epic</button>
+      <button data-v="all">All</button><button data-v="steam">Steam</button><button data-v="xbox">Xbox</button><button data-v="psn" hidden>PlayStation</button><button data-v="epic" hidden>Epic</button>
     </div>
     <div class="seg" id="f-est" aria-label="Estimated play time">
       <button data-v="on" title="Include play time estimated from achievement dates and last-played dates">With estimates</button><button data-v="off">Tracked only</button>
@@ -395,11 +397,13 @@ h4{margin:18px 0 10px;font-size:14px;font-weight:650}
 <script>
 'use strict';
 const NS='http://www.w3.org/2000/svg';
-const C={steam:'#338ced',xbox:'#0aac23',epic:'#e24d8b',grid:'#2a2d36',axis:'#474747',surface:'#14161c'};
+const C={steam:'#338ced',xbox:'#0aac23',psn:'#7b61ff',epic:'#e24d8b',grid:'#2a2d36',axis:'#474747',surface:'#14161c'};
 // A friend's bar beside yours: checked for colour-blind separation against each platform colour.
-const FC={steam:'#d27a1e',xbox:'#a66be0'};
-const PL={steam:'Steam',xbox:'Xbox',epic:'Epic'};
-const PLATS=['steam','xbox','epic'];
+const FC={steam:'#d27a1e',xbox:'#a66be0',psn:'#d27a1e'};
+const PL={steam:'Steam',xbox:'Xbox',psn:'PlayStation',epic:'Epic'};
+const TIERS={bronze:'Bronze',silver:'Silver',gold:'Gold',platinum:'Platinum'};
+const achWord=p=>p==='psn'?'Trophies':'Achievements';
+const PLATS=['steam','xbox','psn','epic'];
 const ACTIONS={reauth:'Sign-in needed: Settings → Devices & services → GameLedger → Reconfigure',
   steam_private:'Set Steam “Game details” to Public to sync achievements',
   steam_library_private:'Set Steam “Game details” to Public so GameLedger can see your games'};
@@ -528,7 +532,7 @@ function renderHero(){
   const prof=h('div',{class:'profiles'});
   for(const p of PLATS){const pr=s.profiles[p];if(!pr)continue;
     const av=img(pr.avatar_url||'data:,','');av.onerror=()=>av.style.visibility='hidden';
-    prof.append(h('div',{class:'prof'},av,h('div',{},h('b',{text:pr.name||PL[p]}),h('span',{text:p==='xbox'&&pr.score?fmtInt(pr.score)+' G':PL[p]}))));}
+    prof.append(h('div',{class:'prof'},av,h('div',{},h('b',{text:pr.name||PL[p]}),h('span',{text:p==='xbox'&&pr.score?fmtInt(pr.score)+' G':p==='psn'&&pr.score?'Level '+fmtInt(pr.score):PL[p]}))));}
   el.append(prof);
 }
 
@@ -564,7 +568,7 @@ function renderKpis(){
   const ach=D.timeline.filter(r=>r.day>=sk&&pOk(r.platform)).reduce((a,r)=>a+r.count,0);
   const games=new Set(rows.map(r=>r.platform+r.id)).size;
   const life=D.games.filter(g=>pOk(g.platform)).reduce((a,g)=>a+(g.minutes||0),0);
-  const xp=D.summary.profiles.xbox;
+  const xp=D.summary.profiles.xbox,ps=D.summary.profiles.psn;
   const rl=state.range==='all'?'all recorded history':`last ${state.range} days`;
   const tiles=[
     ['Play time',fmtH(mins),[rl,replayMins>=6?`${fmtH(replayMins)} Steam Replay`:'',estMins>=6?`~${fmtH(estMins)} estimated`:''].filter(Boolean).join(' · ')],
@@ -573,6 +577,7 @@ function renderKpis(){
     ['Achievements',fmtInt(ach),state.range==='all'?'all time':rl],
     ['Lifetime play time',fmtH(life),`${D.games.filter(g=>pOk(g.platform)&&g.minutes>0).length} games with play time`],
     state.platform==='steam'?['Steam achievements',fmtInt(D.timeline.filter(r=>r.platform==='steam').reduce((a,r)=>a+r.count,0)),'all time']
+      :state.platform==='psn'||(!xp&&ps)?['Trophy level',ps&&ps.score?fmtInt(ps.score):'—',ps?ps.name||'PlayStation':'PlayStation not connected']
       :['Gamerscore',xp&&xp.score?fmtInt(xp.score):'—',xp?xp.name||'Xbox':'Xbox not connected'],
   ];
   $('#kpis').replaceChildren(...tiles.map(([l,v,s])=>h('div',{class:'card kpi'},h('div',{class:'label',text:l}),h('div',{class:'value',text:v}),h('div',{class:'sub',text:s}))));
@@ -761,7 +766,8 @@ function achCard(a,withGame){
   if(a.rarity!=null){if(a.rarity<=1)meta.append(h('span',{class:'pill ultra',text:'Ultra rare '+a.rarity.toFixed(1)+'%'}));
     else if(a.rarity<=10)meta.append(h('span',{class:'pill rare',text:'Rare '+a.rarity.toFixed(1)+'%'}));
     else meta.append(h('span',{text:a.rarity.toFixed(0)+'% of players'}));}
-  if(a.score)meta.append(h('span',{class:'pill',text:a.score+' G'}));
+  if(a.tier)meta.append(h('span',{class:'pill tier '+a.tier,text:TIERS[a.tier]||a.tier}));
+  else if(a.score)meta.append(h('span',{class:'pill',text:a.score+' G'}));
   return h('div',{class:'ach'+(a.unlocked===0?' locked':'')},icon,h('div',{style:{minWidth:0}},h('b',{text:a.name||'Achievement'}),withGame?h('div',{class:'g',text:a.game}):null,a.description?h('div',{class:'d',text:a.description}):null,meta));
 }
 function renderRecent(){
@@ -895,18 +901,18 @@ async function openGame(items){
       h('div',{},h('b',{text:fmtH(G.minutes)}),h('span',{text:'lifetime on '+PL[G.platform]})),
       h('div',{},h('b',{text:G.last_played?ago(G.last_played):'—'}),h('span',{text:'last played'})),
       h('div',{},h('b',{text:G.ach_total?`${G.ach_unlocked||0}/${G.ach_total}`:(G.ach_unlocked?fmtInt(G.ach_unlocked):'—')}),h('span',{text:G.ach_total?Math.round((G.ach_unlocked||0)/G.ach_total*100)+'% achievements':(G.ach_unlocked?'achievements unlocked':'no achievements')})),
-      G.score_total?h('div',{},h('b',{text:`${fmtInt(G.score_unlocked||0)}/${fmtInt(G.score_total)}`}),h('span',{text:'gamerscore'})):null);
+      G.score_total?h('div',{},h('b',{text:`${fmtInt(G.score_unlocked||0)}/${fmtInt(G.score_total)}`}),h('span',{text:G.platform==='psn'?'trophy points':'gamerscore'})):null);
     const about=h('div',{},h('p',{class:'muted',text:'Loading game info…'}));const news=h('div');const achBox=h('div');
     const body=h('div',{class:'m-body'},stats,about);
     const friends=det.friends||[];let cmp=null;
     const drawAch=()=>{
       achBox.replaceChildren();if(!det.achievements.length)return;
-      if(!cmp){achBox.append(h('h4',{text:`Achievements (${det.achievements.filter(a=>a.unlocked).length}/${det.achievements.length})`}),
+      if(!cmp){achBox.append(h('h4',{text:`${achWord(G.platform)} (${det.achievements.filter(a=>a.unlocked).length}/${det.achievements.length})`}),
         h('div',{class:'ach-list'},...det.achievements.map(a=>achCard({...a,platform:G.platform,game_id:G.id},false))));return;}
       const who=cmp.f.name,theirs=cmp.unlocks;
-      achBox.append(h('div',{class:'panel-head',style:{marginTop:'18px'}},h('h4',{style:{margin:0},text:`Achievements: you and ${who}`}),
+      achBox.append(h('div',{class:'panel-head',style:{marginTop:'18px'}},h('h4',{style:{margin:0},text:`${achWord(G.platform)}: you and ${who}`}),
         h('button',{class:'btn',style:{marginLeft:'auto'},text:'Stop comparing',onclick:()=>{cmp=null;drawAch();}})));
-      if(!theirs){achBox.append(h('p',{class:'muted',text:cmp.failed?`Could not load ${who}'s achievements. Try again later.`:`${who} keeps their achievements for this game private.`}));return;}
+      if(!theirs){achBox.append(h('p',{class:'muted',text:cmp.failed?`Could not load ${who}'s ${achWord(G.platform).toLowerCase()}. Try again later.`:`${who} keeps their ${achWord(G.platform).toLowerCase()} for this game private.`}));return;}
       const has=a=>!!theirs[a.ach_id];
       const keep={all:()=>true,both:a=>a.unlocked&&has(a),you:a=>a.unlocked&&!has(a),them:a=>!a.unlocked&&has(a)};
       const label={all:'All',both:'Both',you:'Only you',them:'Only '+who};
@@ -928,7 +934,7 @@ async function openGame(items){
         const when=f.playing?'Playing now':f.last_played?'Played '+ago(f.last_played):'Not played yet';
         return h('div',{class:'who-row'},avatar(f),h('div',{style:{minWidth:0}},h('b',{text:f.name}),
           h('div',{class:'sub'},h('span',{class:f.playing?'play':'',text:when}),val?' · '+val:'')),
-          canCmp?h('button',{class:'btn','aria-label':'Compare achievements with '+f.name,text:'Compare',onclick:()=>compare(f)}):null);})));}
+          canCmp?h('button',{class:'btn','aria-label':`Compare ${achWord(G.platform).toLowerCase()} with ${f.name}`,text:'Compare',onclick:()=>compare(f)}):null);})));}
     if(det.daily.filter(eOk).length){body.append(h('h4',{text:'Play history'+(det.daily.some(r=>r.est)&&state.est==='on'?' (hatched = estimated)':'')}));body.append(miniBars(det.daily,G.platform));}
     if(det.sessions.length){body.append(h('h4',{text:'Recent sessions'}),h('div',{class:'sessions'},...det.sessions.slice(0,8).map(s=>h('span',{text:new Date(s.start*1000).toLocaleDateString(undefined,{month:'short',day:'numeric'})+' · '+fmtDur((s.end-s.start)/60)}))));}
     body.append(news,achBox);drawAch();
@@ -1007,6 +1013,7 @@ function syncSeg(id,key){document.querySelectorAll(`#${id} button`).forEach(b=>{
     syncSeg(id,key);if(key==='range'&&state.range==='all'&&D.loadedDays<9200)load();else renderAll();};});}
 function renderAll(){
   document.querySelector('#f-platform [data-v="epic"]').hidden=!hasP('epic');
+  document.querySelector('#f-platform [data-v="psn"]').hidden=!hasP('psn');
   if(!D.summary)return;
   document.querySelectorAll('.chart svg').forEach(s=>s.style.opacity=.6);
   renderSync();renderHero();renderKpis();renderDaily();renderAch();renderHeat();renderTod();renderTop();renderRecent();renderFriends();renderLibrary();

@@ -135,7 +135,8 @@ test("hero: idle game, last played game, unknown game and missing images", async
   await expect(page.locator("#hero .hero-cover img")).toHaveAttribute("src", "http://img.test/cover.png");
   await expect(page.locator(".prof img").first()).toHaveCSS("visibility", "hidden");
   await expect(page.locator(".prof").nth(1)).toContainText("Xbox");
-  await expect(page.locator(".prof").nth(2)).toContainText("Epic");
+  await expect(page.locator(".prof").nth(2)).toContainText("Level 214");
+  await expect(page.locator(".prof").nth(3)).toContainText("Epic");
   await page.clock.runFor(60000); // same artwork again: the ambient background is kept
   await expect(page.locator("#ambient")).toHaveClass(/on/);
 

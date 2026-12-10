@@ -586,3 +586,207 @@ def parse_epic_playtime(data: Any) -> dict[str, int]:
         for item in data or []
         if isinstance(item, dict) and item.get("artifactId")
     }
+
+
+# ---- PlayStation ------------------------------------------------------------------
+PSN_DEVICES = {"ps5_native_game": "PS5", "ps4_game": "PS4", "pspc_game": "PC"}
+PSN_TROPHY_POINTS = {"bronze": 15, "silver": 30, "gold": 90, "platinum": 300}
+_PSN_DURATION = re.compile(r"^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?)?$")
+
+
+def psn_minutes(value: Any) -> int:
+    """An ISO-8601 duration such as PT228H56M33S to whole minutes; 0 when absent or malformed."""
+    match = _PSN_DURATION.match(value) if isinstance(value, str) else None
+    if not match:
+        return 0
+    days, hours, minutes, seconds = (float(part or 0) for part in match.groups())
+    return int((days * 86400 + hours * 3600 + minutes * 60 + seconds) // 60)
+
+
+def psn_title_id(value: Any) -> str | None:
+    """A title id without its _00 suffix, so presence and the game list agree (PPSA01234_00 -> PPSA01234)."""
+    if not isinstance(value, str) or not re.fullmatch(r"[A-Z]{4}\d{5}(_\d\d)?", value):
+        return None
+    return value[:9]
+
+
+def _psn_images(images: Any) -> dict[str, str]:
+    out: dict[str, str] = {}
+    for image in images or []:
+        if isinstance(image, dict) and (url := safe_url(image.get("url"))):
+            out.setdefault(str(image.get("type") or "").upper(), url)
+    return out
+
+
+def parse_psn_titles(data: Any) -> list[dict[str, Any]]:
+    """The game list to games with lifetime minutes, art, device and play dates."""
+    out = []
+    for title in (data or {}).get("titles") or []:
+        game_id = psn_title_id(title.get("titleId"))
+        if not game_id:
+            continue
+        concept = title.get("concept") or {}
+        images = _psn_images((concept.get("media") or {}).get("images") or (title.get("media") or {}).get("images"))
+        icon = safe_url(title.get("imageUrl"))
+        cover = [u for u in (images.get("MASTER"), images.get("GAMEHUB_COVER_ART"), icon) if u]
+        hero = [u for u in (images.get("GAMEHUB_COVER_ART"), images.get("FOUR_BY_THREE_BANNER"), icon) if u]
+        out.append(
+            {
+                "game_id": game_id,
+                "name": title.get("localizedName") or title.get("name") or f"Title {game_id}",
+                "cover": cover,
+                "hero": hero,
+                "minutes": psn_minutes(title.get("playDuration")),
+                "last_played": parse_iso(title.get("lastPlayedDateTime")),
+                "first_played": parse_iso(title.get("firstPlayedDateTime")),
+                "devices": [PSN_DEVICES.get(str(title.get("category")), "PlayStation")],
+            }
+        )
+    return out
+
+
+def parse_psn_profile(data: Any) -> dict[str, Any]:
+    """Online ID and the largest avatar."""
+    data = (data or {}).get("profile") or data or {}
+    avatars = sorted(
+        (a for a in data.get("avatars") or data.get("avatarUrls") or [] if isinstance(a, dict)),
+        key=lambda a: {"s": 0, "m": 1, "l": 2, "xl": 3}.get(str(a.get("size")).lower(), 1),
+    )
+    avatar = next((safe_url(a.get("url") or a.get("avatarUrl")) for a in reversed(avatars)), None)
+    return {"name": data.get("onlineId"), "avatar": avatar}
+
+
+def parse_psn_presence(data: Any) -> tuple[str | None, str | None, bool]:
+    """(title id, title name, online) from a basic presence."""
+    presence = (data or {}).get("basicPresence") or data or {}
+    online = str((presence.get("primaryPlatformInfo") or {}).get("onlineStatus")).lower() == "online"
+    game = next(iter(presence.get("gameTitleInfoList") or []), None) or {}
+    title_id = psn_title_id(game.get("npTitleId"))
+    return (title_id, game.get("titleName"), online) if title_id and online else (None, None, online)
+
+
+def parse_psn_trophy_level(data: Any) -> int | None:
+    """Trophy level from the trophy summary."""
+    level = (data or {}).get("trophyLevel")
+    return int(level) if isinstance(level, int | str) and str(level).isdigit() else None
+
+
+def parse_psn_title_map(data: Any) -> dict[str, tuple[str, str]]:
+    """Title id to (trophy set id, service) for the titles that have trophies."""
+    out = {}
+    for title in (data or {}).get("titles") or []:
+        game_id = psn_title_id(title.get("npTitleId"))
+        sets = title.get("trophyTitles") or []
+        if game_id and sets and re.fullmatch(r"NPWR\d{5}_\d\d", str(sets[0].get("npCommunicationId"))):
+            out[game_id] = (
+                sets[0]["npCommunicationId"],
+                "trophy2" if sets[0].get("npServiceName") == "trophy2" else "trophy",
+            )
+    return out
+
+
+def parse_psn_trophies(definitions: Any, earned: Any) -> list[dict[str, Any]]:
+    """A trophy set and the owner's progress to achievement items; the score is the tier's trophy points."""
+    mine = {t.get("trophyId"): t for t in (earned or {}).get("trophies") or []}
+    out = []
+    for trophy in (definitions or {}).get("trophies") or []:
+        trophy_id = trophy.get("trophyId")
+        if trophy_id is None:
+            continue
+        progress = mine.get(trophy_id) or {}
+        tier = str(trophy.get("trophyType") or "").lower()
+        rate = progress.get("trophyEarnedRate") or trophy.get("trophyEarnedRate")
+        out.append(
+            {
+                "id": str(trophy_id),
+                "name": clean_text(trophy.get("trophyName"), 120) or f"Trophy {trophy_id}",
+                "description": clean_text(trophy.get("trophyDetail"), 300),
+                "icon": safe_url(trophy.get("trophyIconUrl")),
+                "unlocked": bool(progress.get("earned")),
+                "unlocked_at": parse_iso(progress.get("earnedDateTime")) if progress.get("earned") else None,
+                "rarity": float(rate) if isinstance(rate, int | float | str) and _is_number(rate) else None,
+                "score": PSN_TROPHY_POINTS.get(tier),
+                "tier": tier if tier in PSN_TROPHY_POINTS else None,
+            }
+        )
+    return out
+
+
+def _is_number(value: Any) -> bool:
+    try:
+        float(value)
+    except (TypeError, ValueError):
+        return False
+    return True
+
+
+def parse_psn_unlocks(data: Any) -> dict[str, int] | None:
+    """A friend's trophies for one set: id to unlock time (1 when the time is unknown), 0 when locked."""
+    trophies = (data or {}).get("trophies")
+    if not isinstance(trophies, list):
+        return None
+    return {
+        str(t["trophyId"]): (parse_iso(t.get("earnedDateTime")) or 1) if t.get("earned") else 0
+        for t in trophies
+        if t.get("trophyId") is not None
+    }
+
+
+def parse_psn_friends(account_ids: list[str], profiles: Any, presences: Any) -> list[dict[str, Any]]:
+    """Friend ids, their profiles and presences to the common friend shape. Online IDs only, never real names."""
+    by_id = {str(p.get("accountId")): p for p in (presences or {}).get("basicPresences") or []}
+    out = []
+    for account_id, profile in zip(account_ids, (profiles or {}).get("profiles") or [], strict=False):
+        if not re.fullmatch(r"\d{1,20}", str(account_id)) or not isinstance(profile, dict):
+            continue
+        presence = by_id.get(str(account_id)) or {}
+        game_id, game_name, online = parse_psn_presence(presence)
+        info = parse_psn_profile(profile)
+        status = f"Playing {game_name}" if game_name else ("Online" if online else "Offline")
+        out.append(
+            {
+                "friend_id": str(account_id),
+                "name": info["name"] or "PlayStation friend",
+                "avatar_url": info["avatar"],
+                "online": int(online),
+                "status": status,
+                "game_id": game_id,
+                "game_name": game_name,
+                "last_seen": parse_iso((presence.get("primaryPlatformInfo") or {}).get("lastOnlineDate")),
+                "since": None,
+                "score": None,
+                "private": 0,
+            }
+        )
+    return out
+
+
+def parse_psn_details(data: Any) -> dict[str, Any] | None:
+    """A title's concept to the panel's game details; None when the catalog has none."""
+    concept = next(iter(data), None) if isinstance(data, list) else data
+    if not isinstance(concept, dict) or not concept.get("name"):
+        return None
+    images = _psn_images((concept.get("media") or {}).get("images"))
+    shots = [
+        {"thumb": url, "full": url}
+        for image in (concept.get("media") or {}).get("images") or []
+        if str(image.get("type")).upper() == "SCREENSHOT" and (url := safe_url(image.get("url")))
+    ][:12]
+    descriptions = {str(d.get("type")).upper(): d.get("value") for d in concept.get("descriptions") or []}
+    release = (concept.get("releaseDate") or {}).get("value") or (concept.get("releaseDate") or {}).get("date")
+    genres = [str(g).replace("_", " ").title() for g in concept.get("genres") or [] if isinstance(g, str)][:4]
+    concept_id = concept.get("id")
+    return {
+        "description": clean_text(descriptions.get("SHORT") or descriptions.get("LONG")),
+        "release_date": iso_day(release),
+        "coming_soon": False,
+        "developers": [],
+        "publishers": _names([concept.get("publisherName")]),
+        "genres": genres,
+        "screenshots": shots,
+        "website": None,
+        "store_url": f"https://store.playstation.com/concept/{concept_id}" if str(concept_id).isdigit() else None,
+        "score": None,
+        "score_url": None,
+        "background": images.get("GAMEHUB_COVER_ART") or images.get("BACKGROUND_LAYER_ART"),
+    }

@@ -4,6 +4,25 @@ All notable changes to GameLedger are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- PlayStation (PS4 and PS5): live presence and sessions, lifetime play time per game, trophies with their tier (bronze, silver, gold, platinum) and trophy points, trophy level, store details, and friends with play-time and trophy comparisons.
+- `sensor.playstation_trophy_level`, plus PlayStation now-playing, playing, play time and trophy sensors.
+- A PlayStation filter on the Games page. Trophies show their tier instead of points.
+- A repair notice when PlayStation game history is private.
+
+### Security
+
+- The NPSSO value is checked for shape, used once to sign in and never stored; only the rotating sign-in token is kept, and diagnostics redact it.
+- PlayStation ids are validated before they are used in a request, and image and store links must be `https://`.
+- PlayStation requests stay under Sony's rate limit (240 of 300 per 15 minutes).
+
+### Changed
+
+- The database gains a trophy `tier` column (schema version 2), added automatically on upgrade.
+
 ## [0.2.0] - 2026-12-09
 
 ### Added

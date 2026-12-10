@@ -13,7 +13,7 @@ import threading
 import time
 from typing import Any
 
-from .const import EPIC, MIN_VALID_TS, STEAM, XBOX
+from .const import EPIC, MIN_VALID_TS, PSN, STEAM, XBOX
 from .parsers import steam_art
 
 SCHEMA = """
@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS sessions(
 CREATE INDEX IF NOT EXISTS sessions_time ON sessions(start);
 CREATE TABLE IF NOT EXISTS achievements(
   platform TEXT, game_id TEXT, ach_id TEXT, name TEXT, description TEXT,
-  icon_url TEXT, unlocked INTEGER, unlocked_at INTEGER, rarity REAL, score INTEGER,
+  icon_url TEXT, unlocked INTEGER, unlocked_at INTEGER, rarity REAL, score INTEGER, tier TEXT,
   PRIMARY KEY(platform, game_id, ach_id));
 CREATE INDEX IF NOT EXISTS ach_time ON achievements(unlocked_at);
 CREATE TABLE IF NOT EXISTS profile(
@@ -167,6 +167,12 @@ class Store:
                         continue
                     self.db.execute("UPDATE meta SET value=? WHERE key=?", (json.dumps(fixed), key))
                 self.db.execute("PRAGMA user_version=1")
+            if version < 2:
+                # PlayStation trophy tiers (bronze, silver, gold, platinum).
+                columns = {r[1] for r in self.db.execute("PRAGMA table_info(achievements)")}
+                if "tier" not in columns:
+                    self.db.execute("ALTER TABLE achievements ADD COLUMN tier TEXT")
+                self.db.execute("PRAGMA user_version=2")
 
     def close(self) -> None:
         """Close the connection."""
@@ -331,12 +337,13 @@ class Store:
             for item in items:
                 self.db.execute(
                     "INSERT INTO achievements(platform,game_id,ach_id,name,description,icon_url,unlocked,"
-                    "unlocked_at,rarity,score) VALUES(?,?,?,?,?,?,?,?,?,?) "
+                    "unlocked_at,rarity,score,tier) VALUES(?,?,?,?,?,?,?,?,?,?,?) "
                     "ON CONFLICT(platform,game_id,ach_id) DO UPDATE SET name=excluded.name, "
                     "description=excluded.description, icon_url=COALESCE(excluded.icon_url, achievements.icon_url), "
                     "unlocked=excluded.unlocked, unlocked_at=COALESCE(excluded.unlocked_at, achievements.unlocked_at), "
                     "rarity=COALESCE(excluded.rarity, achievements.rarity), "
-                    "score=COALESCE(excluded.score, achievements.score)",
+                    "score=COALESCE(excluded.score, achievements.score), "
+                    "tier=COALESCE(excluded.tier, achievements.tier)",
                     (
                         platform,
                         game_id,
@@ -348,6 +355,7 @@ class Store:
                         item.get("unlocked_at"),
                         item.get("rarity"),
                         item.get("score"),
+                        item.get("tier"),
                     ),
                 )
             fields: dict[str, Any] = {
@@ -426,6 +434,37 @@ class Store:
                     ach_total=title["ach_total"],
                     ach_unlocked=title["ach_unlocked"],
                 )
+
+    def apply_psn_titles(self, titles: list[dict[str, Any]], ts: int) -> int:
+        """PlayStation game list: names, art, devices, last played, then lifetime minutes."""
+        with self.lock:
+            for title in titles:
+                self.upsert_game(
+                    PSN,
+                    title["game_id"],
+                    name=title["name"],
+                    cover_urls=title["cover"] or None,
+                    hero_urls=title["hero"] or None,
+                    devices=title["devices"],
+                )
+                if title["last_played"]:
+                    self.run(
+                        "UPDATE games SET last_played=MAX(COALESCE(last_played,0),?) WHERE platform=? AND game_id=?",
+                        title["last_played"],
+                        PSN,
+                        title["game_id"],
+                    )
+            return self.apply_totals(PSN, {t["game_id"]: t["minutes"] for t in titles}, ts)
+
+    def psn_achievement_queue(self, limit: int) -> list[dict[str, Any]]:
+        """PlayStation games whose trophies are missing or older than their last play, most recent first."""
+        return self.q(
+            "SELECT game_id, CAST(COALESCE(last_played,0) AS TEXT) AS sig FROM games WHERE platform=? "
+            "AND (ach_sig IS NULL OR ach_sig != CAST(COALESCE(last_played,0) AS TEXT)) "
+            "ORDER BY last_played DESC LIMIT ?",
+            PSN,
+            limit,
+        )
 
     def xbox_minute_ids(self, since: int) -> list[str]:
         """Xbox titles played since `since`, most recent first."""
@@ -742,7 +781,7 @@ class Store:
         """Latest unlocks with their game name."""
         return self.q(
             "SELECT a.platform, a.game_id, a.ach_id, a.name, a.description, a.unlocked_at, a.rarity, a.score, "
-            "a.icon_url, g.name AS game FROM achievements a JOIN games g USING(platform, game_id) "
+            "a.tier, a.icon_url, g.name AS game FROM achievements a JOIN games g USING(platform, game_id) "
             "WHERE a.unlocked=1 AND a.unlocked_at>? ORDER BY a.unlocked_at DESC LIMIT ?",
             MIN_VALID_TS,
             limit,
@@ -763,8 +802,8 @@ class Store:
         return {
             "game": self.game_view(game),
             "achievements": self.q(
-                "SELECT ach_id, name, description, unlocked, unlocked_at, rarity, score, icon_url FROM achievements "
-                "WHERE platform=? AND game_id=? ORDER BY unlocked DESC, unlocked_at DESC, rarity ASC",
+                "SELECT ach_id, name, description, unlocked, unlocked_at, rarity, score, tier, icon_url "
+                "FROM achievements WHERE platform=? AND game_id=? ORDER BY unlocked DESC, unlocked_at DESC, rarity ASC",
                 platform,
                 game_id,
             ),
@@ -1027,7 +1066,7 @@ class Store:
         }
         profiles = {p["platform"]: p for p in self.q("SELECT * FROM profile")}
         out: dict[str, Any] = {"platforms": {}}
-        for platform in (STEAM, XBOX, EPIC):
+        for platform in (STEAM, XBOX, PSN, EPIC):
             session = live.get(platform)
             stats = (
                 self.one(

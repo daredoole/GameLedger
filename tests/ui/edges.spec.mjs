@@ -59,6 +59,7 @@ test("missing summary fields fall back to sensible defaults", async ({ page }) =
     delete d.summary.live;
     d.summary.configured = { steam: true, xbox: true };
     delete d.summary.profiles.epic;
+    delete d.summary.profiles.psn;
     delete d.summary.profiles.steam.avatar_url;
     delete d.summary.profiles.xbox.name;
     d.summary.idle = null;

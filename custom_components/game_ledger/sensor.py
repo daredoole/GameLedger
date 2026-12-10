@@ -17,7 +17,7 @@ from homeassistant.const import UnitOfTime
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import EPIC, SOURCES, STEAM, XBOX
+from .const import PSN, SOURCES, STEAM, XBOX
 from .entity import GameLedgerEntity
 
 if TYPE_CHECKING:
@@ -56,7 +56,9 @@ OVERALL: tuple[LedgerSensorDescription, ...] = (
 )
 
 PER_SOURCE: tuple[LedgerSensorDescription, ...] = (
-    LedgerSensorDescription(key="now_playing", value=lambda v: v.get("playing") or NOT_PLAYING, sources=(STEAM, XBOX)),
+    LedgerSensorDescription(
+        key="now_playing", value=lambda v: v.get("playing") or NOT_PLAYING, sources=(STEAM, XBOX, PSN)
+    ),
     LedgerSensorDescription(
         key="play_time_today", value=_minutes("today"), state_class=SensorStateClass.TOTAL_INCREASING, **DURATION
     ),
@@ -70,10 +72,13 @@ PER_SOURCE: tuple[LedgerSensorDescription, ...] = (
         key="achievements",
         value=lambda v: v.get("achievements", 0),
         state_class=SensorStateClass.TOTAL_INCREASING,
-        sources=(STEAM, XBOX),
+        sources=(STEAM, XBOX, PSN),
     ),
     LedgerSensorDescription(
         key="gamerscore", value=lambda v: v.get("score"), state_class=SensorStateClass.TOTAL_INCREASING, sources=(XBOX,)
+    ),
+    LedgerSensorDescription(
+        key="trophy_level", value=lambda v: v.get("score"), state_class=SensorStateClass.MEASUREMENT, sources=(PSN,)
     ),
 )
 
@@ -85,7 +90,7 @@ async def async_setup_entry(
     coordinator = entry.runtime_data.coordinator
     ledger = entry.runtime_data.ledger
     entities: list[LedgerSensor] = [LedgerSensor(coordinator, d) for d in OVERALL]
-    for source in (STEAM, XBOX, EPIC):
+    for source in SOURCES:
         if getattr(ledger, source) is None:
             continue
         entities += [LedgerSensor(coordinator, d, source) for d in PER_SOURCE if source in d.sources]

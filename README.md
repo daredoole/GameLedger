@@ -6,7 +6,7 @@
 </h1>
 
 <p align="center">
-Your Steam, Xbox and Epic Games play history in Home Assistant:<br>
+Your Steam, Xbox, PlayStation and Epic Games play history in Home Assistant:<br>
 hours per day and week, what you're playing now, achievements, friends and lifetime totals, on one page.
 </p>
 
@@ -33,7 +33,8 @@ hours per day and week, what you're playing now, achievements, friends and lifet
 - **Entities for automations and dashboards.** Now playing (with cover art), playing on/off, play time today and this week, lifetime play time, achievements and Gamerscore.
 - **History from before you installed it.** Lifetime totals are placed on the days you were probably playing, using achievement unlock dates, last-played dates, Steam's two-week total and Steam Replay. These estimates are hatched in the charts, and you can hide them.
 - **Everything about a game.** Release date, developer and publisher, genres, Metacritic score, store and official links, a screenshot viewer, and the latest patch notes and news (Steam), with store info for Xbox and Epic games too.
-- **Your friends.** Who is online and what they're playing, games you have in common, play time (Steam) or achievements and Gamerscore (Xbox) side by side, and the games they play that you don't own. On any game, see which friends play it and compare achievements one by one.
+- **Your friends.** Who is online and what they're playing, games you have in common, play time (Steam, PlayStation) or achievements and Gamerscore (Xbox) side by side, and the games they play that you don't own. On any game, see which friends play it and compare achievements or trophies one by one.
+- **PlayStation trophies.** Bronze, silver, gold and platinum on every trophy, trophy points per game, and your trophy level.
 - **No idle time.** If a game is left open (or crashes and its launcher hangs) while Steam shows you as Away, that time is not counted.
 
 <table>
@@ -57,12 +58,13 @@ hours per day and week, what you're playing now, achievements, friends and lifet
 1. **Install.** Click **Open in HACS** above, then **Download**, and restart Home Assistant.
    Without HACS: copy `custom_components/game_ledger` into your `config/custom_components` folder and restart.
 2. **Add it.** Go to **Settings → Devices & services → Add integration** and pick **GameLedger**.
-3. **Pick your accounts.** Choose any of Steam, Xbox and Epic Games. Each one is a single short screen:
+3. **Pick your accounts.** Choose any of Steam, Xbox, PlayStation and Epic Games. Each one is a single short screen:
 
    | Account | You paste | Where it comes from |
    |---|---|---|
    | Steam | A Web API key and your profile link | [steamcommunity.com/dev/apikey](https://steamcommunity.com/dev/apikey) (any domain, for example `localhost`) |
    | Xbox | An OpenXBL API key | Sign in at [xbl.io](https://xbl.io/) with your Xbox account and create a key. OpenXBL is a free Xbox Live API. |
+   | PlayStation | Your NPSSO value | Sign in at [playstation.com](https://www.playstation.com/), then open [this page](https://ca.account.sony.com/api/v1/ssocookie) and copy the `npsso` value. It is the same sign-in Home Assistant's built-in PlayStation Network integration uses. |
    | Epic Games | A one-time code | The setup screen links to Epic's sign-in page. Copy the `authorizationCode` value, or paste the whole page. |
 
    Every key and code is checked as you enter it, so a typo shows up straight away.
@@ -78,6 +80,7 @@ GameLedger keeps every reading and works out the change since the last one, so d
 |---|---|---|
 | Steam | Presence every minute, library every 15 minutes | Sessions to the minute while the game is running. Daily and weekly totals. |
 | Xbox | Presence every 2 to 4 minutes, play time hourly | Sessions to a few minutes. Daily and weekly totals. |
+| PlayStation | Presence every 2 minutes, play time every 30 minutes | Daily and weekly totals for PS4 and PS5 games. Sessions follow presence while you are online. |
 | Epic Games | Hourly | Daily and weekly totals. Epic uploads play time when you quit a game, so a long evening appears in one go at the end. |
 
 Polling Epic more often would not make it more precise: Epic only reports a lifetime total, updated when a game closes. Epic counts play through the Epic Games Launcher; games started from other launchers don't report time to Epic.
@@ -87,11 +90,12 @@ Polling Epic more often would not make it more precise: Epic only reports a life
 | Entity | Example | Notes |
 |---|---|---|
 | `sensor.gameledger_now_playing` | `Starfall Tactics` | Cover art as the entity picture; `source` and `since` attributes. |
-| `binary_sensor.gameledger_playing` | `on` | Also one per account that reports live play (Steam, Xbox). |
+| `binary_sensor.gameledger_playing` | `on` | Also one per account that reports live play (Steam, Xbox, PlayStation). |
 | `sensor.gameledger_play_time_today` | `1.5 h` | Also per account. Resets at midnight. |
 | `sensor.gameledger_play_time_this_week` | `9.2 h` | Week starts on Monday. |
 | `sensor.steam_lifetime_play_time` | `1,204 h` | One per account. |
-| `sensor.steam_achievements` | `412` | Steam and Xbox. |
+| `sensor.steam_achievements` | `412` | Steam, Xbox and PlayStation (trophies). |
+| `sensor.playstation_trophy_level` | `214` | PlayStation only. |
 | `sensor.xbox_gamerscore` | `23,450` | |
 | `button.gameledger_sync_now` | | Syncs every account now. |
 
@@ -116,17 +120,17 @@ automation:
 
 - **Show Games in the sidebar**: turn the page off if you only want the entities.
 - **Idle after**: how long Steam must show you as Away, with a game open, before that time stops counting (default 10 minutes).
-- **Track friends**: show your Steam and Xbox friends and compare games with them (on by default). Turning it off deletes the friend data GameLedger has stored.
+- **Track friends**: show your Steam, Xbox and PlayStation friends and compare games with them (on by default). Turning it off deletes the friend data GameLedger has stored.
 
-To add or remove an account or replace a key, use **⋮ → Reconfigure**. If a key stops working or the Epic sign-in expires (after about three weeks without Home Assistant running), Home Assistant asks you to sign in again.
+To add or remove an account or replace a key, use **⋮ → Reconfigure**. If a key stops working, the Epic sign-in expires (after about three weeks without Home Assistant running) or the PlayStation sign-in ends (about two months), Home Assistant asks you to sign in again.
 
 ## Privacy
 
-- Keys and the Epic sign-in are stored in Home Assistant's config entry, like any other integration's credentials. They are only sent to the service they belong to.
+- Keys and the Epic and PlayStation sign-ins are stored in Home Assistant's config entry, like any other integration's credentials. They are only sent to the service they belong to.
 - Play history is kept in `game_ledger.db` in your config folder and never leaves Home Assistant. Removing the integration deletes it.
-- Downloaded diagnostics leave out every key, token and account id.
-- Cover art and avatars load straight from Steam, Xbox and Epic's image servers in your browser.
-- For friends, GameLedger stores only what the services show any friend: gamertag or profile name, avatar, online status, and their games and achievements. Real names are never stored. Friends who keep their library private stay private.
+- Downloaded diagnostics leave out every key, token and account id. The NPSSO value is used once to sign in and never stored.
+- Cover art and avatars load straight from Steam, Xbox, PlayStation and Epic's image servers in your browser.
+- For friends, GameLedger stores only what the services show any friend: gamertag, Online ID or profile name, avatar, online status, and their games and achievements. Real names are never stored. Friends who keep their library private stay private.
 - Game info and news come from Steam's public store and news APIs (no key sent) and are cached for a week and six hours respectively.
 
 ## Troubleshooting
@@ -134,6 +138,8 @@ To add or remove an account or replace a key, use **⋮ → Reconfigure**. If a 
 - **"Steam hides this library"**: set Steam **Game details** to **Public**, then try again.
 - **"Steam hides your friends list"**: set Steam **Friends List** to **Public** in the same privacy settings, or turn off **Track friends**.
 - **"Epic did not accept that code"**: codes work once and expire within minutes. Open the link again for a fresh one.
+- **"PlayStation did not accept that NPSSO value"**: sign in at playstation.com again and copy a fresh value. Signing out there invalidates it.
+- **"PlayStation game history is private"**: on playstation.com, open **Privacy settings** and set **Gaming | Media** to at least **Only Me**.
 - **Xbox shows "hourly limit reached"**: OpenXBL's free plan allows 150 calls an hour. GameLedger stays under it on its own, but other tools using the same key count too. It recovers by itself.
 - **Something else**: open an [issue](https://github.com/daredoole/GameLedger/issues) and attach diagnostics (**⋮ → Download diagnostics**).
 
@@ -162,7 +168,7 @@ The Games page is one plain HTML file, `tools/panel.html`. After editing it, run
 python tools/demo.py && python -m http.server 8000   # then open http://localhost:8000/tools/preview/
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). GameLedger is not affiliated with Valve, Microsoft or Epic Games.
+See [CONTRIBUTING.md](CONTRIBUTING.md). GameLedger is not affiliated with Valve, Microsoft, Sony Interactive Entertainment or Epic Games.
 
 ## License
 
