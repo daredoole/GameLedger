@@ -228,10 +228,10 @@ GameLedger fires these events. Each Steam, Xbox and PlayStation device offers th
 
 | Event | Data |
 |---|---|
-| `game_ledger_session_started` | `platform`, `platform_name`, `game_id`, `game`, `started_at`, `device_id` |
+| `game_ledger_session_started` | `entry_id`, `platform`, `platform_name`, `game_id`, `game`, `started_at`, `device_id` |
 | `game_ledger_session_ended` | The same, plus `ended_at` and `minutes` |
 | `game_ledger_weekly_report` | `entry_id`, `player`, `title`, `message`, `week_start`, `week_end`, `minutes`, `previous_minutes`, `change_minutes`, `days_played`, `platforms`, `top_games`, `busiest_day`, `achievements`, `longest_session`, `device_id` (the GameLedger device) |
-| `game_ledger_achievement_unlocked` | `platform`, `platform_name`, `game_id`, `game`, `achievement`, `description`, `icon`, `rarity`, `score`, `tier` (PlayStation), `unlocked_at`, `device_id` |
+| `game_ledger_achievement_unlocked` | `entry_id`, `platform`, `platform_name`, `game_id`, `game`, `achievement`, `description`, `icon`, `rarity`, `score`, `tier` (PlayStation), `unlocked_at`, `device_id` |
 
 The session and achievement events are also the **Play session** and **Achievement** event entities of each player, carrying the same data (without `device_id`), so they show in the logbook and history and can be used as entity state triggers.
 
@@ -253,6 +253,20 @@ automation:
         data:
           message: "{{ trigger.event.data.achievement }} in {{ trigger.event.data.game }} ({{ trigger.event.data.rarity }}% of players)"
 ```
+
+### More blueprints
+
+[![Import the rare achievement blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fdaredoole%2FGameLedger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fgame_ledger%2Frare_achievement.yaml)
+
+**GameLedger rare achievement** sends an unlock that few players have (10% or fewer by default) to your phone, with its icon, and runs any other actions you add, such as flashing a light.
+
+[![Import the game started scene blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fdaredoole%2FGameLedger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fgame_ledger%2Fgame_started_scene.yaml)
+
+**GameLedger game started scene** turns on a scene when a game starts and another when the session ends, optionally only for some platforms or one household player.
+
+[![Import the backlog nudge blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fdaredoole%2FGameLedger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fgame_ledger%2Fbacklog_nudge.yaml)
+
+**GameLedger backlog nudge** suggests a random game from your **Backlog** list at a time and on days you choose (Friday to Sunday at 19:00 by default), unless a game is already being played.
 
 ## Options
 
@@ -303,7 +317,7 @@ Setup, options, repairs, entity names and services are available in English, Ger
 
 ## Ideas
 
-- Turn the living-room lights down when `binary_sensor.gameledger_playing` turns on, and back up when the session ends.
+- Turn the living-room lights down when a game starts, and back up when the session ends, with the **GameLedger game started scene** blueprint.
 - Send the **GameLedger weekly report** blueprint's summary to the family chat every Monday.
 - Use the **GameLedger screen time** blueprint to warn ten minutes before a child's daily limit, then pause the console's smart plug.
 - Show the **now playing** card on a wall tablet, or the **play time per day** card next to the energy dashboard.

@@ -1,0 +1,87 @@
+blueprint:
+  name: GameLedger rare achievement
+  description: >-
+    Celebrate a rare unlock: when an achievement or trophy that few players have
+    is unlocked, send it to a phone with its icon, and run any other actions you add.
+
+
+    Rarity is the share of players who have it, as Steam, Xbox or PlayStation reports it.
+    Unlocks without a known rarity are left out.
+  domain: automation
+  author: GameLedger
+  source_url: https://github.com/daredoole/GameLedger/blob/main/blueprints/automation/game_ledger/rare_achievement.yaml
+  homeassistant:
+    min_version: "2024.10.0"
+  input:
+    player:
+      name: Player
+      description: Only this household player's unlocks. Leave empty for every player.
+      default: ""
+      selector:
+        config_entry:
+          integration: game_ledger
+    max_rarity:
+      name: Rarer than
+      description: Only achievements that at most this share of players have.
+      default: 10
+      selector:
+        number:
+          min: 0.1
+          max: 100
+          step: 0.1
+          unit_of_measurement: "%"
+          mode: box
+    phone:
+      name: Phone
+      description: The Home Assistant app that gets the notification. Leave empty to only run the actions below.
+      default: ""
+      selector:
+        device:
+          filter:
+            - integration: mobile_app
+    actions:
+      name: Other actions
+      description: >-
+        Run as well, for example a light flash or an announcement.
+        Use the variables game, achievement, rarity, platform and icon.
+      default: []
+      selector:
+        action: {}
+
+mode: queued
+max: 25
+
+triggers:
+  - trigger: event
+    event_type: game_ledger_achievement_unlocked
+
+variables:
+  player: !input player
+  phone: !input phone
+  max_rarity: !input max_rarity
+  game: "{{ trigger.event.data.game }}"
+  achievement: "{{ trigger.event.data.achievement or 'An achievement' }}"
+  rarity: "{{ trigger.event.data.rarity }}"
+  platform: "{{ trigger.event.data.platform_name }}"
+  icon: "{{ trigger.event.data.icon or '' }}"
+
+conditions:
+  - condition: template
+    value_template: "{{ not player or trigger.event.data.entry_id == player }}"
+  - condition: template
+    value_template: "{{ rarity is number and rarity <= max_rarity | float(0) }}"
+
+actions:
+  - if:
+      - condition: template
+        value_template: "{{ phone not in ('', none) }}"
+    then:
+      - action: "notify.mobile_app_{{ device_attr(phone, 'name') | slugify }}"
+        data:
+          title: "Rare achievement in {{ game }}"
+          message: "{{ achievement }}: only {{ rarity | round(1) }}% of {{ platform }} players have it."
+          data:
+            image: "{{ icon }}"
+            group: GameLedger
+  - choose: []
+    default: !input actions

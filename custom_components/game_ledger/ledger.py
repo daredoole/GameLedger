@@ -227,7 +227,12 @@ class Ledger:
     def _fire(self, kind: str, platform: str, data: dict[str, Any]) -> None:
         """Fire game_ledger_<kind> with the platform's device, so device triggers can match it."""
         device = platform_device(self.hass, self.entry.entry_id, platform)
-        payload = {"platform": platform, "platform_name": SOURCE_NAMES[platform], **data}
+        payload = {
+            "entry_id": self.entry.entry_id,
+            "platform": platform,
+            "platform_name": SOURCE_NAMES[platform],
+            **data,
+        }
         if device:
             payload["device_id"] = device.id
         self.hass.bus.async_fire(f"{DOMAIN}_{kind}", payload)
