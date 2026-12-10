@@ -48,6 +48,7 @@ from .const import (
     CONF_IDLE_MINUTES,
     CONF_NINTENDO_DEVICE,
     CONF_NINTENDO_PLAYER,
+    CONF_PC_GAMES,
     CONF_PERSON,
     CONF_PSN_NPSSO,
     CONF_PSN_TOKEN,
@@ -69,6 +70,7 @@ from .const import (
     NINTENDO,
     NINTENDO_DOMAIN,
     NINTENDO_URL,
+    PC,
     PSN,
     PSN_NPSSO_URL,
     PSN_SIGN_IN_URL,
@@ -85,6 +87,7 @@ from .const import (
 SECRET = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 TEXT = TextSelector()
 OPENXBL = "openxbl"
+MAX_PC_GAMES = 100
 PLACEHOLDERS = {
     "steam_key_url": STEAM_KEY_URL,
     "steam_privacy_url": STEAM_PRIVACY_URL,
@@ -255,6 +258,7 @@ class GameLedgerConfigFlow(ConfigFlow, domain=DOMAIN):
             (PSN, (CONF_PSN_TOKEN,)),
             (NINTENDO, (CONF_NINTENDO_DEVICE, CONF_NINTENDO_PLAYER)),
             (GOG, (CONF_GOG_TOKEN,)),
+            (PC, (CONF_PC_GAMES,)),
         ):
             if source not in self.data[CONF_SOURCES]:
                 for key in keys:
@@ -415,6 +419,21 @@ class GameLedgerConfigFlow(ConfigFlow, domain=DOMAIN):
             errors=errors,
             description_placeholders=PLACEHOLDERS,
         )
+
+    async def async_step_pc(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Entities that are on while a PC game runs, one per game."""
+        if user_input is not None:
+            self.data[CONF_PC_GAMES] = list(dict.fromkeys(user_input[CONF_PC_GAMES]))[:MAX_PC_GAMES]
+            self._done(PC)
+            return await self._next()
+        schema = vol.Schema(
+            {
+                vol.Required(CONF_PC_GAMES, default=self.data.get(CONF_PC_GAMES, vol.UNDEFINED)): EntitySelector(
+                    EntitySelectorConfig(domain=["binary_sensor", "sensor", "switch", "input_boolean"], multiple=True)
+                )
+            }
+        )
+        return self.async_show_form(step_id=PC, data_schema=schema)
 
     async def async_step_nintendo(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """The Switch, from Home Assistant's Nintendo Switch parental controls integration."""

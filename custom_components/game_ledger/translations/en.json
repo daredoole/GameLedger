@@ -40,6 +40,11 @@
         "data": { "psn_npsso": "NPSSO value" },
         "data_description": { "psn_npsso": "Leave blank to keep the current sign-in." }
       },
+      "pc": {
+        "title": "PC games",
+        "description": "Pick one entity per game that is on while the game runs: a System Monitor process sensor (for example `binary_sensor.system_monitor_process_eldenring_exe`), a HASS.Agent or IoTLink process sensor, or any binary sensor, switch or helper. A number above zero counts as running.\n\nThe game takes the entity's name, without words like Process or .exe; rename the entity to change it. GameLedger counts play every minute.",
+        "data": { "pc_games": "Game entities" }
+      },
       "gog": {
         "title": "GOG (preview)",
         "description": "1. Open [GOG's sign-in page]({gog_code_url}) and sign in.\n2. GOG then shows a blank page. Copy its whole address from the address bar (it contains `code=`) and paste it here.\n\nThe code works once and expires within minutes; GameLedger swaps it for its own sign-in. Play time comes from your GOG profile, so GOG Galaxy must be counting it. GOG support is a preview.",
@@ -108,7 +113,7 @@
   },
   "selector": {
     "sources": {
-      "options": { "steam": "Steam", "xbox": "Xbox", "psn": "PlayStation", "epic": "Epic Games", "nintendo": "Nintendo Switch", "gog": "GOG" }
+      "options": { "steam": "Steam", "xbox": "Xbox", "psn": "PlayStation", "epic": "Epic Games", "nintendo": "Nintendo Switch", "gog": "GOG", "pc": "PC games" }
     }
   },
   "issues": {

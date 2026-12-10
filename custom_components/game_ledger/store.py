@@ -13,7 +13,7 @@ import threading
 import time
 from typing import Any
 
-from .const import EPIC, GOG, MIN_VALID_TS, NINTENDO, PSN, STEAM, XBOX
+from .const import EPIC, GOG, MIN_VALID_TS, NINTENDO, PC, PSN, STEAM, XBOX
 from .parsers import steam_art
 
 SCHEMA = """
@@ -486,6 +486,40 @@ class Store:
                     )
             return self.apply_totals(platform, {t["game_id"]: t["minutes"] for t in titles}, ts)
 
+    def add_minutes(self, platform: str, game_id: str, minutes: int, ts: int, since: int) -> None:
+        """Add play to a game's lifetime total; a game's first play starts its count at `since`."""
+        key = (platform, game_id)
+        with self.lock:
+            row = self.one("SELECT minutes_total m FROM games WHERE platform=? AND game_id=?", *key)
+            total = (row or {}).get("m") or 0
+            if not self.one("SELECT 1 FROM samples WHERE platform=? AND game_id=?", *key):
+                self.run("INSERT INTO samples(platform,game_id,ts,minutes_total) VALUES(?,?,?,?)", *key, since, total)
+            self.record_total(*key, total + minutes, ts)
+
+    def apply_running(self, platform: str, games: list[dict[str, Any]], ts: int, max_gap: int) -> int:
+        """Count the time since the last look towards every game running now; returns whole minutes added.
+
+        Seconds carry over between looks, and a gap longer than `max_gap` (Home Assistant was
+        down, or the entity was unavailable) counts only `max_gap`.
+        """
+        with self.lock:
+            seen = self.meta(f"{platform}_running", {})
+            elapsed = min(max(ts - seen.get("at", ts), 0), max_gap)
+            carry: dict[str, int] = seen.get("carry", {})
+            added = 0
+            for game in games:
+                key = (platform, game["id"])
+                self.upsert_game(*key, name=game["name"], devices=["PC"], last_played=ts)
+                seconds = carry.get(game["id"], 0) + elapsed
+                whole, carry[game["id"]] = divmod(seconds, 60)
+                if not whole:
+                    continue
+                self.add_minutes(*key, whole, ts, ts - seconds)
+                added += whole
+            running = {g["id"] for g in games}
+            self.set_meta(f"{platform}_running", {"at": ts, "carry": {k: v for k, v in carry.items() if k in running}})
+        return added
+
     def apply_usage(
         self, platform: str, games: list[dict[str, Any]], ts: int, device: str
     ) -> tuple[dict[str, Any] | None, int]:
@@ -512,14 +546,8 @@ class Store:
                 gained = game["minutes"] - earlier.get(game["id"], 0)
                 if gained <= 0:
                     continue
-                key = (platform, game["id"])
-                total = self.one("SELECT minutes_total m FROM games WHERE platform=? AND game_id=?", *key)["m"] or 0  # type: ignore[index]
-                if not self.one("SELECT 1 FROM samples WHERE platform=? AND game_id=?", *key):
-                    # The first reading counts too: start the count at the previous report (or midnight).
-                    self.run(
-                        "INSERT INTO samples(platform,game_id,ts,minutes_total) VALUES(?,?,?,?)", *key, since, total
-                    )
-                self.record_total(platform, game["id"], total + gained, ts)
+                # The first reading counts too: from the previous report (or midnight).
+                self.add_minutes(platform, game["id"], gained, ts, since)
                 self.upsert_game(platform, game["id"], last_played=ts)
                 grew_at = ts
                 if gained > most:
@@ -1204,7 +1232,7 @@ class Store:
         }
         profiles = {p["platform"]: p for p in self.q("SELECT * FROM profile")}
         out: dict[str, Any] = {"platforms": {}}
-        for platform in (STEAM, XBOX, PSN, EPIC, NINTENDO, GOG):
+        for platform in (STEAM, XBOX, PSN, EPIC, NINTENDO, GOG, PC):
             session = live.get(platform)
             stats = (
                 self.one(
