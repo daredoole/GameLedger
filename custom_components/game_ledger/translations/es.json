@@ -291,6 +291,29 @@
         "name": "Sesiones de juego"
       }
     },
+    "event": {
+      "session": {
+        "name": "Sesión de juego",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "session_started": "Iniciada",
+              "session_ended": "Terminada"
+            }
+          }
+        }
+      },
+      "achievement": {
+        "name": "Logro",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "achievement_unlocked": "Desbloqueado"
+            }
+          }
+        }
+      }
+    },
     "image": {
       "cover": {
         "name": "Portada del juego actual"

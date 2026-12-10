@@ -16,6 +16,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.util import dt as dt_util
 
 from .api import (
@@ -49,6 +50,7 @@ from .const import (
     STEAM_PRIVACY_URL,
     XBOX,
     XBOX_URL,
+    event_signal,
 )
 from .entity import platform_device
 from .store import Store, now
@@ -229,6 +231,7 @@ class Ledger:
         if device:
             payload["device_id"] = device.id
         self.hass.bus.async_fire(f"{DOMAIN}_{kind}", payload)
+        async_dispatcher_send(self.hass, event_signal(self.entry.entry_id), kind, payload)
 
     def _fire_sessions(self, changes: list[tuple[str, dict[str, Any]]]) -> None:
         for kind, row in changes:
