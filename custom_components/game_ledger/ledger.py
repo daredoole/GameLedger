@@ -548,6 +548,7 @@ class Ledger:
         self._clear_issue("nintendo_player")
         self._clear_issue("nintendo_missing")
         ts = now()
+        await self._nintendo_history(ts)
         playing, grew_at = await self.db(self.store.apply_usage, NINTENDO, games, ts, "Switch")
         if playing:
             self.nintendo_playing = playing
@@ -557,6 +558,17 @@ class Ledger:
         game_id, name = (game["id"], game["name"]) if game else (None, None)
         await self._presence(NINTENDO, game_id, name, ts, NINTENDO_GAP)
         return name
+
+    async def _nintendo_history(self, ts: int) -> None:
+        """Once: the days before tracking began that Nintendo still has (about a month)."""
+        assert self.nintendo
+        if await self.db(self.store.meta, "nintendo_history"):
+            return
+        games = self.nintendo.history()
+        if games is None:
+            return  # not available yet: try again at the next update
+        minutes = await self.db(self.store.import_daily_history, NINTENDO, games, "Switch", ts)
+        await self.db(self.store.set_meta, "nintendo_history", {"at": ts, "minutes": minutes})
 
     async def psn_titles(self) -> int:
         """Every PS4 and PS5 game with its lifetime play time."""

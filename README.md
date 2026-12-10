@@ -93,7 +93,7 @@ GameLedger keeps every reading and works out the change since the last one, so d
 | Steam | Presence every minute, library every 15 minutes | Sessions to the minute while the game is running. Daily and weekly totals. |
 | Xbox | Presence every 2 to 4 minutes, play time hourly | Sessions to a few minutes. Daily and weekly totals. |
 | PlayStation | Presence every 2 minutes, play time every 30 minutes | Daily and weekly totals for PS4 and PS5 games. Sessions follow presence while you are online. |
-| Nintendo Switch | Every 5 minutes | Daily and weekly totals per game. Nintendo reports play a few minutes late, so a session ends 15 minutes after the count stops growing. History starts on the day you add it. |
+| Nintendo Switch | Every 5 minutes | Daily and weekly totals per game. Nintendo reports play a few minutes late, so a session ends 15 minutes after the count stops growing. When you add it, the last month of daily play per game that Nintendo keeps is added too. |
 | GOG (preview) | Every 30 minutes | Daily and weekly totals from GOG's lifetime play time per game, which GOG Galaxy counts. Your GOG profile's game stats must be visible. |
 | PC games | Every minute | Sessions and totals to the minute while the entity is on. |
 | Epic Games | Hourly | Daily and weekly totals. Epic uploads play time when you quit a game, so a long evening appears in one go at the end. |
@@ -315,7 +315,7 @@ Setup, options, repairs, entity names and services are available in English, Ger
 
 ## Known limitations
 
-- **History starts when you add an account.** Lifetime totals from before are estimated onto likely days (hatched in the charts) where there is evidence; Nintendo Switch, GOG and PC games have no such evidence, so their history starts on the day you add them.
+- **History starts when you add an account.** Lifetime totals from before are estimated onto likely days (hatched in the charts) where there is evidence; Nintendo Switch adds the last month Nintendo keeps; GOG and PC games have no such evidence, so their history starts on the day you add them.
 - **Live sessions depend on presence.** Epic Games and GOG only report lifetime totals, so their play shows up in daily totals but not as live sessions.
 - **PlayStation and GOG are previews**: they could not be checked against live accounts during development.
 - **One GameLedger player per person.** Shared consoles count for whoever's account is signed in.

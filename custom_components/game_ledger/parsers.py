@@ -66,6 +66,48 @@ def safe_url(value: Any) -> str | None:
     return "https://" + url.split("://", 1)[1]
 
 
+def nintendo_id(name: str) -> str:
+    """A Switch game's id, made from its name: the usage report has nothing else."""
+    return re.sub(r"[^a-z0-9]+", "-", name.casefold()).strip("-")[:64]
+
+
+def parse_nintendo_history(summaries: Any, player: str) -> list[dict[str, Any]]:
+    """One player's minutes per game per day from Nintendo's daily summaries (about the last 31 days).
+
+    Each summary is {date, players: [{profile: {nickname}, playedGames: [{meta: {title, imageUri},
+    playingTime}]}]}; playing time is in minutes.
+    """
+    games: dict[str, dict[str, Any]] = {}
+    for summary in summaries if isinstance(summaries, list) else []:
+        if not isinstance(summary, dict):
+            continue
+        day = summary.get("date")
+        if not isinstance(day, str) or not re.fullmatch(r"\d{4}-\d\d-\d\d", day):
+            continue
+        for entry in summary.get("players") or []:
+            profile = entry.get("profile") if isinstance(entry, dict) else None
+            nickname = profile.get("nickname") if isinstance(profile, dict) else None
+            if not isinstance(nickname, str) or nickname.casefold() != player.casefold():
+                continue
+            for played in entry.get("playedGames") or []:
+                meta = played.get("meta") if isinstance(played, dict) else None
+                if not isinstance(meta, dict):
+                    continue
+                title = meta.get("title")
+                minutes = played.get("playingTime")
+                if not isinstance(title, str) or isinstance(minutes, bool) or not isinstance(minutes, int | float):
+                    continue
+                name = clean_text(title, 120)
+                game_id = nintendo_id(name)
+                if not game_id or minutes <= 0:
+                    continue
+                game = games.setdefault(
+                    game_id, {"id": game_id, "name": name, "image": safe_url(meta.get("imageUri")), "days": {}}
+                )
+                game["days"][day] = game["days"].get(day, 0) + min(int(minutes), 1440)
+    return list(games.values())
+
+
 def parse_nintendo_usage(apps: Any) -> list[dict[str, Any]]:
     """Today's minutes per game from a Nintendo usage report; ids are made from the name, which is all it has."""
     games: dict[str, dict[str, Any]] = {}
@@ -73,7 +115,7 @@ def parse_nintendo_usage(apps: Any) -> list[dict[str, Any]]:
         if not isinstance(app, dict) or not isinstance(app.get("name"), str):
             continue
         name = clean_text(app["name"], 120)
-        game_id = re.sub(r"[^a-z0-9]+", "-", name.casefold()).strip("-")[:64]
+        game_id = nintendo_id(name)
         minutes = app.get("playing_time")
         if not game_id or isinstance(minutes, bool) or not isinstance(minutes, int | float):
             continue

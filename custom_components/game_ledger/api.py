@@ -11,9 +11,10 @@ import time
 from typing import Any
 
 import aiohttp
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceNotFound
-from homeassistant.helpers import config_entry_oauth2_flow
+from homeassistant.helpers import config_entry_oauth2_flow, device_registry as dr
 
 from .const import GOG_CLIENT_ID, GOG_REDIRECT, NINTENDO_DOMAIN, XBOX_DOMAIN
 from .parsers import (
@@ -24,6 +25,7 @@ from .parsers import (
     parse_gog_stats,
     parse_gog_user,
     parse_iso,
+    parse_nintendo_history,
     parse_nintendo_usage,
     parse_psn_details,
     parse_psn_friends,
@@ -931,6 +933,31 @@ class NintendoClient:
         for nickname, apps in (await self.report()).items():
             if str(nickname).casefold() == self.player.casefold():
                 return parse_nintendo_usage(apps)
+        return None
+
+    def history(self) -> list[dict[str, Any]] | None:
+        """This player's minutes per game per day for about the last 31 days; None when unavailable.
+
+        The Nintendo integration fetches these daily summaries on every update but offers no action
+        for them, so they are read from its loaded device, the way its own actions find the device.
+        Anything unexpected means no history, never an error.
+        """
+        device = dr.async_get(self.hass).async_get(self.device_id)
+        if device is None:
+            return None
+        ident = next((i[1] for i in device.identifiers if i[0] == NINTENDO_DOMAIN), None)
+        for entry_id in device.config_entries:
+            entry = self.hass.config_entries.async_get_entry(entry_id)
+            if ident is None or entry is None or entry.domain != NINTENDO_DOMAIN:
+                continue
+            if entry.state is not ConfigEntryState.LOADED:
+                continue
+            api = getattr(getattr(entry, "runtime_data", None), "api", None)
+            devices = getattr(api, "devices", None)
+            switch = devices.get(str(ident).split("_")[-1]) if isinstance(devices, dict) else None
+            summaries = getattr(switch, "daily_summaries", None)
+            if isinstance(summaries, list) and summaries:
+                return parse_nintendo_history(summaries, self.player)
         return None
 
 

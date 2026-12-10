@@ -568,6 +568,50 @@ class Store:
             self.set_meta(f"{platform}_usage", {"day": day, "at": ts, "minutes": minutes, "grew_at": grew_at})
         return playing, grew_at
 
+    def import_daily_history(self, platform: str, games: list[dict[str, Any]], device: str, ts: int) -> int:
+        """Minutes per game per day from before tracking began; returns the minutes added.
+
+        Only days before the platform's first reading are added, and never a day already recorded.
+        Each game's lifetime total, and every reading of it, grows by what was added, so counting
+        from later readings goes on unchanged.
+        """
+        with self.lock:
+            first = self.one("SELECT MIN(ts) t FROM samples WHERE platform=?", platform) or {}
+            before = self.day_of(first.get("t") or ts)
+            added_total = 0
+            for game in games:
+                key = (platform, game["id"])
+                known = {r["day"] for r in self.q("SELECT day FROM daily WHERE platform=? AND game_id=?", *key)}
+                days = {d: m for d, m in game["days"].items() if d < before and d not in known and m > 0}
+                if not days:
+                    continue
+                self.upsert_game(
+                    *key,
+                    name=game["name"],
+                    cover_urls=[game["image"]] if game["image"] else None,
+                    devices=[device],
+                )
+                self.run(  # midday of the last day played, unless play was seen since
+                    "UPDATE games SET last_played=MAX(COALESCE(last_played,0),?) WHERE platform=? AND game_id=?",
+                    self.day_start(max(days)) + 12 * 3600,
+                    *key,
+                )
+                self.db.executemany(
+                    "INSERT INTO daily(platform, game_id, day, minutes) VALUES(?,?,?,?)",
+                    [(*key, d, m) for d, m in days.items()],
+                )
+                added = sum(days.values())
+                self.run("UPDATE samples SET minutes_total=minutes_total+? WHERE platform=? AND game_id=?", added, *key)
+                if not self.one("SELECT 1 FROM samples WHERE platform=? AND game_id=?", *key):
+                    self.run("INSERT INTO samples(platform,game_id,ts,minutes_total) VALUES(?,?,?,?)", *key, ts, added)
+                self.run(
+                    "UPDATE games SET minutes_total=COALESCE(minutes_total,0)+? WHERE platform=? AND game_id=?",
+                    added,
+                    *key,
+                )
+                added_total += added
+            return added_total
+
     def psn_achievement_queue(self, limit: int) -> list[dict[str, Any]]:
         """PlayStation games whose trophies are missing or older than their last play, most recent first."""
         return self.q(
