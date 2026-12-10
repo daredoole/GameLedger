@@ -70,11 +70,13 @@ test("library search, sort, show filter and show more", async ({ page }) => {
         cover: [], hero: [], devices: [] });
     }
   });
+  // No endless loading here, so the button alone decides what loads.
+  await page.addInitScript(() => { window.IntersectionObserver = class { observe() {} unobserve() {} }; });
   await open(page, { data: many });
   const count = page.locator("#lib-count");
   await expect(page.locator("#library .tile")).toHaveCount(60);
   await expect(page.locator("#more")).toBeVisible();
-  await page.locator("#more").dispatchEvent("click"); // without scrolling to it, which would load more by itself
+  await page.click("#more");
   // 58 synthetic games have play time or achievements, plus the 12 demo games.
   await expect(page.locator("#library .tile")).toHaveCount(70);
   await expect(count).toHaveText("70 of 82");

@@ -832,8 +832,8 @@ function gameKey(g){return norm(g.name)||g.platform+':'+g.id;}
 function mergedGames(){
   const m=new Map();
   for(const g of D.games){if(!pOk(g.platform))continue;const k=gameKey(g);
-    let e=m.get(k);if(!e){e={key:k,name:g.name,items:[],minutes:0,last:0,unl:0,tot:0,status:null,genres:[]};m.set(k,e);}
-    e.items.push(g);e.status=e.status||g.status||null;for(const x of g.genres||[])if(!e.genres.includes(x))e.genres.push(x);e.minutes+=g.minutes||0;e.last=Math.max(e.last,g.last_played||0);
+    let e=m.get(k);if(!e){e={key:k,name:g.name,items:[],minutes:0,last:0,unl:0,tot:0,status:null,statuses:[],genres:[]};m.set(k,e);}
+    e.items.push(g);e.status=e.status||g.status||null;if(g.status)e.statuses.push(g.status);for(const x of g.genres||[])if(!e.genres.includes(x))e.genres.push(x);e.minutes+=g.minutes||0;e.last=Math.max(e.last,g.last_played||0);
     if(g.ach_total){e.unl+=g.ach_unlocked||0;e.tot+=g.ach_total;}}
   for(const e of m.values()){e.items.sort((a,b)=>(b.minutes||0)-(a.minutes||0));e.primary=e.items.find(i=>hasImg(i,'cover'))||e.items[0];}
   return [...m.values()];
@@ -1239,7 +1239,8 @@ function renderLibrary(){
   if(state.genre&&!genres.includes(state.genre))state.genre='';
   gsel.replaceChildren(h('option',{value:'',text:'Any genre'}),...genres.map(x=>h('option',{value:x,text:x})));gsel.value=state.genre;gsel.hidden=!genres.length;
   let list=all.filter(SHOW[state.show]);
-  if(state.status)list=list.filter(e=>state.status==='none'?!e.status:e.status===state.status);
+  // Each platform has its own status: a game matches when any of them does (and has no status when none has one).
+  if(state.status)list=list.filter(e=>state.status==='none'?!e.statuses.length:e.statuses.includes(state.status));
   if(state.genre)list=list.filter(e=>e.genres.includes(state.genre));
   if(state.q){const q=norm(state.q);list=list.filter(e=>e.key.includes(q));}
   const sorts={recent:(a,b)=>b.last-a.last||b.minutes-a.minutes,hours:(a,b)=>b.minutes-a.minutes,

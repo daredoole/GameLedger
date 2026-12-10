@@ -23,6 +23,8 @@ test("show, status and genre filters narrow the library, and an empty result can
   const withXbox = data((d) => {
     d.games.push(...structuredClone(library.games.filter((g) => g.name.startsWith("Zed"))));
     d.games.push(zed(0, 0, 0, { platform: "xbox", id: "ZEDXB", name: "Zed Xbox" }));
+    // Zed Playing is in the Xbox backlog too: each platform keeps its own status.
+    d.games.push(zed(0, 0, 0, { platform: "xbox", id: "ZEDPX", name: "Zed Playing", status: "backlog" }));
   });
   await open(page, { data: withXbox });
   await page.fill("#q", "zed");
@@ -42,6 +44,9 @@ test("show, status and genre filters narrow the library, and an empty result can
   await expect(tiles(page).locator(".lp")).toHaveText(/^Playing · 20% · /);
   await page.selectOption("#status", "none");
   await expect(names(page)).toHaveText(["Zed Nearly", "Zed Never", "Zed Short", "Zed Xbox"]);
+  await page.selectOption("#status", "backlog");
+  await expect(names(page)).toHaveText(["Zed Playing"]);
+  await expect(tiles(page).locator(".lp")).toHaveText(/^Playing · /); // the most-played platform's status shows
   await page.selectOption("#status", "");
 
   // Genres come from the games whose store details are known: the demo's and the Puzzle game here.
@@ -116,7 +121,8 @@ test("list view: a row per game with its numbers, remembered, and opens the game
   await page.click('#view button:text-is("Grid")');
   await expect(page.locator("#library")).not.toHaveClass(/as-list/);
   await expect(page.locator("#library .tile")).toHaveCount(1);
-  await page.locator("#view").dispatchEvent("click"); // the group itself, not a button
+  const group = await page.locator("#view").boundingBox();
+  await page.mouse.click(group.x + group.width - 1.5, group.y + group.height / 2); // the group's padding, not a button
   await expect(page.locator("#library .tile")).toHaveCount(1);
   await noErrors(page);
 });
@@ -131,14 +137,11 @@ test("long libraries load more as you scroll, and keep what is loaded when re-so
   await expect(tiles(page)).toHaveCount(120);
   await page.selectOption("#sort", "name"); // a new order keeps the 120 already shown
   await expect(tiles(page)).toHaveCount(120);
-  // The button loads the next games too (and, now in view, the endless loader may add more).
-  await page.locator("#more").dispatchEvent("click"); // without scrolling to it, which would load more by itself
-  await expect.poll(() => tiles(page).count()).toBeGreaterThanOrEqual(180);
   const more = page.locator("#more");
   await expect.poll(async () => {
     if (await more.isVisible()) await more.scrollIntoViewIfNeeded();
     return tiles(page).count();
-  }).toBe(312); // every game
+  }, { timeout: 20000 }).toBe(312); // every game
   await expect(page.locator("#more")).toBeHidden();
   await page.mouse.wheel(0, 20000); // the end of the page: nothing more to load
   await expect(tiles(page)).toHaveCount(312);
@@ -155,5 +158,24 @@ test("a full or blocked storage never stops the view, filters or theme from chan
   await page.click('#f-range button:text-is("All")');
   await expect(page.locator('#f-range button:text-is("All")')).toHaveAttribute("aria-pressed", "true");
   expect(await page.evaluate(() => localStorage.getItem("gsView"))).toBeNull(); // nothing saved, nothing broken
+  await noErrors(page);
+});
+
+test("show more loads the next games by keyboard or pointer", async ({ page }) => {
+  // No endless loading here, so the button alone decides what loads.
+  await page.addInitScript(() => { window.IntersectionObserver = class { observe() {} unobserve() {} }; });
+  const big = data((d) => {
+    for (let i = 0; i < 100; i++) d.games.push(zed(60 + i, 0, 0, { id: String(600000 + i), name: `Long Game ${String(i).padStart(3, "0")}` }));
+  });
+  await open(page, { data: big });
+  await expect(tiles(page)).toHaveCount(60);
+  await page.locator("#more").focus();
+  await page.keyboard.press("Enter");
+  await expect(tiles(page)).toHaveCount(112);
+  await expect(page.locator("#more")).toBeHidden();
+  await page.fill("#q", "long game"); // a new search starts again from the first 60
+  await expect(tiles(page)).toHaveCount(60);
+  await page.click("#more");
+  await expect(tiles(page)).toHaveCount(100);
   await noErrors(page);
 });
