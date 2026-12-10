@@ -37,6 +37,8 @@ async def test_websocket_rejects_malformed_input(hass, deps, clients, hass_ws_cl
     assert reply["error"]["code"] == "invalid_format"
 
 
+# Home Assistant hangs up on a bad token; aiohttp (3.14) can leave that server socket's heartbeat timer behind.
+@pytest.mark.parametrize("expected_lingering_timers", [True])
 async def test_websocket_requires_authentication(hass, deps, clients, hass_client_no_auth):
     await setup(hass)
     client = await hass_client_no_auth()
