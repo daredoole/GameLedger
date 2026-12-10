@@ -128,6 +128,7 @@ class Ledger:
         self.reauth_requested = False
         self.nintendo_playing: dict[str, Any] | None = None
         self._records_at = 0
+        self.closed = False
         self.jobs: dict[str, Job] = {}
         if steam:
             self._add("steam_presence", 60, self.steam_presence)
@@ -177,17 +178,33 @@ class Ledger:
         return {name: job.status for name, job in self.jobs.items()}
 
     # ---- scheduling -------------------------------------------------------------
-    async def async_tick(self) -> bool:
-        """Run every job that is due; returns whether anything ran."""
-        if self.lock.locked():
+    async def async_tick(self, after: Callable[[], Awaitable[None]] | None = None) -> bool:
+        """Run every job that is due, then `after` and the records check; returns whether anything ran."""
+        if self.lock.locked() or self.closed:
             return False
         async with self.lock:
             ran = False
             for job in list(self.jobs.values()):
+                if self.is_closed():
+                    return ran  # unloading: the store is about to close
                 if time.time() >= job.due:
                     await self.run_job(job)
                     ran = True
+            if ran:
+                if after:
+                    await after()
+                await self.check_records()
             return ran
+
+    def is_closed(self) -> bool:
+        """Whether the entry is unloading (a method, since it changes while a sync awaits)."""
+        return self.closed
+
+    async def async_close(self) -> None:
+        """Stop syncing and wait for a sync in progress, so the store can close under no one."""
+        self.closed = True
+        async with self.lock:
+            await self.db(self.store.close)
 
     def request_sync(self) -> None:
         """Make every job due now."""
