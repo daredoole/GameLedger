@@ -117,3 +117,62 @@ test("imported play is labelled in the chart tooltip and the game's sessions", a
   await expect(pills.nth(1)).not.toHaveAttribute("title", /.+/);
   await noErrors(page);
 });
+
+const RECORDS = {
+  records: {
+    longest_session: {
+      value: 245,
+      unit: "min",
+      platform: "steam",
+      game_id: "900001",
+      game: "Starfall Tactics",
+      day: "2026-11-02",
+    },
+    best_day: { value: 410, unit: "min", day: "2026-11-02" },
+    longest_streak: { value: 1, unit: "days", day: "2026-11-20" },
+    best_unlock_day: { value: 1200, unit: "achievements", day: "2026-10-12" },
+  },
+  milestones: { total_hours: 1000, achievements: 500, completed_games: 1 },
+  top_game: { level: 100, platform: "steam", game_id: "900001", game: "Starfall Tactics" },
+};
+const card = (page) => page.getByRole("region", { name: "Records and milestones" });
+
+test("records and milestones show with every platform", async ({ page }) => {
+  await open(page, { data: data((d) => (d.summary.records = RECORDS)) });
+  const recs = card(page).locator(".rec");
+  await expect(recs).toHaveCount(4);
+  await expect(recs.nth(0)).toContainText("Longest session4h 5mStarfall Tactics · Nov 2, 2026");
+  await expect(recs.nth(1)).toContainText("Most play in a day6h 50m");
+  await expect(recs.nth(2)).toContainText("1 day");
+  await expect(recs.nth(3)).toContainText("1,200");
+  await expect(card(page).locator(".chips span")).toHaveText([
+    "1,000+ hours played",
+    "500+ achievements",
+    "1+ game completed",
+    "100+ hours in Starfall Tactics",
+  ]);
+  await page.click('#f-platform button:text-is("Steam")');
+  await expect(card(page)).toHaveCount(0); // records span every platform
+  await noErrors(page);
+});
+
+test("partial records, milestones only, and nothing yet", async ({ page }) => {
+  const partial = {
+    records: { longest_streak: { value: 3, unit: "days", day: "2026-11-20" } },
+    milestones: { total_hours: 0, achievements: 0, completed_games: 2 },
+    top_game: { level: 0, game: null },
+  };
+  await open(page, { data: data((d) => (d.summary.records = partial)) });
+  await expect(card(page).locator(".rec")).toHaveText(["Longest streak3 daysNov 20, 2026"]);
+  await expect(card(page).locator(".chips span")).toHaveText(["2+ games completed"]);
+  await open(page, {
+    data: data((d) => (d.summary.records = { records: {}, milestones: {}, top_game: { level: 10, game: null } })),
+  });
+  await expect(card(page).locator(".rec")).toHaveCount(0);
+  await expect(card(page).locator(".chips span")).toHaveText(["10+ hours in one game"]);
+  await open(page, { data: data((d) => (d.summary.records = { records: {}, milestones: {}, top_game: null })) });
+  await expect(card(page)).toHaveCount(0);
+  await open(page, { data: data((d) => (d.summary.records = { records: { best_day: { value: 60, unit: "min" } } })) });
+  await expect(card(page).locator(".rec .sub")).toHaveText([""]);
+  await expect(card(page).locator(".chips")).toHaveCount(0);
+});
