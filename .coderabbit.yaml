@@ -1,0 +1,37 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# AI review on pull requests, when the CodeRabbit app is installed on the repository. The rules are in AGENTS.md.
+language: en-GB
+reviews:
+  profile: chill
+  high_level_summary: true
+  poem: false
+  review_status: true
+  auto_review:
+    enabled: true
+    drafts: false
+  path_filters:
+    - "!custom_components/game_ledger/frontend/game-ledger-panel.js" # built from tools/panel.html
+    - "!tests/ui/fixtures/**"
+    - "!package-lock.json"
+  path_instructions:
+    - path: "custom_components/game_ledger/**/*.py"
+      instructions: >-
+        Home Assistant integration at the Platinum quality scale. Flag blocking I/O on the event loop, network calls
+        outside ledger.py's schedule or cache, errors or logs that could carry keys or tokens, and websocket or config
+        flow input that is not validated.
+    - path: "custom_components/game_ledger/parsers.py"
+      instructions: >-
+        Parsers turn untrusted API JSON into plain dicts. Flag any URL or id passed through without validation.
+    - path: "tools/panel.html"
+      instructions: >-
+        Untrusted text must reach the DOM only through textContent and attributes, never innerHTML; URLs in CSS only
+        after new URL() validation and JSON.stringify. Check keyboard access, labels and reduced motion.
+    - path: "tests/**"
+      instructions: >-
+        Tests must use made-up names and ids. Prefer behaviour over implementation; browser tests click and type.
+knowledge_base:
+  code_guidelines:
+    enabled: true
+    filePatterns:
+      - "AGENTS.md"
+      - "CONTRIBUTING.md"
