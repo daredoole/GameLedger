@@ -248,7 +248,31 @@ To add or remove an account or replace a key, use **⋮ → Reconfigure**. If a 
 - **"PlayStation did not accept that NPSSO value"**: sign in at playstation.com again and copy a fresh value. Signing out there invalidates it.
 - **"PlayStation game history is private"**: on playstation.com, open **Privacy settings** and set **Gaming | Media** to at least **Only Me**.
 - **Xbox shows "hourly limit reached"**: OpenXBL's free plan allows 150 calls an hour. GameLedger stays under it on its own, but other tools using the same key count too. It recovers by itself. Signing in through Home Assistant's Xbox integration instead avoids the limit.
+- **GOG is a preview** as well, built on the endpoints GOG Galaxy and open-source GOG tools use. **"GOG play time is private"**: let others see your profile's game stats in GOG's privacy settings.
+- **Nintendo Switch shows nothing**: check that Home Assistant's Nintendo Switch parental controls integration reports play for the player, and that the player's nickname has not changed (**Reconfigure** picks it again).
+- **A PC game never shows as playing**: open the entity you picked and check it turns on while the game runs. System Monitor only creates process sensors for the processes listed in its options.
 - **Something else**: open an [issue](https://github.com/daredoole/GameLedger/issues) and attach diagnostics (**⋮ → Download diagnostics**).
+
+## Known limitations
+
+- **History starts when you add an account.** Lifetime totals from before are estimated onto likely days (hatched in the charts) where there is evidence; Nintendo Switch, GOG and PC games have no such evidence, so their history starts on the day you add them.
+- **Live sessions depend on presence.** Epic Games and GOG only report lifetime totals, so their play shows up in daily totals but not as live sessions.
+- **PlayStation and GOG are previews**: they could not be checked against live accounts during development.
+- **One GameLedger player per person.** Shared consoles count for whoever's account is signed in.
+
+## Ideas
+
+- Turn the living-room lights down when `binary_sensor.gameledger_playing` turns on, and back up when the session ends.
+- Send the **GameLedger weekly report** blueprint's summary to the family chat every Monday.
+- Use the **GameLedger screen time** blueprint to warn ten minutes before a child's daily limit, then pause the console's smart plug.
+- Show the **now playing** card on a wall tablet, or the **play time per day** card next to the energy dashboard.
+- Ask Assist "how long did I play this week on Switch?" from a phone or voice satellite.
+
+## Removing GameLedger
+
+1. Go to **Settings → Devices & services → GameLedger**, open **⋮** on each player and choose **Delete**. GameLedger deletes that player's history database with it.
+2. To remove the code too, remove **GameLedger** in HACS (or delete `custom_components/game_ledger`), then restart Home Assistant.
+3. Sign-ins you created for GameLedger can be revoked at the source: the OpenXBL key at xbl.io, the Steam Web API key on Steam's key page, and the Epic, PlayStation and GOG sign-ins from each account's connected-apps or security page.
 
 ## Support the project
 

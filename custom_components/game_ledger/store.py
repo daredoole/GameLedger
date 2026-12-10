@@ -255,7 +255,7 @@ class Store:
             )
             if not last or total < last["minutes_total"]:
                 return 0  # the first reading is the baseline; a decrease re-baselines
-            delta = total - last["minutes_total"]
+            delta = total - int(last["minutes_total"])
             counted = delta - min(delta, int(discount))
             if counted > 0:
                 self.attribute(platform, game_id, last["ts"], ts, counted)
@@ -267,7 +267,7 @@ class Store:
         if ts - start < 60:
             start = ts - 60
         span = ts - start
-        cursor = start
+        cursor: float = start
         while cursor < ts:
             local = datetime.fromtimestamp(cursor, self.tz)
             midnight = (local.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)).timestamp()

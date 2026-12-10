@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Awaitable, Callable
 from typing import Any
 from uuid import uuid4
 
@@ -18,6 +19,7 @@ from homeassistant.helpers.selector import (
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
+    SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
     SelectSelectorMode,
@@ -250,7 +252,8 @@ class GameLedgerConfigFlow(ConfigFlow, domain=DOMAIN):
 
     async def _next(self) -> ConfigFlowResult:
         if self.pending:
-            return await getattr(self, f"async_step_{self.pending[0]}")()
+            step: Callable[[], Awaitable[ConfigFlowResult]] = getattr(self, f"async_step_{self.pending[0]}")
+            return await step()
         for source, keys in (
             (STEAM, (CONF_STEAM_API_KEY, CONF_STEAM_ID)),
             (XBOX, (CONF_XBOX_API_KEY, CONF_XBOX_ENTRY)),
@@ -329,8 +332,8 @@ class GameLedgerConfigFlow(ConfigFlow, domain=DOMAIN):
         if accounts:
             current = self.data.get(CONF_XBOX_ENTRY)
             options = [
-                *({"value": k, "label": v} for k, v in accounts.items()),
-                {"value": OPENXBL, "label": "An OpenXBL API key"},
+                *(SelectOptionDict(value=k, label=v) for k, v in accounts.items()),
+                SelectOptionDict(value=OPENXBL, label="An OpenXBL API key"),
             ]
             default = current if current in accounts else OPENXBL if have_key else next(iter(accounts))
             fields[vol.Required(CONF_XBOX_ENTRY, default=default)] = SelectSelector(

@@ -126,8 +126,8 @@ class SteamClient:
         steamid = ((data or {}).get("response") or {}).get("steamid")
         if not steamid:
             raise ApiError("Steam profile not found")
-        self.steamid = steamid
-        return steamid
+        self.steamid = str(steamid)
+        return self.steamid
 
     async def player(self) -> dict[str, Any]:
         """Player summary: name, avatar, persona state and the running game."""
@@ -135,7 +135,7 @@ class SteamClient:
         players = ((data or {}).get("response") or {}).get("players") or []
         if not players:
             raise ApiError("Steam profile not returned")
-        return players[0]
+        return dict(players[0])
 
     async def owned(self) -> list[dict[str, Any]]:
         """Owned games with lifetime minutes."""
@@ -433,7 +433,7 @@ class XboxLiveClient(XboxClient):
                 "Properties": {"UserTokens": [user["Token"]], "SandboxId": "RETAIL"},
             },
         )
-        claims = next(iter((xsts.get("DisplayClaims") or {}).get("xui") or []), {})
+        claims: dict[str, Any] = next(iter((xsts.get("DisplayClaims") or {}).get("xui") or []), {})
         uhs, xuid = str(claims.get("uhs") or ""), str(claims.get("xid") or "")
         if not uhs or not xuid.isdigit():
             raise ApiError("Xbox Live did not return the account")

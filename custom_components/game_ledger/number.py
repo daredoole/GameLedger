@@ -15,6 +15,9 @@ if TYPE_CHECKING:
     from . import GameLedgerConfigEntry
 
 
+PARALLEL_UPDATES = 0  # values come from the coordinator; controls write to the local store
+
+
 async def async_setup_entry(
     hass: HomeAssistant, entry: GameLedgerConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
@@ -39,7 +42,8 @@ class DailyLimit(ScreenTimeControl, NumberEntity):
     @property
     def native_value(self) -> float | None:
         """The limit in minutes."""
-        return self.setting
+        minutes: float | None = self.setting
+        return minutes
 
     async def async_set_native_value(self, value: float) -> None:
         """Save a new limit."""

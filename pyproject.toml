@@ -46,3 +46,11 @@ ignore = ["D203", "D213", "D105", "D107", "D401", "D404"]
 force-sort-within-sections = true
 known-first-party = ["custom_components"]
 combine-as-imports = true
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+# Home Assistant's integrations re-export their helpers without __all__.
+implicit_reexport = true
+warn_unreachable = true
+files = ["custom_components/game_ledger"]

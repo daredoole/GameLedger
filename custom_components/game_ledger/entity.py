@@ -21,7 +21,7 @@ class GameLedgerEntity(CoordinatorEntity[GameLedgerCoordinator]):
     def __init__(self, coordinator: GameLedgerCoordinator, key: str, source: str | None = None) -> None:
         """Key names the value; source scopes it to Steam, Xbox or Epic Games."""
         super().__init__(coordinator)
-        entry = coordinator.config_entry
+        entry = coordinator.ledger.entry
         entry_id = entry.entry_id
         # The first player keeps the plain names; every other player's devices carry their name.
         player = entry.title if CONF_DB in entry.data else None
@@ -57,5 +57,6 @@ def platform_device(hass: HomeAssistant, entry_id: str, platform: str | None) ->
     registry = dr.async_get(hass)
     identifier = (DOMAIN, f"{entry_id}_{platform}" if platform else entry_id)
     if hasattr(registry, "async_get_device_by_identifier"):
-        return registry.async_get_device_by_identifier(identifier, entry_id)
+        device: dr.DeviceEntry | None = registry.async_get_device_by_identifier(identifier, entry_id)
+        return device
     return registry.async_get_device(identifiers={identifier})

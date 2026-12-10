@@ -38,7 +38,7 @@ def _minutes(field: str) -> Callable[[dict[str, Any]], Any]:
     return lambda v: v.get(field, 0)
 
 
-DURATION = {
+DURATION: dict[str, Any] = {
     "device_class": SensorDeviceClass.DURATION,
     "native_unit_of_measurement": UnitOfTime.MINUTES,
     "suggested_unit_of_measurement": UnitOfTime.HOURS,
@@ -90,6 +90,9 @@ PER_SOURCE: tuple[LedgerSensorDescription, ...] = (
 )
 
 
+PARALLEL_UPDATES = 0  # values come from the coordinator; controls write to the local store
+
+
 async def async_setup_entry(
     hass: HomeAssistant, entry: GameLedgerConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
@@ -132,5 +135,5 @@ class LedgerSensor(GameLedgerEntity, SensorEntity):
         since = self.values.get("since")
         return {
             "source": self.source or self.values.get("playing_platform"),
-            "since": datetime.fromtimestamp(since, UTC).isoformat(),
+            "since": datetime.fromtimestamp(since, UTC).isoformat() if since else None,
         }

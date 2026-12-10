@@ -116,7 +116,7 @@ def parse_gog_stats(data: Any, user_id: str) -> tuple[list[dict[str, Any]], int]
         if not isinstance(game, dict) or not re.fullmatch(r"\d{1,20}", str(game.get("id"))):
             continue
         stats = item.get("stats") if isinstance(item.get("stats"), dict) else {}
-        mine = stats.get(user_id) or next(iter(stats.values()), {}) if stats else {}
+        mine: Any = stats.get(user_id) or next(iter(stats.values()), {}) if stats else {}
         mine = mine if isinstance(mine, dict) else {}
         cover = _gog_image(game.get("image"), "_glx_vertical_cover.jpg")
         minutes, achievements = mine.get("playtime"), mine.get("achievements")
@@ -198,7 +198,8 @@ def parse_steam_details(data: Any, appid: str) -> dict[str, Any] | None:
 
 def parse_steam_news(data: Any, limit: int = 10) -> list[dict[str, Any]]:
     """GetNewsForApp to [{id, title, date, url, excerpt, patch}], newest first, without repeats."""
-    out, seen = [], set()
+    out: list[dict[str, Any]] = []
+    seen: set[tuple[str, Any]] = set()
     for item in ((data or {}).get("appnews") or {}).get("newsitems") or []:
         title = clean_text(item.get("title"), 160)
         key = (title, item.get("date"))
@@ -551,8 +552,8 @@ def parse_xbox_details(data: Any) -> dict[str, Any] | None:
     product = next(iter((data or {}).get("Products") or []), None)
     if not isinstance(product, dict):
         return None
-    local = next(iter(product.get("LocalizedProperties") or []), {}) or {}
-    market = next(iter(product.get("MarketProperties") or []), {}) or {}
+    local: dict[str, Any] = next(iter(product.get("LocalizedProperties") or []), {}) or {}
+    market: dict[str, Any] = next(iter(product.get("MarketProperties") or []), {}) or {}
     props = product.get("Properties") or {}
     images: dict[str, list[str]] = {}
     for image in local.get("Images") or []:
@@ -588,7 +589,8 @@ def parse_xbox_unlocks(data: Any, title_id: str) -> dict[str, int]:
 def parse_xbox_presence(data: Any) -> tuple[str | None, str | None]:
     """(title_id, name) of the game in the foreground, or (None, None)."""
     for item in walk(data):
-        for title in item.get("titles") if isinstance(item.get("titles"), list) else []:
+        titles = item.get("titles")
+        for title in titles if isinstance(titles, list) else []:
             place = (title.get("placement") or "").lower()
             title_id = title.get("id") or title.get("titleId")
             name = title.get("name") or ""
@@ -633,7 +635,7 @@ def parse_epic_details(item: dict[str, Any]) -> dict[str, Any]:
     images = [i for i in item.get("keyImages") or [] if isinstance(i, dict)]
     shots = [safe_url(i.get("url")) for i in images if (i.get("type") or "").lower() == "screenshot"]
     wide = next((safe_url(i.get("url")) for i in images if i.get("type") in ("DieselGameBox", "OfferImageWide")), None)
-    release = next(iter(item.get("releaseInfo") or []), {}) or {}
+    release: dict[str, Any] = next(iter(item.get("releaseInfo") or []), {}) or {}
     slug = attrs.get("com.epicgames.app.productSlug") or ""
     return {
         "description": clean_text(item.get("description")),
