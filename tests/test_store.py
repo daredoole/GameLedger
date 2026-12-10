@@ -438,6 +438,10 @@ def test_read_models(store):
     detail = store.game_detail(XBOX, "1")
     assert detail["game"]["name"] == "Forza" and len(detail["achievements"]) == 1
     assert {d["day"] for d in detail["daily"]} == {"2026-12-09", "2026-12-01"} and len(detail["sessions"]) == 1
+    stats = detail["session_stats"]
+    assert stats["count"] == 1 and stats["seconds"] == stats["longest"]["end"] - stats["longest"]["start"] > 0
+    assert stats["longest"]["start"] == detail["sessions"][0]["start"]
+    assert store.game_detail(STEAM, "10")["session_stats"]["count"] >= 1
 
     snap = store.sensor_snapshot()
     assert snap["playing"] == "Forza" and snap["playing_platform"] == XBOX and snap["since"] == t - H

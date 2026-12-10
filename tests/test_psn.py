@@ -561,6 +561,7 @@ async def test_psn_sync_fills_the_ledger(hass, entry, store: Store):
 
     detail = store.game_detail(PSN, "PPSA00001")
     assert detail["achievements"][0]["tier"] == "bronze"
+    assert detail["session_stats"] == {"count": 0, "seconds": 0, "longest": None}  # never tracked
     assert store.recent(5)[0]["tier"] == "bronze"
 
     assert await ledger.psn_friends() == 1
