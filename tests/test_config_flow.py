@@ -237,4 +237,9 @@ async def test_options(hass, sources):
         result["flow_id"], {CONF_SHOW_PANEL: False, CONF_IDLE_MINUTES: 15.0, CONF_TRACK_FRIENDS: False}
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert entry.options == {CONF_SHOW_PANEL: False, CONF_IDLE_MINUTES: 15, CONF_TRACK_FRIENDS: False}
+    assert entry.options == {
+        CONF_SHOW_PANEL: False,
+        CONF_IDLE_MINUTES: 15,
+        CONF_TRACK_FRIENDS: False,
+        "weekly_report": True,  # on unless turned off
+    }

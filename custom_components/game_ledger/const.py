@@ -26,6 +26,7 @@ CONF_PSN_TOKEN: Final = "psn_token"  # noqa: S105 - a config key, not a secret
 CONF_SHOW_PANEL: Final = "show_panel"
 CONF_IDLE_MINUTES: Final = "idle_minutes"
 CONF_TRACK_FRIENDS: Final = "track_friends"
+CONF_WEEKLY_REPORT: Final = "weekly_report"
 
 DEFAULT_IDLE_MINUTES: Final = 10
 
@@ -53,4 +54,7 @@ SESSION_STARTED: Final = "session_started"
 SESSION_ENDED: Final = "session_ended"
 ACHIEVEMENT_UNLOCKED: Final = "achievement_unlocked"
 EVENT_TYPES: Final = (SESSION_STARTED, SESSION_ENDED, ACHIEVEMENT_UNLOCKED)
+# Fired every Monday morning for the week before, on the overall device.
+WEEKLY_REPORT: Final = "weekly_report"
+REPORT_HOUR: Final = 9
 MAX_UNLOCK_EVENTS: Final = 25  # per game and sync; a long offline streak should not flood automations

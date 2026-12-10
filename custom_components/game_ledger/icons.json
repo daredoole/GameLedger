@@ -14,5 +14,8 @@
     "button": {
       "sync": { "default": "mdi:sync" }
     }
+  },
+  "services": {
+    "weekly_report": { "service": "mdi:calendar-week" }
   }
 }

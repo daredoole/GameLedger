@@ -10,12 +10,14 @@ from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
-from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.helpers.event import async_track_time_change, async_track_time_interval
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.util import dt as dt_util
+import voluptuous as vol
 
 from .api import EpicClient, PsnClient, SteamClient, XboxClient
 from .const import (
@@ -28,25 +30,35 @@ from .const import (
     CONF_STEAM_API_KEY,
     CONF_STEAM_ID,
     CONF_TRACK_FRIENDS,
+    CONF_WEEKLY_REPORT,
     CONF_XBOX_API_KEY,
     DB_FILE,
     DEFAULT_IDLE_MINUTES,
     DOMAIN,
     EPIC,
     PSN,
+    REPORT_HOUR,
     STEAM,
+    WEEKLY_REPORT,
     XBOX,
 )
 from .coordinator import GameLedgerCoordinator
 from .intents import async_remove_intents, async_setup_intents
 from .ledger import Ledger
 from .panel import async_register_cards, async_register_panel, async_unregister_cards, async_unregister_panel
+from .report import async_build, async_send_weekly
 from .store import Store
 from .websocket_api import async_register_commands
 
 PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.BUTTON, Platform.NUMBER, Platform.SWITCH, Platform.TIME]
 TICK = timedelta(seconds=10)
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+REPORT_SCHEMA = vol.Schema(
+    {
+        vol.Optional("config_entry_id"): vol.All(str, vol.Length(min=1, max=64)),
+        vol.Optional("weeks_ago", default=1): vol.All(vol.Coerce(int), vol.Range(min=0, max=52)),
+    }
+)
 
 
 @dataclass
@@ -63,8 +75,20 @@ type GameLedgerConfigEntry = ConfigEntry[GameLedgerData]
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Register the panel's websocket commands."""
+    """Register the panel's websocket commands and the weekly report action."""
     async_register_commands(hass)
+
+    async def weekly_report(call: ServiceCall) -> ServiceResponse:
+        entries = hass.config_entries.async_loaded_entries(DOMAIN)
+        wanted = call.data.get("config_entry_id")
+        entry = next((e for e in entries if e.entry_id == wanted), None) if wanted else next(iter(entries), None)
+        if entry is None:
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="not_loaded")
+        return await async_build(hass, entry, call.data["weeks_ago"])
+
+    hass.services.async_register(
+        DOMAIN, WEEKLY_REPORT, weekly_report, schema=REPORT_SCHEMA, supports_response=SupportsResponse.ONLY
+    )
     return True
 
 
@@ -104,6 +128,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: GameLedgerConfigEntry) -
             await coordinator.async_refresh()
 
     entry.async_on_unload(async_track_time_interval(hass, tick, TICK, name="GameLedger sync"))
+    if entry.options.get(CONF_WEEKLY_REPORT, True):
+
+        async def weekly(now: datetime) -> None:
+            await async_send_weekly(hass, entry, now)
+
+        entry.async_on_unload(async_track_time_change(hass, weekly, hour=REPORT_HOUR, minute=0, second=0))
     entry.async_create_background_task(hass, tick(), "GameLedger first sync")
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     await async_register_cards(hass)

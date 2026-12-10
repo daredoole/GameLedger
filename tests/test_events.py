@@ -203,7 +203,7 @@ def test_logbook_lines(kind, data, message):
 async def test_logbook_shows_events(hass: HomeAssistant):
     described: dict[str, Any] = {}
     logbook.async_describe_events(hass, lambda domain, kind, fn: described.setdefault(kind, (domain, fn)))
-    assert set(described) == {STARTED, ENDED, UNLOCKED}
+    assert set(described) == {STARTED, ENDED, UNLOCKED, f"{DOMAIN}_weekly_report"}
     assert all(domain == DOMAIN and fn is logbook.describe for domain, fn in described.values())
 
 
@@ -222,11 +222,11 @@ async def test_each_platform_device_offers_its_triggers(hass, deps, clients):
     ]
     assert {t["type"] for t in triggers} == {"session_started", "session_ended", "achievement_unlocked"}
     assert all(t["device_id"] == steam.id and t["domain"] == DOMAIN for t in triggers)
-    assert not [
-        t
+    assert [  # the overall device offers the weekly report instead
+        t["type"]
         for t in await async_get_device_automations(hass, DeviceAutomationType.TRIGGER, overall.id)
         if t["domain"] == DOMAIN
-    ]
+    ] == ["weekly_report"]
 
     from custom_components.game_ledger.device_trigger import async_get_triggers
 

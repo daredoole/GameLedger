@@ -1,0 +1,13 @@
+weekly_report:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: game_ledger
+    weeks_ago:
+      default: 1
+      selector:
+        number:
+          min: 0
+          max: 52
+          mode: box

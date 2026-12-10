@@ -52,10 +52,10 @@ class GameLedgerEntity(CoordinatorEntity[GameLedgerCoordinator]):
         return (data.get("platforms") or {}).get(self.source, {}) if self.source else data
 
 
-def platform_device(hass: HomeAssistant, entry_id: str, platform: str) -> dr.DeviceEntry | None:
-    """The device for one platform of the entry, on Home Assistant before and after per-entry identifiers."""
+def platform_device(hass: HomeAssistant, entry_id: str, platform: str | None) -> dr.DeviceEntry | None:
+    """The device for one platform of the entry (None: the overall device), on HA before and after per-entry ids."""
     registry = dr.async_get(hass)
-    identifier = (DOMAIN, f"{entry_id}_{platform}")
+    identifier = (DOMAIN, f"{entry_id}_{platform}" if platform else entry_id)
     if hasattr(registry, "async_get_device_by_identifier"):
         return registry.async_get_device_by_identifier(identifier, entry_id)
     return registry.async_get_device(identifiers={identifier})
