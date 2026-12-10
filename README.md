@@ -239,6 +239,10 @@ To add or remove an account or replace a key, use **⋮ → Reconfigure**. If a 
 - Answers about friends go to whichever voice assistant you ask. With a cloud AI model, that service receives the friend's name and what they are playing.
 - Game info and news come from Steam's public store and news APIs (no key sent) and are cached for a week and six hours respectively.
 
+## Languages
+
+Setup, options, repairs, entity names and services are available in English, German, Spanish and French; Home Assistant picks the one set in your profile. The **Games** page and dashboard cards are in English for now. Corrections and new languages are welcome as pull requests to `custom_components/game_ledger/translations/`.
+
 ## Troubleshooting
 
 - **"Steam hides this library"**: set Steam **Game details** to **Public**, then try again.

@@ -8,6 +8,7 @@ All notable changes to GameLedger are listed here. The format follows
 
 ### Added
 
+- German, Spanish and French translations of setup, options, repairs, entities and services.
 - Quality: strict typing (mypy `--strict`, now in CI), a `quality_scale.yaml` with every Bronze to Platinum rule done or exempt, devices of removed accounts cleaned up (and deletable by hand), one log line when a sync becomes unavailable and one when it is back, and README sections for known limitations, ideas and removal.
 - PC games: pick one entity per game that is on while it runs (System Monitor, HASS.Agent or IoTLink process sensors, or any binary sensor, switch or helper) and GameLedger times its sessions every minute, whichever launcher started it. PC games appear in the Games page, cards and Assist ("on PC") in a neutral colour, since a seventh hue could not stay distinct from the other six.
 - Xbox without OpenXBL: if Home Assistant's own Xbox integration is set up, pick its account and GameLedger uses that Microsoft sign-in to talk to Xbox Live directly. No API key and no hourly limit, so friends' libraries refresh about three times faster. OpenXBL keys keep working, and **Reconfigure** switches between the two.
