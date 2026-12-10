@@ -821,12 +821,27 @@ class Store:
         }
 
     def games(self) -> list[dict[str, Any]]:
-        """Every game, most recently played first, with the player's own status for it."""
+        """Every game, most recently played first, with the player's own status and any known genres."""
         status = {(r["platform"], r["game_id"]): r["status"] for r in self.q("SELECT * FROM game_notes")}
+        genres = self.known_genres()
         return [
-            {**self.game_view(g), "status": status.get((g["platform"], g["game_id"]))}
+            {
+                **self.game_view(g),
+                "status": status.get((g["platform"], g["game_id"])),
+                "genres": genres.get(f"{g['platform']}:{g['game_id']}", []),
+            }
             for g in self.q("SELECT * FROM games ORDER BY COALESCE(last_played,0) DESC, minutes_total DESC")
         ]
+
+    def known_genres(self) -> dict[str, list[str]]:
+        """Genres from the store details fetched so far, by "platform:game_id"."""
+        out: dict[str, list[str]] = {}
+        for row in self.q("SELECT key, value FROM cache WHERE key LIKE 'details:%'"):
+            value = json.loads(row["value"])
+            names = value.get("genres") if isinstance(value, dict) else None
+            if isinstance(names, list):
+                out[row["key"][len("details:") :]] = [n for n in names if isinstance(n, str)][:6]
+        return out
 
     # ---- the player's own notes ----------------------------------------------------
     def notes(self, platform: str, game_id: str) -> dict[str, Any] | None:

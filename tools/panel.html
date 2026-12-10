@@ -227,6 +227,17 @@ select.btn{padding-right:28px}
 .prog.done>div{background:var(--gold)}
 .tile .t{margin-top:8px;font-size:13px;font-weight:560;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .tile .lp{color:var(--text-3);font-size:12px;margin-top:2px}
+.library>.tile,.library>.lrow{content-visibility:auto;contain-intrinsic-size:auto 280px}
+.library.as-list{grid-template-columns:1fr;gap:2px}
+.library.as-list>.lrow{contain-intrinsic-size:auto 62px}
+.lrow{display:grid;grid-template-columns:40px minmax(0,1fr) 70px 50px 100px 80px;gap:14px;align-items:center;padding:5px 10px;border:0;border-radius:10px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.lrow:hover{background:var(--surface-2)}.lrow:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.lrow .cover{width:40px;aspect-ratio:2/3;border-radius:6px}.lrow .cover .fallback{font-size:7px}
+.lrow .t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lrow .badges{display:flex;gap:4px;margin-top:3px}.lrow .badge{font-size:9.5px;padding:1px 6px}
+.lrow .lh,.lrow .lc{font-variant-numeric:tabular-nums;text-align:right}.lrow .lp,.lrow .ls{color:var(--text-3);font-size:12.5px}
+@media (max-width:640px){.lrow{grid-template-columns:40px minmax(0,1fr) 64px}.lrow .lc,.lrow .lp,.lrow .ls{display:none}}
+.lib-empty{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:20px 0}
 .cover{position:relative;overflow:hidden;container-type:inline-size}
 .fallback{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:8%;text-align:center;overflow:hidden;
   font-weight:700;font-size:clamp(7px,12cqw,18px);line-height:1.15;letter-spacing:-.01em;word-break:break-word;color:#efefef} /* on the dark generated cover in every theme */
@@ -493,7 +504,13 @@ h4{margin:18px 0 10px;font-size:14px;font-weight:650}
       <option value="recent">Recently played</option><option value="hours">Most played</option>
       <option value="completion">Completion</option><option value="name">Name</option>
     </select>
-    <label class="muted" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="unplayed"> Unplayed</label>
+    <select class="btn" id="show" aria-label="Show games">
+      <option value="played">Played</option><option value="all">All games</option><option value="never">Never played</option>
+      <option value="short">Under an hour</option><option value="nearly">Nearly 100%</option><option value="done">100%</option>
+    </select>
+    <select class="btn" id="status" aria-label="Status"></select>
+    <select class="btn" id="genre" aria-label="Genre" hidden></select>
+    <div class="seg" id="view" role="group" aria-label="View"><button data-v="grid" aria-pressed="true">Grid</button><button data-v="list" aria-pressed="false">List</button></div>
   </div>
   <div class="library" id="library"></div>
   <div class="more"><button class="btn" id="more" hidden>Show more</button></div>
@@ -524,7 +541,9 @@ const ptot=(o,sfx='')=>PLATS.reduce((a,p)=>a+(o[p+sfx]||0),0);
 const HEAT=['','','','','',''];
 const HEAT_BINS=[0,30,60,120,240];
 const QP=new URLSearchParams(location.search);
-const state={player:localStorage.gsPlayer||null,range:QP.get('range')||localStorage.gsRange||'30',platform:localStorage.gsPlatform||'all',est:localStorage.gsEst||'on',top:null,sort:'recent',q:'',unplayed:false,shown:60,fq:'',friendsAll:false};
+// Saves a preference on this device; a full or blocked storage never stops the page from doing what was asked.
+function remember(key,value){try{localStorage.setItem(key,value);}catch(e){}}
+const state={player:localStorage.gsPlayer||null,range:QP.get('range')||localStorage.gsRange||'30',platform:localStorage.gsPlatform||'all',est:localStorage.gsEst||'on',top:null,sort:'recent',q:'',show:'played',status:'',genre:'',view:localStorage.gsView==='list'?'list':'grid',shown:0,fq:'',friendsAll:false};
 const D={summary:null,games:[],daily:[],timeline:[],recent:[],sessions:[],friends:[],loadedDays:0};
 
 function h(tag,props,...kids){
@@ -657,10 +676,10 @@ function applyLook(L){
 }
 async function fetchLook(){
   try{const {value}=await HASS.callWS({type:'frontend/get_user_data',key:LOOK_KEY});
-    if(value){look=cleanLook(value);localStorage.glLook=JSON.stringify(look);applyLook(look);}}catch(e){} // keep this device's copy
+    if(value){look=cleanLook(value);remember('glLook',JSON.stringify(look));applyLook(look);}}catch(e){} // keep this device's copy
 }
 async function saveLook(L){
-  look=L;localStorage.glLook=JSON.stringify(L);applyLook(L);
+  look=L;remember('glLook',JSON.stringify(L));applyLook(L);
   try{await HASS.callWS({type:'frontend/set_user_data',key:LOOK_KEY,value:L});return true;}catch(e){return false;}
 }
 function openLook(){
@@ -813,8 +832,8 @@ function gameKey(g){return norm(g.name)||g.platform+':'+g.id;}
 function mergedGames(){
   const m=new Map();
   for(const g of D.games){if(!pOk(g.platform))continue;const k=gameKey(g);
-    let e=m.get(k);if(!e){e={key:k,name:g.name,items:[],minutes:0,last:0,unl:0,tot:0};m.set(k,e);}
-    e.items.push(g);e.minutes+=g.minutes||0;e.last=Math.max(e.last,g.last_played||0);
+    let e=m.get(k);if(!e){e={key:k,name:g.name,items:[],minutes:0,last:0,unl:0,tot:0,status:null,statuses:[],genres:[]};m.set(k,e);}
+    e.items.push(g);e.status=e.status||g.status||null;if(g.status)e.statuses.push(g.status);for(const x of g.genres||[])if(!e.genres.includes(x))e.genres.push(x);e.minutes+=g.minutes||0;e.last=Math.max(e.last,g.last_played||0);
     if(g.ach_total){e.unl+=g.ach_unlocked||0;e.tot+=g.ach_total;}}
   for(const e of m.values()){e.items.sort((a,b)=>(b.minutes||0)-(a.minutes||0));e.primary=e.items.find(i=>hasImg(i,'cover'))||e.items[0];}
   return [...m.values()];
@@ -1208,24 +1227,59 @@ function theirsGrid(rows,platform){
 }
 
 /* ---------- library ---------- */
+const LIB_CHUNK=60;
+// What the Show filter keeps: "played" hides games never started (Xbox lists only games played, so they stay).
+const SHOW={played:e=>e.minutes>0||e.unl>0||e.items.some(i=>i.platform==='xbox'),all:()=>true,never:e=>!SHOW.played(e),
+  short:e=>e.minutes>0&&e.minutes<60,nearly:e=>e.tot>0&&e.unl/e.tot>=.8&&e.unl<e.tot,done:e=>e.tot>0&&e.unl>=e.tot};
+let libList=[];
 function renderLibrary(){
-  let list=mergedGames();const total=list.length;
-  if(!state.unplayed)list=list.filter(e=>e.minutes>0||e.unl>0||e.items.some(i=>i.platform==='xbox'));
+  const all=mergedGames();const total=all.length;
+  // Genres known so far (from games whose store details have been fetched); the filter shows only when there are some.
+  const genres=[...new Set(all.flatMap(e=>e.genres))].sort((a,b)=>a.localeCompare(b));const gsel=$('#genre');
+  if(state.genre&&!genres.includes(state.genre))state.genre='';
+  gsel.replaceChildren(h('option',{value:'',text:'Any genre'}),...genres.map(x=>h('option',{value:x,text:x})));gsel.value=state.genre;gsel.hidden=!genres.length;
+  let list=all.filter(SHOW[state.show]);
+  // Each platform has its own status: a game matches when any of them does (and has no status when none has one).
+  if(state.status)list=list.filter(e=>state.status==='none'?!e.statuses.length:e.statuses.includes(state.status));
+  if(state.genre)list=list.filter(e=>e.genres.includes(state.genre));
   if(state.q){const q=norm(state.q);list=list.filter(e=>e.key.includes(q));}
   const sorts={recent:(a,b)=>b.last-a.last||b.minutes-a.minutes,hours:(a,b)=>b.minutes-a.minutes,
     completion:(a,b)=>((b.tot?b.unl/b.tot:-1)-(a.tot?a.unl/a.tot:-1))||b.minutes-a.minutes,name:(a,b)=>a.name.localeCompare(b.name)};
   list.sort(sorts[state.sort]);
   $('#lib-count').textContent=`${list.length}${list.length!==total?' of '+total:''}`;
-  const el=$('#library');el.replaceChildren(...list.slice(0,state.shown).map(e=>{
-    const pct=e.tot?e.unl/e.tot:null;
-    const cv=cover(e.primary,e.name);
-    cv.append(h('div',{class:'badges'},...[...new Set(e.items.map(i=>i.platform))].map(p=>h('span',{class:'badge '+p},h('i'),PL[p]))));
+  for(const b of $('#view').children)b.setAttribute('aria-pressed',String(b.dataset.v===state.view));
+  const el=$('#library');el.classList.toggle('as-list',state.view==='list');
+  libList=list;const keep=Math.max(LIB_CHUNK,state.shown);state.shown=0;el.replaceChildren();
+  if(!list.length&&total)el.append(h('div',{class:'lib-empty muted'},'No games match these filters. ',h('button',{class:'btn',text:'Clear filters',onclick:clearLibrary})));
+  moreLibrary(keep);
+}
+// Adds the next games to the library rather than drawing it all again, so long libraries stay smooth.
+function moreLibrary(n=LIB_CHUNK){
+  const next=libList.slice(state.shown,state.shown+n);state.shown+=next.length;
+  const more=$('#more');$('#library').append(...next.map(libItem));more.hidden=state.shown>=libList.length;
+  if(!more.hidden){libIO.unobserve(more);libIO.observe(more);} // look again: still near the end loads the next games too
+}
+function clearLibrary(){
+  Object.assign(state,{show:'all',status:'',genre:'',q:'',shown:0});
+  $('#show').value='all';$('#status').value='';$('#q').value='';renderLibrary();
+}
+function libItem(e){
+  const pct=e.tot?e.unl/e.tot:null;const st=e.status?STATUS_LABEL[e.status]:'';
+  const badges=h('div',{class:'badges'},...[...new Set(e.items.map(i=>i.platform))].map(p=>h('span',{class:'badge '+p},h('i'),PL[p])));
+  let t;
+  if(state.view==='list'){
+    t=h('button',{class:'lrow','aria-label':e.name},cover(e.primary,e.name),h('div',{class:'ln'},h('div',{class:'t',text:e.name}),badges),
+      h('div',{class:'lh',text:e.minutes?fmtH(e.minutes):'Not played'}),h('div',{class:'lc',text:pct!=null?Math.round(pct*100)+'%':'—'}),
+      h('div',{class:'lp',text:e.last?ago(e.last):'never played'}),h('div',{class:'ls',text:st}));
+  }else{
+    const cv=cover(e.primary,e.name);cv.append(badges);
     const over=h('div',{class:'over'},h('div',{class:'h',text:e.minutes?fmtH(e.minutes):'Not played'}));
     if(pct!=null){over.append(h('div',{class:'prog'+(pct>=1?' done':''),title:`${e.unl}/${e.tot} achievements`},h('div',{style:{width:(pct*100).toFixed(1)+'%'}})));}
     cv.append(over);
-    const t=h('button',{class:'tile','aria-label':e.name},cv,h('div',{class:'t',text:e.name}),h('div',{class:'lp',text:(pct!=null?Math.round(pct*100)+'% · ':'')+(e.last?ago(e.last):'never played')}));
-    t.onclick=()=>openGame(e.items);return t;}));
-  const more=$('#more');more.hidden=list.length<=state.shown;
+    t=h('button',{class:'tile','aria-label':e.name},cv,h('div',{class:'t',text:e.name}),
+      h('div',{class:'lp',text:[st,pct!=null?Math.round(pct*100)+'%':'',e.last?ago(e.last):'never played'].filter(Boolean).join(' · ')}));
+  }
+  t.onclick=()=>openGame(e.items);return t;
 }
 
 /* ---------- addresses ---------- */
@@ -1477,7 +1531,7 @@ function miniBars(daily,platform){
 
 /* ---------- wiring ---------- */
 function syncSeg(id,key){document.querySelectorAll(`#${id} button`).forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.v===state[key]));
-  b.onclick=()=>{state[key]=b.dataset.v;if(key==='range')localStorage.gsRange=state.range;if(key==='platform')localStorage.gsPlatform=state.platform;if(key==='est')localStorage.gsEst=state.est;
+  b.onclick=()=>{state[key]=b.dataset.v;if(key==='range')remember('gsRange',state.range);if(key==='platform')remember('gsPlatform',state.platform);if(key==='est')remember('gsEst',state.est);
     syncSeg(id,key);if(key==='range'&&state.range==='all'&&D.loadedDays<9200)load();else renderAll();};});}
 function renderAll(){
   document.querySelector('#f-platform [data-v="epic"]').hidden=!hasP('epic');
@@ -1500,7 +1554,7 @@ function renderPlayers(){
 }
 function choosePlayer(id){
   if(id===(state.player||D.summary.player))return; // compare with a switch still loading
-  state.player=id;localStorage.gsPlayer=id;
+  state.player=id;remember('gsPlayer',id);
   $('#sync').replaceChildren(h('span',{class:'dot'}),h('span',{text:'Loading…'}));
   load();
 }
@@ -1525,10 +1579,14 @@ async function load(){
 }
 async function refreshLive(){try{D.summary=await api('api/summary');renderSync();renderHero();}catch(e){}}
 syncSeg('f-range','range');syncSeg('f-platform','platform');syncSeg('f-top','top');syncSeg('f-est','est');
-$('#q').addEventListener('input',e=>{state.q=e.target.value;state.shown=60;renderLibrary();});
+$('#q').addEventListener('input',e=>{state.q=e.target.value;state.shown=0;renderLibrary();});
 $('#sort').addEventListener('change',e=>{state.sort=e.target.value;renderLibrary();});
-$('#unplayed').addEventListener('change',e=>{state.unplayed=e.target.checked;state.shown=60;renderLibrary();});
-$('#more').onclick=()=>{state.shown+=60;renderLibrary();};
+$('#status').append(h('option',{value:'',text:'Any status'}),...Object.entries(STATUS_LABEL).map(([k,t])=>h('option',{value:k,text:t})),h('option',{value:'none',text:'No status'}));
+for(const [id,k] of [['show','show'],['status','status'],['genre','genre']])$('#'+id).addEventListener('change',e=>{state[k]=e.target.value;state.shown=0;renderLibrary();});
+$('#view').addEventListener('click',e=>{const v=e.target.closest('button');if(!v)return;state.view=v.dataset.v;remember('gsView',state.view);state.shown=0;renderLibrary();});
+$('#more').onclick=()=>moreLibrary();
+// Endless scrolling: the next games load as the end of the library comes near (the button stays for keyboards).
+const libIO=new IntersectionObserver(es=>{if(es[0].isIntersecting&&!$('#more').hidden)moreLibrary();},{rootMargin:'0px 0px 400px 0px'});libIO.observe($('#more'));
 document.addEventListener('click',e=>{const sp=$('#sponsor');if(sp.open&&!sp.contains(e.target))sp.open=false;});
 $('#sponsor').addEventListener('keydown',e=>{if(e.key==='Escape'){$('#sponsor').open=false;$('#sponsor summary').focus();}});
 $('#fq').addEventListener('input',e=>{state.fq=e.target.value;renderFriends();});

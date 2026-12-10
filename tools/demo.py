@@ -384,6 +384,8 @@ def main() -> None:
         ok = {"ok": True, "last_ok": int(time.time()) - 120, "error": None, "action": None}
         summary["configured"] = {"steam": True, "xbox": True, "psn": True, "epic": True}
         summary["status"] = {"steam_presence": ok, "xbox_presence": ok, "psn_presence": ok, "epic": ok}
+        for key, details in DETAILS.items():  # as if their details had been opened
+            store.cache("details:" + key.replace("/", ":", 1), details)
         games = store.games()
         data = {
             "summary": summary,

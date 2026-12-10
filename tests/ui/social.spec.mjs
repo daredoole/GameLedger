@@ -464,10 +464,12 @@ test("sponsor menu opens, links out safely and closes on Escape or outside click
 });
 
 test("two quick clicks on a slow friend open one view", async ({ page }) => {
-  await open(page, { delay: { friend: 500 } });
+  await open(page);
+  // Long enough that Nova's answer cannot land between the two clicks, however slow the machine.
+  await page.evaluate(() => { window.__GL__.delay.friend = 5000; });
   await card(page, "Nova").click();
   await card(page, "Pixel").click();
-  await page.clock.runFor(600);
+  await page.clock.runFor(6000);
   await expect(dialog(page).locator("h2")).toHaveText("Pixel");
   await noErrors(page);
 });
