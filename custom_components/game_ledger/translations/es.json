@@ -238,6 +238,9 @@
     },
     "rename_not_supported": {
       "message": "Los juegos conservan su nombre; añade el juego que buscas."
+    },
+    "not_allowed": {
+      "message": "Solo este jugador o un administrador puede cambiar sus juegos."
     }
   },
   "entity": {

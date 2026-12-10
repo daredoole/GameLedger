@@ -177,7 +177,8 @@
     "game_not_found": { "message": "No game called \"{name}\" is in this library." },
     "game_ambiguous": { "message": "More than one game matches \"{name}\": {games}. Use its full name." },
     "item_not_found": { "message": "That game is not on the backlog list." },
-    "rename_not_supported": { "message": "Games keep their names; add the game you mean instead." }
+    "rename_not_supported": { "message": "Games keep their names; add the game you mean instead." },
+    "not_allowed": { "message": "Only this player or an admin can change their games." }
   },
   "entity": {
     "sensor": {

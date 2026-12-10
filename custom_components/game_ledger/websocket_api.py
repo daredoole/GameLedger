@@ -8,6 +8,7 @@ from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 import voluptuous as vol
 
+from .access import may_change_notes
 from .const import CONF_PERSON, DOMAIN, NOTES_MAX, PRICE_MAX, SOURCES, STATUSES
 
 if TYPE_CHECKING:
@@ -286,10 +287,7 @@ async def ws_backgrounds(hass: HomeAssistant, connection: Any, msg: dict[str, An
 @_guard
 async def ws_set_notes(hass: HomeAssistant, connection: Any, msg: dict[str, Any], data: GameLedgerData) -> None:
     """Save the player's status, rating, notes and price paid for one of their games."""
-    # A player linked to a person is theirs to annotate (or an admin's); an unlinked player is the household's.
-    person = hass.states.get(data.ledger.entry.options.get(CONF_PERSON) or "")
-    owner = person.attributes.get("user_id") if person else None
-    if owner and owner != connection.user.id and not connection.user.is_admin:
+    if not await may_change_notes(hass, data.ledger.entry, connection.user.id):
         connection.send_error(msg["id"], "unauthorized", "Only this player or an admin can change their notes")
         return
     if not await _known_game(hass, data, msg["platform"], msg["game_id"]):

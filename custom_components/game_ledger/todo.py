@@ -9,6 +9,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
+from .access import may_change_notes
 from .const import DOMAIN, SOURCES
 from .entity import GameLedgerEntity
 
@@ -62,6 +63,12 @@ class BacklogList(GameLedgerEntity, TodoListEntity):
             for uid, row in self._rows.items()
         ]
 
+    async def _allowed(self) -> None:
+        """The same rule as the Games page: a linked player's games are theirs (or an admin's) to change."""
+        user_id = self._context.user_id if self._context else None
+        if not await may_change_notes(self.hass, self.coordinator.ledger.entry, user_id):
+            raise _invalid("not_allowed")
+
     async def _save(self, platform: str, game_id: str, **changes: Any) -> None:
         ledger = self.coordinator.ledger
         await ledger.db(ledger.store.update_notes, platform, game_id, **changes)
@@ -69,6 +76,7 @@ class BacklogList(GameLedgerEntity, TodoListEntity):
 
     async def async_create_todo_item(self, item: TodoItem) -> None:
         """Put a game from the library in the backlog, found by its name."""
+        await self._allowed()
         name = (item.summary or "").strip()
         ledger = self.coordinator.ledger
         found = await ledger.db(ledger.store.find_games, name)
@@ -92,15 +100,27 @@ class BacklogList(GameLedgerEntity, TodoListEntity):
 
     async def async_update_todo_item(self, item: TodoItem) -> None:
         """Checked off: beaten (completed stays so). Unchecked: back in the backlog. The description is the notes."""
+        await self._allowed()
         row = self._known(item.uid)
         if item.summary is not None and item.summary != (row["name"] or row["game_id"]):
             raise _invalid("rename_not_supported")
+        # Home Assistant fills in what was not asked for from this list, which may be a little behind the
+        # Games page: only what differs from the list is a change, applied to what is stored now.
         done = item.status == TodoItemStatus.COMPLETED
-        status = (row["status"] if row["status"] in DONE else "beaten") if done else "backlog"
-        await self._save(row["platform"], row["game_id"], status=status, notes=(item.description or "").strip())
+        notes = (item.description or "").strip()
+        ledger = self.coordinator.ledger
+        await ledger.db(
+            ledger.store.set_backlog_state,
+            row["platform"],
+            row["game_id"],
+            done if done != (row["status"] in DONE) else None,
+            notes if notes != (row["notes"] or "") else None,
+        )
+        await self.coordinator.async_refresh()
 
     async def async_delete_todo_items(self, uids: list[str]) -> None:
         """Take games off the list (their rating, notes and price stay)."""
+        await self._allowed()
         rows = [self._known(uid) for uid in uids]
         ledger = self.coordinator.ledger
         for row in rows:
