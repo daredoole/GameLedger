@@ -1,0 +1,141 @@
+// The library: show filters, status and genre, grid or list, and endless scrolling for long libraries.
+import { data, expect, noErrors, open, test } from "./fixtures.mjs";
+
+const tiles = (page) => page.locator("#library > button");
+const names = (page) => page.locator("#library > button .t");
+const zed = (minutes, unl, tot, extra = {}) => ({
+  platform: "steam", minutes, ach_unlocked: unl, ach_total: tot, last_played: minutes ? 1796680800 : null,
+  cover: [], hero: [], devices: [], status: null, genres: [], ...extra,
+});
+const library = data((d) => {
+  d.games.push(
+    zed(0, 0, 10, { id: "70001", name: "Zed Never" }),
+    zed(30, 0, 0, { id: "70002", name: "Zed Short" }),
+    zed(300, 9, 10, { id: "70003", name: "Zed Nearly" }),
+    zed(600, 10, 10, { id: "70004", name: "Zed Done", status: "completed" }),
+    zed(120, 2, 10, { id: "70005", name: "Zed Playing", status: "playing", genres: ["Puzzle", "Strategy"] }),
+  );
+  for (const g of d.games.slice(-5)) d.game[`steam/${g.id}`] = { game: g, achievements: [], daily: [], sessions: [], friends: [] };
+});
+
+test("show, status and genre filters narrow the library, and an empty result can be cleared", async ({ page }) => {
+  await open(page, { data: library });
+  await page.fill("#q", "zed");
+  await page.selectOption("#sort", "name");
+  await expect(names(page)).toHaveText(["Zed Done", "Zed Nearly", "Zed Playing", "Zed Short"]); // played only
+  const shows = { all: 5, never: ["Zed Never"], short: ["Zed Short"], nearly: ["Zed Nearly"], done: ["Zed Done"] };
+  for (const [show, expected] of Object.entries(shows)) {
+    await page.selectOption("#show", show);
+    if (typeof expected === "number") await expect(tiles(page)).toHaveCount(expected);
+    else await expect(names(page)).toHaveText(expected);
+  }
+
+  await page.selectOption("#show", "all");
+  await expect(page.locator("#status option")).toHaveText(["Any status", "Playing", "Backlog", "Beaten", "100%", "Dropped", "Wishlist", "No status"]);
+  await page.selectOption("#status", "playing");
+  await expect(names(page)).toHaveText(["Zed Playing"]);
+  await expect(tiles(page).locator(".lp")).toHaveText(/^Playing · 20% · /);
+  await page.selectOption("#status", "none");
+  await expect(names(page)).toHaveText(["Zed Nearly", "Zed Never", "Zed Short"]);
+  await page.selectOption("#status", "");
+
+  // Genres come from the games whose store details are known: the demo's and the Puzzle game here.
+  const genre = page.locator("#genre");
+  await expect(genre.locator("option")).toHaveText(["Any genre", "Indie", "Puzzle", "Racing", "Strategy"]);
+  await genre.selectOption("Strategy");
+  await expect(names(page)).toHaveText(["Zed Playing"]);
+  await page.fill("#q", "");
+  await expect(names(page)).toHaveText(["Starfall Tactics", "Zed Playing"]);
+
+  // Nothing left to show: say so, and offer to clear every filter.
+  await page.fill("#q", "no such game");
+  await expect(page.locator(".lib-empty")).toContainText("No games match these filters.");
+  await expect(page.locator("#lib-count")).toHaveText(/^0 of \d+$/);
+  await page.click(".lib-empty button");
+  await expect(page.locator("#q")).toHaveValue("");
+  await expect(page.locator("#show")).toHaveValue("all");
+  await expect(genre).toHaveValue("");
+  await expect(page.locator("#lib-count")).not.toContainText(" of ");
+  await noErrors(page);
+});
+
+test("a chosen genre that no longer appears is let go, and no genres means no genre filter", async ({ page }) => {
+  // The puzzle game on Xbox too, with a genre in common: listed once.
+  const both = data((d) => {
+    d.games.push(...structuredClone(library.games.slice(-5)));
+    d.games.push(zed(0, 0, 0, { platform: "xbox", id: "ZEDX", name: "Zed Playing", genres: ["Puzzle"] }));
+  });
+  await open(page, { data: both });
+  await expect(page.locator("#genre option")).toHaveText(["Any genre", "Indie", "Puzzle", "Racing", "Strategy"]);
+  await page.locator("#genre").selectOption("Racing"); // only on Xbox
+  await expect(names(page)).toHaveText(["Velocity Circuit"]);
+  await page.click('#f-platform button:text-is("Steam")');
+  await expect(page.locator("#genre")).toHaveValue("");
+  await expect(page.locator("#genre option")).toHaveText(["Any genre", "Indie", "Puzzle", "Strategy"]);
+  await expect(tiles(page).first()).toBeVisible();
+
+  const none = data((d) => { for (const g of d.games) delete g.genres; });
+  await open(page, { data: none });
+  await expect(page.locator("#genre")).toBeHidden();
+  await noErrors(page);
+});
+
+test("list view: a row per game with its numbers, remembered, and opens the game", async ({ page }) => {
+  await open(page, { data: library });
+  await page.fill("#q", "zed playing");
+  await page.click('#view button:text-is("List")');
+  await expect(page.locator('#view button:text-is("List")')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#library")).toHaveClass(/as-list/);
+  const row = page.locator("#library .lrow");
+  await expect(row).toHaveCount(1);
+  await expect(row.locator(".t")).toHaveText("Zed Playing");
+  await expect(row.locator(".badge")).toHaveText("Steam");
+  await expect(row.locator(".lh")).toHaveText("2 h");
+  await expect(row.locator(".lc")).toHaveText("20%");
+  await expect(row.locator(".ls")).toHaveText("Playing");
+  await row.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#modal h2")).toHaveText("Zed Playing");
+  await page.keyboard.press("Escape");
+
+  // Remembered on the next visit; games never played or without achievements say so.
+  await open(page, { data: library });
+  await expect(page.locator("#library")).toHaveClass(/as-list/);
+  await page.selectOption("#show", "all");
+  await page.fill("#q", "zed short");
+  await expect(page.locator(".lrow .lc")).toHaveText("—");
+  await page.fill("#q", "zed never");
+  await expect(page.locator(".lrow .lh")).toHaveText("Not played");
+  await expect(page.locator(".lrow .lp")).toHaveText("never played");
+  await expect(page.locator(".lrow .ls")).toHaveText("");
+  await page.click('#view button:text-is("Grid")');
+  await expect(page.locator("#library")).not.toHaveClass(/as-list/);
+  await expect(page.locator("#library .tile")).toHaveCount(1);
+  await page.locator("#view").dispatchEvent("click"); // the group itself, not a button
+  await expect(page.locator("#library .tile")).toHaveCount(1);
+  await noErrors(page);
+});
+
+test("long libraries load more as you scroll, and keep what is loaded when re-sorted", async ({ page }) => {
+  const big = data((d) => {
+    for (let i = 0; i < 300; i++) d.games.push(zed(60 + i, 0, 0, { id: String(600000 + i), name: `Long Game ${String(i).padStart(3, "0")}` }));
+  });
+  await open(page, { data: big });
+  await expect(tiles(page)).toHaveCount(60);
+  await page.locator("#more").scrollIntoViewIfNeeded();
+  await expect(tiles(page)).toHaveCount(120);
+  await page.selectOption("#sort", "name"); // a new order keeps the 120 already shown
+  await expect(tiles(page)).toHaveCount(120);
+  // The button loads the next games too (and, now in view, the endless loader may add more).
+  await page.locator("#more").dispatchEvent("click"); // without scrolling to it, which would load more by itself
+  await expect.poll(() => tiles(page).count()).toBeGreaterThanOrEqual(180);
+  const more = page.locator("#more");
+  await expect.poll(async () => {
+    if (await more.isVisible()) await more.scrollIntoViewIfNeeded();
+    return tiles(page).count();
+  }).toBe(312); // every game
+  await expect(page.locator("#more")).toBeHidden();
+  await page.mouse.wheel(0, 20000); // the end of the page: nothing more to load
+  await expect(tiles(page)).toHaveCount(312);
+  await noErrors(page);
+});

@@ -465,3 +465,15 @@ def test_summary_prefers_latest_session_and_empty_store(store):
     store.presence(STEAM, None, None, t, 300)
     store.upsert_game(STEAM, "20", cover_urls=[])
     assert store.sensor_snapshot()["platforms"][STEAM]["cover"] is None
+
+
+def test_games_carry_genres_from_fetched_store_details(store):
+    for gid in ("1", "2", "3", "4"):
+        store.run("INSERT INTO games(platform, game_id, name, minutes_total) VALUES(?,?,?,?)", "steam", gid, gid, 1)
+    store.cache("details:steam:1", {"genres": ["Action", "RPG", 7]})
+    store.cache("details:steam:2", None)  # the store had nothing
+    store.cache("details:steam:3", {"genres": "Action"})  # not a list
+    store.cache("news:steam:4", {"genres": ["Not details"]})
+    genres = {g["id"]: g["genres"] for g in store.games() if g["platform"] == "steam"}
+    assert genres["1"] == ["Action", "RPG"]
+    assert genres["2"] == genres["3"] == genres["4"] == []

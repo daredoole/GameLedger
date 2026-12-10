@@ -62,7 +62,7 @@ test("most played switches between this range and lifetime", async ({ page }) =>
   await expect(page.locator("#top-sub")).toHaveText("all recorded history, incl. estimates");
 });
 
-test("library search, sort, unplayed filter and show more", async ({ page }) => {
+test("library search, sort, show filter and show more", async ({ page }) => {
   const many = data((d) => {
     for (let i = 0; i < 70; i++) {
       d.games.push({ platform: "steam", id: String(800000 + i), name: `Backlog Game ${String(i).padStart(2, "0")}`,
@@ -74,14 +74,14 @@ test("library search, sort, unplayed filter and show more", async ({ page }) => 
   const count = page.locator("#lib-count");
   await expect(page.locator("#library .tile")).toHaveCount(60);
   await expect(page.locator("#more")).toBeVisible();
-  await page.click("#more");
+  await page.locator("#more").dispatchEvent("click"); // without scrolling to it, which would load more by itself
   // 58 synthetic games have play time or achievements, plus the 12 demo games.
   await expect(page.locator("#library .tile")).toHaveCount(70);
   await expect(count).toHaveText("70 of 82");
   await expect(page.locator("#more")).toBeHidden();
-  await page.check("#unplayed");
+  await page.selectOption("#show", "all");
   await expect(count).toHaveText("82");
-  await page.uncheck("#unplayed");
+  await page.selectOption("#show", "played");
   await expect(count).toContainText(" of 82");
   for (const sort of ["hours", "completion", "name", "recent"]) {
     await page.selectOption("#sort", sort);

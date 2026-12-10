@@ -15,6 +15,9 @@ All notable changes to GameLedger are listed here. The format follows
 - Achievements by rarity in a game's details: the rarest one you have, the next three to chase (the locked ones most players have), filters for unlocked, locked and rare (10% or less), and a rarest-first sort.
 - Your notes on every game: a status (Playing, Backlog, Beaten, 100%, Dropped, Wishlist), a 1–5 star rating, the price you paid (with cost per hour played, in Home Assistant's currency) and free-text notes, saved as you change them. A player linked to a person can be annotated only by that person or an admin.
 - A game you own on several platforms shows the split in its details: time on each platform as one bar, with each platform's hours, share and achievements, and a button per platform that switches to it (keyboard friendly).
+- Library filters: show played, all, never played, under an hour, nearly 100% or 100% games (replacing the Unplayed checkbox); filter by your status, or by genre (from the store details GameLedger has fetched); and a Clear filters button when nothing matches.
+- A list view for the library beside the grid (remembered on this device): cover, name, platforms, hours, completion, last played and status in one row.
+- Long libraries scroll smoothly: games load as you reach the end (Show more stays for keyboards), loading adds only the new games, and off-screen games skip rendering.
 - Sessions and streaks in a game's details: how many sessions were tracked, the average and the longest (with its date), and the longest and current runs of days played.
 
 ## [0.4.1] - 2026-12-10
