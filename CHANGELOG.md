@@ -18,6 +18,7 @@ All notable changes to GameLedger are listed here. The format follows
 - Library filters: show played, all, never played, under an hour, nearly 100% or 100% games (replacing the Unplayed checkbox); filter by your status, or by genre (from the store details GameLedger has fetched); and a Clear filters button when nothing matches.
 - A list view for the library beside the grid (remembered on this device): cover, name, platforms, hours, completion, last played and status in one row.
 - Long libraries scroll smoothly: games load as you reach the end (Show more stays for keyboards), loading adds only the new games, and off-screen games skip rendering.
+- Search everywhere: **Ctrl+K** (**Cmd+K**, or **/**) or the Search button opens one box that finds games, friends and achievements (every achievement GameLedger has, not just recent ones) as you type; arrows move, Enter opens.
 - Sessions and streaks in a game's details: how many sessions were tracked, the average and the longest (with its date), and the longest and current runs of days played.
 
 ## [0.4.1] - 2026-12-10

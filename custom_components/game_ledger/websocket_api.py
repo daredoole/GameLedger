@@ -78,6 +78,7 @@ def async_register_commands(hass: HomeAssistant) -> None:
         ws_unlocks,
         ws_backgrounds,
         ws_set_notes,
+        ws_search,
         ws_sync,
     ):
         websocket_api.async_register_command(hass, command)
@@ -304,6 +305,21 @@ async def ws_set_notes(hass: HomeAssistant, connection: Any, msg: dict[str, Any]
         msg.get("price"),
     )
     connection.send_result(msg["id"], {"notes": saved})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/search",
+        **ENTRY,
+        vol.Required("query"): vol.All(str, vol.Strip, vol.Length(min=2, max=100)),
+    }
+)
+@websocket_api.async_response
+@_guard
+async def ws_search(hass: HomeAssistant, connection: Any, msg: dict[str, Any], data: GameLedgerData) -> None:
+    """Achievements matching a search, for the panel's search everywhere (games and friends are already loaded)."""
+    found = await hass.async_add_executor_job(data.store.search_achievements, msg["query"])
+    connection.send_result(msg["id"], {"achievements": found})
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/sync", **ENTRY})

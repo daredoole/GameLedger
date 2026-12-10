@@ -22,7 +22,7 @@ Every release keeps 100% test coverage (Python and browser), the security checks
 - [x] Your status (Backlog, Playing, Beaten, 100%, Dropped, Wishlist), rating, notes and price paid (cost per hour).
 - [x] One game owned on several platforms shows as one, with the split.
 - [x] Library filters (never played, under an hour, nearly 100%, status, genre), grid or list, and smooth scrolling for 5,000+ games.
-- [ ] Search everywhere (Ctrl+K): games, friends and achievements.
+- [x] Search everywhere (Ctrl+K): games, friends and achievements.
 
 ## 0.6: native to Home Assistant
 
