@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import datetime, tzinfo
 import re
 
+NINTENDO_HISTORY = "nintendo_history"  # daily.source of days from Nintendo's daily summaries
 STEAM_LOG = "steam_log"  # sessions.source of sessions read from gameprocess_log.txt
 IMPORT_MAX_BYTES = 3_000_000  # Home Assistant's websocket takes messages up to 4 MiB
 MERGE_GAP = 60  # seconds: a game relaunched within a minute is one session

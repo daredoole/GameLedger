@@ -180,6 +180,11 @@ async def test_an_admin_imports_a_steam_log(hass, deps, clients, hass_ws_client)
         assert again["result"]["added"] == 0 and stats.call_count == 1
     session = await hass.async_add_executor_job(store.one, "SELECT name, source FROM sessions WHERE game_id='10'")
     assert session == {"name": "Ember Vale", "source": STEAM_LOG}
+    # The day is marked as imported, and so is the session in the game's details.
+    rows = await hass.async_add_executor_job(store.daily, 3650)
+    assert [r.get("src") for r in rows if r["id"] == "10" and r["day"] == "2026-10-01"] == ["imported"]
+    detail = await hass.async_add_executor_job(store.game_detail, STEAM, "10")
+    assert detail["sessions"][0]["source"] == STEAM_LOG
 
 
 async def test_only_admins_with_steam_import(hass, deps, clients, hass_ws_client, hass_read_only_access_token):

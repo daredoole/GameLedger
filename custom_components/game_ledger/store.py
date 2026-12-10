@@ -26,7 +26,7 @@ CREATE TABLE IF NOT EXISTS games(
 CREATE TABLE IF NOT EXISTS samples(platform TEXT, game_id TEXT, ts INTEGER, minutes_total INTEGER);
 CREATE INDEX IF NOT EXISTS samples_game ON samples(platform, game_id, ts);
 CREATE TABLE IF NOT EXISTS daily(
-  platform TEXT, game_id TEXT, day TEXT, minutes REAL, PRIMARY KEY(platform, game_id, day));
+  platform TEXT, game_id TEXT, day TEXT, minutes REAL, source TEXT, PRIMARY KEY(platform, game_id, day));
 CREATE TABLE IF NOT EXISTS sessions(
   id INTEGER PRIMARY KEY, platform TEXT, game_id TEXT, name TEXT,
   start INTEGER, end INTEGER, open INTEGER DEFAULT 1, source TEXT DEFAULT 'live');
@@ -185,6 +185,12 @@ class Store:
                     self.db.execute("ALTER TABLE game_notes ADD COLUMN status_since INTEGER")
                 self.db.execute("UPDATE game_notes SET status_since=updated WHERE status_since IS NULL")
                 self.db.execute("PRAGMA user_version=3")
+            if version < 4:
+                # Where a day's play came from: NULL when tracked, or the history it was imported from.
+                columns = {r[1] for r in self.db.execute("PRAGMA table_info(daily)")}
+                if "source" not in columns:
+                    self.db.execute("ALTER TABLE daily ADD COLUMN source TEXT")
+                self.db.execute("PRAGMA user_version=4")
 
     def close(self) -> None:
         """Close the connection."""
@@ -568,7 +574,9 @@ class Store:
             self.set_meta(f"{platform}_usage", {"day": day, "at": ts, "minutes": minutes, "grew_at": grew_at})
         return playing, grew_at
 
-    def import_daily_history(self, platform: str, games: list[dict[str, Any]], device: str, ts: int) -> int:
+    def import_daily_history(
+        self, platform: str, games: list[dict[str, Any]], device: str, ts: int, source: str
+    ) -> int:
         """Minutes per game per day from before tracking began; returns the minutes added.
 
         Only days before the platform's first reading are added, and never a day already recorded.
@@ -597,8 +605,8 @@ class Store:
                     *key,
                 )
                 self.db.executemany(
-                    "INSERT INTO daily(platform, game_id, day, minutes) VALUES(?,?,?,?)",
-                    [(*key, d, m) for d, m in days.items()],
+                    "INSERT INTO daily(platform, game_id, day, minutes, source) VALUES(?,?,?,?,?)",
+                    [(*key, d, m, source) for d, m in days.items()],
                 )
                 added = sum(days.values())
                 self.run("UPDATE samples SET minutes_total=minutes_total+? WHERE platform=? AND game_id=?", added, *key)
@@ -811,10 +819,12 @@ class Store:
         return placed, rest + unplaced
 
     # ---- read models ------------------------------------------------------------------
-    def session_minutes_by_day(self, since_ts: int) -> dict[tuple[str, str, str], float]:
-        """Minutes per (platform, game_id, day) observed through presence sessions."""
+    def session_minutes_by_day(
+        self, since_ts: int, imported: set[tuple[str, str, str]] | None = None
+    ) -> dict[tuple[str, str, str], float]:
+        """Minutes per (platform, game_id, day) from sessions; `imported` gathers the days of imported ones."""
         out: dict[tuple[str, str, str], float] = {}
-        for session in self.q("SELECT platform, game_id, start, end FROM sessions WHERE end>=?", since_ts):
+        for session in self.q("SELECT platform, game_id, start, end, source FROM sessions WHERE end>=?", since_ts):
             cursor, end = max(session["start"], since_ts), session["end"]
             while cursor < end:
                 local = datetime.fromtimestamp(cursor, self.tz)
@@ -822,6 +832,8 @@ class Store:
                 segment_end = min(end, midnight)
                 key = (session["platform"], session["game_id"], local.strftime("%Y-%m-%d"))
                 out[key] = out.get(key, 0) + (segment_end - cursor) / 60
+                if imported is not None and session["source"] not in (None, "live"):
+                    imported.add(key)
                 cursor = segment_end
         return out
 
@@ -832,11 +844,22 @@ class Store:
             (r["platform"], r["game_id"], r["day"]): r["minutes"]
             for r in self.q("SELECT platform, game_id, day, minutes FROM daily WHERE day>=?", start_day)
         }
-        for key, minutes in self.session_minutes_by_day(self.day_start(start_day)).items():
+        imported = {
+            (r["platform"], r["game_id"], r["day"])
+            for r in self.q("SELECT platform, game_id, day FROM daily WHERE day>=? AND source IS NOT NULL", start_day)
+        }
+        for key, minutes in self.session_minutes_by_day(self.day_start(start_day), imported).items():
             merged[key] = max(merged.get(key, 0), minutes)
         names = {(g["platform"], g["game_id"]): g["name"] for g in self.q("SELECT platform, game_id, name FROM games")}
         rows = [
-            {"platform": p, "id": g, "name": names.get((p, g)), "day": d, "minutes": round(m, 1)}
+            {
+                "platform": p,
+                "id": g,
+                "name": names.get((p, g)),
+                "day": d,
+                "minutes": round(m, 1),
+                **({"src": "imported"} if (p, g, d) in imported else {}),
+            }
             for (p, g, d), m in merged.items()
             if m >= 0.5
         ]
@@ -1196,7 +1219,8 @@ class Store:
             ),
             "daily": [d for d in self.daily(9200) if d["platform"] == platform and d["id"] == game_id],
             "sessions": self.q(
-                "SELECT start, end FROM sessions WHERE platform=? AND game_id=? ORDER BY start DESC LIMIT 20",
+                "SELECT start, end, NULLIF(source, 'live') AS source FROM sessions "
+                "WHERE platform=? AND game_id=? ORDER BY start DESC LIMIT 20",
                 platform,
                 game_id,
             ),
