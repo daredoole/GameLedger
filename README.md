@@ -1,10 +1,13 @@
-<p align="center"><img src="docs/images/icon.png" width="112" alt=""></p>
-
-<h1 align="center">GameLedger</h1>
+<h1 align="center">
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/images/brand/wordmark-light.png">
+<img src="docs/images/brand/wordmark.png" width="360" alt="GameLedger">
+</picture>
+</h1>
 
 <p align="center">
 Your Steam, Xbox and Epic Games play history in Home Assistant:<br>
-hours per day and week, what you're playing now, achievements and lifetime totals, on one page.
+hours per day and week, what you're playing now, achievements, friends and lifetime totals, on one page.
 </p>
 
 <p align="center">
@@ -20,19 +23,32 @@ hours per day and week, what you're playing now, achievements and lifetime total
 <a href="https://github.com/sponsors/daredoole"><img src="https://img.shields.io/badge/sponsor-%E2%9D%A4-db61a2" alt="Sponsor"></a>
 </p>
 
-![The Games page: now playing, hours per day by platform, achievements over time and a play calendar](docs/images/overview.png)
+![The Games page: last played, hours per week by platform, achievements over time and a play calendar](docs/images/overview.webp)
+
+<p align="center"><sub>Screenshots are from a real library. Names, avatars and play times are changed.</sub></p>
 
 ## What you get
 
 - **A Games page in the sidebar.** Hours per day stacked by platform, cumulative achievements, a year-long play calendar, when in the day you play, most-played games, recent unlocks, and your whole library with cover art. Tap any game for its history, sessions and achievements.
 - **Entities for automations and dashboards.** Now playing (with cover art), playing on/off, play time today and this week, lifetime play time, achievements and Gamerscore.
 - **History from before you installed it.** Lifetime totals are placed on the days you were probably playing, using achievement unlock dates, last-played dates, Steam's two-week total and Steam Replay. These estimates are hatched in the charts, and you can hide them.
+- **Everything about a game.** Release date, developer and publisher, genres, Metacritic score, store and official links, a screenshot viewer, and the latest patch notes and news (Steam), with store info for Xbox and Epic games too.
+- **Your friends.** Who is online and what they're playing, games you have in common, play time (Steam) or achievements and Gamerscore (Xbox) side by side, and the games they play that you don't own. On any game, see which friends play it and compare achievements one by one.
 - **No idle time.** If a game is left open (or crashes and its launcher hangs) while Steam shows you as Away, that time is not counted.
 
 <table>
 <tr>
-<td><img src="docs/images/game.png" alt="A game's detail: play history, recent sessions and achievements"></td>
-<td width="30%"><img src="docs/images/phone.png" alt="The Games page on a phone"></td>
+<td><img src="docs/images/game.webp" alt="A game's page: release date, developer, publisher, Metacritic score, genres, links and screenshots"></td>
+<td width="30%"><img src="docs/images/phone.webp" alt="The Games page on a phone"></td>
+</tr>
+</table>
+
+![Friends: who is online, what they are playing and how many games you share](docs/images/friends-section.webp)
+
+<table>
+<tr>
+<td width="50%"><img src="docs/images/friend.webp" alt="A friend's page: games in common with both play times side by side"></td>
+<td width="50%"><img src="docs/images/compare.webp" alt="Comparing achievements with a friend: both, only you, only them"></td>
 </tr>
 </table>
 
@@ -100,6 +116,7 @@ automation:
 
 - **Show Games in the sidebar**: turn the page off if you only want the entities.
 - **Idle after**: how long Steam must show you as Away, with a game open, before that time stops counting (default 10 minutes).
+- **Track friends**: show your Steam and Xbox friends and compare games with them (on by default). Turning it off deletes the friend data GameLedger has stored.
 
 To add or remove an account or replace a key, use **⋮ → Reconfigure**. If a key stops working or the Epic sign-in expires (after about three weeks without Home Assistant running), Home Assistant asks you to sign in again.
 
@@ -109,17 +126,20 @@ To add or remove an account or replace a key, use **⋮ → Reconfigure**. If a 
 - Play history is kept in `game_ledger.db` in your config folder and never leaves Home Assistant. Removing the integration deletes it.
 - Downloaded diagnostics leave out every key, token and account id.
 - Cover art and avatars load straight from Steam, Xbox and Epic's image servers in your browser.
+- For friends, GameLedger stores only what the services show any friend: gamertag or profile name, avatar, online status, and their games and achievements. Real names are never stored. Friends who keep their library private stay private.
+- Game info and news come from Steam's public store and news APIs (no key sent) and are cached for a week and six hours respectively.
 
 ## Troubleshooting
 
 - **"Steam hides this library"**: set Steam **Game details** to **Public**, then try again.
+- **"Steam hides your friends list"**: set Steam **Friends List** to **Public** in the same privacy settings, or turn off **Track friends**.
 - **"Epic did not accept that code"**: codes work once and expire within minutes. Open the link again for a fresh one.
 - **Xbox shows "hourly limit reached"**: OpenXBL's free plan allows 150 calls an hour. GameLedger stays under it on its own, but other tools using the same key count too. It recovers by itself.
 - **Something else**: open an [issue](https://github.com/daredoole/GameLedger/issues) and attach diagnostics (**⋮ → Download diagnostics**).
 
 ## Support the project
 
-GameLedger is free and open source. If it's useful to you, you can [sponsor on GitHub](https://github.com/sponsors/daredoole) or [buy me a coffee](https://buymeacoffee.com/daredoole). Thank you!
+GameLedger is free and open source. If it's useful to you, you can [sponsor on GitHub](https://github.com/sponsors/daredoole) or [buy me a coffee](https://buymeacoffee.com/daredoole). The **Sponsor** button at the top of the Games page has the same links. Thank you!
 
 ## Development
 

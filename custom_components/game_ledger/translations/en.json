@@ -57,9 +57,10 @@
     "step": {
       "init": {
         "title": "GameLedger options",
-        "data": { "show_panel": "Show Games in the sidebar", "idle_minutes": "Idle after" },
+        "data": { "show_panel": "Show Games in the sidebar", "idle_minutes": "Idle after", "track_friends": "Track friends" },
         "data_description": {
-          "idle_minutes": "When Steam reports you Away while a game is open for this long, that time is not counted (for example a crashed game whose launcher stayed open)."
+          "idle_minutes": "When Steam reports you Away while a game is open for this long, that time is not counted (for example a crashed game whose launcher stayed open).",
+          "track_friends": "Show your Steam and Xbox friends, what they are playing and how your play time and achievements compare. Turning this off deletes every stored friend."
         }
       }
     }
@@ -73,6 +74,10 @@
     "steam_private": {
       "title": "Steam achievements are private",
       "description": "GameLedger can read your Steam library but not your achievements. In Steam, open your profile's privacy settings and set **Game details** to **Public**. This notice clears on the next sync."
+    },
+    "steam_friends_private": {
+      "title": "Steam friends list is private",
+      "description": "GameLedger cannot read your Steam friends list. In Steam, open your profile's privacy settings and set **Friends List** to **Public**, or turn off **Track friends** in the GameLedger options. This notice clears on the next sync."
     },
     "steam_library_private": {
       "title": "Steam library is private",

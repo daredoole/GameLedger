@@ -4,8 +4,9 @@ Every name and number is made up. Run from the repository root:
     python tools/demo.py && python -m http.server 8000
 then open http://localhost:8000/tools/preview/
 
-``python tools/demo.py tests/ui/fixtures/demo.json`` refreshes the browser-test
-fixture; the tests freeze the page clock at its ``generated_at`` time.
+``python tools/demo.py tests/ui/fixtures/demo.json 1796868586`` refreshes the
+browser-test fixture at its fixed time; the tests freeze the page clock at its
+``generated_at`` time.
 """
 
 from __future__ import annotations
@@ -46,6 +47,199 @@ def avatar(color: str) -> str:
         f"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'><circle cx='4' cy='4' r='4' fill='{color}'/></svg>"
     )
     return "data:image/svg+xml," + svg.replace("#", "%23")
+
+
+def picture(color: str, label: str) -> str:
+    """A flat 16:9 placeholder picture as a data URL."""
+    svg = (
+        "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 90'>"
+        f"<rect width='160' height='90' fill='{color}'/>"
+        f"<text x='80' y='50' fill='white' font-size='14' text-anchor='middle'>{label}</text></svg>"
+    )
+    return "data:image/svg+xml," + svg.replace("#", "%23").replace(" ", "%20")
+
+
+# (platform, id, name, avatar colour, online, status, game id, game name, days since last seen, score)
+FRIENDS = [
+    (
+        "steam",
+        "76500000000000001",
+        "Nova",
+        "#f28b30",
+        1,
+        "Playing Starfall Tactics",
+        "900001",
+        "Starfall Tactics",
+        0,
+        None,
+    ),
+    ("steam", "76500000000000002", "Pixel", "#9887ef", 1, "Online", None, None, 0, None),
+    ("steam", "76500000000000003", "Rook", "#53c556", 0, "Offline", None, None, 3, None),
+    ("steam", "76500000000000004", "Moth", "#6f7380", 0, "Offline", None, None, 40, None),
+    (
+        "xbox",
+        "2533000000000001",
+        "QuietStorm",
+        "#0aac23",
+        1,
+        "Playing Velocity Circuit",
+        None,
+        "Velocity Circuit",
+        0,
+        31870,
+    ),
+    ("xbox", "2533000000000002", "Lumen", "#338ced", 0, "Offline", None, None, 1, 8120),
+]
+# friend id -> their games (game id, name, minutes, days since played, unlocked, total, gamerscore)
+FRIEND_GAMES = {
+    "76500000000000001": [
+        ("900001", "Starfall Tactics", 8200, 0, None, None, None),
+        ("900002", "Neon Drift", 310, 12, None, None, None),
+        ("900010", "Moonlit Forge", 4100, 2, None, None, None),
+        ("900011", "Paper Comets", 0, None, None, None, None),
+    ],
+    "76500000000000002": [
+        ("900003", "Hollow Lantern", 2400, 5, None, None, None),
+        ("900004", "Tiny Harbor", 90, 60, None, None, None),
+        ("900012", "Glass Orchard", 1500, 9, None, None, None),
+    ],
+    "76500000000000003": [("900001", "Starfall Tactics", 640, 3, None, None, None)],
+    "2533000000000001": [
+        ("1A2B3C4D", "Velocity Circuit", None, 0, 41, 50, 410),
+        ("2B3C4D5E", "Ember Keep", None, 30, 12, 41, 120),
+        ("9Z9Z9Z9Z", "Sky Rally", None, 4, 20, 30, 200),
+    ],
+    "2533000000000002": [("3C4D5E6F", "Orbit Golf", None, 1, 15, 15, 150)],
+}
+DETAILS = {
+    "steam/900001": {
+        "description": "Command a fleet across a collapsing star cluster in turn-based battles. Made up.",
+        "release_date": "Mar 4, 2024",
+        "coming_soon": False,
+        "developers": ["Lantern Works"],
+        "publishers": ["Northlight Games"],
+        "genres": ["Strategy", "Indie"],
+        "screenshots": [
+            {"thumb": picture(c, f"Shot {i + 1}"), "full": picture(c, f"Shot {i + 1}")}
+            for i, c in enumerate(("#1757ac", "#53358c", "#0e3d7e", "#7a2d4c"))
+        ],
+        "website": "https://example.com/starfall",
+        "store_url": "https://store.steampowered.com/app/900001/",
+        "score": 86,
+        "score_url": "https://example.com/reviews/starfall",
+        "background": None,
+    },
+    "xbox/1A2B3C4D": {
+        "description": "Arcade racing on tracks that rebuild themselves every lap.",
+        "release_date": "2023-10-12",
+        "coming_soon": False,
+        "developers": ["Apex Forge"],
+        "publishers": ["Apex Forge"],
+        "genres": ["Racing"],
+        "screenshots": [],
+        "website": None,
+        "store_url": "https://www.xbox.com/games/store/x/9ABCDEF12345",
+        "score": None,
+        "score_url": None,
+        "background": None,
+    },
+    "epic/Lighthouse": {
+        "description": "",
+        "release_date": None,
+        "coming_soon": True,
+        "developers": [],
+        "publishers": [],
+        "genres": [],
+        "screenshots": [],
+        "website": None,
+        "store_url": None,
+        "score": None,
+        "score_url": None,
+        "background": None,
+    },
+}
+NEWS = {
+    "steam/900001": [
+        {
+            "id": f"n{i}",
+            "title": title,
+            "date": None,
+            "url": f"https://example.com/news/{i}",
+            "excerpt": text,
+            "patch": patch,
+        }
+        for i, (title, text, patch) in enumerate(
+            [
+                ("Patch 1.4.2", "Fixes fleet pathing and a save bug on the third chapter.", True),
+                ("Winter event begins", "Two new sectors and a holiday paint set.", False),
+                ("Patch 1.4.1", "Balance changes for carriers.", True),
+                ("Roadmap for next year", "What is coming after the winter event.", False),
+            ]
+        )
+    ]
+}
+
+
+def add_social(store: Store, now: int) -> None:
+    """Made-up friends with libraries."""
+    for platform in ("steam", "xbox"):
+        rows = [
+            {
+                "friend_id": fid,
+                "name": name,
+                "avatar_url": avatar(color),
+                "online": online,
+                "status": status,
+                "game_id": game_id,
+                "game_name": game_name,
+                "last_seen": now - days * DAY,
+                "since": now - 900 * DAY,
+                "score": score,
+                "private": int(name == "Moth"),
+            }
+            for plat, fid, name, color, online, status, game_id, game_name, days, score in FRIENDS
+            if plat == platform
+        ]
+        store.apply_friends(platform, rows, now)
+        for row in rows:
+            games = FRIEND_GAMES.get(row["friend_id"])
+            store.put_friend_games(
+                platform,
+                row["friend_id"],
+                None
+                if games is None
+                else [
+                    {
+                        "game_id": gid,
+                        "name": gname,
+                        "minutes": minutes,
+                        "last_played": None if ago is None else now - ago * DAY,
+                        "ach_unlocked": unl,
+                        "ach_total": tot,
+                        "score_unlocked": gs,
+                    }
+                    for gid, gname, minutes, ago, unl, tot, gs in games
+                ],
+                now,
+            )
+
+
+def dated(news: list[dict] | None) -> list[dict] | None:
+    """News a week apart, newest first; the oldest item has no date."""
+    if news is None:
+        return None
+    now = int(time.time())
+    return [{**n, "date": now - (i * 7 + 1) * DAY if i < len(news) - 1 else None} for i, n in enumerate(news)]
+
+
+def unlocks(store: Store, platform: str, game_id: str, every: int) -> dict[str, int]:
+    """A friend's unlocks: every n-th of the game's achievements, a day apart."""
+    ids = [
+        r["ach_id"]
+        for r in store.q("SELECT ach_id FROM achievements WHERE platform=? AND game_id=?", platform, game_id)
+    ]
+    base = int(time.time()) - 200 * DAY
+    return {aid: (base + i * DAY if i % every == 0 else 0) for i, aid in enumerate(ids)}
 
 
 def build(path: Path) -> Store:
@@ -94,11 +288,15 @@ def build(path: Path) -> Store:
     store.presence("steam", "900001", "Starfall Tactics", now - 2400, 99999)
     store.presence("steam", "900001", "Starfall Tactics", now - 30, 99999)
     store.rebuild_estimates()
+    add_social(store, now)
     return store
 
 
 def main() -> None:
     out = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else OUT
+    if len(sys.argv) > 2:  # reproduce a fixture: pin the clock it was generated at
+        fixed = float(sys.argv[2])
+        time.time = lambda: fixed  # type: ignore[assignment]
     with tempfile.TemporaryDirectory() as tmp:
         store = build(Path(tmp) / "demo.db")
         summary = store.summary()
@@ -114,12 +312,24 @@ def main() -> None:
             "recent": store.recent(60),
             "sessions": {str(days): store.sessions(days) for days in (371, 9200)},
             "game": {f"{g['platform']}/{g['id']}": store.game_detail(g["platform"], g["id"]) for g in games},
+            "friends": store.friends(),
+            "friend": {
+                f"{f['platform']}/{f['id']}": store.friend_detail(f["platform"], f["id"]) for f in store.friends()
+            },
+            "details": {
+                key: {"details": DETAILS.get(key), "news": dated(NEWS.get(key))} for key in sorted({*DETAILS, *NEWS})
+            },
+            "unlocks": {
+                "steam/900001/76500000000000001": {"unlocks": unlocks(store, "steam", "900001", 2)},
+                "steam/900001/76500000000000003": {"unlocks": None},
+                "xbox/1A2B3C4D/2533000000000001": {"unlocks": unlocks(store, "xbox", "1A2B3C4D", 3)},
+            },
             "generated_at": int(time.time()),
         }
         store.close()
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(data, sort_keys=True))
-    print(f"wrote {out.relative_to(ROOT)} ({out.stat().st_size // 1024} KiB)")
+    print(f"wrote {out.name} ({out.stat().st_size // 1024} KiB)")
 
 
 if __name__ == "__main__":

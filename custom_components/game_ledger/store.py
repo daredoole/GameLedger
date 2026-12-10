@@ -42,6 +42,17 @@ CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT);
 CREATE TABLE IF NOT EXISTS estimates(
   platform TEXT, game_id TEXT, day TEXT, minutes REAL, kind TEXT DEFAULT 'evidence',
   PRIMARY KEY(platform, game_id, day));
+CREATE TABLE IF NOT EXISTS friends(
+  platform TEXT, friend_id TEXT, name TEXT, avatar_url TEXT, online INTEGER, status TEXT,
+  game_id TEXT, game_name TEXT, last_seen INTEGER, since INTEGER, score INTEGER, private INTEGER DEFAULT 0,
+  library_hidden INTEGER DEFAULT 0, games_synced_at INTEGER, updated INTEGER,
+  PRIMARY KEY(platform, friend_id));
+CREATE TABLE IF NOT EXISTS friend_games(
+  platform TEXT, friend_id TEXT, game_id TEXT, name TEXT, cover_url TEXT, minutes INTEGER, last_played INTEGER,
+  ach_unlocked INTEGER, ach_total INTEGER, score_unlocked INTEGER, score_total INTEGER,
+  PRIMARY KEY(platform, friend_id, game_id));
+CREATE INDEX IF NOT EXISTS friend_games_game ON friend_games(platform, game_id);
+CREATE TABLE IF NOT EXISTS cache(key TEXT PRIMARY KEY, value TEXT, fetched_at INTEGER);
 """
 
 EST_DAY_CAP = 300  # minutes per game per day; overflow stays undated
@@ -763,7 +774,245 @@ class Store:
                 platform,
                 game_id,
             ),
+            "friends": self.game_friends(platform, game_id),
         }
+
+    # ---- friends and cached store facts ---------------------------------------------
+    def apply_friends(self, platform: str, friends: list[dict[str, Any]], ts: int) -> int:
+        """Replace a platform's friends; unfriended players and their libraries are dropped."""
+        with self.lock:
+            keep = set()
+            for f in friends:
+                keep.add(f["friend_id"])
+                self.db.execute(
+                    "INSERT INTO friends(platform, friend_id, name, avatar_url, online, status, game_id, game_name, "
+                    "last_seen, since, score, private, updated) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?) "
+                    "ON CONFLICT(platform, friend_id) DO UPDATE SET name=excluded.name, "
+                    "avatar_url=excluded.avatar_url, online=excluded.online, status=excluded.status, "
+                    "game_id=excluded.game_id, game_name=excluded.game_name, "
+                    "last_seen=COALESCE(excluded.last_seen, friends.last_seen), since=excluded.since, "
+                    "score=COALESCE(excluded.score, friends.score), private=excluded.private, updated=excluded.updated",
+                    (
+                        platform,
+                        f["friend_id"],
+                        f["name"],
+                        f["avatar_url"],
+                        f["online"],
+                        f["status"],
+                        f["game_id"],
+                        f["game_name"],
+                        ts if f["online"] else f["last_seen"],
+                        f["since"],
+                        f["score"],
+                        f["private"],
+                        ts,
+                    ),
+                )
+            for row in self.q("SELECT friend_id FROM friends WHERE platform=?", platform):
+                if row["friend_id"] not in keep:
+                    for table in ("friends", "friend_games"):
+                        self.db.execute(
+                            f"DELETE FROM {table} WHERE platform=? AND friend_id=?",  # noqa: S608
+                            (platform, row["friend_id"]),
+                        )
+        return len(friends)
+
+    def clear_friends(self) -> None:
+        """Forget every friend (friend tracking was turned off)."""
+        with self.lock:
+            self.db.execute("DELETE FROM friends")
+            self.db.execute("DELETE FROM friend_games")
+
+    def friend_games_queue(self, platform: str, limit: int, max_age: int) -> list[str]:
+        """Friends whose libraries are oldest (never synced first)."""
+        return [
+            r["friend_id"]
+            for r in self.q(
+                "SELECT friend_id FROM friends WHERE platform=? AND COALESCE(games_synced_at,0)<? "
+                "ORDER BY COALESCE(games_synced_at,0), online DESC LIMIT ?",
+                platform,
+                now() - max_age,
+                limit,
+            )
+        ]
+
+    def put_friend_games(self, platform: str, friend_id: str, games: list[dict[str, Any]] | None, ts: int) -> None:
+        """A friend's library; None when they hide it."""
+        with self.lock:
+            self.db.execute("DELETE FROM friend_games WHERE platform=? AND friend_id=?", (platform, friend_id))
+            for g in games or []:
+                self.db.execute(
+                    "INSERT OR REPLACE INTO friend_games VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                    (
+                        platform,
+                        friend_id,
+                        g["game_id"],
+                        g["name"],
+                        next(iter(g.get("cover") or []), None),
+                        g.get("minutes"),
+                        g.get("last_played"),
+                        g.get("ach_unlocked"),
+                        g.get("ach_total"),
+                        g.get("score_unlocked"),
+                        g.get("score_total"),
+                    ),
+                )
+            self.db.execute(
+                "UPDATE friends SET games_synced_at=?, library_hidden=? WHERE platform=? AND friend_id=?",
+                (ts, int(games is None), platform, friend_id),
+            )
+
+    @staticmethod
+    def friend_view(row: dict[str, Any]) -> dict[str, Any]:
+        """A friend as the panel sees it."""
+        return {
+            "platform": row["platform"],
+            "id": row["friend_id"],
+            "name": row["name"],
+            "avatar": row["avatar_url"],
+            "online": bool(row["online"]),
+            "status": row["status"],
+            "game_id": row["game_id"],
+            "game_name": row["game_name"],
+            "last_seen": row["last_seen"],
+            "since": row["since"],
+            "score": row["score"],
+            "private": bool(row["private"] or row["library_hidden"]),
+            "synced": row["games_synced_at"],
+        }
+
+    def friends(self) -> list[dict[str, Any]]:
+        """Every friend with library size, play time, games in common and latest game."""
+        stats = {
+            (r["platform"], r["friend_id"]): r
+            for r in self.q(
+                "SELECT f.platform, f.friend_id, COUNT(*) owned, SUM(f.minutes) minutes, "
+                "SUM(CASE WHEN g.game_id IS NULL THEN 0 ELSE 1 END) shared FROM friend_games f "
+                "LEFT JOIN games g ON g.platform=f.platform AND g.game_id=f.game_id GROUP BY f.platform, f.friend_id"
+            )
+        }
+        latest = {
+            (r["platform"], r["friend_id"]): r["name"]
+            for r in self.q(
+                "SELECT platform, friend_id, name FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY platform, friend_id "
+                "ORDER BY last_played DESC) rn FROM friend_games WHERE last_played IS NOT NULL) WHERE rn=1"
+            )
+        }
+        out = []
+        for row in self.q(
+            "SELECT * FROM friends ORDER BY online DESC, game_name IS NULL, COALESCE(last_seen,0) DESC, "
+            "name COLLATE NOCASE"
+        ):
+            key = (row["platform"], row["friend_id"])
+            stat = stats.get(key) or {}
+            out.append(
+                {
+                    **self.friend_view(row),
+                    "owned": stat.get("owned", 0),
+                    "minutes": stat.get("minutes"),
+                    "shared": stat.get("shared", 0),
+                    "latest": latest.get(key),
+                }
+            )
+        return out
+
+    @staticmethod
+    def _cover(platform: str, game_id: str, cover: str | None) -> list[str]:
+        if cover:
+            return [cover]
+        return steam_art(game_id)[0] if platform == STEAM else []
+
+    def friend_detail(self, platform: str, friend_id: str) -> dict[str, Any] | None:
+        """One friend compared with the owner: games in common and their favourites the owner lacks."""
+        row = self.one("SELECT * FROM friends WHERE platform=? AND friend_id=?", platform, friend_id)
+        if not row:
+            return None
+        side = ("minutes", "last_played", "ach_unlocked", "ach_total", "score_unlocked")
+        shared = [
+            {
+                "id": r["game_id"],
+                "name": r["my_name"] or r["name"],
+                "cover": json.loads(r["cover_urls"] or "[]") or self._cover(platform, r["game_id"], r["cover_url"]),
+                "me": {k: r["my_" + k] for k in side},
+                "them": {k: r[k] for k in side},
+            }
+            for r in self.q(
+                "SELECT f.*, g.name my_name, g.cover_urls, g.minutes_total my_minutes, g.last_played my_last_played, "
+                "g.ach_unlocked my_ach_unlocked, COALESCE(g.ach_total, f.ach_total) my_ach_total, "
+                "g.score_unlocked my_score_unlocked FROM friend_games f JOIN games g "
+                "ON g.platform=f.platform AND g.game_id=f.game_id WHERE f.platform=? AND f.friend_id=? "
+                "ORDER BY COALESCE(f.minutes,0)+COALESCE(g.minutes_total,0) DESC, "
+                "MAX(COALESCE(f.last_played,0), COALESCE(g.last_played,0)) DESC LIMIT 200",
+                platform,
+                friend_id,
+            )
+        ]
+        theirs = [
+            {
+                "id": r["game_id"],
+                "name": r["name"],
+                "cover": self._cover(platform, r["game_id"], r["cover_url"]),
+                "them": {k: r[k] for k in side},
+            }
+            for r in self.q(
+                "SELECT f.* FROM friend_games f LEFT JOIN games g ON g.platform=f.platform AND g.game_id=f.game_id "
+                "WHERE f.platform=? AND f.friend_id=? AND g.game_id IS NULL "
+                "AND (COALESCE(f.minutes,0)>0 OR f.last_played IS NOT NULL) "
+                "ORDER BY COALESCE(f.minutes,0) DESC, COALESCE(f.last_played,0) DESC LIMIT 24",
+                platform,
+                friend_id,
+            )
+        ]
+        totals = self.one(
+            "SELECT COUNT(*) owned, SUM(minutes) minutes, SUM(score_unlocked) score FROM friend_games "
+            "WHERE platform=? AND friend_id=?",
+            platform,
+            friend_id,
+        )
+        mine = self.one(
+            "SELECT COUNT(*) owned, SUM(minutes_total) minutes FROM games WHERE platform=?",
+            platform,
+        )
+        return {"friend": self.friend_view(row), "shared": shared, "theirs": theirs, "totals": totals, "mine": mine}
+
+    def game_friends(self, platform: str, game_id: str) -> list[dict[str, Any]]:
+        """Friends who own or are playing a game, most played first."""
+        return [
+            {
+                "id": r["friend_id"],
+                "name": r["name"],
+                "avatar": r["avatar_url"],
+                "online": bool(r["online"]),
+                "playing": r["game_id"] == game_id,
+                "minutes": r["minutes"],
+                "last_played": r["last_played"],
+                "ach_unlocked": r["ach_unlocked"],
+                "ach_total": r["ach_total"],
+                "score_unlocked": r["score_unlocked"],
+            }
+            for r in self.q(
+                "SELECT fr.friend_id, fr.name, fr.avatar_url, fr.online, fr.game_id, f.minutes, f.last_played, "
+                "f.ach_unlocked, f.ach_total, f.score_unlocked FROM friends fr LEFT JOIN friend_games f "
+                "ON f.platform=fr.platform AND f.friend_id=fr.friend_id AND f.game_id=? "
+                "WHERE fr.platform=? AND (f.game_id IS NOT NULL OR fr.game_id=?) "
+                "ORDER BY fr.game_id=? DESC, COALESCE(f.minutes,0) DESC, COALESCE(f.last_played,0) DESC LIMIT 60",
+                game_id,
+                platform,
+                game_id,
+                game_id,
+            )
+        ]
+
+    def cached(self, key: str, max_age: int) -> tuple[bool, Any]:
+        """(fresh, value) of a cached lookup."""
+        row = self.one("SELECT value, fetched_at FROM cache WHERE key=?", key)
+        if not row:
+            return False, None
+        return row["fetched_at"] > now() - max_age, json.loads(row["value"])
+
+    def cache(self, key: str, value: Any) -> None:
+        """Remember a lookup."""
+        self.run("INSERT OR REPLACE INTO cache VALUES(?,?,?)", key, json.dumps(value), now())
 
     def sensor_snapshot(self) -> dict[str, Any]:
         """Values the HA entities show."""

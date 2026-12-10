@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 import contextlib
 from datetime import UTC, datetime
+import html
 import re
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
@@ -38,6 +39,43 @@ def walk(obj: Any) -> Iterator[dict[str, Any]]:
             yield from walk(value)
 
 
+def clean_text(value: Any, limit: int = 600) -> str:
+    """Store or news markup (HTML, BBCode, bare links) to plain text of at most `limit` characters."""
+    if not isinstance(value, str):
+        return ""
+    text = re.sub(r"<br\s*/?>|</p>|\[/?(?:p|list|olist|\*|h\d)\]", " ", value, flags=re.IGNORECASE)
+    text = re.sub(r"\[img\].*?\[/img\]|\{STEAM_CLAN_IMAGE\}\S*", " ", text, flags=re.IGNORECASE | re.DOTALL)
+    text = re.sub(r"<[^>]*>|\[[^\]]*\]", " ", text)
+    text = re.sub(r"https?://\S+", " ", html.unescape(text))
+    text = re.sub(r"\s+", " ", text).strip()
+    if len(text) > limit:
+        text = text[: limit - 1].rsplit(" ", 1)[0].rstrip(" ,.;:") + "…"
+    return text
+
+
+def safe_url(value: Any) -> str | None:
+    """An http(s) URL upgraded to https; None for anything else (javascript:, data:, relative)."""
+    if not isinstance(value, str) or not value.strip():
+        return None
+    url = value.strip()
+    if url.startswith("//"):
+        url = "https:" + url
+    parts = urlsplit(url)
+    if parts.scheme not in ("http", "https") or not parts.hostname:
+        return None
+    return "https://" + url.split("://", 1)[1]
+
+
+def iso_day(value: Any) -> str | None:
+    """ISO timestamp to YYYY-MM-DD; None for empty and placeholder dates."""
+    ts = parse_iso(value)
+    return datetime.fromtimestamp(ts, UTC).strftime("%Y-%m-%d") if ts and ts > 0 else None
+
+
+def _names(values: Any) -> list[str]:
+    return [str(v).strip() for v in values or [] if isinstance(v, str) and v.strip()][:4]
+
+
 # ---- Steam ----------------------------------------------------------------------
 
 
@@ -56,6 +94,117 @@ def parse_steam_owned(data: Any) -> list[dict[str, Any]]:
             }
         )
     return out
+
+
+def parse_steam_details(data: Any, appid: str) -> dict[str, Any] | None:
+    """Store appdetails to the panel's game details; None when the store has no page."""
+    entry = (data or {}).get(str(appid)) or {}
+    info = entry.get("data") if entry.get("success") else None
+    if not isinstance(info, dict):
+        return None
+    release = info.get("release_date") or {}
+    meta = info.get("metacritic") or {}
+    shots = [
+        {"thumb": safe_url(s.get("path_thumbnail")), "full": safe_url(s.get("path_full"))}
+        for s in info.get("screenshots") or []
+    ]
+    return {
+        "description": clean_text(info.get("short_description") or info.get("about_the_game")),
+        "release_date": None if release.get("coming_soon") else release.get("date") or None,
+        "coming_soon": bool(release.get("coming_soon")),
+        "developers": _names(info.get("developers")),
+        "publishers": _names(info.get("publishers")),
+        "genres": _names([g.get("description") for g in info.get("genres") or []]),
+        "screenshots": [s for s in shots if s["thumb"] and s["full"]][:12],
+        "website": safe_url(info.get("website")),
+        "store_url": f"https://store.steampowered.com/app/{int(appid)}/",
+        "score": meta.get("score") if isinstance(meta.get("score"), int) else None,
+        "score_url": safe_url(meta.get("url")),
+        "background": safe_url(info.get("background_raw") or info.get("background")),
+    }
+
+
+def parse_steam_news(data: Any, limit: int = 10) -> list[dict[str, Any]]:
+    """GetNewsForApp to [{id, title, date, url, excerpt, patch}], newest first, without repeats."""
+    out, seen = [], set()
+    for item in ((data or {}).get("appnews") or {}).get("newsitems") or []:
+        title = clean_text(item.get("title"), 160)
+        key = (title, item.get("date"))
+        if not title or key in seen:
+            continue
+        seen.add(key)
+        tags = item.get("tags") or []
+        out.append(
+            {
+                "id": str(item.get("gid") or len(out)),
+                "title": title,
+                "date": int(item.get("date") or 0) or None,
+                "url": safe_url(item.get("url")),
+                "excerpt": clean_text(item.get("contents"), 280),
+                "patch": "patchnotes" in tags or bool(re.search(r"\b(patch|update|hotfix)\b", title, re.I)),
+            }
+        )
+    out.sort(key=lambda n: n["date"] or 0, reverse=True)
+    return out[:limit]
+
+
+def parse_steam_friend_ids(data: Any) -> dict[str, int | None]:
+    """GetFriendList to {steamid: friends since}."""
+    return {
+        str(f["steamid"]): int(f.get("friend_since") or 0) or None
+        for f in ((data or {}).get("friendslist") or {}).get("friends") or []
+        if f.get("steamid") and f.get("relationship", "friend") == "friend"
+    }
+
+
+STEAM_STATES = {
+    0: "Offline",
+    1: "Online",
+    2: "Busy",
+    3: "Away",
+    4: "Snooze",
+    5: "Looking to trade",
+    6: "Looking to play",
+}
+
+
+def parse_steam_friends(data: Any, since: dict[str, int | None]) -> list[dict[str, Any]]:
+    """GetPlayerSummaries for friends to the common friend shape (no real names)."""
+    out = []
+    for player in ((data or {}).get("response") or {}).get("players") or []:
+        steamid = str(player.get("steamid") or "")
+        if steamid not in since:
+            continue
+        state = int(player.get("personastate") or 0)
+        game = player.get("gameextrainfo")
+        out.append(
+            {
+                "friend_id": steamid,
+                "name": player.get("personaname") or "Steam friend",
+                "avatar_url": safe_url(player.get("avatarfull") or player.get("avatarmedium")),
+                "online": int(state > 0 or bool(game)),
+                "status": f"Playing {game}" if game else STEAM_STATES.get(state, "Online"),
+                "game_id": str(player.get("gameid") or "") or None,
+                "game_name": game,
+                "last_seen": int(player.get("lastlogoff") or 0) or None,
+                "since": since[steamid],
+                "score": None,
+                "private": int(player.get("communityvisibilitystate", 3) != 3),
+            }
+        )
+    return out
+
+
+def parse_steam_unlocks(data: Any) -> dict[str, int] | None:
+    """A player's achievements to {apiname: unlocked_at (0 when locked)}; None when hidden."""
+    stats = (data or {}).get("playerstats") or {}
+    if not stats.get("success"):
+        return None
+    return {
+        str(a["apiname"]): int(a.get("unlocktime") or 0) if a.get("achieved") else 0
+        for a in stats.get("achievements") or []
+        if a.get("apiname")
+    }
 
 
 def parse_steam_replay(data: Any) -> dict[str, Any] | None:
@@ -298,6 +447,72 @@ def parse_xbox_achievements(data: Any, title_id: str) -> list[dict[str, Any]]:
     return out
 
 
+def parse_xbox_friends(data: Any) -> list[dict[str, Any]]:
+    """OpenXBL friends to the common friend shape (gamertag only, never the real name)."""
+    out = []
+    for person in (data or {}).get("people") or []:
+        xuid = str(person.get("xuid") or "")
+        if not xuid.isdigit():
+            continue
+        status = person.get("presenceText") or person.get("presenceState") or "Offline"
+        online = (person.get("presenceState") or "").lower() == "online"
+        out.append(
+            {
+                "friend_id": xuid,
+                "name": person.get("gamertag") or person.get("displayName") or "Xbox friend",
+                "avatar_url": safe_url(fix_xbox_img(person.get("displayPicRaw"), 208)),
+                "online": int(online),
+                "status": status if online else "Offline",
+                "game_id": None,
+                "game_name": status[8:] if online and status.startswith("Playing ") else None,
+                "last_seen": parse_iso(person.get("lastSeenDateTimeUtc")),
+                "since": parse_iso(person.get("addedDateTimeUtc")),
+                "score": int(person["gamerScore"]) if str(person.get("gamerScore") or "").isdigit() else None,
+                "private": 0,
+            }
+        )
+    return out
+
+
+def parse_xbox_details(data: Any) -> dict[str, Any] | None:
+    """Microsoft Store catalog product to the panel's game details."""
+    product = next(iter((data or {}).get("Products") or []), None)
+    if not isinstance(product, dict):
+        return None
+    local = next(iter(product.get("LocalizedProperties") or []), {}) or {}
+    market = next(iter(product.get("MarketProperties") or []), {}) or {}
+    props = product.get("Properties") or {}
+    images: dict[str, list[str]] = {}
+    for image in local.get("Images") or []:
+        url = safe_url(image.get("Uri"))
+        if url:
+            images.setdefault(str(image.get("ImagePurpose") or "").lower(), []).append(url)
+    shots = [{"thumb": fix_xbox_img(u, 480), "full": fix_xbox_img(u, 1920)} for u in images.get("screenshot", [])]
+    genres = props.get("Categories") or ([props["Category"]] if props.get("Category") else [])
+    product_id = str(product.get("ProductId") or "")
+    return {
+        "description": clean_text(local.get("ShortDescription") or local.get("ProductDescription")),
+        "release_date": iso_day(market.get("OriginalReleaseDate")),
+        "coming_soon": False,
+        "developers": _names([local.get("DeveloperName")]),
+        "publishers": _names([local.get("PublisherName")]),
+        "genres": _names(genres),
+        "screenshots": shots[:12],
+        "website": safe_url(local.get("PublisherWebsiteUri")),
+        "store_url": f"https://www.xbox.com/games/store/x/{product_id}" if product_id.isalnum() else None,
+        "score": None,
+        "score_url": None,
+        "background": fix_xbox_img(
+            next(iter(images.get("superheroart") or images.get("titledheroart") or []), None), 1920
+        ),
+    }
+
+
+def parse_xbox_unlocks(data: Any, title_id: str) -> dict[str, int]:
+    """A player's achievements for a title to {id: unlocked_at (0 when locked)}."""
+    return {a["id"]: (a["unlocked_at"] or 1) if a["unlocked"] else 0 for a in parse_xbox_achievements(data, title_id)}
+
+
 def parse_xbox_presence(data: Any) -> tuple[str | None, str | None]:
     """(title_id, name) of the game in the foreground, or (None, None)."""
     for item in walk(data):
@@ -338,6 +553,30 @@ def parse_epic_catalog_item(item: dict[str, Any]) -> tuple[str | None, list[str]
     cover = [images[t] for t in ("DieselGameBoxTall", "OfferImageTall", "Thumbnail") if t in images]
     hero = [images[t] for t in ("DieselGameBox", "OfferImageWide", "DieselGameBoxLogo") if t in images]
     return item.get("title"), cover, hero, base
+
+
+def parse_epic_details(item: dict[str, Any]) -> dict[str, Any]:
+    """Catalog item to the panel's game details."""
+    attrs = {k: (v or {}).get("value") for k, v in (item.get("customAttributes") or {}).items() if isinstance(v, dict)}
+    images = [i for i in item.get("keyImages") or [] if isinstance(i, dict)]
+    shots = [safe_url(i.get("url")) for i in images if (i.get("type") or "").lower() == "screenshot"]
+    wide = next((safe_url(i.get("url")) for i in images if i.get("type") in ("DieselGameBox", "OfferImageWide")), None)
+    release = next(iter(item.get("releaseInfo") or []), {}) or {}
+    slug = attrs.get("com.epicgames.app.productSlug") or ""
+    return {
+        "description": clean_text(item.get("description")),
+        "release_date": iso_day(release.get("dateAdded") or item.get("creationDate")),
+        "coming_soon": False,
+        "developers": _names([attrs.get("developerName") or item.get("developer")]),
+        "publishers": _names([attrs.get("publisherName")]),
+        "genres": [],
+        "screenshots": [{"thumb": u, "full": u} for u in shots if u][:12],
+        "website": None,
+        "store_url": f"https://store.epicgames.com/p/{slug}" if re.fullmatch(r"[a-z0-9-]+", slug) else None,
+        "score": None,
+        "score_url": None,
+        "background": wide,
+    }
 
 
 def parse_epic_playtime(data: Any) -> dict[str, int]:

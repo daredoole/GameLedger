@@ -22,7 +22,17 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: GameLed
     def counts() -> dict[str, Any]:
         return {
             table: (store.one(f"SELECT COUNT(*) n FROM {table}") or {}).get("n")  # noqa: S608
-            for table in ("games", "samples", "daily", "sessions", "achievements", "estimates")
+            for table in (
+                "games",
+                "samples",
+                "daily",
+                "sessions",
+                "achievements",
+                "estimates",
+                "friends",
+                "friend_games",
+                "cache",
+            )
         }
 
     return {

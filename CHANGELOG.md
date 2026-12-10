@@ -4,6 +4,23 @@ All notable changes to GameLedger are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] - 2026-12-09
+
+### Added
+
+- Game details: release date, developer, publisher, genres, Metacritic score, store and official links, a screenshot viewer and background art. Steam games also show their latest patch notes and news. Xbox and Epic games show store info.
+- Friends (Steam and Xbox): who is online and what they are playing, games in common, play time or achievements side by side, Gamerscore, and the games they play that you don't own.
+- On every game: which friends play it, and an achievement-by-achievement comparison with any of them (both, only you, only them).
+- A **Track friends** option, on by default. Turning it off deletes stored friend data.
+- A repair notice when the Steam friends list is private.
+- A **Sponsor** button on the Games page.
+- A new logo and icon.
+
+### Security
+
+- Game and friend ids are validated before any lookup, and only ids already in your library reach Steam, Xbox or Epic.
+- Text from the store and news APIs is stripped of markup, and only https links are shown.
+
 ## [0.1.1] - 2026-12-09
 
 ### Fixed

@@ -14,17 +14,26 @@ import aiohttp
 
 from .parsers import (
     parse_epic_catalog_item,
+    parse_epic_details,
     parse_epic_library,
     parse_epic_playtime,
     parse_steam_achievements,
     parse_steam_assets,
+    parse_steam_details,
+    parse_steam_friend_ids,
+    parse_steam_friends,
+    parse_steam_news,
     parse_steam_owned,
     parse_steam_replay,
+    parse_steam_unlocks,
     parse_xbox_account,
     parse_xbox_achievements,
+    parse_xbox_details,
+    parse_xbox_friends,
     parse_xbox_minutes,
     parse_xbox_presence,
     parse_xbox_titles,
+    parse_xbox_unlocks,
     unwrap_xbl,
 )
 
@@ -56,6 +65,7 @@ class SteamClient:
     """Steam Web API."""
 
     API = "https://api.steampowered.com"
+    STORE = "https://store.steampowered.com/api/appdetails"
 
     def __init__(self, session: aiohttp.ClientSession, key: str, steam_id: str) -> None:
         """Key and SteamID64, vanity name or profile URL."""
@@ -141,6 +151,71 @@ class SteamClient:
         """Steam Replay for a year: exact playtime per game per month."""
         data = await self.get("/ISaleFeatureService/GetUserYearInReview/v1/", steamid=await self.resolve(), year=year)
         return parse_steam_replay(data)
+
+    async def friends(self) -> list[dict[str, Any]]:
+        """Friends with status and the game each is in; NeedsAction when the list is private."""
+        data = await self.get(
+            "/ISteamUser/GetFriendList/v1/", ok_status=(200, 401), steamid=await self.resolve(), relationship="friend"
+        )
+        if not data or "friendslist" not in data:
+            raise NeedsAction("steam_friends_private")
+        since = parse_steam_friend_ids(data)
+        ids = list(since)
+        out: list[dict[str, Any]] = []
+        for i in range(0, len(ids), 100):
+            summary = await self.get("/ISteamUser/GetPlayerSummaries/v2/", steamids=",".join(ids[i : i + 100]))
+            out += parse_steam_friends(summary, since)
+        return out
+
+    async def owned_by(self, steamid: str) -> list[dict[str, Any]] | None:
+        """Another player's games with lifetime minutes; None when their library is private."""
+        data = await self.get(
+            "/IPlayerService/GetOwnedGames/v1/",
+            ok_status=(200, 401, 403),
+            steamid=steamid,
+            include_appinfo=1,
+            include_played_free_games=1,
+        )
+        if not ((data or {}).get("response") or {}).get("game_count"):
+            return None
+        return parse_steam_owned(data)
+
+    async def unlocks(self, steamid: str, appid: str) -> dict[str, int] | None:
+        """Another player's unlocks for a game; None when hidden."""
+        try:
+            data = await self.get(
+                "/ISteamUserStats/GetPlayerAchievements/v1/",
+                ok_status=(200, 400, 401, 403),
+                appid=appid,
+                steamid=steamid,
+            )
+        except NeedsAction:  # their profile is private: that is not the owner's setting to fix
+            return None
+        return parse_steam_unlocks(data)
+
+    async def details(self, appid: str) -> dict[str, Any] | None:
+        """Store page facts: release date, studios, genres, screenshots, Metacritic (no key needed)."""
+        params = {"appids": appid, "l": "english", "cc": "US"}
+        try:
+            async with self.session.get(self.STORE, params=params, timeout=TIMEOUT) as resp:
+                status = resp.status
+                data = await resp.json(content_type=None) if status == 200 else None
+        except NETWORK_ERRORS as err:
+            raise ApiError(f"Steam store: {type(err).__name__}") from None
+        if status != 200:
+            raise ApiError(f"Steam store HTTP {status}")
+        return parse_steam_details(data, appid)
+
+    async def news(self, appid: str) -> list[dict[str, Any]]:
+        """Official announcements and patch notes, newest first."""
+        data = await self.get(
+            "/ISteamNews/GetNewsForApp/v2/",
+            appid=appid,
+            count=20,
+            maxlength=600,
+            feeds="steam_community_announcements",
+        )
+        return parse_steam_news(data)
 
     async def achievements(self, appid: str) -> list[dict[str, Any]]:
         """A game's achievements with icons and rarity; [] when it has none."""
@@ -248,6 +323,23 @@ class XboxClient:
         """A title's achievements (Xbox 360 titles use a different endpoint)."""
         path = f"/achievements/x360/{xuid}/title/{title_id}" if x360 else f"/achievements/player/{xuid}/{title_id}"
         return parse_xbox_achievements(await self.call(path), title_id)
+
+    async def friends(self) -> list[dict[str, Any]]:
+        """Friends with presence and gamerscore."""
+        return parse_xbox_friends(await self.call("/friends"))
+
+    async def titles_of(self, xuid: str) -> list[dict[str, Any]]:
+        """Another player's title history with achievement progress."""
+        return parse_xbox_titles(await self.call(f"/player/titleHistory/{xuid}"))
+
+    async def unlocks(self, xuid: str, title_id: str, x360: bool) -> dict[str, int]:
+        """Another player's unlocks for a title."""
+        path = f"/achievements/x360/{xuid}/title/{title_id}" if x360 else f"/achievements/player/{xuid}/{title_id}"
+        return parse_xbox_unlocks(await self.call(path), title_id)
+
+    async def details(self, title_id: str) -> dict[str, Any] | None:
+        """Microsoft Store facts for a title."""
+        return parse_xbox_details(await self.call(f"/marketplace/title/{title_id}"))
 
 
 # ---- Epic Games -------------------------------------------------------------------
@@ -376,6 +468,16 @@ class EpicClient:
 
     async def catalog(self, namespace: str, catalog_id: str) -> tuple[str | None, list[str], list[str], bool] | None:
         """Title, art and whether it is a base game; None when the catalog has no entry."""
+        item = await self.catalog_item(namespace, catalog_id)
+        return parse_epic_catalog_item(item) if item else None
+
+    async def details(self, namespace: str, catalog_id: str) -> dict[str, Any] | None:
+        """Catalog facts: description, release date, studios, screenshots."""
+        item = await self.catalog_item(namespace, catalog_id)
+        return parse_epic_details(item) if item else None
+
+    async def catalog_item(self, namespace: str, catalog_id: str) -> dict[str, Any] | None:
+        """The raw catalog entry."""
         items = await self.get(
             f"{self.CATALOG}/{namespace}/bulk/items",
             id=catalog_id,  # one id per call: the endpoint ignores comma lists
@@ -385,4 +487,4 @@ class EpicClient:
             locale="en-US",
         )
         item = (items or {}).get(catalog_id)
-        return parse_epic_catalog_item(item) if item else None
+        return item if isinstance(item, dict) else None

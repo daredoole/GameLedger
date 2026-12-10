@@ -24,6 +24,7 @@ from .const import (
     CONF_SOURCES,
     CONF_STEAM_API_KEY,
     CONF_STEAM_ID,
+    CONF_TRACK_FRIENDS,
     CONF_XBOX_API_KEY,
     DB_FILE,
     DEFAULT_IDLE_MINUTES,
@@ -81,7 +82,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: GameLedgerConfigEntry) -
         xbox=XboxClient(session, data[CONF_XBOX_API_KEY]) if XBOX in sources else None,
         epic=EpicClient(session, data.get(CONF_EPIC_TOKEN), save_token) if EPIC in sources else None,
         idle_minutes=entry.options.get(CONF_IDLE_MINUTES, DEFAULT_IDLE_MINUTES),
+        friends=entry.options.get(CONF_TRACK_FRIENDS, True),
     )
+    if not entry.options.get(CONF_TRACK_FRIENDS, True):  # turned off: keep nothing about other players
+        await hass.async_add_executor_job(store.clear_friends)
     coordinator = GameLedgerCoordinator(hass, entry, store, ledger)
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = GameLedgerData(store, ledger, coordinator, dict(entry.options))

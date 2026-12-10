@@ -177,13 +177,27 @@ test("narrow layout shows the menu button, which opens the Home Assistant sideba
 
 test("narrow is remembered when it is set before the panel is attached", async ({ page }) => {
   await open(page, { mount: false });
-  await page.evaluate(() => {
+  await page.evaluate(async () => {
+    await customElements.whenDefined("game-ledger-panel");
     const p = document.createElement("game-ledger-panel");
     p.narrow = true;
     document.body.append(p);
     p.hass = window.hass;
   });
   await expect(page.locator("#menu")).toBeVisible();
+});
+
+test("properties set before the panel's code loads still apply", async ({ page }) => {
+  await open(page, { mount: false });
+  await page.evaluate(() => {
+    // An element made in a document without a window is never upgraded until it joins this one.
+    const p = document.implementation.createHTMLDocument().createElement("game-ledger-panel");
+    p.narrow = true;
+    p.hass = window.hass;
+    document.body.append(document.adoptNode(p));
+  });
+  await expect(page.locator("#menu")).toBeVisible();
+  await expect(page.locator("#kpis .kpi").first()).toBeVisible();
 });
 
 test("tooltips follow the pointer and keyboard focus on every chart", async ({ page }) => {

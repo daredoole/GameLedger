@@ -21,6 +21,7 @@ from custom_components.game_ledger.const import (
     CONF_SOURCES,
     CONF_STEAM_API_KEY,
     CONF_STEAM_ID,
+    CONF_TRACK_FRIENDS,
     CONF_XBOX_API_KEY,
     DOMAIN,
     EPIC,
@@ -110,7 +111,7 @@ async def test_full_setup_in_four_screens(hass, sources):
         CONF_XBOX_API_KEY: "xbox-key",
         CONF_EPIC_TOKEN: {**TOKEN, "refresh_token": "new-code"},
     }
-    assert result["options"] == {CONF_SHOW_PANEL: True, CONF_IDLE_MINUTES: 10}
+    assert result["options"] == {CONF_SHOW_PANEL: True, CONF_IDLE_MINUTES: 10, CONF_TRACK_FRIENDS: True}
     assert result["result"].unique_id == DOMAIN
 
     again = await start(hass)
@@ -233,7 +234,7 @@ async def test_options(hass, sources):
     result = await hass.config_entries.options.async_init(entry.entry_id)
     assert result["step_id"] == "init"
     result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {CONF_SHOW_PANEL: False, CONF_IDLE_MINUTES: 15.0}
+        result["flow_id"], {CONF_SHOW_PANEL: False, CONF_IDLE_MINUTES: 15.0, CONF_TRACK_FRIENDS: False}
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert entry.options == {CONF_SHOW_PANEL: False, CONF_IDLE_MINUTES: 15}
+    assert entry.options == {CONF_SHOW_PANEL: False, CONF_IDLE_MINUTES: 15, CONF_TRACK_FRIENDS: False}

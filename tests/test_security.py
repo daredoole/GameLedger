@@ -26,6 +26,15 @@ SECRETS = (DATA["steam_api_key"], DATA["xbox_api_key"], DATA["steam_id"])
         {"type": "game_ledger/game", "platform": "playstation", "game_id": "1"},
         {"type": "game_ledger/game", "platform": STEAM},
         {"type": "game_ledger/summary", "extra": "field"},
+        {"type": "game_ledger/details", "platform": STEAM, "game_id": ""},
+        {"type": "game_ledger/details", "platform": STEAM, "game_id": "x" * 129},
+        {"type": "game_ledger/details", "platform": "psn", "game_id": "1"},
+        {"type": "game_ledger/friend", "platform": STEAM, "friend_id": "1/../../account"},
+        {"type": "game_ledger/friend", "platform": XBOX, "friend_id": "1 OR 1=1"},
+        {"type": "game_ledger/friend", "platform": STEAM, "friend_id": "1" * 21},
+        {"type": "game_ledger/unlocks", "platform": STEAM, "game_id": "10", "friend_id": "abc"},
+        {"type": "game_ledger/unlocks", "platform": STEAM, "game_id": "10"},
+        {"type": "game_ledger/friends", "platform": STEAM},
     ],
 )
 async def test_websocket_rejects_malformed_input(hass, deps, clients, hass_ws_client, message):
@@ -82,3 +91,29 @@ async def test_failures_never_log_credentials(hass, deps, clients, caplog):
     assert DATA["epic_token"]["account_id"] not in caplog.text
     for state in entry.runtime_data.ledger.status.values():
         assert not any(secret in str(state) for secret in SECRETS)
+
+
+@pytest.mark.parametrize("game_id", ["10/../../ISteamUser", "10?key=x", "' OR 1=1 --", "%2e%2e%2f"])
+async def test_lookups_only_reach_the_network_for_known_ids(hass, deps, clients, hass_ws_client, game_id):
+    """A crafted id can never become part of a request to Steam, Xbox or Epic."""
+    await setup(hass)
+    client = await hass_ws_client(hass)
+    for message in (
+        {"type": "game_ledger/details", "platform": STEAM, "game_id": game_id},
+        {"type": "game_ledger/details", "platform": XBOX, "game_id": game_id},
+        {"type": "game_ledger/unlocks", "platform": STEAM, "game_id": game_id, "friend_id": "111"},
+    ):
+        await client.send_json_auto_id(message)
+        assert (await client.receive_json())["error"]["code"] == "not_found"
+    clients.steam.details.assert_not_awaited()
+    clients.steam.news.assert_not_awaited()
+    clients.steam.unlocks.assert_not_awaited()
+    clients.xbox.details.assert_not_awaited()
+
+
+async def test_friend_data_never_reaches_diagnostics(hass, deps, clients):
+    from custom_components.game_ledger.diagnostics import async_get_config_entry_diagnostics
+
+    entry = await setup(hass)
+    text = str(await async_get_config_entry_diagnostics(hass, entry))
+    assert "Pal" not in text and "111" not in text and "2600" not in text

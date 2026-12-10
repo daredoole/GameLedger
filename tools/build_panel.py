@@ -39,6 +39,14 @@ class GameLedgerPanel extends HTMLElement {
   set panel(_panel) {}
   connectedCallback() {
     if (this._app) return;
+    // Properties set before this element was upgraded shadow the setters: apply them now.
+    for (const prop of ["narrow", "hass"]) {
+      if (Object.hasOwn(this, prop)) {
+        const value = this[prop];
+        delete this[prop];
+        this[prop] = value;
+      }
+    }
     const style = document.createElement("style");
     style.textContent = STYLE;
     document.head.appendChild(style);
