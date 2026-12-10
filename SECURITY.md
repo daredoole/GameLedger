@@ -11,7 +11,15 @@ not in public issues. You can expect a reply within a week.
 - **Credentials**: the Steam Web API key, OpenXBL API key and Epic Games sign-in (a refresh token that rotates on every use) are stored in Home Assistant's config entry. They are sent only to the service they belong to, over HTTPS.
 - **Epic Games sign-in** uses the same public launcher client as the Epic Games Launcher and open-source launchers such as Legendary. The one-time authorization code is exchanged immediately and never stored.
 - **Play history** is stored locally in `game_ledger.db` in the Home Assistant config folder and deleted when the integration is removed.
-- **Diagnostics** redact every key, token and account id.
+- **Diagnostics** redact every key, token, account id and gamertag.
+
+## How it is checked
+
+- `tests/test_security.py`: websocket input validation, authentication, SQL injection through game ids, the static file path, and that failures never log credentials.
+- `tests/ui/security.spec.mjs`: hostile game names, achievement text and image URLs render as text and never run script, inject styles or contact other hosts.
+- Diagnostics are tested to contain no keys, tokens, account ids or gamertags.
+- On every push: CodeQL (Python, JavaScript and the workflows, `security-extended` queries), zizmor, gitleaks over the full history, npm audit, dependency review on pull requests, and OpenSSF Scorecard. Every action is pinned to a commit and every workflow starts with no permissions.
+- Releases carry signed build provenance: `gh attestation verify game_ledger.zip --repo daredoole/GameLedger`.
 
 ## Supported versions
 

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from datetime import timedelta
 from pathlib import Path
-from types import SimpleNamespace
 from unittest.mock import patch
 
 from homeassistant.components import frontend
@@ -12,10 +11,9 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_OFF, STATE_ON
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
-from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
+from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
 from custom_components.game_ledger import panel
 from custom_components.game_ledger.const import (
@@ -23,11 +21,8 @@ from custom_components.game_ledger.const import (
     CONF_IDLE_MINUTES,
     CONF_SHOW_PANEL,
     CONF_SOURCES,
-    CONF_STEAM_API_KEY,
-    CONF_STEAM_ID,
     CONF_XBOX_API_KEY,
     DB_FILE,
-    DOMAIN,
     EPIC,
     PANEL_URL,
     STEAM,
@@ -35,57 +30,7 @@ from custom_components.game_ledger.const import (
 )
 from custom_components.game_ledger.diagnostics import async_get_config_entry_diagnostics
 
-from .conftest import stub_epic, stub_steam, stub_xbox
-
-TOKEN = {"refresh_token": "r", "refresh_until": 9999999999, "account_id": "acct", "display_name": "Epic Person"}
-DATA = {
-    CONF_SOURCES: [STEAM, XBOX, EPIC],
-    CONF_STEAM_API_KEY: "steam-key",
-    CONF_STEAM_ID: "76561198000000001",
-    CONF_XBOX_API_KEY: "xbox-key",
-    CONF_EPIC_TOKEN: TOKEN,
-}
-
-
-@pytest.fixture
-async def deps(hass: HomeAssistant, tmp_path: Path) -> None:
-    """Real http and websocket_api; frontend and panel_custom marked loaded (no frontend build in tests)."""
-    hass.config.config_dir = str(tmp_path)
-    hass.config.components.update({"frontend", "panel_custom"})
-    assert await async_setup_component(hass, "http", {})
-    assert await async_setup_component(hass, "websocket_api", {})
-
-
-@pytest.fixture
-def clients():
-    """Stub source clients handed to the integration."""
-    ns = SimpleNamespace(steam=stub_steam(), xbox=stub_xbox(), epic=stub_epic(), on_token=None)
-
-    def make_epic(session, token, on_token):
-        ns.on_token = on_token
-        ns.epic.token = token
-        return ns.epic
-
-    with (
-        patch("custom_components.game_ledger.SteamClient", return_value=ns.steam),
-        patch("custom_components.game_ledger.XboxClient", return_value=ns.xbox),
-        patch("custom_components.game_ledger.EpicClient", side_effect=make_epic),
-    ):
-        yield ns
-
-
-async def setup(hass: HomeAssistant, data=None, options=None) -> MockConfigEntry:
-    entry = MockConfigEntry(
-        domain=DOMAIN,
-        title="GameLedger",
-        unique_id=DOMAIN,
-        data=data or DATA,
-        options={CONF_SHOW_PANEL: True, CONF_IDLE_MINUTES: 10} if options is None else options,
-    )
-    entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done(wait_background_tasks=True)
-    return entry
+from .conftest import TOKEN, setup
 
 
 def entity(hass: HomeAssistant, domain: str, unique_suffix: str) -> str:
@@ -241,4 +186,11 @@ async def test_diagnostics_redact_credentials(hass, deps, clients):
     for secret in ("steam-key", "xbox-key", "76561198000000001", "acct", "'r'"):
         assert secret not in text
     assert diag["rows"]["games"] == 3 and diag["status"]["epic"]["ok"] is True
+    # Job results can name the account; diagnostics keep only their type.
+    assert "Gamer" not in text
+    assert diag["status"]["xbox_account"]["result"] == "str"
+    assert all(
+        "result" not in state or state["result"] in {"str", "int", "NoneType", "dict", "list"}
+        for state in diag["status"].values()
+    )
     assert diag["options"] == {CONF_SHOW_PANEL: True, CONF_IDLE_MINUTES: 10}

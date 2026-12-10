@@ -11,3 +11,7 @@ dist/
 *.db-wal
 *.db-shm
 tools/preview/demo.json
+node_modules/
+coverage-ui/
+test-results/
+playwright-report/

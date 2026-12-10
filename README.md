@@ -14,7 +14,9 @@ hours per day and week, what you're playing now, achievements and lifetime total
 <p align="center">
 <a href="https://github.com/daredoole/GameLedger/actions/workflows/ci.yml"><img src="https://github.com/daredoole/GameLedger/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
 <a href="https://github.com/daredoole/GameLedger/actions/workflows/validate.yml"><img src="https://github.com/daredoole/GameLedger/actions/workflows/validate.yml/badge.svg" alt="Validate"></a>
-<img src="https://img.shields.io/badge/coverage-100%25-brightgreen" alt="100% test coverage">
+<a href="https://github.com/daredoole/GameLedger/actions/workflows/security.yml"><img src="https://github.com/daredoole/GameLedger/actions/workflows/security.yml/badge.svg" alt="Security"></a>
+<a href="https://scorecard.dev/viewer/?uri=github.com/daredoole/GameLedger"><img src="https://api.scorecard.dev/projects/github.com/daredoole/GameLedger/badge" alt="OpenSSF Scorecard"></a>
+<img src="https://img.shields.io/badge/coverage-100%25%20Python%20%2B%20panel-brightgreen" alt="100% test coverage of the integration and the panel">
 <a href="https://github.com/sponsors/daredoole"><img src="https://img.shields.io/badge/sponsor-%E2%9D%A4-db61a2" alt="Sponsor"></a>
 </p>
 
@@ -125,7 +127,14 @@ GameLedger is free and open source. If it's useful to you, you can [sponsor on G
 python3.13 -m venv .venv && .venv/bin/pip install -r requirements_test.txt
 .venv/bin/pytest            # 100% line and branch coverage is enforced
 .venv/bin/ruff check . && .venv/bin/ruff format --check .
+
+npm ci && npx playwright install chromium   # Node 24
+npx playwright test         # clicks through the panel in Chromium; 100% of its code must run
 ```
+
+Every push runs the integration tests on the oldest supported and the current Home Assistant, the browser tests,
+hassfest and HACS validation, CodeQL (Python, JavaScript and the workflows), a workflow audit (zizmor), a secret
+scan of the full history (gitleaks), an npm audit and OpenSSF Scorecard.
 
 The Games page is one plain HTML file, `tools/panel.html`. After editing it, run `python tools/build_panel.py` to regenerate the panel bundle. To preview it with made-up data:
 

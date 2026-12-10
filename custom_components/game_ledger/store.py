@@ -136,6 +136,26 @@ class Store:
         self.db.row_factory = sqlite3.Row
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.executescript(SCHEMA)
+        self._migrate()
+
+    def _migrate(self) -> None:
+        """Bring an older or imported database up to the current layout."""
+        with self.lock:
+            version = self.db.execute("PRAGMA user_version").fetchone()[0]
+            if version < 1:
+                # Some collectors stored objects and timestamps JSON-encoded twice.
+                for key, raw in self.db.execute("SELECT key, value FROM meta").fetchall():
+                    value = json.loads(raw)
+                    if not isinstance(value, str):
+                        continue
+                    if value[:1] in ("{", "["):
+                        fixed: Any = json.loads(value)
+                    elif key.endswith("_at") and value.isdigit():
+                        fixed = int(value)
+                    else:
+                        continue
+                    self.db.execute("UPDATE meta SET value=? WHERE key=?", (json.dumps(fixed), key))
+                self.db.execute("PRAGMA user_version=1")
 
     def close(self) -> None:
         """Close the connection."""

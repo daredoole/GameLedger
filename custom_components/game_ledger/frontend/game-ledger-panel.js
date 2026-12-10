@@ -26,7 +26,7 @@ function h(tag,props,...kids){
   for(const [k,v] of Object.entries(props||{})){
     if(v==null||v===false)continue;
     if(k==='text')el.textContent=v;else if(k.startsWith('on'))el.addEventListener(k.slice(2),v);
-    else if(k==='style'&&typeof v==='object')Object.assign(el.style,v);else el.setAttribute(k,v===true?'':v);
+    else if(k==='style'&&typeof v==='object')Object.assign(el.style,v);else el.setAttribute(k,v);
   }
   for(const c of kids.flat()){if(c==null||c===false)continue;el.append(c.nodeType?c:document.createTextNode(String(c)));}
   return el;
@@ -36,21 +36,21 @@ const $=s=>document.querySelector(s);
 const fmtInt=n=>Math.round(n).toLocaleString();
 function fmtH(min){const hrs=(min||0)/60;if(hrs===0)return '0 h';if(hrs<10)return (Math.round(hrs*10)/10)+' h';return fmtInt(hrs)+' h';}
 function fmtDur(min){min=Math.round(min||0);const hh=Math.floor(min/60),mm=min%60;return hh?`${hh}h ${mm}m`:`${mm}m`;}
-function ago(ts){if(!ts)return 'never';const s=Date.now()/1000-ts;if(s<90)return 'just now';const m=s/60;if(m<60)return Math.round(m)+' min ago';const hr=m/60;if(hr<24)return Math.round(hr)+' h ago';const d=hr/24;if(d<30)return Math.round(d)+' d ago';if(d<365)return Math.round(d/30)+' mo ago';return (Math.round(d/36.5)/10)+' y ago';}
+function ago(ts){const s=Date.now()/1000-ts;if(s<90)return 'just now';const m=s/60;if(m<60)return Math.round(m)+' min ago';const hr=m/60;if(hr<24)return Math.round(hr)+' h ago';const d=hr/24;if(d<30)return Math.round(d)+' d ago';if(d<365)return Math.round(d/30)+' mo ago';return (Math.round(d/36.5)/10)+' y ago';}
 function dkey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function parseDay(k){const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d);}
 function addDays(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x;}
 function today(){const d=new Date();d.setHours(0,0,0,0);return d;}
 function fmtDay(k,opt={month:'short',day:'numeric'}){return parseDay(k).toLocaleDateString(undefined,opt);}
-const norm=s=>(s||'').toLowerCase().replace(/[™®©:’'!?.,\-–—]/g,' ').replace(/\b(the|edition|remastered|definitive|for windows 10|pc|xbox series x\|s)\b/g,' ').replace(/\s+/g,' ').trim();
+const norm=s=>s.toLowerCase().replace(/[™®©:’'!?.,\-–—]/g,' ').replace(/\b(the|edition|remastered|definitive|for windows 10|pc|xbox series x\|s)\b/g,' ').replace(/\s+/g,' ').trim();
 const hasImg=(g,k)=>!!(g&&g[k]&&g[k].length);
 function imgList(urls,alt,fail){let n=0;const i=img(urls[0],alt);i.onerror=()=>{n+=1;if(n<urls.length)i.src=urls[n];else fail(i);};return i;}
 function img(src,alt,cls){const i=h('img',{src,alt:alt||'',loading:'lazy',decoding:'async',class:cls});return i;}
 function cover(g,title){
   const wrap=h('div',{class:'cover'});
-  const fb=()=>{const hue=[...(title||'')].reduce((a,c)=>(a*31+c.charCodeAt(0))%360,7);
+  const fb=()=>{const hue=[...title].reduce((a,c)=>(a*31+c.charCodeAt(0))%360,7);
     wrap.style.background=`linear-gradient(160deg,hsl(${hue} 45% 28%),hsl(${(hue+40)%360} 50% 14%))`;
-    wrap.append(h('div',{class:'fallback',text:title||'?'}));};
+    wrap.append(h('div',{class:'fallback',text:title}));};
   if(hasImg(g,'cover'))wrap.append(imgList(g.cover,title,i=>{i.remove();fb();}));else fb();
   return wrap;
 }
@@ -68,7 +68,7 @@ const tip=$('#tip');
 function showTip(ev,title,rows,anchor){
   tip.replaceChildren(h('div',{class:'tt',text:title}),...rows.map(r=>h('div',{class:'row'},r.color?h('i',{class:'k',style:{background:r.color}}):null,h('b',{text:r.value}),h('span',{text:r.label||''}))));
   tip.classList.add('on');
-  let x,y;if(ev&&ev.clientX!=null&&ev.type!=='focus'){x=ev.clientX;y=ev.clientY;}else{const b=(anchor||ev.target).getBoundingClientRect();x=b.left+b.width/2;y=b.top;}
+  let x,y;if(ev&&ev.clientX!=null&&ev.type!=='focus'){x=ev.clientX;y=ev.clientY;}else{const b=anchor.getBoundingClientRect();x=b.left+b.width/2;y=b.top;}
   const w=tip.offsetWidth,hh=tip.offsetHeight;let left=x+14,top=y-hh-12;
   if(left+w>innerWidth-8)left=x-w-14;if(top<8)top=y+16;tip.style.left=Math.max(8,left)+'px';tip.style.top=top+'px';
 }
@@ -183,7 +183,7 @@ function renderKpis(){
 }
 
 /* ---------- daily stacked bars ---------- */
-function niceStep(max,target=4){const raw=max/target;const p=Math.pow(10,Math.floor(Math.log10(raw||1)));const f=raw/p;return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p;}
+function niceStep(max,target=4){const raw=max/target;const p=Math.pow(10,Math.floor(Math.log10(raw)));const f=raw/p;return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p;}
 function legend(el,items,shape){el.replaceChildren(...items.map(([n,c])=>h('span',{},h('i',{class:shape,style:{background:c}}),n)));}
 function platformsShown(){return state.platform==='all'?PLATS.filter(hasP):[state.platform];}
 function renderDaily(){
@@ -218,7 +218,7 @@ function renderDaily(){
     ax.append(S('text',{x:m.l-8,y:y(v)+4,'text-anchor':'end',text:(step<1?v.toFixed(step<0.5?2:1):v)+'h'}));}
   const every=Math.ceil(buckets.length/Math.max(2,Math.floor(pw/70)));
   const multiYear=buckets.length&&buckets[0].first.slice(0,4)!==dkey(end).slice(0,4);
-  buckets.forEach((b,i)=>{if(i%every===0){const k=mode==='month'?b.first:b.key;ax.append(S('text',{x:m.l+band*i+band/2,y:H-6,'text-anchor':'middle',text:mode==='month'?parseDay(k).toLocaleDateString(undefined,multiYear?{month:'short',year:'2-digit'}:{month:'short'}):fmtDay(k,multiYear&&mode==='week'?{month:'short',day:'numeric',year:'2-digit'}:undefined)}));}});
+  buckets.forEach((b,i)=>{if(i%every===0){const k=mode==='month'?b.first:b.key;ax.append(S('text',{x:m.l+band*i+band/2,y:H-6,'text-anchor':'middle',text:mode==='month'?parseDay(k).toLocaleDateString(undefined,{month:'short',year:'2-digit'}):fmtDay(k,multiYear&&mode==='week'?{month:'short',day:'numeric',year:'2-digit'}:undefined)}));}});
   svg.append(ax);
   buckets.forEach((b,i)=>{
     const x=m.l+band*i+(band-bw)/2;const g=S('g',{class:'bar-hit',tabindex:(ptot(b))>0?0:null});
@@ -236,7 +236,7 @@ function renderDaily(){
   box.append(svg);
   const rows=buckets.filter(b=>ptot(b)>0).reverse();
   $('#daily-table').replaceChildren(h('table',{},h('thead',{},h('tr',{},h('th',{text:mode==='day'?'Day':mode==='week'?'Week':'Month'}),...ps.map(p=>h('th',{text:PL[p]})),h('th',{text:'Estimated'}),h('th',{text:'Most played'}))),
-    h('tbody',{},...rows.map(b=>h('tr',{},h('td',{text:b.label}),...ps.map(p=>h('td',{text:fmtDur(b[p])})),h('td',{text:fmtDur(ps.reduce((a,p)=>a+b[p+'E'],0))}),h('td',{text:([...b.games.entries()].sort((a,c)=>c[1]-a[1])[0]||[''])[0]}))))));
+    h('tbody',{},...rows.map(b=>h('tr',{},h('td',{text:b.label}),...ps.map(p=>h('td',{text:fmtDur(b[p])})),h('td',{text:fmtDur(ps.reduce((a,p)=>a+b[p+'E'],0))}),h('td',{text:([...b.games.entries()].sort((a,c)=>c[1]-a[1])[0])[0]}))))));
 }
 
 /* ---------- achievements cumulative ---------- */
@@ -337,7 +337,7 @@ function renderTop(){
   const mode=state.top||(rangeCount>=3?'range':'life');
   document.querySelectorAll('#f-top button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===mode)));
   if(mode==='range'){const rows=dailyRows(rangeStart());const m=new Map();
-    for(const r of rows){const g=D.games.find(x=>x.platform===r.platform&&x.id===r.id)||{platform:r.platform,id:r.id,name:r.name};
+    for(const r of rows){const g=D.games.find(x=>x.platform===r.platform&&x.id===r.id)||{platform:r.platform,id:r.id,name:r.name||'Unknown game'};
       const k=gameKey(g);const e=m.get(k)||{name:g.name,items:new Map(),...Object.fromEntries(PLATS.map(p=>[p,0]))};e[r.platform]+=r.minutes;e.items.set(g.platform+g.id,g);m.set(k,e);}
     list=[...m.values()].map(e=>({...e,items:[...e.items.values()]}));
     $('#top-sub').textContent=(state.range==='all'?'all recorded history':`last ${state.range} days`)+(state.est==='on'&&rows.some(r=>r.est)?', incl. estimates':'');
@@ -402,7 +402,7 @@ async function openGame(items){
   const render=async()=>{
     const g=items[active];let det;
     try{det=await api(`api/game/${g.platform}/${encodeURIComponent(g.id)}`);}catch(e){det={game:g,achievements:[],daily:[],sessions:[]};}
-    const G=det.game;const modal=h('div',{class:'modal'});
+    const G={...det.game,name:det.game.name||g.name};const modal=h('div',{class:'modal'});
     const hero=h('div',{class:'m-hero'});if(hasImg(G,'hero'))hero.style.backgroundImage=`url(${JSON.stringify(G.hero[0])})`;
     hero.append(h('button',{class:'btn m-close','aria-label':'Close',text:'✕',onclick:()=>dlg.close()}));
     const head=h('div',{class:'m-head'},cover(G,G.name),h('div',{},h('h2',{text:G.name}),h('div',{class:'hero-meta'},...items.map((it,i)=>h('span',{class:'badge '+it.platform,style:{cursor:items.length>1?'pointer':'default',opacity:i===active?1:.55},onclick:()=>{active=i;render();}},h('i'),PL[it.platform])))));
@@ -421,11 +421,12 @@ async function openGame(items){
   };
   await render();if(!dlg.open)dlg.showModal();
 }
-document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='modal')e.target.close();});
+// The second click of a double click that opened the dialog lands on its backdrop: keep it open.
+document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='modal'&&e.detail<2)e.target.close();});
 function miniBars(daily,platform){
   daily=daily.filter(eOk);
   const box=h('div',{class:'chart'});const W=900,H=90,end=today();
-  const first=daily.length?parseDay(daily[0].day):end;let start=addDays(end,-179);if(first<start)start=first;
+  const first=parseDay(daily[0].day);let start=addDays(end,-179);if(first<start)start=first;
   const span=Math.round((end-start)/864e5)+1;const mode=span>1500?'month':span>200?'week':'day';
   const keyOf=d=>mode==='day'?dkey(d):mode==='week'?dkey(addDays(d,-((d.getDay()+6)%7))):d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
   const bks=[];const bi=new Map();for(let d=new Date(start);d<=end;d=addDays(d,1)){const k=keyOf(d);if(!bi.has(k)){bi.set(k,bks.length);bks.push({k,first:dkey(d),m:0,e:0});}}
@@ -446,7 +447,7 @@ function syncSeg(id,key){document.querySelectorAll(`#${id} button`).forEach(b=>{
   b.onclick=()=>{state[key]=b.dataset.v;if(key==='range')localStorage.gsRange=state.range;if(key==='platform')localStorage.gsPlatform=state.platform;if(key==='est')localStorage.gsEst=state.est;
     syncSeg(id,key);if(key==='range'&&state.range==='all'&&D.loadedDays<9200)load();else renderAll();};});}
 function renderAll(){
-  const eb=document.querySelector('#f-platform [data-v="epic"]');if(eb)eb.hidden=!hasP('epic');
+  document.querySelector('#f-platform [data-v="epic"]').hidden=!hasP('epic');
   if(!D.summary)return;
   document.querySelectorAll('.chart svg').forEach(s=>s.style.opacity=.6);
   renderSync();renderHero();renderKpis();renderDaily();renderAch();renderHeat();renderTod();renderTop();renderRecent();renderLibrary();
@@ -455,7 +456,7 @@ async function load(){
   try{
     const days=state.range==='all'?9200:371;
     const [summary,games,daily,timeline,recent,sessions]=await Promise.all([api('api/summary'),api('api/games'),api('api/daily?days='+days),api('api/achievements/timeline'),api('api/achievements/recent?limit=60'),api('api/sessions?days='+days)]);
-    Object.assign(D,{summary,games,daily,timeline,recent,sessions,loadedDays:days});renderAll();
+    Object.assign(D,{summary,games:games.map(g=>({...g,name:g.name||'Unknown game'})),daily,timeline,recent,sessions,loadedDays:days});renderAll();
   }catch(e){$('#sync').replaceChildren(h('span',{class:'dot bad'}),h('span',{class:'err',text:'GameLedger is not loaded. Check Settings → Devices & services.'}));}
 }
 async function refreshLive(){try{D.summary=await api('api/summary');renderSync();renderHero();}catch(e){}}
