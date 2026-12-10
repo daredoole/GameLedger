@@ -70,7 +70,7 @@ hours per day and week, what you're playing now, achievements, friends and lifet
    | Account | You paste | Where it comes from |
    |---|---|---|
    | Steam | A Web API key and your profile link | [steamcommunity.com/dev/apikey](https://steamcommunity.com/dev/apikey) (any domain, for example `localhost`) |
-   | Xbox | An OpenXBL API key | Sign in at [xbl.io](https://xbl.io/) with your Xbox account and create a key. OpenXBL is a free Xbox Live API. |
+   | Xbox | Nothing, or an OpenXBL API key | If Home Assistant's own [Xbox integration](https://www.home-assistant.io/integrations/xbox/) is set up, pick its account: GameLedger uses that Microsoft sign-in and talks to Xbox Live directly. Otherwise sign in at [xbl.io](https://xbl.io/) with your Xbox account and create a key. OpenXBL is a free Xbox Live API. |
    | PlayStation | Your NPSSO value | Sign in at [playstation.com](https://www.playstation.com/), then open [this page](https://ca.account.sony.com/api/v1/ssocookie) and copy the `npsso` value. It is the same sign-in Home Assistant's built-in PlayStation Network integration uses. |
    | Epic Games | A one-time code | The setup screen links to Epic's sign-in page. Copy the `authorizationCode` value, or paste the whole page. |
    | GOG (preview) | The address GOG shows after you sign in | The setup screen links to GOG's sign-in page. After signing in GOG shows a blank page: copy its whole address (it contains `code=`). |
@@ -244,7 +244,7 @@ To add or remove an account or replace a key, use **⋮ → Reconfigure**. If a 
 - **PlayStation is a preview.** It follows the community-documented PlayStation app API and is fully tested against simulated responses, but has not yet been checked on a live account. If something looks wrong, please open an issue with diagnostics.
 - **"PlayStation did not accept that NPSSO value"**: sign in at playstation.com again and copy a fresh value. Signing out there invalidates it.
 - **"PlayStation game history is private"**: on playstation.com, open **Privacy settings** and set **Gaming | Media** to at least **Only Me**.
-- **Xbox shows "hourly limit reached"**: OpenXBL's free plan allows 150 calls an hour. GameLedger stays under it on its own, but other tools using the same key count too. It recovers by itself.
+- **Xbox shows "hourly limit reached"**: OpenXBL's free plan allows 150 calls an hour. GameLedger stays under it on its own, but other tools using the same key count too. It recovers by itself. Signing in through Home Assistant's Xbox integration instead avoids the limit.
 - **Something else**: open an [issue](https://github.com/daredoole/GameLedger/issues) and attach diagnostics (**⋮ → Download diagnostics**).
 
 ## Support the project

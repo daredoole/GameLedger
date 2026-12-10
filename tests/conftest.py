@@ -160,6 +160,7 @@ def stub_xbox() -> MagicMock:
     """An OpenXBL client with one title."""
     client = MagicMock()
     client.base = "https://xbl.io/api/v2"
+    client.friend_batch = 3
     client.account = AsyncMock(
         return_value={"xuid": "2535", "name": "Gamer", "avatar": "https://a/x.png", "score": 12000}
     )

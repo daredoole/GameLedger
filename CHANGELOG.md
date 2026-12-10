@@ -8,6 +8,7 @@ All notable changes to GameLedger are listed here. The format follows
 
 ### Added
 
+- Xbox without OpenXBL: if Home Assistant's own Xbox integration is set up, pick its account and GameLedger uses that Microsoft sign-in to talk to Xbox Live directly. No API key and no hourly limit, so friends' libraries refresh about three times faster. OpenXBL keys keep working, and **Reconfigure** switches between the two.
 - GOG (preview): sign in once with the code GOG shows after signing in, and every game on your GOG profile brings its lifetime play time, last session and unlocked achievement count. Daily history builds up from there. A repair notice explains a profile whose game stats are hidden.
 - Nintendo Switch: play per game read from Home Assistant's own Nintendo Switch parental controls integration (no extra sign-in). Today's count per game becomes daily history and lifetime totals, the game whose count grows is shown as now playing, and the Games page, cards and Assist ("how long did I play on Switch") include it. Repair notices explain a missing integration or a player who is no longer on the Switch.
 - The sixth tile on the Games page shows the most played game for Epic Games and Nintendo Switch, which have no score of their own, instead of Gamerscore.

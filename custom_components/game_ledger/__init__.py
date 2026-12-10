@@ -19,7 +19,7 @@ from homeassistant.helpers.typing import ConfigType
 from homeassistant.util import dt as dt_util
 import voluptuous as vol
 
-from .api import EpicClient, GogClient, NintendoClient, PsnClient, SteamClient, XboxClient
+from .api import EpicClient, GogClient, NintendoClient, PsnClient, SteamClient, XboxClient, XboxLiveClient
 from .const import (
     CONF_DB,
     CONF_EPIC_TOKEN,
@@ -35,6 +35,7 @@ from .const import (
     CONF_TRACK_FRIENDS,
     CONF_WEEKLY_REPORT,
     CONF_XBOX_API_KEY,
+    CONF_XBOX_ENTRY,
     DB_FILE,
     DEFAULT_IDLE_MINUTES,
     DOMAIN,
@@ -116,7 +117,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: GameLedgerConfigEntry) -
         entry,
         store,
         steam=SteamClient(session, data[CONF_STEAM_API_KEY], data[CONF_STEAM_ID]) if STEAM in sources else None,
-        xbox=XboxClient(session, data[CONF_XBOX_API_KEY]) if XBOX in sources else None,
+        xbox=(
+            None
+            if XBOX not in sources
+            else XboxLiveClient(hass, session, data[CONF_XBOX_ENTRY])
+            if data.get(CONF_XBOX_ENTRY)
+            else XboxClient(session, data[CONF_XBOX_API_KEY])
+        ),
         epic=EpicClient(session, data.get(CONF_EPIC_TOKEN), saver(CONF_EPIC_TOKEN)) if EPIC in sources else None,
         psn=PsnClient(session, data.get(CONF_PSN_TOKEN), saver(CONF_PSN_TOKEN)) if PSN in sources else None,
         nintendo=NintendoClient(hass, data[CONF_NINTENDO_DEVICE], data[CONF_NINTENDO_PLAYER])

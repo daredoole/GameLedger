@@ -1,7 +1,7 @@
 {
   "domain": "game_ledger",
   "name": "GameLedger",
-  "after_dependencies": ["diagnostics", "nintendo_parental_controls"],
+  "after_dependencies": ["diagnostics", "nintendo_parental_controls", "xbox"],
   "codeowners": ["@daredoole"],
   "config_flow": true,
   "dependencies": ["frontend", "http", "panel_custom", "websocket_api"],
