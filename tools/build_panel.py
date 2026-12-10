@@ -24,12 +24,13 @@ const MARKUP = %(markup)s;
 
 function boot(root) {
 %(script)s
-  return { start() { load(); setInterval(refreshLive, 60000); setInterval(load, 300000); } };
+  return { start() { load(); setInterval(refreshLive, 60000); setInterval(load, 300000); }, hass: hassChanged };
 }
 
 class GameLedgerPanel extends HTMLElement {
   set hass(hass) {
     HASS = hass;
+    if (this._app) this._app.hass();
     this._start();
   }
   set narrow(narrow) {

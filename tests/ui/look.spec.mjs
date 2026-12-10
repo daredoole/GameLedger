@@ -399,3 +399,74 @@ test("look and feel opens before the first load finishes", async ({ page }) => {
   await expect(dialog(page).locator(".bg-picks").first()).toHaveText(/No game artwork yet/);
   await noErrors(page);
 });
+
+// The bars of the daily chart and the calendar cells, as drawn.
+const fills = (page) =>
+  page.evaluate(() => ({
+    bars: [...new Set([...document.querySelectorAll(".seg-fill")].map((p) => p.getAttribute("fill")))],
+    heat: [...new Set([...document.querySelectorAll("#heat rect")].map((r) => r.getAttribute("fill")))],
+  }));
+const LIGHT_BARS = ["#2a78d6", "#0a8a1c", "#6b4ee6", "#d0336f"];
+const DARK_BARS = ["#338ced", "#0aac23", "#7b61ff", "#e24d8b"];
+const setDarkMode = (page, darkMode) =>
+  page.evaluate((d) => {
+    window.panel.hass = { ...window.hass, themes: d == null ? {} : { darkMode: d } };
+  }, darkMode);
+
+test("the light theme has its own surfaces, inks and chart colours", async ({ page }) => {
+  await open(page, { storage: { glLook: JSON.stringify({ theme: "light" }) } });
+  expect(await theme(page)).toBe("light");
+  expect(await rootVar(page, "--surface")).toBe("#ffffff");
+  expect(await rootVar(page, "--text")).toBe("#16181d");
+  const { bars, heat } = await fills(page);
+  expect(bars.filter((c) => !c.startsWith("url("))).toEqual(expect.arrayContaining(LIGHT_BARS));
+  expect(bars.some((c) => DARK_BARS.includes(c))).toBe(false);
+  expect(heat).toEqual(expect.arrayContaining(["#e6e9ef", "#2f78d4"]));
+  await noErrors(page);
+});
+
+test("choosing a theme redraws the charts in its colours, and Cancel puts them back", async ({ page }) => {
+  await open(page);
+  expect((await fills(page)).bars).toEqual(expect.arrayContaining(DARK_BARS));
+  await openLook(page);
+  await button(page, "Light").click();
+  await expect.poll(async () => (await fills(page)).bars).toEqual(expect.arrayContaining(LIGHT_BARS));
+  await expect(dialog(page).getByLabel("Accent colour")).toHaveValue("#2a78d6");
+  await button(page, "Cancel").click();
+  await expect.poll(async () => (await fills(page)).bars).toEqual(expect.arrayContaining(DARK_BARS));
+  expect(await theme(page)).toBeNull();
+  await noErrors(page);
+});
+
+test("Auto follows Home Assistant's light or dark mode as it changes", async ({ page }) => {
+  await open(page, { themes: { darkMode: true }, userData: { [KEY]: { theme: "auto" } } });
+  await expect.poll(() => theme(page)).toBeNull(); // dark: Midnight
+  await setDarkMode(page, false);
+  expect(await theme(page)).toBe("light");
+  await expect.poll(async () => (await fills(page)).bars).toEqual(expect.arrayContaining(LIGHT_BARS));
+  await setDarkMode(page, false); // the same mode again changes nothing
+  expect(await theme(page)).toBe("light");
+
+  await openLook(page);
+  await expect(button(page, "Auto")).toHaveAttribute("aria-pressed", "true");
+  await expect(dialog(page).getByLabel("Accent colour")).toHaveValue("#2a78d6"); // Light's, while it shows Light
+  await button(page, "Midnight").click();
+  await button(page, "Save").click();
+  await expect(dialog(page)).toBeHidden();
+  await setDarkMode(page, true);
+  await setDarkMode(page, false);
+  expect(await theme(page)).toBeNull(); // a chosen theme stays put
+  await noErrors(page);
+});
+
+test("Auto follows the system when Home Assistant does not say", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await open(page, { storage: { glLook: JSON.stringify({ theme: "auto" }) } });
+  expect(await theme(page)).toBe("light");
+  await setDarkMode(page, null); // themes without darkMode: still the system's
+  expect(await theme(page)).toBe("light");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await setDarkMode(page, true);
+  expect(await theme(page)).toBeNull();
+  await noErrors(page);
+});
