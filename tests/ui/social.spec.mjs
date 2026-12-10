@@ -218,7 +218,7 @@ test("game details: facts, genres, links, screenshots and news", async ({ page }
   await expect(facts).toContainText("Publisher Northlight Games");
   await expect(facts.locator("a .score")).toHaveText("86");
   await expect(dlg.locator(".chip")).toHaveText(["Strategy", "Indie"]);
-  await expect(dlg.locator(".links a")).toHaveText(["Store page ↗", "Official website ↗"]);
+  await expect(dlg.locator(".links a")).toHaveText(["Official website ↗"]);
   await expect(dlg.locator(".links a").first()).toHaveAttribute("rel", "noopener noreferrer");
   await expect(dlg.locator(".shot")).toHaveCount(4);
   const news = dlg.locator(".news-item");
@@ -281,7 +281,8 @@ test("game details from Xbox and Epic, and games with none", async ({ page }) =>
   await tile(page, "Velocity Circuit").click();
   const dlg = dialog(page);
   await expect(dlg.locator(".facts > span")).toHaveText(["Released Oct 12, 2023", "Developer Apex Forge"]);
-  await expect(dlg.locator(".links a")).toHaveText(["Store page ↗"]);
+  await expect(dlg.locator(".links a")).toHaveCount(0);
+  await expect(dlg.getByRole("link", { name: "Store ↗" })).toHaveAttribute("href", "https://www.xbox.com/games/store/x/9ABCDEF12345");
   await expect(dlg.locator(".shot")).toHaveCount(0);
   await expect(dlg.locator(".news-item")).toHaveCount(0);
   await page.keyboard.press("Escape");
@@ -312,7 +313,7 @@ test("scores, unsafe links, empty details and the store background", async ({ pa
   const dlg = dialog(page);
   await expect(dlg.locator(".score")).toHaveClass("score mid");
   await expect(dlg.locator(".facts a")).toHaveCount(0);
-  await expect(dlg.locator(".links a")).toHaveText(["Store page ↗"]);
+  await expect(dlg.locator(".links a")).toHaveCount(0); // a plain-http website is not linked
   await expect(dlg.locator(".news-item a")).toHaveCount(0);
   await expect(dlg.locator(".news-item b")).toHaveText("Bad link");
   await expect(dlg.locator(".news-item p")).toHaveCount(0);
