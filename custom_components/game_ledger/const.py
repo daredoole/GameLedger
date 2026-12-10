@@ -13,13 +13,15 @@ XBOX: Final = "xbox"
 EPIC: Final = "epic"
 PSN: Final = "psn"
 NINTENDO: Final = "nintendo"
-SOURCES: Final = (STEAM, XBOX, PSN, EPIC, NINTENDO)
+GOG: Final = "gog"
+SOURCES: Final = (STEAM, XBOX, PSN, EPIC, NINTENDO, GOG)
 SOURCE_NAMES: Final = {
     STEAM: "Steam",
     XBOX: "Xbox",
     PSN: "PlayStation",
     EPIC: "Epic Games",
     NINTENDO: "Nintendo Switch",
+    GOG: "GOG",
 }
 
 CONF_SOURCES: Final = "sources"
@@ -30,6 +32,8 @@ CONF_EPIC_CODE: Final = "epic_code"
 CONF_EPIC_TOKEN: Final = "epic_token"  # noqa: S105 - a config key, not a secret
 CONF_PSN_NPSSO: Final = "psn_npsso"
 CONF_PSN_TOKEN: Final = "psn_token"  # noqa: S105 - a config key, not a secret
+CONF_GOG_CODE: Final = "gog_code"
+CONF_GOG_TOKEN: Final = "gog_token"  # noqa: S105 - a config key, not a secret
 CONF_NINTENDO_DEVICE: Final = "nintendo_device"
 CONF_NINTENDO_PLAYER: Final = "nintendo_player"
 CONF_SHOW_PANEL: Final = "show_panel"
@@ -52,6 +56,14 @@ XBOX_KEY_URL: Final = "https://xbl.io/"
 PSN_SIGN_IN_URL: Final = "https://www.playstation.com/"
 PSN_NPSSO_URL: Final = "https://ca.account.sony.com/api/v1/ssocookie"
 PSN_PRIVACY_URL: Final = "https://www.playstation.com/acct/management"
+# GOG Galaxy's public client, as Heroic, Lutris and lgogdownloader use it.
+GOG_CLIENT_ID: Final = "46899977096215655"
+GOG_REDIRECT: Final = "https://embed.gog.com/on_login_success?origin=client"
+GOG_CODE_URL: Final = (
+    f"https://auth.gog.com/auth?client_id={GOG_CLIENT_ID}&redirect_uri=https%3A%2F%2Fembed.gog.com%2Fon_login_success"
+    "%3Forigin%3Dclient&response_type=code&layout=client2"
+)
+GOG_PRIVACY_URL: Final = "https://www.gog.com/account/settings/privacy"
 # Nintendo Switch play comes from Home Assistant's own Nintendo Switch parental controls integration.
 NINTENDO_DOMAIN: Final = "nintendo_parental_controls"
 NINTENDO_URL: Final = "https://www.home-assistant.io/integrations/nintendo_parental_controls/"

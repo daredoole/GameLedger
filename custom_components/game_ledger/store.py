@@ -13,7 +13,7 @@ import threading
 import time
 from typing import Any
 
-from .const import EPIC, MIN_VALID_TS, NINTENDO, PSN, STEAM, XBOX
+from .const import EPIC, GOG, MIN_VALID_TS, NINTENDO, PSN, STEAM, XBOX
 from .parsers import steam_art
 
 SCHEMA = """
@@ -462,24 +462,29 @@ class Store:
 
     def apply_psn_titles(self, titles: list[dict[str, Any]], ts: int) -> int:
         """PlayStation game list: names, art, devices, last played, then lifetime minutes."""
+        return self.apply_titles(PSN, titles, ts)
+
+    def apply_titles(self, platform: str, titles: list[dict[str, Any]], ts: int) -> int:
+        """A game list with names, art, devices, last played, unlocked count and lifetime minutes."""
         with self.lock:
             for title in titles:
                 self.upsert_game(
-                    PSN,
+                    platform,
                     title["game_id"],
                     name=title["name"],
                     cover_urls=title["cover"] or None,
                     hero_urls=title["hero"] or None,
                     devices=title["devices"],
+                    ach_unlocked=title.get("achievements"),
                 )
                 if title["last_played"]:
                     self.run(
                         "UPDATE games SET last_played=MAX(COALESCE(last_played,0),?) WHERE platform=? AND game_id=?",
                         title["last_played"],
-                        PSN,
+                        platform,
                         title["game_id"],
                     )
-            return self.apply_totals(PSN, {t["game_id"]: t["minutes"] for t in titles}, ts)
+            return self.apply_totals(platform, {t["game_id"]: t["minutes"] for t in titles}, ts)
 
     def apply_usage(
         self, platform: str, games: list[dict[str, Any]], ts: int, device: str
@@ -1199,7 +1204,7 @@ class Store:
         }
         profiles = {p["platform"]: p for p in self.q("SELECT * FROM profile")}
         out: dict[str, Any] = {"platforms": {}}
-        for platform in (STEAM, XBOX, PSN, EPIC, NINTENDO):
+        for platform in (STEAM, XBOX, PSN, EPIC, NINTENDO, GOG):
             session = live.get(platform)
             stats = (
                 self.one(

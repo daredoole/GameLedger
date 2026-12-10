@@ -40,6 +40,8 @@ lists:
         out: "epic"
       - in: "(switch|nintendo|nintendo switch)"
         out: "nintendo"
+      - in: "(gog|gog galaxy)"
+        out: "gog"
   name:
     wildcard: true
   player:

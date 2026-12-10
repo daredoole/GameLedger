@@ -84,6 +84,60 @@ def parse_nintendo_usage(apps: Any) -> list[dict[str, Any]]:
     return list(games.values())
 
 
+def _gog_image(value: Any, formatter: str) -> str | None:
+    """GOG serves images by hash without an extension; the suffix picks the size and format."""
+    if not isinstance(value, str) or not value:
+        return None
+    return safe_url(value if re.search(r"\.(jpg|png|webp)$", value) else value + formatter)
+
+
+def parse_gog_user(data: Any) -> dict[str, Any] | None:
+    """The signed-in GOG account: id, username and avatar."""
+    if not isinstance(data, dict) or not isinstance(data.get("username"), str) or not data.get("userId"):
+        return None
+    if not re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", data["username"]):
+        return None
+    avatar = data.get("avatar")
+    return {
+        "user_id": str(data["userId"]),
+        "username": data["username"],
+        "avatar": _gog_image(avatar, ".jpg"),
+    }
+
+
+def parse_gog_stats(data: Any, user_id: str) -> tuple[list[dict[str, Any]], int]:
+    """One page of a GOG profile's games: lifetime minutes, last session and achievements; plus the page count."""
+    if not isinstance(data, dict):
+        return [], 0
+    items = (data.get("_embedded") or {}).get("items") if isinstance(data.get("_embedded"), dict) else None
+    titles = []
+    for item in items if isinstance(items, list) else []:
+        game = item.get("game") if isinstance(item, dict) else None
+        if not isinstance(game, dict) or not re.fullmatch(r"\d{1,20}", str(game.get("id"))):
+            continue
+        stats = item.get("stats") if isinstance(item.get("stats"), dict) else {}
+        mine = stats.get(user_id) or next(iter(stats.values()), {}) if stats else {}
+        mine = mine if isinstance(mine, dict) else {}
+        cover = _gog_image(game.get("image"), "_glx_vertical_cover.jpg")
+        minutes, achievements = mine.get("playtime"), mine.get("achievements")
+        titles.append(
+            {
+                "game_id": str(game["id"]),
+                "name": clean_text(game.get("title"), 120) or None,
+                "cover": [cover] if cover else [],
+                "hero": [],
+                "devices": ["PC"],
+                "last_played": parse_iso(mine.get("lastSession")),
+                "minutes": max(int(minutes), 0) if isinstance(minutes, int) and not isinstance(minutes, bool) else 0,
+                "achievements": achievements
+                if isinstance(achievements, int) and not isinstance(achievements, bool)
+                else None,
+            }
+        )
+    pages = data.get("pages")
+    return titles, pages if isinstance(pages, int) and not isinstance(pages, bool) else 1
+
+
 def iso_day(value: Any) -> str | None:
     """ISO timestamp to YYYY-MM-DD; None for empty and placeholder dates."""
     ts = parse_iso(value)

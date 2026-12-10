@@ -6,7 +6,7 @@
 </h1>
 
 <p align="center">
-Your Steam, Xbox, PlayStation, Epic Games and Nintendo Switch play history in Home Assistant:<br>
+Your Steam, Xbox, PlayStation, Epic Games, Nintendo Switch and GOG play history in Home Assistant:<br>
 hours per day and week, what you're playing now, achievements, friends and lifetime totals, on one page.
 </p>
 
@@ -40,6 +40,7 @@ hours per day and week, what you're playing now, achievements, friends and lifet
 - **Voice.** Ask Assist how long you've played today or what a friend is playing.
 - **Screen time.** A daily limit and a curfew, with time-left and over-limit sensors and a blueprint that warns, then acts.
 - **Nintendo Switch.** Play per game from Home Assistant's own Nintendo Switch parental controls integration: daily history, lifetime totals and what is being played now. No extra sign-in.
+- **GOG** (preview). Your GOG library with lifetime play time, last session and unlocked achievements per game, from your GOG profile.
 - **PlayStation trophies** (preview). Bronze, silver, gold and platinum on every trophy, trophy points per game, and your trophy level.
 - **No idle time.** If a game is left open (or crashes and its launcher hangs) while Steam shows you as Away, that time is not counted.
 
@@ -64,7 +65,7 @@ hours per day and week, what you're playing now, achievements, friends and lifet
 1. **Install.** Click **Open in HACS** above, then **Download**, and restart Home Assistant.
    Without HACS: copy `custom_components/game_ledger` into your `config/custom_components` folder and restart.
 2. **Add it.** Go to **Settings → Devices & services → Add integration** and pick **GameLedger**.
-3. **Pick your accounts.** Choose any of Steam, Xbox, PlayStation, Epic Games and Nintendo Switch. Each one is a single short screen:
+3. **Pick your accounts.** Choose any of Steam, Xbox, PlayStation, Epic Games, Nintendo Switch and GOG. Each one is a single short screen:
 
    | Account | You paste | Where it comes from |
    |---|---|---|
@@ -72,6 +73,7 @@ hours per day and week, what you're playing now, achievements, friends and lifet
    | Xbox | An OpenXBL API key | Sign in at [xbl.io](https://xbl.io/) with your Xbox account and create a key. OpenXBL is a free Xbox Live API. |
    | PlayStation | Your NPSSO value | Sign in at [playstation.com](https://www.playstation.com/), then open [this page](https://ca.account.sony.com/api/v1/ssocookie) and copy the `npsso` value. It is the same sign-in Home Assistant's built-in PlayStation Network integration uses. |
    | Epic Games | A one-time code | The setup screen links to Epic's sign-in page. Copy the `authorizationCode` value, or paste the whole page. |
+   | GOG (preview) | The address GOG shows after you sign in | The setup screen links to GOG's sign-in page. After signing in GOG shows a blank page: copy its whole address (it contains `code=`). |
    | Nintendo Switch | Nothing | Set up Home Assistant's [Nintendo Switch parental controls](https://www.home-assistant.io/integrations/nintendo_parental_controls/) integration first (Home Assistant 2025.11 or later), then pick the Switch and the player. |
 
    Every key and code is checked as you enter it, so a typo shows up straight away.
@@ -89,6 +91,7 @@ GameLedger keeps every reading and works out the change since the last one, so d
 | Xbox | Presence every 2 to 4 minutes, play time hourly | Sessions to a few minutes. Daily and weekly totals. |
 | PlayStation | Presence every 2 minutes, play time every 30 minutes | Daily and weekly totals for PS4 and PS5 games. Sessions follow presence while you are online. |
 | Nintendo Switch | Every 5 minutes | Daily and weekly totals per game. Nintendo reports play a few minutes late, so a session ends 15 minutes after the count stops growing. History starts on the day you add it. |
+| GOG (preview) | Every 30 minutes | Daily and weekly totals from GOG's lifetime play time per game, which GOG Galaxy counts. Your GOG profile's game stats must be visible. |
 | Epic Games | Hourly | Daily and weekly totals. Epic uploads play time when you quit a game, so a long evening appears in one go at the end. |
 
 Polling Epic more often would not make it more precise: Epic only reports a lifetime total, updated when a game closes. Epic counts play through the Epic Games Launcher; games started from other launchers don't report time to Epic.

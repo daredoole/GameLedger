@@ -8,6 +8,7 @@ const PLATFORMS = [
   ["psn", "PlayStation", "#7b61ff"],
   ["epic", "Epic Games", "#e24d8b"],
   ["nintendo", "Nintendo Switch", "#e67700"],
+  ["gog", "GOG", "#00a3a3"],
 ];
 const NAME = Object.fromEntries(PLATFORMS.map(([k, n]) => [k, n]));
 const REFRESH_MS = 60000;
@@ -111,7 +112,7 @@ ha-card{padding:16px;color:var(--primary-text-color);overflow:hidden;position:re
 .cover{position:relative;flex:none;width:64px;height:86px;border-radius:10px;overflow:hidden;display:grid;place-items:center;
   background:var(--gl-color,var(--secondary-background-color));color:#fff;font-weight:700;font-size:26px}
 .cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.cover.steam{--gl-color:#338ced}.cover.xbox{--gl-color:#0aac23}.cover.psn{--gl-color:#7b61ff}.cover.epic{--gl-color:#e24d8b}.cover.nintendo{--gl-color:#e67700}
+.cover.steam{--gl-color:#338ced}.cover.xbox{--gl-color:#0aac23}.cover.psn{--gl-color:#7b61ff}.cover.epic{--gl-color:#e24d8b}.cover.nintendo{--gl-color:#e67700}.cover.gog{--gl-color:#00a3a3}
 .game{font-size:18px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
 .status{display:flex;align-items:center;gap:6px;margin-top:4px;color:var(--secondary-text-color);font-size:14px}
 .live{width:8px;height:8px;border-radius:50%;background:var(--success-color,#43a047);flex:none;animation:pulse 2s ease-in-out infinite}

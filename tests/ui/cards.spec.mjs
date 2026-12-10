@@ -265,7 +265,7 @@ test("play time per day: one platform is named in the heading, without a legend"
         { platform: "steam", id: "1", name: "A", day: "2026-12-09", minutes: 120 },
         { platform: "steam", id: "1", name: "A", day: "2026-12-02", minutes: 120 },
         { platform: "xbox", id: "2", name: "B", day: "2026-12-08", minutes: 300, est: true }, // a guess: not shown
-        { platform: "gog", id: "3", name: "C", day: "2026-12-08", minutes: 30 }, // not a known platform
+        { platform: "battlenet", id: "3", name: "C", day: "2026-12-08", minutes: 30 }, // not a known platform
         { platform: "steam", id: "1", name: "A", day: "2025-01-01", minutes: 30 }, // outside the range
       ];
     }),

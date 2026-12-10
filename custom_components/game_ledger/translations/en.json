@@ -37,6 +37,12 @@
         "data": { "psn_npsso": "NPSSO value" },
         "data_description": { "psn_npsso": "Leave blank to keep the current sign-in." }
       },
+      "gog": {
+        "title": "GOG (preview)",
+        "description": "1. Open [GOG's sign-in page]({gog_code_url}) and sign in.\n2. GOG then shows a blank page. Copy its whole address from the address bar (it contains `code=`) and paste it here.\n\nThe code works once and expires within minutes; GameLedger swaps it for its own sign-in. Play time comes from your GOG profile, so GOG Galaxy must be counting it. GOG support is a preview.",
+        "data": { "gog_code": "Address or code" },
+        "data_description": { "gog_code": "Leave blank to keep the current sign-in." }
+      },
       "nintendo": {
         "title": "Nintendo Switch",
         "description": "GameLedger reads Switch play from Home Assistant's own [Nintendo Switch parental controls]({nintendo_url}) integration, so it needs no Nintendo sign-in of its own. Set that integration up first, then pick the Switch here.\n\nNintendo reports today's play per game; GameLedger turns it into daily history, lifetime totals and sessions from now on.",
@@ -68,6 +74,7 @@
       "xbox_auth": "OpenXBL rejected that API key.",
       "psn_npsso": "PlayStation did not accept that value. Sign in at playstation.com again, then open the link for a fresh one.",
       "epic_code": "Epic did not accept that code. Codes work once and expire within minutes: open the link again for a new one.",
+      "gog_code": "GOG did not accept that code. Codes work once and expire within minutes: open the link again for a new one.",
       "nintendo_missing": "The Nintendo Switch parental controls integration is not set up or not loaded.",
       "nintendo_failed": "The Nintendo integration could not report this Switch's play. Check that the Switch is online, then try again.",
       "nintendo_no_players": "This Switch has no players with play reported yet. Play a game on it, then try again.",
@@ -96,7 +103,7 @@
   },
   "selector": {
     "sources": {
-      "options": { "steam": "Steam", "xbox": "Xbox", "psn": "PlayStation", "epic": "Epic Games", "nintendo": "Nintendo Switch" }
+      "options": { "steam": "Steam", "xbox": "Xbox", "psn": "PlayStation", "epic": "Epic Games", "nintendo": "Nintendo Switch", "gog": "GOG" }
     }
   },
   "issues": {
@@ -111,6 +118,10 @@
     "psn_private": {
       "title": "PlayStation game history is private",
       "description": "PlayStation hides your played games from GameLedger. On playstation.com, open **Privacy settings** and set **Gaming | Media** (Games and Game Activity) so you can see it, at least **Only Me**. This notice clears on the next sync."
+    },
+    "gog_private": {
+      "title": "GOG play time is private",
+      "description": "GOG hides your games' play time from GameLedger. In your GOG account's privacy settings, let others see your profile and game stats. This notice clears on the next sync."
     },
     "nintendo_missing": {
       "title": "Nintendo Switch integration is missing",

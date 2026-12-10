@@ -14,12 +14,14 @@ import aiohttp
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceNotFound
 
-from .const import NINTENDO_DOMAIN
+from .const import GOG_CLIENT_ID, GOG_REDIRECT, NINTENDO_DOMAIN
 from .parsers import (
     parse_epic_catalog_item,
     parse_epic_details,
     parse_epic_library,
     parse_epic_playtime,
+    parse_gog_stats,
+    parse_gog_user,
     parse_nintendo_usage,
     parse_psn_details,
     parse_psn_friends,
@@ -501,6 +503,116 @@ class EpicClient:
         )
         item = (items or {}).get(catalog_id)
         return item if isinstance(item, dict) else None
+
+
+# ---- GOG ------------------------------------------------------------------------------
+class GogClient:
+    """GOG (the GOG Galaxy client's sign-in, as Heroic and lgogdownloader use it).
+
+    Sign-in exchanges the one-time code from GOG's login page for a refresh token,
+    rotated on every refresh and persisted through `on_token`. Per-game play time,
+    last session and unlocked achievements come from the account's profile stats.
+    """
+
+    OAUTH = "https://auth.gog.com/token"
+    USER = "https://embed.gog.com/userData.json"
+    STATS = "https://www.gog.com/u/{username}/games/stats"
+    # GOG Galaxy's public client secret, shipped in the Galaxy client and every open-source GOG tool.
+    SECRET = "9d85c43b1482497dbbce61f6e4aa173a433796eeae2ca8c5f6129f2dc4de46d9"  # noqa: S105  # gitleaks:allow
+
+    def __init__(
+        self,
+        session: aiohttp.ClientSession,
+        token: dict[str, Any] | None,
+        on_token: Callable[[dict[str, Any]], Awaitable[None]] | None = None,
+    ) -> None:
+        """Stored token (refresh_token, user_id, username)."""
+        self.session, self.token, self.on_token = session, token or {}, on_token
+        self.access: str | None = None
+        self.access_until = 0.0
+
+    @property
+    def username(self) -> str | None:
+        """GOG username."""
+        return self.token.get("username")
+
+    async def _grant(self, **params: str) -> dict[str, Any]:
+        query = {"client_id": GOG_CLIENT_ID, "client_secret": self.SECRET, **params}
+        try:
+            async with self.session.get(self.OAUTH, params=query, timeout=TIMEOUT) as resp:
+                status, data = resp.status, await resp.json(content_type=None)
+        except NETWORK_ERRORS as err:
+            raise ApiError(f"GOG sign-in: {type(err).__name__}") from None
+        if status >= 500:
+            raise ApiError(f"GOG sign-in HTTP {status}")
+        if status >= 400 or not isinstance(data, dict) or not data.get("access_token") or not data.get("refresh_token"):
+            raise AuthError("GOG sign-in was refused")
+        self.access = data["access_token"]
+        self.access_until = time.time() + int(data.get("expires_in") or 3600)
+        self.token = {**self.token, "refresh_token": data["refresh_token"], "user_id": str(data.get("user_id") or "")}
+        if not self.token.get("username"):
+            user = parse_gog_user(await self.get(self.USER))
+            if not user:
+                raise ApiError("GOG did not return the account")
+            self.token.update(user_id=user["user_id"], username=user["username"], avatar=user["avatar"])
+        if self.on_token:
+            await self.on_token(self.token)
+        return self.token
+
+    async def sign_in(self, code: str) -> dict[str, Any]:
+        """Exchange the one-time code, or the whole address of the page GOG shows after signing in."""
+        code = code.strip()
+        if "code=" in code:
+            code = code.split("code=", 1)[1].split("&", 1)[0]
+        if not re.fullmatch(r"[A-Za-z0-9_-]{20,512}", code):
+            raise AuthError("That is not a GOG sign-in code")
+        return await self._grant(grant_type="authorization_code", code=code, redirect_uri=GOG_REDIRECT)
+
+    async def ensure(self) -> None:
+        """A valid access token, refreshing (and rotating) the refresh token when needed."""
+        if self.access and time.time() < self.access_until - 120:
+            return
+        if not self.token.get("refresh_token"):
+            raise AuthError("GOG sign-in expired")
+        await self._grant(grant_type="refresh_token", refresh_token=self.token["refresh_token"])
+
+    async def _get(self, url: str, params: dict[str, str]) -> tuple[int, Any]:
+        await self.ensure()
+        try:
+            async with self.session.get(
+                url, params=params or None, headers={"Authorization": f"Bearer {self.access}"}, timeout=TIMEOUT
+            ) as resp:
+                return resp.status, await resp.json(content_type=None) if resp.status == 200 else None
+        except NETWORK_ERRORS as err:
+            raise ApiError(f"GOG API: {type(err).__name__}") from None
+
+    async def get(self, url: str, **params: str) -> Any:
+        """Authorised GET; one retry with a fresh token on 401."""
+        status, data = await self._get(url, params)
+        if status == 401:
+            self.access = None
+            status, data = await self._get(url, params)
+        if status == 401:
+            raise AuthError("GOG rejected the sign-in")
+        if status == 403:
+            raise NeedsAction("gog_private")
+        if status != 200:
+            raise ApiError(f"GOG API HTTP {status}")
+        return data
+
+    async def games(self) -> list[dict[str, Any]]:
+        """Every game on the profile, with lifetime minutes, last session and unlocked achievements."""
+        await self.ensure()
+        url = self.STATS.format(username=self.token["username"])
+        titles: list[dict[str, Any]] = []
+        page, pages = 1, 1
+        while page <= min(pages, 40):
+            batch, pages = parse_gog_stats(
+                await self.get(url, sort="recent_playtime", order="desc", page=str(page)), self.token["user_id"]
+            )
+            titles += batch
+            page += 1
+        return titles
 
 
 # ---- Nintendo Switch -------------------------------------------------------------------

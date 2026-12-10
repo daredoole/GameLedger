@@ -27,11 +27,23 @@ from homeassistant.helpers.selector import (
 )
 import voluptuous as vol
 
-from .api import ApiError, AuthError, EpicClient, NeedsAction, NintendoClient, PsnClient, SteamClient, XboxClient
+from .api import (
+    ApiError,
+    AuthError,
+    EpicClient,
+    GogClient,
+    NeedsAction,
+    NintendoClient,
+    PsnClient,
+    SteamClient,
+    XboxClient,
+)
 from .const import (
     CONF_DB,
     CONF_EPIC_CODE,
     CONF_EPIC_TOKEN,
+    CONF_GOG_CODE,
+    CONF_GOG_TOKEN,
     CONF_IDLE_MINUTES,
     CONF_NINTENDO_DEVICE,
     CONF_NINTENDO_PLAYER,
@@ -49,6 +61,8 @@ from .const import (
     DOMAIN,
     EPIC,
     EPIC_CODE_URL,
+    GOG,
+    GOG_CODE_URL,
     NAME,
     NINTENDO,
     NINTENDO_DOMAIN,
@@ -74,6 +88,7 @@ PLACEHOLDERS = {
     "psn_sign_in_url": PSN_SIGN_IN_URL,
     "psn_npsso_url": PSN_NPSSO_URL,
     "nintendo_url": NINTENDO_URL,
+    "gog_code_url": GOG_CODE_URL,
 }
 
 
@@ -109,6 +124,17 @@ async def validate_epic(hass: Any, code: str) -> tuple[dict[str, Any] | None, st
         token = await EpicClient(async_get_clientsession(hass), None).sign_in(code)
     except AuthError:
         return None, "epic_code"
+    except ApiError:
+        return None, "cannot_connect"
+    return token, None
+
+
+async def validate_gog(hass: Any, code: str) -> tuple[dict[str, Any] | None, str | None]:
+    """(token, None) after exchanging the one-time code, else (None, error)."""
+    try:
+        token = await GogClient(async_get_clientsession(hass), None).sign_in(code)
+    except AuthError:
+        return None, "gog_code"
     except ApiError:
         return None, "cannot_connect"
     return token, None
@@ -218,13 +244,14 @@ class GameLedgerConfigFlow(ConfigFlow, domain=DOMAIN):
             (EPIC, (CONF_EPIC_TOKEN,)),
             (PSN, (CONF_PSN_TOKEN,)),
             (NINTENDO, (CONF_NINTENDO_DEVICE, CONF_NINTENDO_PLAYER)),
+            (GOG, (CONF_GOG_TOKEN,)),
         ):
             if source not in self.data[CONF_SOURCES]:
                 for key in keys:
                     self.data.pop(key, None)
         if self.source in ("reconfigure", "reauth"):
             entry = self._get_reconfigure_entry() if self.source == "reconfigure" else self._get_reauth_entry()
-            for source, key in ((EPIC, CONF_EPIC_TOKEN), (PSN, CONF_PSN_TOKEN)):
+            for source, key in ((EPIC, CONF_EPIC_TOKEN), (PSN, CONF_PSN_TOKEN), (GOG, CONF_GOG_TOKEN)):
                 if source in self.data[CONF_SOURCES] and source not in self.new_tokens:
                     # The running integration may have rotated the token while this flow was open.
                     self.data[key] = entry.data.get(key)
@@ -303,6 +330,31 @@ class GameLedgerConfigFlow(ConfigFlow, domain=DOMAIN):
         code_field = vol.Optional(CONF_EPIC_CODE) if signed_in else vol.Required(CONF_EPIC_CODE)
         return self.async_show_form(
             step_id=EPIC,
+            data_schema=vol.Schema({code_field: SECRET}),
+            errors=errors,
+            description_placeholders=PLACEHOLDERS,
+        )
+
+    async def async_step_gog(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """The one-time code GOG shows after signing in."""
+        errors: dict[str, str] = {}
+        signed_in = bool(self.data.get(CONF_GOG_TOKEN))
+        if user_input is not None:
+            code = user_input.get(CONF_GOG_CODE, "")
+            if not code and signed_in:
+                self._done(GOG)
+                return await self._next()
+            token, error = await validate_gog(self.hass, code)
+            if error:
+                errors["base"] = error
+            else:
+                self.data[CONF_GOG_TOKEN] = token
+                self.new_tokens.add(GOG)
+                self._done(GOG)
+                return await self._next()
+        code_field = vol.Optional(CONF_GOG_CODE) if signed_in else vol.Required(CONF_GOG_CODE)
+        return self.async_show_form(
+            step_id=GOG,
             data_schema=vol.Schema({code_field: SECRET}),
             errors=errors,
             description_placeholders=PLACEHOLDERS,
