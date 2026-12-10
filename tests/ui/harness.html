@@ -45,12 +45,38 @@ window.hass = {
     return structuredClone(answer(msg));
   },
 };
+// Home Assistant's router, when cfg.route is set: it follows location-changed from the panel's window and hands
+// the panel its route (prefix and path). history.back() steps back through those addresses.
+const PREFIX = "/game-ledger";
+window.navigations = [];
+if (cfg.route != null) {
+  const stack = [cfg.route];
+  const goTo = (path) => queueMicrotask(() => { window.panel.route = { prefix: PREFIX, path }; });
+  window.routeTo = goTo;
+  history.replaceState(null, "", PREFIX + cfg.route);
+  addEventListener("location-changed", (e) => {
+    const path = location.pathname.slice(PREFIX.length);
+    const replace = !!e.detail.replace;
+    window.navigations.push({ path, replace });
+    if (replace) stack[stack.length - 1] = path;
+    else stack.push(path);
+    goTo(path);
+  });
+  history.back = () => {
+    stack.pop();
+    const path = stack.at(-1);
+    history.replaceState(null, "", PREFIX + path);
+    window.navigations.push({ back: true, path });
+    goTo(path);
+  };
+}
 await import("/custom_components/game_ledger/frontend/game-ledger-panel.js");
 window.mount = () => {
   const panel = document.createElement("game-ledger-panel");
   if (cfg.hassFirst) panel.hass = window.hass;
   panel.narrow = !!cfg.narrow;
   panel.panel = { config: {} };
+  if (cfg.route != null) panel.route = { prefix: PREFIX, path: cfg.route };
   document.body.append(panel);
   panel.hass = window.hass;
   window.panel = panel;

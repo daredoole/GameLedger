@@ -44,7 +44,8 @@ export const test = base.extend({
  * Open the panel. Options: data (object), fail ({kind: true}), narrow, hassFirst, mount,
  * storage ({key: value} for localStorage), query (search string), now (epoch ms),
  * delay ({kind: ms} on the page clock before a command answers), players ({entry_id: data}), user and
- * userData (Home Assistant's per-user frontend storage, {key: value}) and themes (hass.themes, e.g. {darkMode: false}).
+ * userData (Home Assistant's per-user frontend storage, {key: value}), themes (hass.themes, e.g. {darkMode: false})
+ * and route (the panel's path in Home Assistant, e.g. "" or "/game/steam/1"; turns on its router stand-in).
  */
 export async function keepCoverage(page) {
   if (new URL(page.url()).origin === "http://ledger.test") {
@@ -68,6 +69,7 @@ export async function open(page, opts = {}) {
     user: opts.user,
     userData: opts.userData,
     themes: opts.themes,
+    route: opts.route,
   };
   await page.addInitScript(
     ([c, storage]) => {
