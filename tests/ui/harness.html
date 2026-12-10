@@ -24,6 +24,7 @@ window.hass = {
   callWS: async (msg) => {
     window.calls.push(msg);
     const kind = msg.type.split("/")[1];
+    if (cfg.delay && cfg.delay[kind]) await new Promise((r) => setTimeout(r, cfg.delay[kind]));
     if (cfg.fail && cfg.fail[kind]) throw new Error(`${kind} failed`);
     return structuredClone(answer(msg));
   },

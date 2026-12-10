@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="GameLedger">
+  <path fill="#00877B" d="M48 40H64V216H48A16 16 0 0 1 32 200V56A16 16 0 0 1 48 40Z"/>
+  <path fill="#625BD5" fill-rule="evenodd" d="M80 40H200A24 24 0 0 1 224 64V192A24 24 0 0 1 200 216H80Z M128 92Q128 86 134 90L190 124Q196 128 190 132L134 166Q128 170 128 164Z"/>
+</svg>

@@ -53,3 +53,38 @@ test("the panel only talks to Home Assistant through the websocket connection", 
   await expect(page.locator("#modal")).toBeVisible();
   expect(new Set(requests.filter((h) => h !== "ledger.test" && h !== "img.test"))).toEqual(new Set());
 });
+
+test("hostile friend, store and news text stays inert, and unsafe links are never made", async ({ page }) => {
+  const hostile = data((d) => {
+    d.friends[0].name = XSS;
+    d.friends[0].game_name = XSS;
+    const f = d.friend["steam/76500000000000001"];
+    f.friend.name = XSS;
+    f.shared[0].name = XSS;
+    f.theirs[0].name = XSS;
+    const det = d.details["steam/900001"];
+    det.details.description = XSS;
+    det.details.developers = [XSS];
+    det.details.genres = [XSS];
+    det.details.store_url = "javascript:window.pwned=1";
+    det.details.website = "data:text/html,<script>window.pwned=1</script>";
+    det.details.score_url = "javascript:window.pwned=1";
+    det.details.screenshots = [{ thumb: "javascript:window.pwned=1", full: CSS_BREAK }];
+    det.news = [{ id: "1", title: XSS, excerpt: XSS, url: "javascript:window.pwned=1", patch: true, date: null }];
+    d.game["steam/900001"].friends[0].name = XSS;
+  });
+  await open(page, { data: hostile });
+  await expect(page.locator("#friends .friend b").first()).toHaveText(XSS);
+  await page.locator("#friends .friend").first().click();
+  await expect(page.locator("#modal h2")).toHaveText(XSS);
+  await page.keyboard.press("Escape");
+  await page.locator("#library .tile", { hasText: "Starfall" }).click();
+  await expect(page.locator("#modal .desc")).toHaveText(XSS);
+  await expect(page.locator("#modal .news-item b")).toHaveText(XSS);
+  await page.locator("#modal .shot").click();
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => window.pwned)).toBeUndefined();
+  const hrefs = await page.locator("game-ledger-panel a").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
+  expect(hrefs.every((h) => h.startsWith("https://"))).toBe(true);
+  expect(await page.locator("game-ledger-panel script, game-ledger-panel img[src='x']").count()).toBe(0);
+});

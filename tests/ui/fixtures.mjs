@@ -41,11 +41,24 @@ export const test = base.extend({
 
 /**
  * Open the panel. Options: data (object), fail ({kind: true}), narrow, hassFirst, mount,
- * storage ({key: value} for localStorage), query (search string), now (epoch ms).
+ * storage ({key: value} for localStorage), query (search string), now (epoch ms),
+ * delay ({kind: ms} on the page clock before a command answers).
  */
 export async function open(page, opts = {}) {
+  if (page.url().startsWith("http://ledger.test")) {
+    // A second load in one test: keep the first page's coverage before it is replaced.
+    await MCR(coverageOptions).add(await page.coverage.stopJSCoverage());
+    await page.coverage.startJSCoverage({ resetOnNavigation: false });
+  }
   await page.clock.install({ time: opts.now ?? NOW });
-  const cfg = { data: opts.data ?? DEMO, fail: opts.fail ?? {}, narrow: opts.narrow, hassFirst: opts.hassFirst, mount: opts.mount };
+  const cfg = {
+    data: opts.data ?? DEMO,
+    fail: opts.fail ?? {},
+    delay: opts.delay ?? {},
+    narrow: opts.narrow,
+    hassFirst: opts.hassFirst,
+    mount: opts.mount,
+  };
   await page.addInitScript(
     ([c, storage]) => {
       window.__GL__ = c;
