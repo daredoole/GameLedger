@@ -249,9 +249,9 @@ dialog::backdrop{background:rgba(4,5,8,.72);backdrop-filter:blur(4px)}
 .ach-tools .btn[aria-pressed=true]{border-color:var(--accent);color:var(--text)}
 .m-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.m-actions .btn{text-decoration:none;color:var(--text)}.m-actions .btn.primary{color:var(--on-accent)}
 .m-body{padding:18px 24px 24px;overflow:auto}
-.m-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:6px 0 18px}
-.m-stats div{background:var(--surface-2);border:1px solid var(--ring);border-radius:12px;padding:10px 12px}
-.m-stats b{display:block;font-size:19px}.m-stats span{color:var(--text-2);font-size:12px}
+.m-stats,.m-sessions{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:6px 0 18px}
+.m-stats div,.m-sessions div{background:var(--surface-2);border:1px solid var(--ring);border-radius:12px;padding:10px 12px}
+.m-stats b,.m-sessions b{display:block;font-size:19px}.m-stats span,.m-sessions span{color:var(--text-2);font-size:12px}
 .m-tabs{display:flex;gap:8px;margin:10px 24px 0}
 .ach-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
 .ach-list .ach{cursor:default}
@@ -1246,6 +1246,12 @@ document.getElementById('modal').addEventListener('close',()=>{
 });
 
 /* ---------- modal ---------- */
+// Runs of consecutive days in sorted day keys: the longest, and the one still going (ending today or yesterday).
+function streaks(days){
+  let best=0,run=0,prev=null;
+  for(const k of days){const d=parseDay(k);run=prev&&Math.round((d-prev)/864e5)===1?run+1:1;best=Math.max(best,run);prev=d;}
+  return {best,current:prev&&Math.round((today()-prev)/864e5)<=1?run:0};
+}
 async function openGame(items,start=0,fromRoute=false){
   const dlg=$('#modal');let active=start;
   const render=async()=>{
@@ -1320,6 +1326,13 @@ async function openGame(items,start=0,fromRoute=false){
           h('div',{class:'sub'},h('span',{class:f.playing?'play':'',text:when}),val?' · '+val:'')),
           canCmp?h('button',{class:'btn','aria-label':`Compare ${achWord(G.platform).toLowerCase()} with ${f.name}`,text:'Compare',onclick:()=>compare(f)}):null);})));}
     if(det.daily.filter(eOk).length){body.append(h('h4',{text:'Play history'+(det.daily.some(r=>r.est)&&state.est==='on'?' (hatched = estimated)':'')}));body.append(miniBars(det.daily,G.platform));}
+    // Sessions over every tracked one (session_stats), and streaks from the days played (estimates as the page shows).
+    const st=det.session_stats;const sk=streaks([...new Set(det.daily.filter(x=>eOk(x)&&x.minutes>0).map(x=>x.day))].sort());const tiles=[];
+    if(st&&st.count)tiles.push([fmtInt(st.count),st.count===1?'session tracked':'sessions tracked'],[fmtDur(st.seconds/60/st.count),'average session'],
+      [fmtDur((st.longest.end-st.longest.start)/60),'longest, '+shortDate(st.longest.start)]);
+    if(sk.best>1)tiles.push([sk.best+' days','longest streak']);
+    if(sk.current>1)tiles.push([sk.current+' days','current streak']);
+    if(tiles.length)body.append(h('h4',{text:'Sessions and streaks'}),h('div',{class:'m-sessions'},...tiles.map(([b,t])=>h('div',{},h('b',{text:b}),h('span',{text:t})))));
     if(det.sessions.length){body.append(h('h4',{text:'Recent sessions'}),h('div',{class:'sessions'},...det.sessions.slice(0,8).map(s=>h('span',{text:new Date(s.start*1000).toLocaleDateString(undefined,{month:'short',day:'numeric'})+' · '+fmtDur((s.end-s.start)/60)}))));}
     body.append(news,achBox);drawAch();
     modal.append(hero,head,body);dlg.replaceChildren(modal);

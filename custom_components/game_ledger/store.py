@@ -979,6 +979,21 @@ class Store:
                 platform,
                 game_id,
             ),
+            # Over every tracked session, not just the latest twenty.
+            "session_stats": {
+                **self.q(
+                    "SELECT COUNT(*) AS count, COALESCE(SUM(end-start), 0) AS seconds "
+                    "FROM sessions WHERE platform=? AND game_id=? AND end>start",
+                    platform,
+                    game_id,
+                )[0],
+                "longest": self.one(
+                    "SELECT start, end FROM sessions WHERE platform=? AND game_id=? AND end>start "
+                    "ORDER BY end-start DESC LIMIT 1",
+                    platform,
+                    game_id,
+                ),
+            },
             "friends": self.game_friends(platform, game_id),
         }
 

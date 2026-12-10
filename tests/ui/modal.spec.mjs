@@ -1,4 +1,4 @@
-import { data, expect, noErrors, open, test } from "./fixtures.mjs";
+import { NOW, data, expect, noErrors, open, test } from "./fixtures.mjs";
 
 const dialog = (page) => page.locator("#modal");
 
@@ -231,5 +231,56 @@ test("without rarity there are no highlights, no rare filter and no sort; an emp
   await expect(group.getByRole("button")).toHaveText(["All (3)", "Unlocked (3)", "Locked (0)"]);
   await group.getByRole("button", { name: /^Locked/ }).click();
   await expect(dlg.locator(".ach-list + p")).toHaveText("None.");
+  await noErrors(page);
+});
+
+// A day key n days before the fixture's now, in the browser's time zone.
+const day = (n) => new Date(NOW - n * 864e5).toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+const played = (days, est = false) => days.map((n) => ({ day: day(n), minutes: 30, est, platform: "xbox", id: "1A2B3C4D", name: "Velocity Circuit" }));
+const sessionTiles = (page) => dialog(page).locator(".m-sessions > div");
+
+test("sessions and streaks: counts, average, longest and day runs", async ({ page }) => {
+  const d = data((x) => {
+    const det = x.game["xbox/1A2B3C4D"];
+    const start = Math.floor(NOW / 1000) - 5 * 86400;
+    det.session_stats = { count: 4, seconds: 4 * 3600, longest: { start, end: start + 2.5 * 3600 } };
+    // A four-day run long ago, and a three-day run up to yesterday (still going); a single estimated day today.
+    det.daily = [...played([40, 39, 38, 37, 3, 2, 1]), ...played([0], true)];
+  });
+  await open(page, { data: d });
+  await page.locator("#library .tile", { hasText: "Velocity Circuit" }).click();
+  await expect(dialog(page).locator("h4", { hasText: "Sessions and streaks" })).toBeVisible();
+  await expect(sessionTiles(page)).toHaveText([
+    "4sessions tracked", "1h 0maverage session", /^2h 30mlongest, \w{3} \d+, \d{4}$/, "4 dayslongest streak", "4 dayscurrent streak",
+  ]);
+  // Tracked only: the estimated day drops out of the current run.
+  await page.keyboard.press("Escape");
+  await page.click('#f-est button:text-is("Tracked only")');
+  await page.locator("#library .tile", { hasText: "Velocity Circuit" }).click();
+  await expect(sessionTiles(page).nth(4)).toHaveText("3 dayscurrent streak");
+  await noErrors(page);
+});
+
+test("one session, a broken run and no streaks to speak of", async ({ page }) => {
+  const d = data((x) => {
+    const det = x.game["xbox/1A2B3C4D"];
+    const start = Math.floor(NOW / 1000) - 86400;
+    det.session_stats = { count: 1, seconds: 1800, longest: { start, end: start + 1800 } };
+    det.daily = played([10, 9, 5]); // a two-day run that ended long ago
+  });
+  await open(page, { data: d });
+  await page.locator("#library .tile", { hasText: "Velocity Circuit" }).click();
+  await expect(sessionTiles(page)).toHaveText(["1session tracked", "30maverage session", /^30mlongest/, "2 dayslongest streak"]);
+  await page.keyboard.press("Escape");
+
+  const none = data((x) => {
+    const det = x.game["xbox/1A2B3C4D"];
+    det.session_stats = { count: 0, seconds: 0, longest: null };
+    det.daily = played([10]);
+  });
+  await open(page, { data: none });
+  await page.locator("#library .tile", { hasText: "Velocity Circuit" }).click();
+  await expect(dialog(page).locator(".m-stats")).toBeVisible();
+  await expect(dialog(page).locator("h4", { hasText: "Sessions and streaks" })).toHaveCount(0);
   await noErrors(page);
 });
