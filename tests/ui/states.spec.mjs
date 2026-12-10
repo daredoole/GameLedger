@@ -204,7 +204,14 @@ test("properties set before the panel's code loads still apply", async ({ page }
 test("tooltips follow the pointer and keyboard focus on every chart", async ({ page }) => {
   await open(page);
   const tip = page.locator("#tip");
-  const hover = async (loc) => { await loc.hover({ force: true }); await expect(tip).toHaveClass(/on/); await page.mouse.move(1, 1); };
+  // Charts are redrawn whole (on resize and data changes), so a cell can be swapped out mid-hover: retry until the tip shows.
+  const hover = async (loc) => {
+    await expect(async () => {
+      await loc.hover({ force: true, timeout: 2000 });
+      await expect(tip).toHaveClass(/on/, { timeout: 1000 });
+    }).toPass({ timeout: 15000 });
+    await page.mouse.move(1, 1);
+  };
   await hover(page.locator("#daily .bar-hit[tabindex='0']").last());
   await expect(page.locator("#tip")).not.toHaveClass(/on/);
   await page.locator("#daily .bar-hit[tabindex='0']").first().focus();
