@@ -1075,6 +1075,45 @@ class Store:
             now() - days * 86400,
         )
 
+    def import_sessions(self, platform: str, sessions: list[tuple[str, int, int]], source: str) -> dict[str, int]:
+        """Add finished sessions from an outside record, then place estimates again.
+
+        Only games in the library are added, and never over time already recorded for the platform, so
+        importing the same file twice adds nothing the second time.
+        """
+        with self.lock:
+            names = {
+                g["game_id"]: g["name"] for g in self.q("SELECT game_id, name FROM games WHERE platform=?", platform)
+            }
+            known = self.q("SELECT start, end FROM sessions WHERE platform=? AND end>start", platform)
+            added = overlapping = unknown = 0
+            for game_id, start, end in sessions:
+                if game_id not in names:
+                    unknown += 1
+                    continue
+                if any(s["start"] < end and start < s["end"] for s in known):
+                    overlapping += 1
+                    continue
+                self.run(
+                    "INSERT INTO sessions(platform, game_id, name, start, end, open, source) VALUES(?,?,?,?,?,0,?)",
+                    platform,
+                    game_id,
+                    names[game_id],
+                    start,
+                    end,
+                    source,
+                )
+                known.append({"start": start, "end": end})
+                added += 1
+            if added:
+                self.rebuild_estimates()
+            first = min((s[1] for s in sessions if s[0] in names), default=None)
+            return {"added": added, "overlapping": overlapping, "not_in_library": unknown, "first": first or 0}
+
+    def tracking_start(self) -> int | None:
+        """When GameLedger first recorded anything."""
+        return (self.one("SELECT MIN(ts) t FROM samples") or {}).get("t")
+
     def hourly_play(self, until: int) -> dict[str, dict[int, float]]:
         """Minutes played in each clock hour before `until`, per platform, from every finished session."""
         out: dict[str, dict[int, float]] = {}

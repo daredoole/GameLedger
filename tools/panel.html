@@ -800,6 +800,7 @@ function openLook(){
     const lk=draft.order.join()+'|'+draft.off.join();if(lk!==drawnLayout){drawnLayout=lk;drawLayout();}
   };
   const close=()=>dlg.close();
+  const history=historyImport();
   const modal=h('div',{class:'modal look'},
     h('div',{class:'look-head'},h('h2',{text:'Look and feel'}),h('button',{class:'btn','aria-label':'Close',text:'✕',onclick:close})),
     h('div',{class:'m-body'},
@@ -810,6 +811,7 @@ function openLook(){
       h('section',{},h('h4',{text:'Layout'}),density,
         h('label',{class:'look-row',style:{marginTop:'12px'}},heroBox,'Show what you are playing at the top'),layoutList,
         h('p',{class:'muted look-note',text:'Untick a section to hide it; the arrows move it up or down the page.'})),
+      history,
       h('section',{},h('h4',{text:'Custom CSS'}),css,h('p',{class:'muted look-note',text:'Styles this page for your user only, on every device. If it breaks the page, open it with ?safe at the end of the address and reset here.'}))),
     h('div',{class:'look-foot'},h('button',{class:'btn',text:'Reset to default',onclick:()=>{draft=cleanLook(null);applyLook(draft);sync();}}),status,
       h('button',{class:'btn',text:'Cancel',onclick:close}),
@@ -1347,6 +1349,31 @@ function achRow(a){
     sub:[a.game,PL[a.platform],a.unlocked?'unlocked':'locked',a.rarity!=null?(a.rarity<10?a.rarity.toFixed(1):a.rarity.toFixed(0))+'% of players':''].filter(Boolean).join(' · '),
     go:()=>openGame([D.games.find(g=>g.platform===a.platform&&g.id===a.game_id)||{platform:a.platform,id:a.game_id,name:a.game}])};
 }
+/* ---------- Play history import (admins, Steam) ---------- */
+const IMPORT_MAX=3000000; // the server's limit; Home Assistant's websocket takes 4 MiB
+function historyImport(){
+  if(!(HASS.user&&HASS.user.is_admin)||!(D.summary&&D.summary.configured&&D.summary.configured.steam))return null;
+  const out=h('p',{class:'muted look-note',role:'status','aria-live':'polite'});
+  const input=h('input',{type:'file',accept:'.txt,text/plain','aria-label':'Steam process log',onchange:async()=>{
+    const f=input.files[0];if(!f)return;input.value='';
+    if(f.size>IMPORT_MAX){out.textContent='That file is too large: 3 MB at most.';return;}
+    out.textContent='Importing '+f.name+'…';
+    try{
+      const r=await ws('import_steam_log',{text:await f.text(),time_zone:Intl.DateTimeFormat().resolvedOptions().timeZone});
+      const n=x=>x+' session'+(x===1?'':'s');
+      const parts=[];
+      if(r.overlapping)parts.push(n(r.overlapping)+' already tracked');
+      if(r.not_in_library)parts.push(n(r.not_in_library)+' of tools or games not in your library');
+      out.textContent=(r.added?'Added '+n(r.added)+(r.first?' from '+new Date(r.first*1000).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):''):
+        (r.found?'Nothing new to add':'No finished game sessions in that file'))+(parts.length?' · skipped '+parts.join(', '):'')+'.';
+      if(r.added)load();
+    }catch(e){out.textContent='Import failed: '+((e&&e.message)||String(e));}
+  }});
+  return h('section',{},h('h4',{text:'Play history'}),
+    h('p',{class:'muted look-note',text:'Add real Steam sessions from before tracking began. Steam keeps a log of every game it starts and stops on a computer, usually covering the last few weeks or months: logs/gameprocess_log.txt in the Steam folder (~/.local/share/Steam on Linux, C:\\Program Files (x86)\\Steam on Windows). Choose it here; importing it again adds nothing twice.'}),
+    h('div',{class:'look-row'},input),out);
+}
+
 function openFind(){
   const dlg=$('#find-dlg');if(dlg.open)return;
   const input=h('input',{class:'search find-q',type:'search',role:'combobox','aria-expanded':'true','aria-controls':'find-list',

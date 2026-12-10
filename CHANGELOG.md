@@ -6,6 +6,10 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Import real Steam play from before installation: an admin chooses the Steam client's `gameprocess_log.txt` under Look and feel → Play history. Its sessions are added as tracked play (only games in the library, never over tracked time, safe to import twice), estimates are placed again around them, and long-term statistics are rewritten.
+
 ## [0.6.0] - 2026-12-10
 
 ### Added
