@@ -159,7 +159,9 @@
       "session_started": "A game started",
       "session_ended": "A game stopped",
       "achievement_unlocked": "An achievement or trophy unlocked",
-      "weekly_report": "The weekly report is ready"
+      "weekly_report": "The weekly report is ready",
+      "record_broken": "A personal record is broken",
+      "milestone_reached": "A milestone is reached"
     }
   },
   "services": {
@@ -223,6 +225,17 @@
           "event_type": {
             "state": {
               "achievement_unlocked": "Unlocked"
+            }
+          }
+        }
+      },
+      "records": {
+        "name": "Records and milestones",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "record_broken": "Record broken",
+              "milestone_reached": "Milestone reached"
             }
           }
         }

@@ -157,6 +157,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: GameLedgerConfigEntry) -
     async def tick(_now: datetime | None = None) -> None:
         if await ledger.async_tick():
             await coordinator.async_refresh()
+            await ledger.check_records()
 
     entry.async_on_unload(async_track_time_interval(hass, tick, TICK, name="GameLedger sync"))
     if entry.options.get(CONF_WEEKLY_REPORT, True):

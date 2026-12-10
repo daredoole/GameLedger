@@ -97,5 +97,8 @@ def event_signal(entry_id: str) -> str:
 
 # Fired every Monday morning for the week before, on the overall device.
 WEEKLY_REPORT: Final = "weekly_report"
+RECORD_BROKEN: Final = "record_broken"
+MILESTONE_REACHED: Final = "milestone_reached"
+OVERALL_EVENTS: Final = (WEEKLY_REPORT, RECORD_BROKEN, MILESTONE_REACHED)  # on the overall device
 REPORT_HOUR: Final = 9
 MAX_UNLOCK_EVENTS: Final = 25  # per game and sync; a long offline streak should not flood automations

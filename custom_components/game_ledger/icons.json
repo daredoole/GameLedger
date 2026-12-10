@@ -22,7 +22,8 @@
     },
     "event": {
       "session": { "default": "mdi:controller" },
-      "achievement": { "default": "mdi:trophy" }
+      "achievement": { "default": "mdi:trophy" },
+      "records": { "default": "mdi:medal" }
     },
     "image": {
       "cover": { "default": "mdi:image-album" }

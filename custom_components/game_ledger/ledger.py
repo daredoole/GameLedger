@@ -19,6 +19,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.util import dt as dt_util
 
+from . import records
 from .api import (
     ApiError,
     AuthError,
@@ -74,6 +75,7 @@ ISSUE_URLS = {
 }
 PC_POLL = 60
 NINTENDO_POLL = 300
+RECORDS_EVERY = 600  # seconds between looks for new records and milestones
 NINTENDO_GAP = 900  # no growth for this long ends the session; Nintendo's count can lag a report
 DETAILS_TTL = 7 * 86400  # store pages rarely change
 NEWS_TTL = 6 * 3600
@@ -125,6 +127,7 @@ class Ledger:
         self.lock = asyncio.Lock()
         self.reauth_requested = False
         self.nintendo_playing: dict[str, Any] | None = None
+        self._records_at = 0
         self.jobs: dict[str, Job] = {}
         if steam:
             self._add("steam_presence", 60, self.steam_presence)
@@ -225,19 +228,34 @@ class Ledger:
         job.due = time.time() + interval
 
     # ---- events -----------------------------------------------------------------------
-    def _fire(self, kind: str, platform: str, data: dict[str, Any]) -> None:
-        """Fire game_ledger_<kind> with the platform's device, so device triggers can match it."""
+    def _fire(self, kind: str, platform: str | None, data: dict[str, Any]) -> None:
+        """Fire game_ledger_<kind> with the platform's device (None: the overall one) for device triggers."""
         device = platform_device(self.hass, self.entry.entry_id, platform)
-        payload = {
-            "entry_id": self.entry.entry_id,
-            "platform": platform,
-            "platform_name": SOURCE_NAMES[platform],
-            **data,
-        }
+        payload: dict[str, Any] = {"entry_id": self.entry.entry_id}
+        if platform:
+            payload |= {"platform": platform, "platform_name": SOURCE_NAMES[platform]}
+        payload |= data
         if device:
             payload["device_id"] = device.id
         self.hass.bus.async_fire(f"{DOMAIN}_{kind}", payload)
         async_dispatcher_send(self.hass, event_signal(self.entry.entry_id), kind, payload)
+
+    async def check_records(self) -> int:
+        """Fire record_broken and milestone_reached for what changed since the last check; returns events fired.
+
+        The first check only remembers where things stand, so years of history do not arrive as events.
+        """
+        ts = now()
+        if ts - self._records_at < RECORDS_EVERY:
+            return 0
+        self._records_at = ts
+        found = await self.db(records.compute, self.store)
+        seen = await self.db(self.store.meta, "records")
+        events = records.changes(seen, found) if seen else []
+        for kind, data in events:
+            self._fire(kind, None, data)
+        await self.db(self.store.set_meta, "records", found)
+        return len(events)
 
     def _fire_sessions(self, changes: list[tuple[str, dict[str, Any]]]) -> None:
         for kind, row in changes:

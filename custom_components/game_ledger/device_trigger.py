@@ -13,20 +13,20 @@ from homeassistant.helpers.trigger import TriggerActionType, TriggerInfo
 from homeassistant.helpers.typing import ConfigType
 import voluptuous as vol
 
-from .const import DOMAIN, EVENT_TYPES, SOURCES, WEEKLY_REPORT
+from .const import DOMAIN, EVENT_TYPES, OVERALL_EVENTS, SOURCES
 
-TRIGGER_SCHEMA = DEVICE_TRIGGER_BASE_SCHEMA.extend({vol.Required(CONF_TYPE): vol.In((*EVENT_TYPES, WEEKLY_REPORT))})
+TRIGGER_SCHEMA = DEVICE_TRIGGER_BASE_SCHEMA.extend({vol.Required(CONF_TYPE): vol.In((*EVENT_TYPES, *OVERALL_EVENTS))})
 
 
 def _kinds(hass: HomeAssistant, device_id: str) -> tuple[str, ...]:
-    """Game events on a platform's device, the weekly report on the overall device, nothing on another's."""
+    """Game events on a platform's device, the weekly report, records and milestones on the overall one."""
     device = dr.async_get(hass).async_get(device_id)
     for domain, identifier in device.identifiers if device else ():
         if domain != DOMAIN:
             continue
         if "_" in identifier and identifier.rsplit("_", 1)[1] in SOURCES:
             return EVENT_TYPES
-        return (WEEKLY_REPORT,)
+        return OVERALL_EVENTS
     return ()
 
 
