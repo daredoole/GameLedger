@@ -202,6 +202,9 @@
     "calendar": {
       "sessions": { "name": "Play sessions" }
     },
+    "image": {
+      "cover": { "name": "Now playing cover" }
+    },
     "todo": {
       "backlog": { "name": "Backlog" }
     },

@@ -114,6 +114,7 @@ Polling Epic more often would not make it more precise: Epic only reports a life
 | `sensor.xbox_gamerscore` | `23,450` | |
 | `button.gameledger_sync_now` | | Syncs every account now. |
 | `calendar.gameledger_play_sessions` | `on` | On while a game is being played. Every tracked play session as an event (game, platform, length), for the calendar panel, the calendar card and automations. |
+| `image.gameledger_now_playing_cover` | | The cover of the game being played, for picture cards and notifications. No image while nothing is played. |
 | `todo.gameledger_backlog` | `3` | Games you marked Backlog, to play (and those Beaten or 100% as done). Add a game by its name, check it off to mark it beaten, and its description is your notes. Works with Assist: "add Hades to my backlog". |
 | `sensor.gameledger_play_time_left_today` | `40 min` | Unknown while no daily limit is set. |
 | `binary_sensor.gameledger_over_daily_limit` | `off` | On once today's play reaches the limit. |
@@ -259,6 +260,7 @@ To add or remove an account or replace a key, use **⋮ → Reconfigure**. If a 
 - Play history and your notes on games are kept in `game_ledger.db` in your config folder and never leave Home Assistant. Removing the integration deletes it.
 - Downloaded diagnostics leave out every key, token and account id. The NPSSO value is used once to sign in and never stored.
 - Cover art and avatars load straight from Steam, Xbox, PlayStation and Epic's image servers in your browser.
+- The **Now playing cover** image is the exception: Home Assistant fetches the cover itself (only from a public `https` address, once per game) so it can be shown in notifications and on any dashboard.
 - For friends, GameLedger stores only what the services show any friend: gamertag, Online ID or profile name, avatar, online status, and their games and achievements. Real names are never stored. Friends who keep their library private stay private.
 - Answers about friends go to whichever voice assistant you ask. With a cloud AI model, that service receives the friend's name and what they are playing.
 - Game info and news come from Steam's public store and news APIs (no key sent) and are cached for a week and six hours respectively.

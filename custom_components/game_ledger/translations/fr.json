@@ -291,6 +291,11 @@
         "name": "Sessions de jeu"
       }
     },
+    "image": {
+      "cover": {
+        "name": "Jaquette du jeu en cours"
+      }
+    },
     "todo": {
       "backlog": {
         "name": "À jouer"

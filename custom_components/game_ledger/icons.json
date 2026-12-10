@@ -17,6 +17,9 @@
     "calendar": {
       "sessions": { "default": "mdi:calendar-clock" }
     },
+    "image": {
+      "cover": { "default": "mdi:image-album" }
+    },
     "todo": {
       "backlog": { "default": "mdi:format-list-checks" }
     }
