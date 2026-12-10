@@ -864,3 +864,88 @@ def parse_psn_details(data: Any) -> dict[str, Any] | None:
         "score_url": None,
         "background": images.get("GAMEHUB_COVER_ART") or images.get("BACKGROUND_LAYER_ART"),
     }
+
+
+# ---- backgrounds ------------------------------------------------------------------------
+STEAM_ITEMS = "https://shared.akamai.steamstatic.com/community_assets/images/items/"
+_ITEM_FILE = re.compile(r"^[0-9a-f]{40}\.(?:jpg|png|webm|mp4)$")
+_WALL_FULL = re.compile(r"^https://w\.wallhaven\.cc/full/[a-z0-9]{2}/wallhaven-[a-z0-9]{1,12}\.(?:jpg|png)$")
+_WALL_THUMB = re.compile(r"^https://th\.wallhaven\.cc/(?:lg|small|orig)/[a-z0-9]{2}/[a-z0-9]{1,12}\.(?:jpg|png)$")
+
+
+def _steam_item(appid: Any, file: Any) -> str | None:
+    """A Steam community item file on Steam's CDN; None for anything that is not one."""
+    if not str(appid).isdigit() or not isinstance(file, str) or not _ITEM_FILE.match(file):
+        return None
+    return f"{STEAM_ITEMS}{int(appid)}/{file}"
+
+
+def _background(title: Any, appid: Any, image: Any, webm: Any, mp4: Any) -> dict[str, Any] | None:
+    picture = _steam_item(appid, image)
+    if not picture:
+        return None
+    return {
+        "title": str(title or "Profile background")[:120],
+        "appid": int(appid),
+        "image": picture,
+        "webm": _steam_item(appid, webm),
+        "mp4": _steam_item(appid, mp4),
+    }
+
+
+def parse_steam_background(data: Any) -> dict[str, Any] | None:
+    """The profile background a Steam user has equipped; animated ones bring their video."""
+    bg = ((data or {}).get("response") or {}).get("profile_background") or {}
+    parts = str(bg.get("image_large") or "").split("/")  # items/<appid>/<file>
+    if len(parts) != 3 or parts[0] != "items":
+        return None
+
+    def file(key: str) -> str:
+        return str(bg.get(key) or "").rsplit("/", 1)[-1]
+
+    return _background(
+        bg.get("item_title") or bg.get("name"), parts[1], parts[2], file("movie_webm"), file("movie_mp4")
+    )
+
+
+def parse_steam_shop_backgrounds(data: Any) -> list[dict[str, Any]]:
+    """Points Shop profile backgrounds for the given games."""
+    out = []
+    for item in ((data or {}).get("response") or {}).get("definitions") or []:
+        info = item.get("community_item_data") or {}
+        if item.get("community_item_class") != 3:  # 3: profile background
+            continue
+        found = _background(
+            info.get("item_title") or info.get("item_name"),
+            item.get("appid"),
+            info.get("item_image_large"),
+            info.get("item_movie_webm"),
+            info.get("item_movie_mp4"),
+        )
+        if found:
+            out.append(found)
+    return out
+
+
+def parse_wallhaven(data: Any) -> dict[str, Any]:
+    """Wallhaven search results: only images on Wallhaven's own hosts."""
+    items = []
+    for wall in (data or {}).get("data") or []:
+        full, thumb = wall.get("path"), (wall.get("thumbs") or {}).get("large")
+        wall_id = str(wall.get("id") or "")
+        if not (isinstance(full, str) and _WALL_FULL.match(full)):
+            continue
+        if not (isinstance(thumb, str) and _WALL_THUMB.match(thumb)) or not re.fullmatch(r"[a-z0-9]{1,12}", wall_id):
+            continue
+        items.append(
+            {
+                "id": wall_id,
+                "image": full,
+                "thumb": thumb,
+                "resolution": str(wall.get("resolution") or "")[:20],
+                "page": f"https://wallhaven.cc/w/{wall_id}",
+            }
+        )
+    meta = (data or {}).get("meta") or {}
+    last = meta.get("last_page")
+    return {"items": items, "pages": last if isinstance(last, int) and last > 0 else 1}

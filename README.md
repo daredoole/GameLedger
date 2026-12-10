@@ -158,11 +158,19 @@ The gear button on the **Games** page opens **Look and feel**. Everything previe
 
 - **Themes**: Midnight, OLED black, Slate, Synthwave, Forest and Ember. Each keeps every platform colour readable in the charts.
 - **Accent colour** for highlights, focus rings and sliders.
-- **Background**: the art of what you are playing (the default), any game's artwork from your library, an image link (any `http(s)` address, or a file in your `www` folder as `/local/wallpaper.jpg`), or plain. Blur and strength sliders set how much it shows.
+- **Background**:
+  - **Now playing**: the art of what you are playing (the default).
+  - **A game**: any game's wide artwork from your library.
+  - **Steam**: the background equipped on your Steam profile (animated ones play as muted video, and stay still when your system asks for reduced motion), and the Points Shop backgrounds of your most played Steam games.
+  - **Wallpapers**: a search of [wallhaven.cc](https://wallhaven.cc/), safe for work only, starting with the game you are playing. Home Assistant runs the search, cached for a day; the images belong to their owners.
+  - **Image link**: any `http(s)` address, or a file in your `www` folder as `/local/wallpaper.jpg`.
+  - **Plain**.
+
+  Blur and strength sliders set how much it shows.
 - **Card opacity**, from glassy to solid.
 - **Custom CSS** for anything else. It only styles this page, for your user. If a rule breaks the page, add `?safe` to the address to open it without your CSS, then fix or reset it.
 
-Images from an address load straight from that site in your browser, so that site sees the request.
+Background images load straight from their site (Steam's CDN, Wallhaven or your link) in your browser, so that site sees the request.
 
 ## Households
 

@@ -45,6 +45,7 @@ button,select,input{font:inherit;color:inherit}
   filter:blur(var(--bg-blur)) saturate(1.5) brightness(.55);opacity:0;transition:opacity 1.2s ease,background-image .6s}
 .ambient.on{opacity:var(--bg-show)}
 .ambient.pick{filter:blur(var(--bg-blur)) brightness(.8)}
+.ambient video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .backdrop{position:fixed;inset:0;z-index:-1;pointer-events:none;
   background:
     radial-gradient(ellipse at 50% 0%, transparent 0%, rgba(var(--deep),.55) 55%, rgba(var(--deep),.92) 100%),
@@ -337,6 +338,10 @@ h4{margin:18px 0 10px;font-size:14px;font-weight:650}
 .icon-btn{display:inline-flex;align-items:center;padding:7px 9px}.icon-btn svg{width:18px;height:18px;display:block}
 .look{width:min(760px,96vw)}
 .look [hidden]{display:none!important}
+.look .seg{flex-wrap:wrap}
+.bg-pick em{position:absolute;top:6px;right:6px;font-style:normal;font-size:11px;font-weight:650;padding:1px 7px;border-radius:999px;background:rgba(var(--shade),.8)}
+.look-search{display:flex;gap:8px}.look-search input{flex:1}
+.look h5{margin:14px 0 0;font-size:13px;color:var(--text-2);font-weight:600}
 .look .m-body{display:grid;gap:22px}
 .look h2{margin:0;font-size:20px}.look h4{margin:0 0 10px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-2)}
 .look-head{display:flex;align-items:center;gap:12px;padding:18px 24px 0}.look-head h2{flex:1}
@@ -525,7 +530,8 @@ const LOOK_KEY='game_ledger_look';
 const THEMES={midnight:['Midnight','#08090d','#14161c','#6aabf1'],oled:['OLED black','#000000','#0d0d0f','#8ab4f8'],
   slate:['Slate','#0e141b','#1b2838','#66c0f4'],synthwave:['Synthwave','#0d0716','#1f1530','#ff5fd2'],
   forest:['Forest','#070d0a','#17231c','#5fd38d'],ember:['Ember','#0f0a08','#251a15','#ff9f43']};
-const BG_KINDS={ambient:'Now playing',game:'A game',url:'Image link',none:'Plain'};
+const BG_KINDS={ambient:'Now playing',game:'A game',steam:'Steam',wallhaven:'Wallpapers',url:'Image link',none:'Plain'};
+const PICKED=['game','steam','wallhaven']; // kinds that show a chosen picture (img)
 const CSS_MAX=20000;
 // Images load from http(s) or this Home Assistant (e.g. /local/wallpaper.jpg); nothing else.
 function imgUrl(u){
@@ -539,7 +545,7 @@ function cleanLook(o){
   const bg=Object.hasOwn(BG_KINDS,o.bg)?o.bg:'ambient';
   return {v:1,theme:Object.hasOwn(THEMES,o.theme)?o.theme:'midnight',
     accent:typeof o.accent==='string'&&/^#[0-9a-f]{6}$/i.test(o.accent)?o.accent.toLowerCase():null,
-    bg,game:typeof o.game==='string'&&o.game.length<=300?o.game:null,img:imgUrl(o.img)?o.img:null,
+    bg,game:typeof o.game==='string'&&o.game.length<=300?o.game:null,img:imgUrl(o.img)?o.img:null,video:imgUrl(o.video)?o.video:null,
     url:typeof o.url==='string'?o.url.slice(0,2048):'',
     blur:num(o.blur,0,80,bg==='ambient'?70:8),show:num(o.show,0,100,bg==='ambient'?55:80),glass:num(o.glass,40,100,100),
     css:typeof o.css==='string'?o.css.slice(0,CSS_MAX):''};
@@ -557,8 +563,14 @@ function applyLook(L){
   // Custom CSS is text in a <style>: it styles this page only and cannot run script. ?safe opens without it.
   customCss.textContent=QP.has('safe')?'':L.css;
   const amb=$('#ambient');amb.dataset.kind=L.bg;
-  const pic=L.bg==='game'?imgUrl(L.img):L.bg==='url'?imgUrl(L.url):null;
+  const pic=PICKED.includes(L.bg)?imgUrl(L.img):L.bg==='url'?imgUrl(L.url):null;
   amb.classList.toggle('pick',!!pic);
+  // Animated Steam backgrounds play muted and looped, never when the system asks for reduced motion.
+  const video=pic&&L.bg==='steam'&&!matchMedia('(prefers-reduced-motion: reduce)').matches?imgUrl(L.video):null;
+  let vid=amb.querySelector('video');
+  if(!video&&vid){vid.remove();vid=null;}
+  if(video&&!vid){vid=h('video',{'aria-hidden':'true',loop:'',playsinline:''});vid.muted=true;amb.append(vid);}
+  if(vid&&vid.getAttribute('src')!==video){vid.src=video;vid.play().catch(()=>{});}
   if(pic){amb.style.backgroundImage=`url(${JSON.stringify(pic)})`;amb.classList.add('on');return;}
   amb.style.backgroundImage='';amb.classList.remove('on');
   if(L.bg==='ambient'&&D.summary)renderHero(); // the now-playing art comes back
@@ -584,19 +596,52 @@ function openLook(){
   const accentReset=h('button',{class:'btn',text:'Use theme colour',onclick:()=>set({accent:null})});
   const kinds=h('div',{class:'seg',role:'group','aria-label':'Background'},...Object.entries(BG_KINDS).map(([k,label])=>
     h('button',{'data-bg':k,text:label,onclick:()=>{
-      if(k===draft.bg)return;const pic=k==='game'||k==='url';set({bg:k,blur:pic?8:70,show:pic?80:55});}})));
+      if(k===draft.bg)return;const pic=k!=='ambient'&&k!=='none';
+      set({bg:k,blur:pic?8:70,show:pic?80:55,...(PICKED.includes(k)?{img:null,video:null,game:null}:{})});
+      if(k==='steam'&&!steamLoaded)loadSteam();if(k==='wallhaven'&&!wallSearched&&wq.value.trim())searchWalls(1);}})));
   const q=h('input',{type:'search',placeholder:'Find a game','aria-label':'Find a game',oninput:()=>drawPicks()});
   const picks=h('div',{class:'bg-picks'});
   const drawPicks=()=>{
     const t=q.value.trim().toLowerCase();
     const list=D.games.filter(g=>hasImg(g,'hero')&&(!t||g.name.toLowerCase().includes(t))).sort((a,b)=>b.minutes-a.minutes).slice(0,24);
-    picks.replaceChildren(...list.map(g=>{const key=g.platform+'/'+g.id;
-      return h('button',{class:'bg-pick','aria-pressed':String(draft.bg==='game'&&draft.game===key),'aria-label':g.name,
-        style:{backgroundImage:`url(${JSON.stringify(g.hero[0])})`},onclick:()=>{set({bg:'game',game:key,img:g.hero[0]});drawPicks();}},h('span',{text:g.name}));}));
+    picks.replaceChildren(...list.map(g=>tile('game',g.name,g.hero[0],g.hero[0],{game:g.platform+'/'+g.id})));
     if(!list.length)picks.append(h('p',{class:'muted',text:t?'No game matches.':'No game artwork yet: Steam and Xbox games bring wide artwork after a sync.'}));
+    sync();
   };
+  // One choosable picture: kind, name, preview, the picture itself and anything else to keep.
+  const tile=(kind,name,preview,img,extra,badge)=>{
+    const b=h('button',{class:'bg-pick','aria-label':name,title:name,style:{backgroundImage:`url(${JSON.stringify(preview)})`},
+      onclick:()=>set({bg:kind,img,video:null,...extra})},h('span',{text:name}),badge?h('em',{text:badge}):null);
+    b.dataset.kind=kind;b.dataset.img=img;return b;};
+  const steamBox=h('div',{});let steamLoaded=false;
+  const loadSteam=async()=>{
+    steamLoaded=true;steamBox.replaceChildren(h('p',{class:'muted',text:'Loading your Steam backgrounds…'}));
+    let res;try{res=await ws('backgrounds',{source:'steam'});}catch(e){steamLoaded=false;steamBox.replaceChildren(h('p',{class:'muted',text:'Could not load Steam backgrounds. Try again later.'}));return;}
+    const one=b=>tile('steam',b.title,b.image,b.image,{video:b.webm||b.mp4,game:b.title},b.webm||b.mp4?'Animated':null);
+    steamBox.replaceChildren();
+    if(res.equipped)steamBox.append(h('h5',{text:'On your profile'}),h('div',{class:'bg-picks'},one(res.equipped)));
+    if(res.shop.length)steamBox.append(h('h5',{text:'Points Shop backgrounds for your most played games'}),h('div',{class:'bg-picks'},...res.shop.map(one)));
+    if(!steamBox.childNodes.length)steamBox.append(h('p',{class:'muted',text:'Nothing from Steam yet: connect a Steam account, or equip a profile background on Steam.'}));
+    sync();
+  };
+  const live0=D.summary&&((D.summary.live||[])[0]||D.summary.last);
+  const wq=h('input',{type:'search',placeholder:'Search wallpapers','aria-label':'Search wallpapers',value:live0&&live0.name||''});
+  const walls=h('div',{class:'bg-picks'});const wallMore=h('button',{class:'btn',text:'More',hidden:true});let wallSearched=false,wallPage=1;
+  const searchWalls=async page=>{
+    const query=wq.value.trim();if(!query)return;wallSearched=true;wallPage=page;
+    if(page===1)walls.replaceChildren(h('p',{class:'muted',text:'Searching…'}));wallMore.hidden=true;
+    let res;try{res=await ws('backgrounds',{source:'wallhaven',query,page});}catch(e){walls.replaceChildren(h('p',{class:'muted',text:'Wallpaper search is unavailable right now.'}));return;}
+    if(page===1)walls.replaceChildren();
+    walls.append(...res.items.map(w=>tile('wallhaven',`Wallpaper ${w.resolution}`,w.thumb,w.image,{game:w.page})));
+    if(!walls.childNodes.length)walls.append(h('p',{class:'muted',text:'No wallpapers found.'}));
+    wallMore.hidden=page>=res.pages;sync();
+  };
+  wallMore.onclick=()=>searchWalls(wallPage+1);
+  const wallBox=h('div',{},h('form',{class:'look-search',onsubmit:e=>{e.preventDefault();searchWalls(1);}},wq,h('button',{class:'btn',type:'submit',text:'Search'})),
+    walls,h('div',{class:'more'},wallMore),
+    h('p',{class:'muted look-note'},'Safe-for-work wallpapers from ',ext('https://wallhaven.cc/','wallhaven.cc'),'. Images belong to their owners; your browser loads them from Wallhaven.'));
   const url=h('input',{type:'url',placeholder:'https://… or /local/wallpaper.jpg','aria-label':'Image link',oninput:e=>set({url:e.target.value})});
-  const urlNote=h('p',{class:'muted look-note'});
+  const urlNote=h('p',{class:'muted look-note url-note'});
   const gameBox=h('div',{},q,picks);const urlBox=h('div',{},url,urlNote);
   const sliders=h('div',{class:'look-row',style:{marginTop:'14px'}},slider('Blur','blur',0,80,'px'),slider('Strength','show',0,100,'%'));
   const css=h('textarea',{spellcheck:'false','aria-label':'Custom CSS',maxlength:String(CSS_MAX),placeholder:'.card { border-radius: 4px; }',oninput:e=>set({css:e.target.value})});
@@ -605,7 +650,8 @@ function openLook(){
     themes.querySelectorAll('.swatch').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.theme===draft.theme)));
     accent.value=draft.accent||THEMES[draft.theme][3];accentReset.disabled=!draft.accent;
     kinds.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.bg===draft.bg)));
-    gameBox.hidden=draft.bg!=='game';urlBox.hidden=draft.bg!=='url';sliders.hidden=draft.bg==='none';
+    gameBox.hidden=draft.bg!=='game';urlBox.hidden=draft.bg!=='url';steamBox.hidden=draft.bg!=='steam';wallBox.hidden=draft.bg!=='wallhaven';sliders.hidden=draft.bg==='none';
+    modal.querySelectorAll('.bg-pick').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.kind===draft.bg&&b.dataset.img===draft.img)));
     if(document.activeElement!==url)url.value=draft.url;
     const bad=!!draft.url&&!imgUrl(draft.url);
     urlNote.textContent=bad?'Use an http(s) address or a path on this Home Assistant, such as /local/wallpaper.jpg.':'Your browser loads the image straight from that address.';
@@ -619,16 +665,17 @@ function openLook(){
     h('div',{class:'m-body'},
       h('section',{},h('h4',{text:'Theme'}),themes),
       h('section',{},h('h4',{text:'Accent'}),h('div',{class:'look-row'},accent,accentReset)),
-      h('section',{},h('h4',{text:'Background'}),kinds,h('div',{style:{marginTop:'12px'}},gameBox,urlBox),sliders),
+      h('section',{},h('h4',{text:'Background'}),kinds,h('div',{style:{marginTop:'12px'}},gameBox,steamBox,wallBox,urlBox),sliders),
       h('section',{},h('h4',{text:'Cards'}),h('div',{class:'look-row'},slider('Opacity','glass',40,100,'%'))),
       h('section',{},h('h4',{text:'Custom CSS'}),css,h('p',{class:'muted look-note',text:'Styles this page for your user only, on every device. If it breaks the page, open it with ?safe at the end of the address and reset here.'}))),
-    h('div',{class:'look-foot'},h('button',{class:'btn',text:'Reset to default',onclick:()=>{draft=cleanLook(null);applyLook(draft);sync();drawPicks();}}),status,
+    h('div',{class:'look-foot'},h('button',{class:'btn',text:'Reset to default',onclick:()=>{draft=cleanLook(null);applyLook(draft);sync();}}),status,
       h('button',{class:'btn',text:'Cancel',onclick:close}),
       h('button',{class:'btn primary',text:'Save',onclick:async()=>{saved=true;const ok=await saveLook(draft);
         if(ok)close();else{status.textContent='Saved on this device only: Home Assistant did not store it for your user.';saved=false;look=draft;}}})));
   dlg.replaceChildren(modal);
   dlg.onclose=()=>{if(!saved)applyLook(look);};
-  sync();drawPicks();dlg.showModal();
+  drawPicks();dlg.showModal();
+  if(draft.bg==='steam')loadSteam();
 }
 applyLook(look);
 

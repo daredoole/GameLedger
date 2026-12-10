@@ -7,9 +7,9 @@ Every release keeps 100% test coverage (Python and browser), the security checks
 ## Personalize (in progress)
 
 - [x] Look and feel: themes, accent colour, backgrounds (now playing, game artwork, image link, plain) with blur and strength, card opacity and custom CSS, saved per Home Assistant user.
-- [ ] Your equipped Steam profile background, animated ones included.
-- [ ] Steam Points Shop backgrounds from the games you own.
-- [ ] A free wallpaper search (Wallhaven, safe-for-work only), through Home Assistant so the browser never calls it directly.
+- [x] Your equipped Steam profile background, animated ones included.
+- [x] Steam Points Shop backgrounds from your most played games.
+- [x] A free wallpaper search (Wallhaven, safe-for-work only), through Home Assistant so the browser never calls it directly.
 - [ ] A light theme, and following Home Assistant's light or dark setting.
 - [ ] Layout: choose and reorder the sections of the Games page, compact density.
 

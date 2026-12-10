@@ -98,7 +98,7 @@ test("backgrounds: a game's artwork, an image link, plain, and back to now playi
   await expect(dialog(page).getByLabel("Blur")).toHaveValue("8");
   await expect(dialog(page).getByLabel("Strength")).toHaveValue("80");
   await dialog(page).getByLabel("Find a game").fill("zzz");
-  await expect(dialog(page).locator(".bg-picks")).toHaveText("No game matches.");
+  await expect(dialog(page).locator(".bg-picks").first()).toHaveText("No game matches.");
   await dialog(page).getByLabel("Find a game").fill("star");
   await expect(picks).toHaveCount(1);
   await picks.first().click();
@@ -115,7 +115,7 @@ test("backgrounds: a game's artwork, an image link, plain, and back to now playi
 
   await button(page, "Image link").click();
   const url = dialog(page).getByLabel("Image link");
-  const note = dialog(page).locator(".look-note").first();
+  const note = dialog(page).locator(".url-note");
   await expect(note).toHaveText("Your browser loads the image straight from that address.");
   for (const bad of ["ftp://img.test/w.jpg", "//img.test/w.jpg", "data:image/png;base64,AAAA", "x".repeat(2100)]) {
     await url.fill(bad);
@@ -157,7 +157,7 @@ test("a saved game background shows at once, and plain stays plain", async ({ pa
   await expect.poll(async () => (await ambient(page)).on).toBe(false);
   await openLook(page);
   await button(page, "A game").click();
-  await expect(dialog(page).locator(".bg-picks")).toHaveText(/No game artwork yet/);
+  await expect(dialog(page).locator(".bg-picks").first()).toHaveText(/No game artwork yet/);
   await noErrors(page);
 });
 
@@ -191,7 +191,7 @@ test("reset returns to the default look", async ({ page }) => {
   await expect(dialog(page).getByLabel("Custom CSS")).toHaveValue("");
   await button(page, "Save").click();
   expect(await userData(page)).toEqual({
-    v: 1, theme: "midnight", accent: null, bg: "ambient", game: null, img: null, url: "", blur: 70, show: 55, glass: 100, css: "",
+    v: 1, theme: "midnight", accent: null, bg: "ambient", game: null, img: null, video: null, url: "", blur: 70, show: 55, glass: 100, css: "",
   });
   await noErrors(page);
 });
@@ -231,5 +231,171 @@ test("stored settings are checked before use", async ({ page }) => {
   await expect.poll(() => rootVar(page, "--bg-show")).toBe("0");
   expect(await rootVar(page, "--bg-blur")).toBe("8px");
   expect(await ambient(page)).toMatchObject({ bg: "", on: false });
+  await noErrors(page);
+});
+
+const steamBg = (title, file, animated) => ({
+  title,
+  appid: 10,
+  image: `http://img.test/${file}.jpg`,
+  webm: animated ? `http://img.test/${file}.webm` : null,
+  mp4: null,
+});
+const wallpaper = (id) => ({
+  id,
+  image: `http://img.test/full-${id}.jpg`,
+  thumb: `http://img.test/thumb-${id}.jpg`,
+  resolution: "3840x2160",
+  page: `https://wallhaven.cc/w/${id}`,
+});
+const withBackgrounds = (extra = {}) =>
+  data((d) => {
+    d.backgrounds = {
+      steam: { equipped: steamBg("Steam Deck", "deck", true), shop: [steamBg("Dusk", "dusk", false)] },
+      "wallhaven:Starfall Tactics:1": { items: [wallpaper("aa1"), wallpaper("aa2")], pages: 2 },
+      "wallhaven:Starfall Tactics:2": { items: [wallpaper("aa3")], pages: 2 },
+      "wallhaven:nothing:1": { items: [], pages: 1 },
+      ...extra,
+    };
+  });
+const video = (page) => page.evaluate(() => document.querySelector("#ambient video")?.getAttribute("src") ?? null);
+
+test("Steam backgrounds: the equipped one plays its video, Points Shop ones are stills", async ({ page }) => {
+  await open(page, { data: withBackgrounds() });
+  await openLook(page);
+  await button(page, "Steam").click();
+  await expect(dialog(page).locator("h5")).toHaveText(["On your profile", "Points Shop backgrounds for your most played games"]);
+  const deck = dialog(page).getByRole("button", { name: "Steam Deck" });
+  await expect(deck.locator("em")).toHaveText("Animated");
+  await deck.click();
+  await expect(deck).toHaveAttribute("aria-pressed", "true");
+  expect(await ambient(page)).toMatchObject({ bg: 'url("http://img.test/deck.jpg")', pick: true });
+  expect(await video(page)).toBe("http://img.test/deck.webm");
+  expect(await page.evaluate(() => document.querySelector("#ambient video").muted)).toBe(true);
+
+  await dialog(page).getByRole("button", { name: "Dusk" }).click();
+  expect(await video(page)).toBeNull();
+  await deck.click();
+  await button(page, "Save").click();
+  expect(await userData(page)).toMatchObject({ bg: "steam", img: "http://img.test/deck.jpg", video: "http://img.test/deck.webm" });
+
+  // Reopening asks Steam again and marks the saved choice; one more refresh keeps the same video.
+  await openLook(page);
+  await expect(dialog(page).getByRole("button", { name: "Steam Deck" })).toHaveAttribute("aria-pressed", "true");
+  await button(page, "Cancel").click();
+  expect(await video(page)).toBe("http://img.test/deck.webm");
+
+  // Switching kind clears the picture until a new one is chosen.
+  await openLook(page);
+  await button(page, "A game").click();
+  expect(await ambient(page)).toMatchObject({ bg: "", on: false });
+  await button(page, "Steam").click();
+  await expect(dialog(page).locator(".bg-pick[aria-pressed=true]")).toHaveCount(0);
+  await noErrors(page);
+});
+
+test("with reduced motion an animated background stays still", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const saved = { bg: "steam", img: "http://img.test/deck.jpg", video: "http://img.test/deck.webm" };
+  await open(page, { data: withBackgrounds(), userData: { [KEY]: saved } });
+  await expect.poll(async () => (await ambient(page)).bg).toBe('url("http://img.test/deck.jpg")');
+  expect(await video(page)).toBeNull();
+  await noErrors(page);
+});
+
+test("Steam backgrounds: nothing to show, and a failure that can be retried", async ({ page }) => {
+  await open(page, { data: withBackgrounds({ steam: { equipped: null, shop: [] } }) });
+  await openLook(page);
+  await button(page, "Steam").click();
+  await expect(dialog(page).getByText(/Nothing from Steam yet/)).toBeVisible();
+
+  await open(page, { data: withBackgrounds({ steam: { equipped: null, shop: [steamBg("Dusk", "dusk", false)] } }) });
+  await openLook(page);
+  await button(page, "Steam").click();
+  await expect(dialog(page).locator("h5")).toHaveText(["Points Shop backgrounds for your most played games"]);
+
+  await open(page, { data: withBackgrounds(), fail: { backgrounds: true } });
+  await openLook(page);
+  await button(page, "Steam").click();
+  await expect(dialog(page).getByText("Could not load Steam backgrounds. Try again later.")).toBeVisible();
+  await button(page, "Plain").click();
+  await page.evaluate(() => {
+    window.__GL__.fail = {};
+  });
+  await button(page, "Steam").click(); // tried again
+  await expect(dialog(page).getByRole("button", { name: "Steam Deck" })).toBeVisible();
+  await noErrors(page);
+});
+
+test("wallpapers: searched for the game you play, with more pages", async ({ page }) => {
+  await open(page, { data: withBackgrounds() });
+  await openLook(page);
+  await button(page, "Wallpapers").click();
+  const search = dialog(page).getByLabel("Search wallpapers");
+  await expect(search).toHaveValue("Starfall Tactics");
+  const tiles = dialog(page).locator(".bg-pick[data-kind=wallhaven]");
+  await expect(tiles).toHaveCount(2);
+  await button(page, "More").click();
+  await expect(tiles).toHaveCount(3);
+  await expect(button(page, "More")).toBeHidden();
+  await tiles.nth(2).click();
+  expect(await ambient(page)).toMatchObject({ bg: 'url("http://img.test/full-aa3.jpg")', pick: true });
+  expect(await video(page)).toBeNull();
+  await expect(dialog(page).getByRole("link", { name: "wallhaven.cc" })).toHaveAttribute("rel", "noopener noreferrer");
+
+  await search.fill("nothing");
+  await search.press("Enter");
+  await expect(dialog(page).getByText("No wallpapers found.")).toBeVisible();
+  await search.fill("   ");
+  await button(page, "Search").click(); // nothing to search for
+  await expect(dialog(page).getByText("No wallpapers found.")).toBeVisible();
+
+  await page.evaluate(() => {
+    window.__GL__.fail = { backgrounds: true };
+  });
+  await search.fill("down");
+  await button(page, "Search").click();
+  await expect(dialog(page).getByText("Wallpaper search is unavailable right now.")).toBeVisible();
+  const calls = await page.evaluate(() => window.calls.filter((m) => m.type === "game_ledger/backgrounds"));
+  expect(calls.map((m) => [m.source, m.query, m.page])).toEqual([
+    ["wallhaven", "Starfall Tactics", 1],
+    ["wallhaven", "Starfall Tactics", 2],
+    ["wallhaven", "nothing", 1],
+    ["wallhaven", "down", 1],
+  ]);
+  await noErrors(page);
+});
+
+test("wallpapers wait for a search when nothing is playing", async ({ page }) => {
+  await open(page, {
+    data: withBackgrounds({ "wallhaven:moon:1": { items: [wallpaper("bb1")], pages: 1 } }),
+  });
+  await page.evaluate(() => {
+    delete window.__GL__.data.summary.live; // older answers may leave it out
+    window.__GL__.data.summary.last = null;
+  });
+  await page.clock.runFor(301000); // a reload picks up the change
+  await openLook(page);
+  await button(page, "Wallpapers").click();
+  await expect(dialog(page).getByLabel("Search wallpapers")).toHaveValue("");
+  await expect(dialog(page).locator(".bg-pick[data-kind=wallhaven]")).toHaveCount(0);
+  await dialog(page).getByLabel("Search wallpapers").fill("moon");
+  await button(page, "Search").click();
+  await expect(dialog(page).locator(".bg-pick[data-kind=wallhaven]")).toHaveCount(1);
+  await expect(button(page, "More")).toBeHidden();
+  await noErrors(page);
+});
+
+test("look and feel opens before the first load finishes", async ({ page }) => {
+  await open(page, { data: withBackgrounds(), mount: false });
+  await page.evaluate(() => {
+    window.__GL__.delay = { summary: 60000 };
+    window.mount();
+  });
+  await openLook(page);
+  await button(page, "Wallpapers").click();
+  await expect(dialog(page).getByLabel("Search wallpapers")).toHaveValue("");
+  await button(page, "A game").click();
+  await expect(dialog(page).locator(".bg-picks").first()).toHaveText(/No game artwork yet/);
   await noErrors(page);
 });

@@ -8,6 +8,7 @@ All notable changes to GameLedger are listed here. The format follows
 
 ### Added
 
+- Backgrounds from Steam and Wallhaven in Look and feel: the background equipped on your Steam profile (animated ones play as muted video, still with reduced motion), Points Shop backgrounds of your 30 most played Steam games, and a safe-for-work wallpaper search on wallhaven.cc that starts with the game you are playing. Home Assistant fetches and caches the lists; only images on Steam's and Wallhaven's own hosts are offered.
 - Look and feel: a gear button on the Games page opens themes (Midnight, OLED black, Slate, Synthwave, Forest, Ember), an accent colour, a background (now playing art, any game's artwork, an image link or plain, with blur and strength), card opacity and custom CSS. Changes preview live and are saved for each Home Assistant user, on every device; `?safe` opens the page without custom CSS.
 
 ## [0.4.0] - 2026-12-10
