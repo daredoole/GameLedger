@@ -45,7 +45,7 @@ export const test = base.extend({
  * delay ({kind: ms} on the page clock before a command answers).
  */
 export async function open(page, opts = {}) {
-  if (page.url().startsWith("http://ledger.test")) {
+  if (new URL(page.url()).origin === "http://ledger.test") {
     // A second load in one test: keep the first page's coverage before it is replaced.
     await MCR(coverageOptions).add(await page.coverage.stopJSCoverage());
     await page.coverage.startJSCoverage({ resetOnNavigation: false });
