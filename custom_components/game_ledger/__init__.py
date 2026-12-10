@@ -55,6 +55,7 @@ from .intents import async_remove_intents, async_setup_intents
 from .ledger import Ledger
 from .panel import async_register_cards, async_register_panel, async_unregister_cards, async_unregister_panel
 from .report import async_build, async_send_weekly
+from .statistics import STATISTICS_MINUTE, async_update_statistics
 from .store import Store
 from .websocket_api import async_register_commands
 
@@ -165,6 +166,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: GameLedgerConfigEntry) -
 
         entry.async_on_unload(async_track_time_change(hass, weekly, hour=REPORT_HOUR, minute=0, second=0))
     entry.async_create_background_task(hass, tick(), "GameLedger first sync")
+
+    async def hourly(_now: datetime | None = None) -> None:
+        await async_update_statistics(hass, entry, store)
+
+    entry.async_on_unload(async_track_time_change(hass, hourly, minute=STATISTICS_MINUTE, second=0))
+    entry.async_create_background_task(hass, hourly(), "GameLedger statistics")
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     _remove_stale_devices(hass, entry)
     await async_register_cards(hass)

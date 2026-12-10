@@ -1073,6 +1073,19 @@ class Store:
             now() - days * 86400,
         )
 
+    def hourly_play(self, until: int) -> dict[str, dict[int, float]]:
+        """Minutes played in each clock hour before `until`, per platform, from every finished session."""
+        out: dict[str, dict[int, float]] = {}
+        for s in self.q("SELECT platform, start, end FROM sessions WHERE end>start AND start<?", until):
+            hours = out.setdefault(s["platform"], {})
+            t, end = s["start"], min(s["end"], until)
+            while t < end:
+                hour = t - t % 3600
+                stop = min(end, hour + 3600)
+                hours[hour] = hours.get(hour, 0.0) + (stop - t) / 60
+                t = stop
+        return out
+
     def sessions_between(self, start: float, end: float, limit: int = 5000) -> list[dict[str, Any]]:
         """Sessions that overlap [start, end), oldest first."""
         return self.q(

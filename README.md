@@ -138,6 +138,10 @@ automation:
         data: { brightness_pct: 25 }
 ```
 
+### Long-term statistics
+
+GameLedger also keeps hourly statistics of play time for each platform, going back to the first session it knows of (imported history included), not just to the day it was installed. Pick **GameLedger Steam play time** (and the other platforms) in a **Statistics graph** card, with *Change* as the stat type, to see hours per day, week or month. They update a few minutes past each hour.
+
 ## Dashboard cards
 
 ![The now playing, play time per day and gamer cards](docs/images/cards.webp)
