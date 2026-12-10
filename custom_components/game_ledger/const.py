@@ -45,3 +45,10 @@ EPIC_CODE_URL: Final = f"https://www.epicgames.com/id/api/redirect?clientId={EPI
 
 # Earliest believable achievement unlock (Steam's launch); older dates are console placeholders.
 MIN_VALID_TS: Final = 1063324800
+
+# Bus events, also offered as device triggers and described in the logbook.
+SESSION_STARTED: Final = "session_started"
+SESSION_ENDED: Final = "session_ended"
+ACHIEVEMENT_UNLOCKED: Final = "achievement_unlocked"
+EVENT_TYPES: Final = (SESSION_STARTED, SESSION_ENDED, ACHIEVEMENT_UNLOCKED)
+MAX_UNLOCK_EVENTS: Final = 25  # per game and sync; a long offline streak should not flood automations

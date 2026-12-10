@@ -95,6 +95,13 @@
       "description": "Steam hides your games from GameLedger. In Steam, open your profile's privacy settings and set **Game details** to **Public**. This notice clears on the next sync."
     }
   },
+  "device_automation": {
+    "trigger_type": {
+      "session_started": "A game started",
+      "session_ended": "A game stopped",
+      "achievement_unlocked": "An achievement or trophy unlocked"
+    }
+  },
   "entity": {
     "sensor": {
       "now_playing": { "name": "Now playing" },

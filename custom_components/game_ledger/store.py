@@ -307,17 +307,21 @@ class Store:
                     )
 
     # ---- presence sessions --------------------------------------------------------
-    def presence(self, platform: str, game_id: str | None, name: str | None, ts: int, max_gap: int) -> None:
-        """Extend, close or open the platform's live session."""
+    def presence(
+        self, platform: str, game_id: str | None, name: str | None, ts: int, max_gap: int
+    ) -> list[tuple[str, dict[str, Any]]]:
+        """Extend, close or open the platform's live session; returns the sessions that ended or started."""
+        changes: list[tuple[str, dict[str, Any]]] = []
         with self.lock:
             if game_id:
                 self.upsert_game(platform, game_id, name=name)
             current = self.one("SELECT * FROM sessions WHERE platform=? AND open=1 ORDER BY id DESC LIMIT 1", platform)
             if current and (ts - current["end"] > max_gap or current["game_id"] != game_id):
                 self.db.execute("UPDATE sessions SET open=0 WHERE id=?", (current["id"],))
+                changes.append(("session_ended", current))
                 current = None
             if game_id is None:
-                return
+                return changes
             if current:
                 self.db.execute("UPDATE sessions SET end=?, name=? WHERE id=?", (ts, name, current["id"]))
             else:
@@ -325,15 +329,34 @@ class Store:
                     "INSERT INTO sessions(platform,game_id,name,start,end,open) VALUES(?,?,?,?,?,1)",
                     (platform, game_id, name, ts, ts),
                 )
+                started = {"platform": platform, "game_id": game_id, "name": name, "start": ts, "end": ts}
+                changes.append(("session_started", started))
+        return changes
 
-    def end_session(self, platform: str, at: int) -> None:
-        """Close the platform's open session, ending it no later than `at`."""
-        self.run("UPDATE sessions SET open=0, end=MAX(start, MIN(end, ?)) WHERE platform=? AND open=1", at, platform)
+    def end_session(self, platform: str, at: int) -> list[tuple[str, dict[str, Any]]]:
+        """Close the platform's open session, ending it no later than `at`; returns it as ended."""
+        with self.lock:
+            rows = self.q("SELECT * FROM sessions WHERE platform=? AND open=1", platform)
+            self.run(
+                "UPDATE sessions SET open=0, end=MAX(start, MIN(end, ?)) WHERE platform=? AND open=1", at, platform
+            )
+        return [("session_ended", {**row, "end": max(row["start"], min(row["end"], at))}) for row in rows]
 
     # ---- achievements -------------------------------------------------------------
-    def put_achievements(self, platform: str, game_id: str, items: list[dict[str, Any]]) -> None:
-        """Upsert a game's achievement list and its unlocked/total/score counts."""
+    def put_achievements(self, platform: str, game_id: str, items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Upsert a game's achievement list and its unlocked/total/score counts.
+
+        Returns the achievements that were known and locked before and are unlocked now, so a
+        first sync of a game's history is not reported as new unlocks.
+        """
         with self.lock:
+            locked = {
+                r["ach_id"]
+                for r in self.q(
+                    "SELECT ach_id FROM achievements WHERE platform=? AND game_id=? AND unlocked=0", platform, game_id
+                )
+            }
+            fresh = [i for i in items if i.get("unlocked") and str(i["id"]) in locked]
             for item in items:
                 self.db.execute(
                     "INSERT INTO achievements(platform,game_id,ach_id,name,description,icon_url,unlocked,"
@@ -368,6 +391,8 @@ class Store:
                 fields["score_total"] = sum(scores)
                 fields["score_unlocked"] = sum(i["score"] for i in items if i.get("unlocked") and i.get("score"))
             self.upsert_game(platform, game_id, **fields)
+            game = self.one("SELECT name FROM games WHERE platform=? AND game_id=?", platform, game_id)
+        return [{**item, "game_id": game_id, "game": (game or {}).get("name")} for item in fresh]
 
     # ---- platform writers -----------------------------------------------------------
     def apply_steam_owned(
