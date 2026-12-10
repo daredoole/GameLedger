@@ -1,0 +1,34 @@
+# Optional: `pip install pre-commit && pre-commit install` runs these before every commit.
+# They use the tools from your development environment (see CONTRIBUTING.md), so versions match CI.
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: ruff check --fix
+        language: system
+        types: [python]
+      - id: ruff-format
+        name: ruff format
+        entry: ruff format
+        language: system
+        types: [python]
+      - id: mypy
+        name: mypy (strict)
+        entry: mypy
+        language: system
+        pass_filenames: false
+        files: ^custom_components/
+      - id: panel-bundle
+        name: Games page bundle is up to date
+        entry: python tools/build_panel.py --check
+        language: system
+        pass_filenames: false
+        files: ^(tools/panel\.html|tools/build_panel\.py|custom_components/game_ledger/frontend/game-ledger-panel\.js)$
+      - id: translations
+        name: translations/en.json matches strings.json
+        entry: python -c "import json,sys; a,b=(json.load(open(p)) for p in sys.argv[1:]); sys.exit(a!=b)"
+        args: [custom_components/game_ledger/strings.json, custom_components/game_ledger/translations/en.json]
+        language: system
+        pass_filenames: false
+        files: ^custom_components/game_ledger/(strings\.json|translations/en\.json)$

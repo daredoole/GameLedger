@@ -1,0 +1,21 @@
+# Groups the generated release notes by label.
+changelog:
+  exclude:
+    labels: [ignore-for-release]
+  categories:
+    - title: New
+      labels: [enhancement]
+    - title: Fixes
+      labels: [bug]
+    - title: Security
+      labels: [security]
+    - title: Accessibility
+      labels: [accessibility]
+    - title: Translations
+      labels: [translations]
+    - title: Documentation
+      labels: [documentation]
+    - title: Dependencies
+      labels: [dependencies, github_actions]
+    - title: Other changes
+      labels: ["*"]
