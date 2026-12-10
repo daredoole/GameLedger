@@ -133,12 +133,12 @@ test("dialog play history uses weeks or months for long histories and hides esti
   await open(page, { data: long });
   for (const name of ["Hollow Lantern", "Tiny Harbor"]) {
     await page.locator("#library .tile", { hasText: name }).click();
-    await expect(dialog(page).locator("h4").first()).toContainText("hatched = estimated");
+    await expect(dialog(page).locator("h4", { hasText: "Play history" })).toContainText("hatched = estimated");
     await dialog(page).locator(".chart svg > rect").first().hover();
     await expect(page.locator("#tip .tt")).toBeVisible();
     await page.keyboard.press("Escape");
   }
   await page.click('#f-est button:text-is("Tracked only")');
   await page.locator("#library .tile", { hasText: "Hollow Lantern" }).click();
-  await expect(dialog(page).locator("h4").first()).toHaveText("Play history");
+  await expect(dialog(page).locator("h4", { hasText: "Play history" })).toHaveText("Play history");
 });

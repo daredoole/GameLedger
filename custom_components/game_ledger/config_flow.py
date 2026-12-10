@@ -30,6 +30,7 @@ from .const import (
     CONF_SOURCES,
     CONF_STEAM_API_KEY,
     CONF_STEAM_ID,
+    CONF_TRACK_FRIENDS,
     CONF_XBOX_API_KEY,
     DEFAULT_IDLE_MINUTES,
     DOMAIN,
@@ -170,7 +171,7 @@ class GameLedgerConfigFlow(ConfigFlow, domain=DOMAIN):
         return self.async_create_entry(
             title=NAME,
             data=self.data,
-            options={CONF_SHOW_PANEL: True, CONF_IDLE_MINUTES: DEFAULT_IDLE_MINUTES},
+            options={CONF_SHOW_PANEL: True, CONF_IDLE_MINUTES: DEFAULT_IDLE_MINUTES, CONF_TRACK_FRIENDS: True},
         )
 
     def _done(self, source: str) -> None:
@@ -256,7 +257,7 @@ class GameLedgerConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class GameLedgerOptionsFlow(OptionsFlow):
-    """Sidebar panel and idle detection."""
+    """Sidebar panel, idle detection and friends."""
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """One form."""
@@ -265,6 +266,7 @@ class GameLedgerOptionsFlow(OptionsFlow):
                 data={
                     CONF_SHOW_PANEL: user_input[CONF_SHOW_PANEL],
                     CONF_IDLE_MINUTES: int(user_input[CONF_IDLE_MINUTES]),
+                    CONF_TRACK_FRIENDS: user_input[CONF_TRACK_FRIENDS],
                 }
             )
         options = self.config_entry.options
@@ -278,6 +280,7 @@ class GameLedgerOptionsFlow(OptionsFlow):
                         min=5, max=60, step=5, unit_of_measurement="min", mode=NumberSelectorMode.SLIDER
                     )
                 ),
+                vol.Required(CONF_TRACK_FRIENDS, default=options.get(CONF_TRACK_FRIENDS, True)): BooleanSelector(),
             }
         )
         return self.async_show_form(step_id="init", data_schema=schema)

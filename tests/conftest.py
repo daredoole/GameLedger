@@ -127,7 +127,32 @@ def stub_steam() -> MagicMock:
     client.assets = AsyncMock(return_value={"10": {"header": "https://cdn/10.jpg"}})
     client.replay = AsyncMock(return_value=None)
     client.achievements = AsyncMock(return_value=[])
+    client.friends = AsyncMock(return_value=[friend("111", "Pal", game_id="10", game_name="Counter-Strike")])
+    client.owned_by = AsyncMock(
+        return_value=[{"game_id": "10", "name": "Counter-Strike", "minutes": 900, "recent": 0, "last_played": 1}]
+    )
+    client.unlocks = AsyncMock(return_value={"WIN": 1796800000})
+    client.details = AsyncMock(return_value={"description": "Shoot", "screenshots": []})
+    client.news = AsyncMock(return_value=[{"id": "1", "title": "Update", "patch": True}])
     return client
+
+
+def friend(friend_id: str, name: str, **extra: Any) -> dict[str, Any]:
+    """A friend as the parsers produce it."""
+    return {
+        "friend_id": friend_id,
+        "name": name,
+        "avatar_url": f"https://a/{friend_id}.jpg",
+        "online": 1,
+        "status": "Online",
+        "game_id": None,
+        "game_name": None,
+        "last_seen": None,
+        "since": 1500000000,
+        "score": None,
+        "private": 0,
+        **extra,
+    }
 
 
 def stub_xbox() -> MagicMock:
@@ -157,6 +182,10 @@ def stub_xbox() -> MagicMock:
     client.presence = AsyncMock(return_value=(None, None))
     client.achievements = AsyncMock(return_value=[])
     client.budget_left = MagicMock(return_value=100)
+    client.friends = AsyncMock(return_value=[friend("2600", "XPal", score=5000)])
+    client.titles_of = AsyncMock(return_value=[])
+    client.unlocks = AsyncMock(return_value={})
+    client.details = AsyncMock(return_value=None)
     return client
 
 
@@ -167,6 +196,7 @@ def stub_epic() -> MagicMock:
     client.library = AsyncMock(return_value={"Sugar": ("ns", "cat")})
     client.playtime = AsyncMock(return_value={"Sugar": 7200})
     client.catalog = AsyncMock(return_value=("Rocket League", ["https://e/c.jpg"], ["https://e/h.jpg"], True))
+    client.details = AsyncMock(return_value={"description": "Cars", "screenshots": []})
     return client
 
 

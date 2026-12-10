@@ -22,6 +22,7 @@ CONF_EPIC_CODE: Final = "epic_code"
 CONF_EPIC_TOKEN: Final = "epic_token"  # noqa: S105 - a config key, not a secret
 CONF_SHOW_PANEL: Final = "show_panel"
 CONF_IDLE_MINUTES: Final = "idle_minutes"
+CONF_TRACK_FRIENDS: Final = "track_friends"
 
 DEFAULT_IDLE_MINUTES: Final = 10
 

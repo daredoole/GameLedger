@@ -14,6 +14,9 @@ const answer = (msg) => {
   const data = cfg.data;
   if (kind === "daily" || kind === "sessions") return data[kind][String(msg.days)] ?? data[kind]["371"];
   if (kind === "game") return data.game[`${msg.platform}/${msg.game_id}`];
+  if (kind === "details") return data.details[`${msg.platform}/${msg.game_id}`] ?? { details: null, news: null };
+  if (kind === "friend") return data.friend[`${msg.platform}/${msg.friend_id}`];
+  if (kind === "unlocks") return data.unlocks[`${msg.platform}/${msg.game_id}/${msg.friend_id}`] ?? { unlocks: {} };
   if (kind === "sync") return { ok: true };
   return data[kind];
 };

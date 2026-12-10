@@ -7,6 +7,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import datetime
 from functools import partial
+import json
 import logging
 import time
 from typing import Any
@@ -26,7 +27,12 @@ REPLAY_FIRST_YEAR = 2022
 ISSUE_URLS = {
     "steam_private": STEAM_PRIVACY_URL,
     "steam_library_private": STEAM_PRIVACY_URL,
+    "steam_friends_private": STEAM_PRIVACY_URL,
 }
+DETAILS_TTL = 7 * 86400  # store pages rarely change
+NEWS_TTL = 6 * 3600
+UNLOCKS_TTL = 3600
+FRIEND_LIBRARY_AGE = 86400
 
 
 @dataclass
@@ -52,6 +58,7 @@ class Ledger:
         xbox: XboxClient | None = None,
         epic: EpicClient | None = None,
         idle_minutes: int = 10,
+        friends: bool = True,
     ) -> None:
         """Clients are None for sources that are not set up."""
         self.hass, self.entry, self.store = hass, entry, store
@@ -67,12 +74,18 @@ class Ledger:
             self._add("steam_library", 900, self.steam_library)
             self._add("steam_achievements", 300, self.steam_achievements)
             self._add("steam_replay", 86400, self.steam_replay)
+            if friends:
+                self._add("steam_friends", 1800, self.steam_friends)
+                self._add("steam_friend_games", 3600, self.steam_friend_games)
         if xbox:
             self._add("xbox_account", 6 * 3600, self.xbox_account)
             self._add("xbox_titles", 1800, self.xbox_titles)
             self._add("xbox_minutes", 3600, self.xbox_minutes)
             self._add("xbox_presence", 240, self.xbox_presence)
             self._add("xbox_achievements", 600, self.xbox_achievements)
+            if friends:
+                self._add("xbox_friends", 1800, self.xbox_friends)
+                self._add("xbox_friend_games", 3600, self.xbox_friend_games)
         if epic:
             self._add("epic", 3600, self.epic_sync)
         self._add("estimates", 1800, self.estimates)
@@ -238,6 +251,29 @@ class Ledger:
         await self.db(self.store.set_meta, "steam_replay", have)
         return fetched
 
+    async def steam_friends(self) -> int:
+        """Friends with status and the game each is in."""
+        assert self.steam
+        friends = await self.steam.friends()
+        self._clear_issue("steam_friends_private")
+        return await self.db(self.store.apply_friends, STEAM, friends, now())
+
+    async def steam_friend_games(self, limit: int = 20) -> int:
+        """Friends' libraries, oldest first, refreshed daily."""
+        assert self.steam
+        done = 0
+        for friend_id in await self.db(self.store.friend_games_queue, STEAM, limit, FRIEND_LIBRARY_AGE):
+            try:
+                games = await self.steam.owned_by(friend_id)
+            except AuthError:
+                raise
+            except ApiError as err:  # one friend failing: try again next run
+                _LOGGER.debug("Steam friend library: %s", err)
+                continue
+            await self.db(self.store.put_friend_games, STEAM, friend_id, games, now())
+            done += 1
+        return done
+
     # ---- Xbox -----------------------------------------------------------------------
     async def _xuid(self) -> str:
         xuid = await self.db(self.store.meta, "xbox_xuid")
@@ -298,11 +334,28 @@ class Ledger:
             done += 1
         return done
 
+    async def xbox_friends(self) -> int:
+        """Friends with presence and gamerscore."""
+        assert self.xbox
+        return await self.db(self.store.apply_friends, XBOX, await self.xbox.friends(), now())
+
+    async def xbox_friend_games(self, limit: int = 3) -> int:
+        """Friends' title histories, a few per hour to stay inside the OpenXBL budget."""
+        assert self.xbox
+        done = 0
+        for friend_id in await self.db(self.store.friend_games_queue, XBOX, limit, FRIEND_LIBRARY_AGE):
+            if self.xbox.budget_left() < 40:  # presence and the owner's own syncs come first
+                break
+            await self.db(self.store.put_friend_games, XBOX, friend_id, await self.xbox.titles_of(friend_id), now())
+            done += 1
+        return done
+
     # ---- Epic -------------------------------------------------------------------------
     async def epic_sync(self) -> int:
         """Epic library names/art (weekly) and lifetime playtime (every run)."""
         assert self.epic
         library = await self.epic.library()
+        await self.db(self.store.set_meta, "epic_catalog_ids", {app: list(ids) for app, ids in library.items()})
         playtime = await self.epic.playtime()
         named = await self.db(self.store.epic_named)
         refresh = time.time() - (await self.db(self.store.meta, "epic_catalog_at", 0)) > 7 * 86400
@@ -337,6 +390,54 @@ class Ledger:
         await self.db(self.store.apply_totals, EPIC, totals, now())
         await self.db(self.store.set_profile, EPIC, self.epic.display_name or "Epic Games")
         return len(totals)
+
+    # ---- on demand (the panel's game and friend views) --------------------------------
+    async def _cached(self, key: str, ttl: int, fetch: Callable[[], Awaitable[Any]]) -> Any:
+        """A cached lookup; on failure the stale value (or None) and a retry next time."""
+        fresh, value = await self.db(self.store.cached, key, ttl)
+        if fresh:
+            return value
+        try:
+            value = await fetch()
+        except ApiError as err:
+            _LOGGER.debug("%s: %s", key.split(":")[0], err)
+            return value
+        await self.db(self.store.cache, key, value)
+        return value
+
+    async def details(self, platform: str, game_id: str) -> dict[str, Any]:
+        """Store facts (release date, studios, genres, screenshots) and news; None where a source has none."""
+        details = news = None
+        key = f"{platform}:{game_id}"
+        if platform == STEAM and self.steam:
+            steam = self.steam
+            details = await self._cached("details:" + key, DETAILS_TTL, lambda: steam.details(game_id))
+            news = await self._cached("news:" + key, NEWS_TTL, lambda: steam.news(game_id))
+        elif platform == XBOX and self.xbox:
+            xbox = self.xbox
+            details = await self._cached("details:" + key, DETAILS_TTL, lambda: xbox.details(game_id))
+        elif platform == EPIC and self.epic:
+            epic = self.epic
+            ids = (await self.db(self.store.meta, "epic_catalog_ids", {})).get(game_id)
+            if ids:
+                details = await self._cached("details:" + key, DETAILS_TTL, lambda: epic.details(*ids))
+        return {"details": details, "news": news}
+
+    async def unlocks(self, platform: str, game_id: str, friend_id: str) -> dict[str, int] | None:
+        """A friend's unlocks for a game (achievement id to time, 0 when locked); None when hidden or unknown."""
+        key = f"unlocks:{platform}:{friend_id}:{game_id}"
+        if platform == STEAM and self.steam:
+            steam = self.steam
+            return await self._cached(key, UNLOCKS_TTL, lambda: steam.unlocks(friend_id, game_id))
+        if platform == XBOX and self.xbox:
+            xbox = self.xbox
+            row = await self.db(
+                self.store.one, "SELECT devices FROM games WHERE platform=? AND game_id=?", XBOX, game_id
+            )
+            devices = json.loads((row or {}).get("devices") or "[]")
+            x360 = bool(devices) and all(d.lower() == "xbox360" for d in devices)
+            return await self._cached(key, UNLOCKS_TTL, lambda: xbox.unlocks(friend_id, game_id, x360))
+        return None
 
     # ---- estimates --------------------------------------------------------------------
     async def estimates(self) -> int:
