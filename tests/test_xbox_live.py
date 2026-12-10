@@ -101,7 +101,8 @@ async def test_signs_in_through_the_xbox_integration_and_routes_every_call(hass:
     assert xsts[2]["json"]["Properties"]["UserTokens"] == ["user-token"]
     calls = session.calls[2:]
     assert all(c[2]["headers"]["Authorization"] == "XBL3.0 x=hash;xsts-token" for c in calls)
-    assert len([c for c in session.calls if "auth.xboxlive.com" in c[1].split("/")[2]]) == 2  # signed in once
+    signing_in = (XboxLiveClient.USER_AUTH, XboxLiveClient.XSTS)
+    assert len([c for c in session.calls if c[1] in signing_in]) == 2  # signed in once
     assert calls[0][2]["headers"]["x-xbl-contract-version"] == "2"
     contracts = {c[1].split("/")[2]: c[2]["headers"]["x-xbl-contract-version"] for c in calls}
     assert contracts["userpresence.xboxlive.com"] == "3" and contracts["peoplehub.xboxlive.com"] == "3"
@@ -136,10 +137,10 @@ async def test_the_xsts_token_is_renewed(hass: HomeAssistant, clock):
     with patch(PATCH_IMPL, AsyncMock(return_value=implementation())):
         await client.account()
         await client.account()
-        assert sum("xsts" in c[1] for c in session.calls) == 1
+        assert sum(c[1] == XboxLiveClient.XSTS for c in session.calls) == 1
         client.xsts = (client.xsts[0], XUID, time.time() + 60)  # about to expire
         await client.account()
-        assert sum("xsts" in c[1] for c in session.calls) == 2
+        assert sum(c[1] == XboxLiveClient.XSTS for c in session.calls) == 2
 
         client, session = await make(hass, {"profile": FakeResponse(401, None)})
         with pytest.raises(ApiError, match="renewing"):
