@@ -15,9 +15,23 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.util import dt as dt_util
 
 from .api import ApiError, AuthError, EpicClient, NeedsAction, PsnClient, SteamClient, XboxClient
-from .const import DOMAIN, EPIC, PSN, PSN_PRIVACY_URL, STEAM, STEAM_PRIVACY_URL, XBOX
+from .const import (
+    ACHIEVEMENT_UNLOCKED,
+    DOMAIN,
+    EPIC,
+    MAX_UNLOCK_EVENTS,
+    PSN,
+    PSN_PRIVACY_URL,
+    SESSION_ENDED,
+    SOURCE_NAMES,
+    STEAM,
+    STEAM_PRIVACY_URL,
+    XBOX,
+)
+from .entity import platform_device
 from .store import Store, now
 
 _LOGGER = logging.getLogger(__name__)
@@ -158,6 +172,40 @@ class Ledger:
             interval = 120 if job.status.get("result") else interval
         job.due = time.time() + interval
 
+    # ---- events -----------------------------------------------------------------------
+    def _fire(self, kind: str, platform: str, data: dict[str, Any]) -> None:
+        """Fire game_ledger_<kind> with the platform's device, so device triggers can match it."""
+        device = platform_device(self.hass, self.entry.entry_id, platform)
+        payload = {"platform": platform, "platform_name": SOURCE_NAMES[platform], **data}
+        if device:
+            payload["device_id"] = device.id
+        self.hass.bus.async_fire(f"{DOMAIN}_{kind}", payload)
+
+    def _fire_sessions(self, changes: list[tuple[str, dict[str, Any]]]) -> None:
+        for kind, row in changes:
+            data = {"game_id": row["game_id"], "game": row["name"], "started_at": _iso(row["start"])}
+            if kind == SESSION_ENDED:
+                data |= {"ended_at": _iso(row["end"]), "minutes": round((row["end"] - row["start"]) / 60)}
+            self._fire(kind, row["platform"], data)
+
+    async def _presence(self, platform: str, game_id: str | None, name: str | None, ts: int, max_gap: int) -> None:
+        self._fire_sessions(await self.db(self.store.presence, platform, game_id, name, ts, max_gap))
+
+    async def _put_achievements(self, platform: str, game_id: str, items: list[dict[str, Any]]) -> None:
+        for item in (await self.db(self.store.put_achievements, platform, game_id, items))[:MAX_UNLOCK_EVENTS]:
+            data = {
+                "game_id": game_id,
+                "game": item["game"],
+                "achievement": item.get("name"),
+                "description": item.get("description"),
+                "icon": item.get("icon"),
+                "rarity": item.get("rarity"),
+                "score": item.get("score"),
+                "tier": item.get("tier"),
+                "unlocked_at": _iso(item["unlocked_at"]) if item.get("unlocked_at") else None,
+            }
+            self._fire(ACHIEVEMENT_UNLOCKED, platform, data)
+
     def _raise_issue(self, issue: str) -> None:
         ir.async_create_issue(
             self.hass,
@@ -199,10 +247,10 @@ class Ledger:
             self.idle_state = idle = {}
         if idle.get("counted"):
             await self.db(self.store.set_meta, "steam_idle", {"game_id": game_id, "name": name, "since": idle["since"]})
-            await self.db(self.store.end_session, STEAM, idle["since"])
+            self._fire_sessions(await self.db(self.store.end_session, STEAM, idle["since"]))
             return None
         await self.db(self.store.set_meta, "steam_idle", None)
-        await self.db(self.store.presence, STEAM, game_id, name, ts, 300)
+        await self._presence(STEAM, game_id, name, ts, 300)
         return name
 
     async def steam_library(self) -> int:
@@ -237,7 +285,7 @@ class Ledger:
                 _LOGGER.debug("Steam achievements %s: %s", appid, err)
                 items = []
             if items:
-                await self.db(self.store.put_achievements, STEAM, appid, items)
+                await self._put_achievements(STEAM, appid, items)
             else:
                 await self.db(self.store.upsert_game, STEAM, appid, ach_synced_at=now(), ach_total=0, ach_unlocked=0)
             await self.db(self.store.upsert_game, STEAM, appid, ach_sig=str(row["minutes_total"]))
@@ -326,7 +374,7 @@ class Ledger:
         """Foreground title."""
         assert self.xbox
         title_id, name = await self.xbox.presence(await self._xuid())
-        await self.db(self.store.presence, XBOX, title_id, name, now(), 900)
+        await self._presence(XBOX, title_id, name, now(), 900)
         return name
 
     async def xbox_achievements(self, limit: int = 12) -> int:
@@ -339,7 +387,7 @@ class Ledger:
                 break
             items = await self.xbox.achievements(xuid, row["game_id"], row["x360"])
             if items:
-                await self.db(self.store.put_achievements, XBOX, row["game_id"], items)
+                await self._put_achievements(XBOX, row["game_id"], items)
             await self.db(self.store.upsert_game, XBOX, row["game_id"], ach_sig=row["sig"], ach_synced_at=now())
             done += 1
         return done
@@ -422,7 +470,7 @@ class Ledger:
         """The game being played, if any."""
         assert self.psn
         title_id, name, _online = await self.psn.presence()
-        await self.db(self.store.presence, PSN, title_id, name, now(), 300)
+        await self._presence(PSN, title_id, name, now(), 300)
         return name
 
     async def psn_trophies(self, limit: int = 10) -> int:
@@ -443,7 +491,7 @@ class Ledger:
             if trophy_set:
                 items = await self.psn.trophies(*trophy_set)
                 if items:
-                    await self.db(self.store.put_achievements, PSN, row["game_id"], items)
+                    await self._put_achievements(PSN, row["game_id"], items)
             await self.db(self.store.upsert_game, PSN, row["game_id"], ach_sig=row["sig"], ach_synced_at=now())
             done += 1
         return done
@@ -524,3 +572,8 @@ class Ledger:
     async def estimates(self) -> int:
         """Rebuild pre-tracking estimates."""
         return await self.db(self.store.rebuild_estimates)
+
+
+def _iso(ts: int) -> str:
+    """A UTC timestamp as ISO 8601, for event data that templates can parse."""
+    return dt_util.utc_from_timestamp(ts).isoformat()

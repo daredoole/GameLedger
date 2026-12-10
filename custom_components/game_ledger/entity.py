@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
@@ -45,3 +47,12 @@ class GameLedgerEntity(CoordinatorEntity[GameLedgerCoordinator]):
         """This entity's slice of the snapshot."""
         data = self.coordinator.data or {}
         return (data.get("platforms") or {}).get(self.source, {}) if self.source else data
+
+
+def platform_device(hass: HomeAssistant, entry_id: str, platform: str) -> dr.DeviceEntry | None:
+    """The device for one platform of the entry, on Home Assistant before and after per-entry identifiers."""
+    registry = dr.async_get(hass)
+    identifier = (DOMAIN, f"{entry_id}_{platform}")
+    if hasattr(registry, "async_get_device_by_identifier"):
+        return registry.async_get_device_by_identifier(identifier, entry_id)
+    return registry.async_get_device(identifiers={identifier})

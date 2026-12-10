@@ -114,6 +114,35 @@ automation:
         data: { brightness_pct: 25 }
 ```
 
+## Events and automation triggers
+
+GameLedger fires three events. Each Steam, Xbox and PlayStation device offers them as triggers in the automation editor (**Device → GameLedger**), and the Logbook shows each one as a single line, such as *Steam started playing Starfall Tactics* or *PlayStation unlocked the gold trophy “Lift Off” in Astro Trail*.
+
+| Event | Data |
+|---|---|
+| `game_ledger_session_started` | `platform`, `platform_name`, `game_id`, `game`, `started_at`, `device_id` |
+| `game_ledger_session_ended` | The same, plus `ended_at` and `minutes` |
+| `game_ledger_achievement_unlocked` | `platform`, `platform_name`, `game_id`, `game`, `achievement`, `description`, `icon`, `rarity`, `score`, `tier` (PlayStation), `unlocked_at`, `device_id` |
+
+Unlocks are reported only for achievements GameLedger has already seen locked. The first sync of a game never floods your automations with old unlocks, and at most 25 unlocks are reported per game per sync.
+
+Example: announce rare unlocks.
+
+```yaml
+automation:
+  - alias: Rare achievement
+    triggers:
+      - trigger: event
+        event_type: game_ledger_achievement_unlocked
+    conditions:
+      - condition: template
+        value_template: "{{ (trigger.event.data.rarity or 100) <= 5 }}"
+    actions:
+      - action: notify.notify
+        data:
+          message: "{{ trigger.event.data.achievement }} in {{ trigger.event.data.game }} ({{ trigger.event.data.rarity }}% of players)"
+```
+
 ## Options
 
 **Settings → Devices & services → GameLedger → Configure**

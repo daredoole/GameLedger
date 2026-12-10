@@ -12,6 +12,7 @@ All notable changes to GameLedger are listed here. The format follows
 - `sensor.playstation_trophy_level`, plus PlayStation now-playing, playing, play time and trophy sensors.
 - A PlayStation filter on the Games page. Trophies show their tier instead of points.
 - A repair notice when PlayStation game history is private.
+- Events: `game_ledger_session_started`, `game_ledger_session_ended` and `game_ledger_achievement_unlocked`, with device triggers on each platform's device and one readable Logbook line per event. Unlocks are only reported for achievements already seen locked, so a first sync never floods automations.
 
 ### Security
 
