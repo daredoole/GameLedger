@@ -2,6 +2,7 @@
 import { data, expect, noErrors, open, test } from "./fixtures.mjs";
 
 const KEY = "game_ledger_look";
+const SECTION_ORDER = ["kpis", "daily", "achievements", "calendar", "when", "top", "recent", "friends", "library"];
 const dialog = (page) => page.locator("#settings");
 const openLook = async (page) => {
   await page.getByRole("button", { name: "Look and feel" }).click();
@@ -183,7 +184,9 @@ test("custom CSS styles only this page, never runs script, and ?safe opens witho
 });
 
 test("reset returns to the default look", async ({ page }) => {
-  await open(page, { userData: { [KEY]: { theme: "ember", accent: "#ffffff", glass: 50, css: "body{}" } } });
+  await open(page, {
+    userData: { [KEY]: { theme: "ember", accent: "#ffffff", glass: 50, css: "body{}", off: ["hero"], density: "compact", order: ["library"] } },
+  });
   await expect.poll(() => theme(page)).toBe("ember");
   await openLook(page);
   await button(page, "Reset to default").click();
@@ -192,7 +195,9 @@ test("reset returns to the default look", async ({ page }) => {
   await button(page, "Save").click();
   expect(await userData(page)).toEqual({
     v: 1, theme: "midnight", accent: null, bg: "ambient", game: null, img: null, video: null, url: "", blur: 70, show: 55, glass: 100, css: "",
+    order: SECTION_ORDER, off: [], density: "comfortable",
   });
+  await expect(page.locator("#hero")).toBeVisible();
   await noErrors(page);
 });
 
@@ -468,5 +473,93 @@ test("Auto follows the system when Home Assistant does not say", async ({ page }
   await page.emulateMedia({ colorScheme: "dark" });
   await setDarkMode(page, true);
   expect(await theme(page)).toBeNull();
+  await noErrors(page);
+});
+
+const order = (page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll("[data-section]")]
+      .sort((a, b) => +a.style.order - +b.style.order)
+      .map((e) => e.dataset.section),
+  );
+const section = (page, k) => page.locator(`[data-section="${k}"]`);
+
+test("layout: sections hide, move and go compact, and are saved for the user", async ({ page }) => {
+  await open(page);
+  expect(await order(page)).toEqual(SECTION_ORDER);
+  await openLook(page);
+  const look = dialog(page);
+  await look.getByRole("checkbox", { name: "Recent achievements" }).uncheck();
+  await expect(section(page, "recent")).toBeHidden();
+  await look.getByRole("checkbox", { name: "Show what you are playing at the top" }).uncheck();
+  await expect(page.locator("#hero")).toBeHidden();
+  await look.getByRole("button", { name: "Move Library up" }).click();
+  await look.getByRole("button", { name: "Move Totals down" }).click();
+  expect(await order(page)).toEqual(["daily", "kpis", "achievements", "calendar", "when", "top", "recent", "library", "friends"]);
+  await expect(look.getByRole("button", { name: "Move Play time up" })).toBeDisabled();
+  await expect(look.getByRole("button", { name: "Move Friends down" })).toBeDisabled();
+
+  await button(page, "Compact").click();
+  await expect(button(page, "Compact")).toHaveAttribute("aria-pressed", "true");
+  expect(await page.evaluate(() => document.documentElement.dataset.density)).toBe("compact");
+  expect(await rootVar(page, "--gap")).toBe("10px");
+
+  await button(page, "Save").click();
+  await expect(dialog(page)).toBeHidden();
+  expect(await userData(page)).toMatchObject({
+    order: ["daily", "kpis", "achievements", "calendar", "when", "top", "recent", "library", "friends"],
+    off: ["recent", "hero"],
+    density: "compact",
+  });
+
+  // Ticking brings a section back.
+  await openLook(page);
+  await look.getByRole("checkbox", { name: "Recent achievements" }).check();
+  await expect(section(page, "recent")).toBeVisible();
+  await button(page, "Comfortable").click();
+  expect(await page.evaluate(() => document.documentElement.dataset.density ?? null)).toBeNull();
+  await noErrors(page);
+});
+
+test("moving a section keeps keyboard focus on its arrows", async ({ page }) => {
+  await open(page);
+  await openLook(page);
+  const look = dialog(page);
+  const up = look.getByRole("button", { name: "Move Play time up" });
+  await up.focus();
+  await page.keyboard.press("Enter");
+  await expect(look.getByRole("button", { name: "Move Play time down" })).toBeFocused(); // at the top: the other arrow
+  await page.keyboard.press("Enter");
+  await expect(look.getByRole("button", { name: "Move Play time down" })).toBeFocused();
+  expect((await order(page)).slice(0, 2)).toEqual(["kpis", "daily"]);
+  const box = look.getByRole("checkbox", { name: "Play time" });
+  await box.focus();
+  await page.keyboard.press("Space");
+  await expect(box).toBeFocused();
+  await expect(box).not.toBeChecked();
+  await noErrors(page);
+});
+
+test("a stored layout is checked: unknown, repeated and missing sections", async ({ page }) => {
+  await open(page, {
+    userData: { [KEY]: { order: ["library", "nope", "library", 7, "__proto__", "kpis"], off: ["friends", "hero", "x", "friends"], density: "tiny" } },
+  });
+  await expect.poll(() => order(page)).toEqual(["library", "kpis", "daily", "achievements", "calendar", "when", "top", "recent", "friends"]);
+  await expect(page.locator("#hero")).toBeHidden();
+  expect(await page.evaluate(() => document.documentElement.dataset.density ?? null)).toBeNull();
+  await open(page, { userData: { [KEY]: { order: "kpis", off: "hero" } } });
+  await expect.poll(() => order(page)).toEqual(SECTION_ORDER);
+  await expect(page.locator("#hero")).toBeVisible();
+  await noErrors(page);
+});
+
+test("charts redraw at their new width when the layout changes", async ({ page }) => {
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await open(page);
+  const width = () => page.evaluate(() => +document.querySelector("#daily svg").getAttribute("viewBox").split(" ")[2]);
+  const half = await width();
+  await openLook(page);
+  await dialog(page).getByRole("checkbox", { name: "Achievements over time" }).uncheck();
+  await expect.poll(width).toBeGreaterThan(half * 1.5); // Play time now has the row to itself
   await noErrors(page);
 });

@@ -168,6 +168,7 @@ The gear button on the **Games** page opens **Look and feel**. Everything previe
 
   Blur and strength sliders set how much it shows.
 - **Card opacity**, from glassy to solid.
+- **Layout**: hide any section of the page (the now-playing header included) and move sections up or down; charts redraw to their new width. **Compact** tightens spacing and covers to fit more on screen.
 - **Custom CSS** for anything else. It only styles this page, for your user. If a rule breaks the page, add `?safe` to the address to open it without your CSS, then fix or reset it.
 
 Background images load straight from their site (Steam's CDN, Wallhaven or your link) in your browser, so that site sees the request.

@@ -134,13 +134,25 @@ button,select,input{font:inherit;color:inherit}
 .note{color:var(--text-3);font-size:12px;margin-left:auto}
 
 /* kpis */
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:var(--gap);margin-bottom:var(--gap)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:var(--gap)}
+/* Sections in the reader's chosen order (style.order). Halves share a row when there is room; one alone fills it. */
+.sections{display:flex;flex-wrap:wrap;gap:var(--gap)}
+.sections>[data-section]{flex:1 1 100%;min-width:0}
+.sections>[data-half]{flex-basis:min(560px,100%)}
+[data-off]{display:none!important}
+/* Compact: tighter spacing and smaller covers, same type sizes. */
+:root[data-density=compact]{--gap:10px;--r:12px}
+:root[data-density=compact] .panel{padding:12px 14px 10px}
+:root[data-density=compact] .kpi{padding:10px 14px}
+:root[data-density=compact] .hero{min-height:170px;padding:16px;gap:16px}
+:root[data-density=compact] .hero-cover{width:96px}
+:root[data-density=compact] .filters{margin:12px 0 10px}
+:root[data-density=compact] .library{grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:12px 10px}
 .kpi{padding:16px 18px}
 .kpi .label{color:var(--text-2);font-size:12.5px}
 .kpi .value{font-size:30px;font-weight:700;letter-spacing:-.02em;margin-top:2px;font-variant-numeric:tabular-nums;text-shadow:0 0 24px rgba(185,216,255,.12)}
 .kpi .sub{color:var(--text-3);font-size:12px;margin-top:2px;min-height:17px}
 
-.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(560px,100%),1fr));gap:var(--gap);margin-bottom:var(--gap)}
 .panel{padding:18px 18px 14px;min-width:0}
 .panel-head{display:flex;align-items:baseline;gap:12px;margin-bottom:10px;flex-wrap:wrap}
 .panel-head h3{margin:0;font-size:15px;font-weight:650}
@@ -195,7 +207,7 @@ details.table td:first-child,details.table th:first-child{text-align:left}
 .pill.tier.bronze{--t:#c98a5a}.pill.tier.silver{--t:#c3cad6}.pill.tier.gold{--t:#e8b93c}.pill.tier.platinum{--t:#b9d3f0}
 
 /* library */
-.lib-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:28px 0 14px}
+.lib-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0 14px}
 .lib-head h3{margin:0;font-size:18px;font-weight:650;flex:1}
 .search{background:var(--surface);border:1px solid var(--ring);border-radius:10px;padding:7px 12px;min-width:220px}
 .search::placeholder{color:var(--text-3)}
@@ -364,7 +376,7 @@ h4{margin:18px 0 10px;font-size:14px;font-weight:650}
 .swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .swatch{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;border:1px solid var(--ring);cursor:pointer;color:var(--text);text-align:left}
 .swatch[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
-.swatch i{width:14px;height:14px;border-radius:50%;flex:none;box-shadow:0 0 0 1px color-mix(in srgb,currentColor 35%,transparent)} /* the swatch's own ink */
+.swatch i{width:14px;height:14px;border-radius:50%;flex:none;box-shadow:0 0 0 1px rgba(127,127,127,.55)} /* mid-grey: shows on dark and light swatches */
 .swatch span{flex:1;font-weight:600}
 .look-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
 .look-row label{display:flex;align-items:center;gap:10px}
@@ -379,6 +391,11 @@ h4{margin:18px 0 10px;font-size:14px;font-weight:650}
 .look-foot{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:14px 24px 18px;border-top:1px solid var(--ring)}
 .look-foot .grow{flex:1}.btn.primary{background:var(--accent);color:var(--on-accent);border-color:transparent;font-weight:650}
 .look-note{font-size:12px}
+.layout-list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px;max-width:460px}
+.layout-list li{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 10px;border:1px solid var(--ring);border-radius:10px;background:var(--surface-2)}
+.layout-list label{flex:1;display:flex;align-items:center;gap:8px}
+.layout-list .btn{padding:3px 9px}
+.layout-list .btn:disabled{opacity:.35;cursor:default}
 @media (max-width:700px){.cmp-row{grid-template-columns:34px minmax(0,1fr)}.cmp-row .v{grid-column:2;text-align:left}}
 </style>
 </head>
@@ -416,44 +433,42 @@ h4{margin:18px 0 10px;font-size:14px;font-weight:650}
     </div>
     <span class="note" id="tracking"></span>
   </div>
-  <div class="kpis" id="kpis"></div>
-  <div class="grid2">
-    <section class="card panel">
+  <div class="sections" id="sections">
+  <div class="kpis" id="kpis" data-section="kpis"></div>
+    <section class="card panel" data-section="daily" data-half>
       <div class="panel-head"><h3>Play time</h3><span class="sub" id="daily-sub"></span><div class="legend" id="daily-legend"></div></div>
       <div class="chart" id="daily"></div>
       <details class="table"><summary>Show as table</summary><div id="daily-table"></div></details>
     </section>
-    <section class="card panel">
+    <section class="card panel" data-section="achievements" data-half>
       <div class="panel-head"><h3>Achievements over time</h3><span class="sub">cumulative unlocks</span><div class="legend" id="ach-legend"></div></div>
       <div class="chart" id="achchart"></div>
       <details class="table"><summary>Show as table</summary><div id="ach-table"></div></details>
     </section>
-  </div>
-  <section class="card panel" style="margin-bottom:var(--gap)">
+  <section class="card panel" data-section="calendar">
     <div class="panel-head"><h3>Play calendar</h3><span class="sub">last 12 months</span><div class="heat-legend" id="heat-legend" style="margin:0 0 0 auto"></div></div>
     <div class="chart" id="heat"></div>
   </section>
-  <section class="card panel" style="margin-bottom:var(--gap)">
+  <section class="card panel" data-section="when">
     <div class="panel-head"><h3>When you play</h3><span class="sub" id="tod-sub"></span><div class="heat-legend" id="tod-legend" style="margin:0 0 0 auto"></div></div>
     <div id="tod"></div>
   </section>
-  <div class="grid2">
-    <section class="card panel">
+    <section class="card panel" data-section="top" data-half>
       <div class="panel-head"><h3>Most played</h3><span class="sub" id="top-sub"></span>
         <div class="seg" id="f-top" style="margin-left:auto"><button data-v="range">This range</button><button data-v="life">Lifetime</button></div></div>
       <div class="top-list" id="top"></div>
     </section>
-    <section class="card panel">
+    <section class="card panel" data-section="recent" data-half>
       <div class="panel-head"><h3>Recent achievements</h3><span class="sub" id="recent-sub"></span></div>
       <div class="ach-col" id="recent"></div>
     </section>
-  </div>
-  <section class="card panel" id="friends-card" hidden>
+  <section class="card panel" id="friends-card" data-section="friends" hidden>
     <div class="panel-head"><h3>Friends</h3><span class="sub" id="friends-sub"></span>
       <input class="search" id="fq" type="search" placeholder="Search friends" aria-label="Search friends" style="margin-left:auto"></div>
     <div class="friends" id="friends"></div>
     <div class="more"><button class="btn" id="fmore" hidden>Show all friends</button></div>
   </section>
+  <div data-section="library">
   <div class="lib-head">
     <h3>Library <span class="muted" id="lib-count" style="font-size:14px;font-weight:500"></span></h3>
     <input class="search" id="q" type="search" placeholder="Search games" aria-label="Search games">
@@ -465,6 +480,8 @@ h4{margin:18px 0 10px;font-size:14px;font-weight:650}
   </div>
   <div class="library" id="library"></div>
   <div class="more"><button class="btn" id="more" hidden>Show more</button></div>
+  </div>
+  </div>
 </div>
 <dialog id="modal" aria-label="Details"></dialog>
 <dialog id="shot" aria-label="Screenshot"></dialog>
@@ -551,6 +568,9 @@ const THEMES={auto:['Auto','#08090d','#eef0f4','#6aabf1'],midnight:['Midnight','
   forest:['Forest','#070d0a','#17231c','#5fd38d'],ember:['Ember','#0f0a08','#251a15','#ff9f43']};
 const BG_KINDS={ambient:'Now playing',game:'A game',steam:'Steam',wallhaven:'Wallpapers',url:'Image link',none:'Plain'};
 const PICKED=['game','steam','wallhaven']; // kinds that show a chosen picture (img)
+// Sections of the page the reader can hide and reorder; the now-playing header can only be hidden.
+const SECTIONS={kpis:'Totals',daily:'Play time',achievements:'Achievements over time',calendar:'Play calendar',when:'When you play',
+  top:'Most played',recent:'Recent achievements',friends:'Friends',library:'Library'};
 const CSS_MAX=20000;
 // Images load from http(s) or this Home Assistant (e.g. /local/wallpaper.jpg); nothing else.
 function imgUrl(u){
@@ -562,16 +582,21 @@ function cleanLook(o){
   o=o&&typeof o==='object'?o:{};
   const num=(v,lo,hi,df)=>v==null||v===''||!Number.isFinite(+v)?df:Math.min(hi,Math.max(lo,Math.round(+v)));
   const bg=Object.hasOwn(BG_KINDS,o.bg)?o.bg:'ambient';
+  const ord=Array.isArray(o.order)?o.order.filter((k,i,a)=>Object.hasOwn(SECTIONS,k)&&a.indexOf(k)===i):[];
   return {v:1,theme:Object.hasOwn(THEMES,o.theme)?o.theme:'midnight',
     accent:typeof o.accent==='string'&&/^#[0-9a-f]{6}$/i.test(o.accent)?o.accent.toLowerCase():null,
     bg,game:typeof o.game==='string'&&o.game.length<=300?o.game:null,img:imgUrl(o.img)?o.img:null,video:imgUrl(o.video)?o.video:null,
     url:typeof o.url==='string'?o.url.slice(0,2048):'',
     blur:num(o.blur,0,80,bg==='ambient'?70:8),show:num(o.show,0,100,bg==='ambient'?55:80),glass:num(o.glass,40,100,100),
-    css:typeof o.css==='string'?o.css.slice(0,CSS_MAX):''};
+    css:typeof o.css==='string'?o.css.slice(0,CSS_MAX):'',
+    order:[...ord,...Object.keys(SECTIONS).filter(k=>!ord.includes(k))],
+    off:Array.isArray(o.off)?[...new Set(o.off.filter(k=>k==='hero'||Object.hasOwn(SECTIONS,k)))]:[],
+    density:o.density==='compact'?'compact':'comfortable'};
 }
 function readLocalLook(){try{return cleanLook(JSON.parse(localStorage.glLook||'null'));}catch(e){return cleanLook(null);}}
 let look=readLocalLook();let lookFetched=false;
 let shown=look; // what the page shows now: the saved look, or the dialog's preview
+let lastLayout=null;
 const cssVar=n=>getComputedStyle(document.documentElement).getPropertyValue('--'+n).trim();
 const surf=()=>cssVar('surface'); // every theme sets it
 // Home Assistant's own mode when it says, else the system's.
@@ -594,6 +619,12 @@ function applyLook(L){
   // Custom CSS is text in a <style>: it styles this page only and cannot run script. ?safe opens without it.
   customCss.textContent=QP.has('safe')?'':L.css;
   if(readColours()&&D.summary)renderAll(); // a new palette: redraw the charts
+  if(L.density==='compact')r.dataset.density='compact';else delete r.dataset.density;
+  $('#hero').toggleAttribute('data-off',L.off.includes('hero'));
+  L.order.forEach((k,i)=>{const el=document.querySelector(`[data-section="${k}"]`);el.style.order=String(i);el.toggleAttribute('data-off',L.off.includes(k));});
+  // Charts size to their box: redraw when the layout changes their width.
+  const layout=L.order.join()+'|'+L.off.join()+'|'+L.density;
+  if(layout!==lastLayout){lastLayout=layout;if(D.summary){renderDaily();renderAch();renderHeat();}}
   const amb=$('#ambient');amb.dataset.kind=L.bg;
   const pic=PICKED.includes(L.bg)?imgUrl(L.img):L.bg==='url'?imgUrl(L.url):null;
   amb.classList.toggle('pick',!!pic);
@@ -677,6 +708,23 @@ function openLook(){
   const urlNote=h('p',{class:'muted look-note url-note'});
   const gameBox=h('div',{},q,picks);const urlBox=h('div',{},url,urlNote);
   const sliders=h('div',{class:'look-row',style:{marginTop:'14px'}},slider('Blur','blur',0,80,'px'),slider('Strength','show',0,100,'%'));
+  const density=h('div',{class:'seg',role:'group','aria-label':'Density'},...[['comfortable','Comfortable'],['compact','Compact']].map(([k,label])=>
+    h('button',{'data-density':k,text:label,onclick:()=>set({density:k})})));
+  const shows=(k,on)=>set({off:on?draft.off.filter(x=>x!==k):[...draft.off,k]});
+  const heroBox=h('input',{type:'checkbox',onchange:e=>shows('hero',e.target.checked)});
+  const layoutList=h('ol',{class:'layout-list','aria-label':'Sections'});let drawnLayout='';
+  // Rebuilt when the order or visibility changes; focus stays on the same control.
+  const drawLayout=()=>{
+    const f=document.activeElement;const fk=layoutList.contains(f)?f.dataset.key:null;
+    layoutList.replaceChildren(...draft.order.map((k,i)=>{const name=SECTIONS[k];
+      const ctl=(key,props)=>{const el=h(props.type?'input':'button',props);el.dataset.key=key;return el;};
+      return h('li',{},h('label',{},ctl(k,{type:'checkbox',checked:!draft.off.includes(k),onchange:e=>shows(k,e.target.checked)}),name),
+        ctl(k+':-1',{class:'btn','aria-label':`Move ${name} up`,text:'↑',disabled:i===0,onclick:()=>move(k,-1)}),
+        ctl(k+':1',{class:'btn','aria-label':`Move ${name} down`,text:'↓',disabled:i===draft.order.length-1,onclick:()=>move(k,1)}));}));
+    if(fk)layoutList.querySelector(`[data-key="${fk}"]`).focus();
+  };
+  const move=(k,dir)=>{const o=[...draft.order];const i=o.indexOf(k);o.splice(i,1);o.splice(i+dir,0,k);set({order:o});
+    const b=layoutList.querySelector(`[data-key="${k}:${dir}"]`);if(b.disabled)layoutList.querySelector(`[data-key="${k}:${-dir}"]`).focus();}; // at an end: the other arrow
   const css=h('textarea',{spellcheck:'false','aria-label':'Custom CSS',maxlength:String(CSS_MAX),placeholder:'.card { border-radius: 4px; }',oninput:e=>set({css:e.target.value})});
   const status=h('span',{class:'muted look-note grow',role:'status'});
   const sync=()=>{
@@ -691,6 +739,9 @@ function openLook(){
     urlNote.classList.toggle('err',bad);
     modal.querySelectorAll('input[type=range]').forEach(i=>{i.value=String(draft[i.dataset.k]);i.nextSibling.textContent=draft[i.dataset.k]+i.dataset.u;});
     if(document.activeElement!==css)css.value=draft.css;
+    density.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.density===draft.density)));
+    heroBox.checked=!draft.off.includes('hero');
+    const lk=draft.order.join()+'|'+draft.off.join();if(lk!==drawnLayout){drawnLayout=lk;drawLayout();}
   };
   const close=()=>dlg.close();
   const modal=h('div',{class:'modal look'},
@@ -700,6 +751,9 @@ function openLook(){
       h('section',{},h('h4',{text:'Accent'}),h('div',{class:'look-row'},accent,accentReset)),
       h('section',{},h('h4',{text:'Background'}),kinds,h('div',{style:{marginTop:'12px'}},gameBox,steamBox,wallBox,urlBox),sliders),
       h('section',{},h('h4',{text:'Cards'}),h('div',{class:'look-row'},slider('Opacity','glass',40,100,'%'))),
+      h('section',{},h('h4',{text:'Layout'}),density,
+        h('label',{class:'look-row',style:{marginTop:'12px'}},heroBox,'Show what you are playing at the top'),layoutList,
+        h('p',{class:'muted look-note',text:'Untick a section to hide it; the arrows move it up or down the page.'})),
       h('section',{},h('h4',{text:'Custom CSS'}),css,h('p',{class:'muted look-note',text:'Styles this page for your user only, on every device. If it breaks the page, open it with ?safe at the end of the address and reset here.'}))),
     h('div',{class:'look-foot'},h('button',{class:'btn',text:'Reset to default',onclick:()=>{draft=cleanLook(null);applyLook(draft);sync();}}),status,
       h('button',{class:'btn',text:'Cancel',onclick:close}),
