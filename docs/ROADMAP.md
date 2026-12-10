@@ -16,7 +16,7 @@ Every release keeps 100% test coverage (Python and browser), the security checks
 ## 0.5: the game page and backlog
 
 - [x] Every game gets its own address, so the back button and sharing work.
-- [ ] Hero header with **Launch** (Steam or Xbox) and **Store** links.
+- [x] **Play** (Steam, GOG Galaxy) and **Store** buttons at the top of a game's details. Xbox has no launcher link a browser can open.
 - [ ] Achievement rarity (Steam global percentages, Xbox rarity, PlayStation earned rate), the rarest unlock, rarity filters and "next to chase".
 - [ ] Session timeline per game: longest and average session, streaks.
 - [ ] Your status (Backlog, Playing, Beaten, 100%, Dropped, Wishlist), rating, notes and price paid (cost per hour).

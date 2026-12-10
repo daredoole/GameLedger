@@ -242,6 +242,7 @@ dialog::backdrop{background:rgba(4,5,8,.72);backdrop-filter:blur(4px)}
 .m-head{display:flex;gap:18px;padding:0 24px;margin-top:-92px;position:relative;z-index:1}
 .m-head .cover{width:118px;aspect-ratio:2/3;border-radius:12px;overflow:hidden;flex:none;box-shadow:0 12px 30px rgba(0,0,0,.55);background:var(--surface-2);position:relative}
 .m-head h2{margin:44px 0 8px;font-size:26px;line-height:1.1;letter-spacing:-.01em}
+.m-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.m-actions .btn{text-decoration:none;color:var(--text)}.m-actions .btn.primary{color:var(--on-accent)}
 .m-body{padding:18px 24px 24px;overflow:auto}
 .m-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:6px 0 18px}
 .m-stats div{background:var(--surface-2);border:1px solid var(--ring);border-radius:12px;padding:10px 12px}
@@ -1251,7 +1252,9 @@ async function openGame(items,start=0,fromRoute=false){
     const G={...det.game,name:det.game.name||g.name};const modal=h('div',{class:'modal'});
     const hero=h('div',{class:'m-hero'});if(hasImg(G,'hero'))hero.style.backgroundImage=`url(${JSON.stringify(G.hero[0])})`;
     hero.append(h('button',{class:'btn m-close','aria-label':'Close',text:'✕',onclick:()=>dlg.close()}));
-    const head=h('div',{class:'m-head'},cover(G,G.name),h('div',{},h('h2',{text:G.name}),h('div',{class:'hero-meta'},...items.map((it,i)=>h('span',{class:'badge '+it.platform,style:{cursor:items.length>1?'pointer':'default',opacity:i===active?1:.55},onclick:()=>{active=i;render();}},h('i'),PL[it.platform])))));
+    const store=storeLink(G);
+    const head=h('div',{class:'m-head'},cover(G,G.name),h('div',{},h('h2',{text:G.name}),h('div',{class:'hero-meta'},...items.map((it,i)=>h('span',{class:'badge '+it.platform,style:{cursor:items.length>1?'pointer':'default',opacity:i===active?1:.55},onclick:()=>{active=i;render();}},h('i'),PL[it.platform]))),
+      h('div',{class:'m-actions'},playLink(G),store)));
     const stats=h('div',{class:'m-stats'},
       h('div',{},h('b',{text:fmtH(G.minutes)}),h('span',{text:'lifetime on '+PL[G.platform]})),
       h('div',{},h('b',{text:G.last_played?ago(G.last_played):'—'}),h('span',{text:'last played'})),
@@ -1294,15 +1297,31 @@ async function openGame(items,start=0,fromRoute=false){
     if(det.sessions.length){body.append(h('h4',{text:'Recent sessions'}),h('div',{class:'sessions'},...det.sessions.slice(0,8).map(s=>h('span',{text:new Date(s.start*1000).toLocaleDateString(undefined,{month:'short',day:'numeric'})+' · '+fmtDur((s.end-s.start)/60)}))));}
     body.append(news,achBox);drawAch();
     modal.append(hero,head,body);dlg.replaceChildren(modal);
-    ws('details',{platform:G.platform,game_id:G.id}).then(r=>{if(dlg.dataset.k===key)fillAbout(r,about,news,hero,G);},()=>{if(dlg.dataset.k===key)about.replaceChildren();});
+    ws('details',{platform:G.platform,game_id:G.id}).then(r=>{if(dlg.dataset.k===key)fillAbout(r,about,news,hero,G,store);},()=>{if(dlg.dataset.k===key)about.replaceChildren();});
   };
   await render();if(!dlg.open)dlg.showModal();
 }
 // The second click of a double click that opened the dialog lands on its backdrop: keep it open.
 document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='modal'&&e.detail<2)e.target.close();});
 const fmtRelease=s=>/^\d{4}-\d{2}-\d{2}$/.test(s)?fmtDay(s,{month:'short',day:'numeric',year:'numeric'}):s;
-function fillAbout(r,about,newsBox,hero,G){
+// Play opens the launcher on this device; only numeric ids become launcher links.
+const LAUNCH={steam:['steam://run/','▶ Play','Opens Steam on this device (installs the game if needed)'],
+  gog:['goggalaxy://openGameView/','▶ Open in GOG Galaxy','Opens GOG Galaxy on this device']};
+function playLink(G){
+  const id=String(G.id);
+  if(!Object.hasOwn(LAUNCH,G.platform)||!/^\d+$/.test(id))return null;
+  const l=LAUNCH[G.platform];
+  return h('a',{class:'btn primary',href:l[0]+id,title:l[2],text:l[1]});
+}
+// The store page: Steam's at once, others once the game's details say where.
+function storeLink(G){
+  const a=ext('https://store.steampowered.com/','Store ↗');a.className='btn';
+  if(G.platform==='steam'&&/^\d+$/.test(String(G.id)))a.href=`https://store.steampowered.com/app/${G.id}/`;else a.hidden=true;
+  return a;
+}
+function fillAbout(r,about,newsBox,hero,G,store){
   const d=r.details;about.replaceChildren();
+  if(d&&safe(d.store_url)){store.href=d.store_url;store.hidden=false;}
   if(d){
     const facts=h('div',{class:'facts'});const rel=d.release_date?fmtRelease(d.release_date):d.coming_soon?'Coming soon':null;
     if(rel)facts.append(h('span',{},'Released ',h('b',{text:rel})));
@@ -1314,7 +1333,7 @@ function fillAbout(r,about,newsBox,hero,G){
     if(facts.childNodes.length)parts.push(facts);
     if(d.genres.length)parts.push(h('div',{class:'chips'},...d.genres.map(x=>h('span',{class:'chip',text:x}))));
     if(d.description)parts.push(h('p',{class:'desc',text:d.description}));
-    const links=[[d.store_url,'Store page ↗'],[d.website,'Official website ↗']].filter(([u])=>safe(u));
+    const links=[[d.website,'Official website ↗']].filter(([u])=>safe(u));
     if(links.length)parts.push(h('div',{class:'links'},...links.map(([u,t])=>ext(u,t))));
     if(parts.length)about.append(h('h4',{text:'About'}),...parts);
     if(d.screenshots.length)about.append(h('h4',{text:`Screenshots (${d.screenshots.length})`}),h('div',{class:'shots'},...d.screenshots.map((x,i)=>

@@ -72,6 +72,10 @@ test("hostile friend, store and news text stays inert, and unsafe links are neve
     det.details.screenshots = [{ thumb: "javascript:window.pwned=1", full: CSS_BREAK }];
     det.news = [{ id: "1", title: XSS, excerpt: XSS, url: "javascript:window.pwned=1", patch: true, date: null }];
     d.game["steam/900001"].friends[0].name = XSS;
+    // A game whose id is not a number never becomes a launcher or store link.
+    const steam = d.games.find((g) => g.id === "900001");
+    d.games.push({ ...steam, id: "1/../../run", name: "Odd id" });
+    d.game["steam/1/../../run"] = { game: d.games.at(-1), achievements: [], daily: [], sessions: [] };
   });
   await open(page, { data: hostile });
   await expect(page.locator("#friends .friend b").first()).toHaveText(XSS);
@@ -85,6 +89,13 @@ test("hostile friend, store and news text stays inert, and unsafe links are neve
   await page.waitForTimeout(300);
   expect(await page.evaluate(() => window.pwned)).toBeUndefined();
   const hrefs = await page.locator("game-ledger-panel a").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
-  expect(hrefs.every((h) => h.startsWith("https://"))).toBe(true);
+  // Links leave over https; the only others are launcher links built from a numeric id.
+  expect(hrefs.every((h) => h.startsWith("https://") || /^steam:\/\/run\/\d+$/.test(h))).toBe(true);
   expect(await page.locator("game-ledger-panel script, game-ledger-panel img[src='x']").count()).toBe(0);
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await page.fill("#q", "odd id");
+  await page.locator("#library .tile", { hasText: "Odd id" }).click();
+  await expect(page.locator("#modal h2")).toHaveText("Odd id");
+  await expect(page.locator("#modal .m-actions a:visible")).toHaveCount(0);
 });

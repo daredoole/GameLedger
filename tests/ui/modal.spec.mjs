@@ -142,3 +142,42 @@ test("dialog play history uses weeks or months for long histories and hides esti
   await page.locator("#library .tile", { hasText: "Hollow Lantern" }).click();
   await expect(dialog(page).locator("h4", { hasText: "Play history" })).toHaveText("Play history");
 });
+
+test("the header offers Play and the store page where they exist", async ({ page }) => {
+  const d = data((x) => {
+    const steam = x.games.find((g) => g.id === "900002");
+    x.games.push({ ...steam, platform: "gog", id: "1207658924", name: "Moonlit Archive", minutes: 90 });
+    x.game["gog/1207658924"] = { game: x.games.at(-1), achievements: [], daily: [], sessions: [] };
+    x.details["gog/1207658924"] = { details: { ...x.details["steam/900001"].details, store_url: "javascript:alert(1)" }, news: null };
+  });
+  await open(page, { data: d });
+  const dlg = dialog(page);
+  const play = dlg.locator(".m-actions a.primary");
+  const store = dlg.getByRole("link", { name: "Store ↗" });
+
+  await page.locator("#library .tile", { hasText: "Starfall Tactics" }).click();
+  await expect(play).toHaveText("▶ Play");
+  await expect(play).toHaveAttribute("href", "steam://run/900001");
+  await expect(store).toHaveAttribute("href", "https://store.steampowered.com/app/900001/");
+  await expect(store).toHaveAttribute("target", "_blank");
+  await page.keyboard.press("Escape");
+
+  await page.locator("#library .tile", { hasText: "Velocity Circuit" }).click(); // Xbox: no launcher link
+  await expect(dlg.locator("h2")).toHaveText("Velocity Circuit");
+  await expect(play).toHaveCount(0);
+  await expect(store).toBeVisible(); // once the details say where
+  await page.keyboard.press("Escape");
+
+  await page.locator("#library .tile", { hasText: "Signal Bay" }).click(); // Epic, no store address: none
+  await expect(dlg.locator(".facts")).toBeVisible();
+  await expect(dlg.locator(".m-actions a:visible")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+
+  await page.fill("#q", "moonlit");
+  await page.locator("#library .tile", { hasText: "Moonlit Archive" }).click();
+  await expect(play).toHaveText("▶ Open in GOG Galaxy");
+  await expect(play).toHaveAttribute("href", "goggalaxy://openGameView/1207658924");
+  await expect(dlg.locator(".facts")).toBeVisible();
+  await expect(store).toBeHidden(); // an unsafe store address is never linked
+  await noErrors(page);
+});
