@@ -27,9 +27,12 @@
       },
       "xbox": {
         "title": "Xbox",
-        "description": "GameLedger reads Xbox through OpenXBL, a free Xbox Live API.\n\n1. Sign in at [{xbox_key_url}]({xbox_key_url}) with your Xbox account.\n2. Create an API key on your profile page and paste it here.",
-        "data": { "xbox_api_key": "OpenXBL API key" },
-        "data_description": { "xbox_api_key": "Leave blank to keep the current key." }
+        "description": "If Home Assistant's own [Xbox integration]({xbox_url}) is set up, pick its account: GameLedger uses that Microsoft sign-in and talks to Xbox Live directly, with no key and no hourly limit.\n\nOtherwise GameLedger reads Xbox through OpenXBL, a free Xbox Live API:\n1. Sign in at [{xbox_key_url}]({xbox_key_url}) with your Xbox account.\n2. Create an API key on your profile page and paste it here.",
+        "data": { "xbox_entry": "Sign in with", "xbox_api_key": "OpenXBL API key" },
+        "data_description": {
+          "xbox_entry": "An account from the Xbox integration, or an OpenXBL key.",
+          "xbox_api_key": "Only for OpenXBL. Leave blank to keep the current key."
+        }
       },
       "psn": {
         "title": "PlayStation",
@@ -72,6 +75,8 @@
       "steam_not_found": "No Steam profile matches that link or name.",
       "steam_private": "Steam hides this library. Set Game details to Public in your Steam privacy settings, then try again.",
       "xbox_auth": "OpenXBL rejected that API key.",
+      "xbox_key_required": "Enter an OpenXBL API key, or pick an account from the Xbox integration.",
+      "xbox_signed_out": "The Xbox integration's sign-in no longer works. Sign in to it again (Reconfigure on the Xbox integration), then try again.",
       "psn_npsso": "PlayStation did not accept that value. Sign in at playstation.com again, then open the link for a fresh one.",
       "epic_code": "Epic did not accept that code. Codes work once and expire within minutes: open the link again for a new one.",
       "gog_code": "GOG did not accept that code. Codes work once and expire within minutes: open the link again for a new one.",
@@ -118,6 +123,14 @@
     "psn_private": {
       "title": "PlayStation game history is private",
       "description": "PlayStation hides your played games from GameLedger. On playstation.com, open **Privacy settings** and set **Gaming | Media** (Games and Game Activity) so you can see it, at least **Only Me**. This notice clears on the next sync."
+    },
+    "xbox_missing": {
+      "title": "Xbox integration is missing",
+      "description": "GameLedger signs in to Xbox Live through Home Assistant's Xbox integration, which has been removed. Set it up again, or switch GameLedger to an OpenXBL key with **Reconfigure**. This notice clears on the next sync."
+    },
+    "xbox_signed_out": {
+      "title": "Xbox sign-in stopped working",
+      "description": "Xbox Live no longer accepts the Xbox integration's Microsoft sign-in. Sign in to the Xbox integration again; GameLedger picks it up on the next sync."
     },
     "gog_private": {
       "title": "GOG play time is private",

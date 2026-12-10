@@ -13,8 +13,9 @@ from typing import Any
 import aiohttp
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceNotFound
+from homeassistant.helpers import config_entry_oauth2_flow
 
-from .const import GOG_CLIENT_ID, GOG_REDIRECT, NINTENDO_DOMAIN
+from .const import GOG_CLIENT_ID, GOG_REDIRECT, NINTENDO_DOMAIN, XBOX_DOMAIN
 from .parsers import (
     parse_epic_catalog_item,
     parse_epic_details,
@@ -22,6 +23,7 @@ from .parsers import (
     parse_epic_playtime,
     parse_gog_stats,
     parse_gog_user,
+    parse_iso,
     parse_nintendo_usage,
     parse_psn_details,
     parse_psn_friends,
@@ -355,6 +357,189 @@ class XboxClient:
     async def details(self, title_id: str) -> dict[str, Any] | None:
         """Microsoft Store facts for a title."""
         return parse_xbox_details(await self.call(f"/marketplace/title/{title_id}"))
+
+    friend_batch = 3  # friends' title histories per hour, inside OpenXBL's budget
+
+
+class XboxLiveClient(XboxClient):
+    """Xbox Live itself, signed in through Home Assistant's own Xbox integration.
+
+    That integration holds the Microsoft sign-in (and refreshes it); GameLedger turns its
+    access token into an Xbox Live (XSTS) token and calls the same services OpenXBL wraps,
+    so the payloads and parsers are shared. Xbox Live's limits are per service and far
+    above OpenXBL's hourly cap.
+    """
+
+    USER_AUTH = "https://user.auth.xboxlive.com/user/authenticate"
+    XSTS = "https://xsts.auth.xboxlive.com/xsts/authorize"
+    CATALOG = "https://displaycatalog.mp.microsoft.com/v7.0/products"
+    friend_batch = 10
+
+    def __init__(self, hass: HomeAssistant, session: aiohttp.ClientSession, entry_id: str) -> None:
+        """The Xbox integration's config entry whose sign-in GameLedger borrows."""
+        super().__init__(session, "", budget=1200)
+        self.hass, self.entry_id = hass, entry_id
+        self.xsts: tuple[str, str, float] | None = None  # (authorization header, xuid, valid until)
+        self.xuid: str | None = None
+
+    async def _microsoft_token(self) -> str:
+        entry = self.hass.config_entries.async_get_entry(self.entry_id)
+        if entry is None or entry.domain != XBOX_DOMAIN:
+            raise NeedsAction("xbox_missing")
+        try:
+            implementation = await config_entry_oauth2_flow.async_get_config_entry_implementation(self.hass, entry)
+            oauth = config_entry_oauth2_flow.OAuth2Session(self.hass, entry, implementation)
+            await oauth.async_ensure_token_valid()
+        except aiohttp.ClientResponseError as err:
+            if 400 <= err.status < 500:
+                raise NeedsAction("xbox_signed_out") from None
+            raise ApiError(f"Microsoft sign-in HTTP {err.status}") from None
+        except (HomeAssistantError, *NETWORK_ERRORS) as err:
+            raise ApiError(f"Microsoft sign-in: {type(err).__name__}") from None
+        return str(oauth.token["access_token"])
+
+    async def _post_auth(self, url: str, body: dict[str, Any]) -> dict[str, Any]:
+        try:
+            async with self.session.post(
+                url, json=body, headers={"x-xbl-contract-version": "1", "Accept": "application/json"}, timeout=TIMEOUT
+            ) as resp:
+                status, data = resp.status, await resp.json(content_type=None) if resp.status == 200 else None
+        except NETWORK_ERRORS as err:
+            raise ApiError(f"Xbox Live sign-in: {type(err).__name__}") from None
+        if status in (400, 401, 403):
+            raise NeedsAction("xbox_signed_out")
+        if status != 200 or not isinstance(data, dict) or not isinstance(data.get("Token"), str):
+            raise ApiError(f"Xbox Live sign-in HTTP {status}")
+        return data
+
+    async def authorization(self) -> str:
+        """An Xbox Live authorization header, renewed before it expires."""
+        if self.xsts and time.time() < self.xsts[2] - 300:
+            return self.xsts[0]
+        access = await self._microsoft_token()
+        user = await self._post_auth(
+            self.USER_AUTH,
+            {
+                "RelyingParty": "http://auth.xboxlive.com",
+                "TokenType": "JWT",
+                "Properties": {"AuthMethod": "RPS", "SiteName": "user.auth.xboxlive.com", "RpsTicket": f"d={access}"},
+            },
+        )
+        xsts = await self._post_auth(
+            self.XSTS,
+            {
+                "RelyingParty": "http://xboxlive.com",
+                "TokenType": "JWT",
+                "Properties": {"UserTokens": [user["Token"]], "SandboxId": "RETAIL"},
+            },
+        )
+        claims = next(iter((xsts.get("DisplayClaims") or {}).get("xui") or []), {})
+        uhs, xuid = str(claims.get("uhs") or ""), str(claims.get("xid") or "")
+        if not uhs or not xuid.isdigit():
+            raise ApiError("Xbox Live did not return the account")
+        until = parse_iso(xsts.get("NotAfter")) or int(time.time()) + 3600
+        self.xsts, self.xuid = (f"XBL3.0 x={uhs};{xsts['Token']}", xuid, until), xuid
+        return self.xsts[0]
+
+    def _route(self, path: str) -> tuple[str, str, dict[str, str] | None]:
+        """OpenXBL path -> (Xbox Live URL, contract version, query)."""
+        parts = [p for p in path.split("/") if p]
+        me = f"xuid({self.xuid})"
+        decorations = "decoration/achievement,image,scid,productId"
+        if parts == ["account"]:
+            return (
+                "https://profile.xboxlive.com/users/me/profile/settings",
+                "2",
+                {"settings": "Gamertag,ModernGamertag,GameDisplayPicRaw,Gamerscore"},
+            )
+        if parts[:2] == ["player", "titleHistory"]:
+            who = f"xuid({parts[2]})" if len(parts) > 2 else me
+            return (
+                f"https://titlehub.xboxlive.com/users/{who}/titles/titlehistory/{decorations}",
+                "2",
+                {"maxItems": "1000"},
+            )
+        if parts == ["player", "stats"]:
+            return "https://userstats.xboxlive.com/batch", "2", None
+        if parts[1:] == ["presence"]:
+            return f"https://userpresence.xboxlive.com/users/xuid({parts[0]})", "3", {"level": "all"}
+        if parts[0] == "achievements":
+            x360 = parts[1] == "x360"
+            xuid, title_id = (parts[2], parts[4]) if x360 else (parts[2], parts[3])
+            return (
+                f"https://achievements.xboxlive.com/users/xuid({xuid})/achievements",
+                "1" if x360 else "2",
+                {"titleId": title_id, "maxItems": "1000"},
+            )
+        if parts == ["friends"]:
+            return (
+                "https://peoplehub.xboxlive.com/users/me/people/social/decoration/detail,preferredColor,presenceDetail",
+                "3",
+                None,
+            )
+        if parts[:2] == ["marketplace", "title"]:
+            return (
+                f"https://titlehub.xboxlive.com/users/{me}/titles/titleid({parts[2]})/decoration/productId",
+                "2",
+                None,
+            )
+        raise ApiError(f"Xbox Live has no route for {parts[0]}")
+
+    async def call(self, path: str, method: str = "GET", body: Any = None, base: str | None = None) -> Any:
+        """Call the Xbox Live service behind an OpenXBL path."""
+        if self.budget_left() <= 0:
+            raise ApiError("Xbox Live hourly budget reached; waiting")
+        auth = await self.authorization()
+        url, contract, query = self._route(path)
+        self.calls.append(time.time())
+        headers = {
+            "Authorization": auth,
+            "x-xbl-contract-version": contract,
+            "Accept": "application/json",
+            "Accept-Language": "en-US",
+        }
+        endpoint = url.split("//", 1)[1].split(".", 1)[0]
+        try:
+            async with self.session.request(
+                method, url, params=query, headers=headers, json=body, timeout=TIMEOUT
+            ) as resp:
+                status = resp.status
+                data = await resp.json(content_type=None) if status == 200 else None
+        except NETWORK_ERRORS as err:
+            raise ApiError(f"Xbox Live {endpoint}: {type(err).__name__}") from None
+        if status == 401:
+            self.xsts = None  # renewed on the next call
+            raise ApiError("Xbox Live sign-in expired; renewing")
+        if status == 429:
+            raise ApiError("Xbox Live rate limit (HTTP 429)")
+        if status != 200:
+            raise ApiError(f"Xbox Live {endpoint} HTTP {status}")
+        return data
+
+    async def account(self) -> dict[str, Any]:
+        """Signed-in account."""
+        account = parse_xbox_account(await self.call("/account"))
+        if not account:
+            raise ApiError("Xbox Live account not returned")
+        return account
+
+    async def details(self, title_id: str) -> dict[str, Any] | None:
+        """Microsoft Store facts for a title, by the product id Xbox Live knows it by."""
+        titles = (await self.call(f"/marketplace/title/{title_id}") or {}).get("titles") or []
+        product = next((t.get("productId") for t in titles if isinstance(t, dict) and t.get("productId")), None)
+        if not isinstance(product, str) or not re.fullmatch(r"[A-Za-z0-9]{12}", product):
+            return None
+        try:
+            async with self.session.get(
+                self.CATALOG,
+                params={"bigIds": product, "market": "US", "languages": "en-US"},
+                headers={"Accept": "application/json"},
+                timeout=TIMEOUT,
+            ) as resp:
+                data = await resp.json(content_type=None) if resp.status == 200 else None
+        except NETWORK_ERRORS as err:
+            raise ApiError(f"Microsoft Store: {type(err).__name__}") from None
+        return parse_xbox_details(data)
 
 
 # ---- Epic Games -------------------------------------------------------------------

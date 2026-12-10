@@ -37,6 +37,7 @@ from .api import (
     PsnClient,
     SteamClient,
     XboxClient,
+    XboxLiveClient,
 )
 from .const import (
     CONF_DB,
@@ -57,6 +58,7 @@ from .const import (
     CONF_TRACK_FRIENDS,
     CONF_WEEKLY_REPORT,
     CONF_XBOX_API_KEY,
+    CONF_XBOX_ENTRY,
     DEFAULT_IDLE_MINUTES,
     DOMAIN,
     EPIC,
@@ -75,11 +77,14 @@ from .const import (
     STEAM_KEY_URL,
     STEAM_PRIVACY_URL,
     XBOX,
+    XBOX_DOMAIN,
     XBOX_KEY_URL,
+    XBOX_URL,
 )
 
 SECRET = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 TEXT = TextSelector()
+OPENXBL = "openxbl"
 PLACEHOLDERS = {
     "steam_key_url": STEAM_KEY_URL,
     "steam_privacy_url": STEAM_PRIVACY_URL,
@@ -89,6 +94,7 @@ PLACEHOLDERS = {
     "psn_npsso_url": PSN_NPSSO_URL,
     "nintendo_url": NINTENDO_URL,
     "gog_code_url": GOG_CODE_URL,
+    "xbox_url": XBOX_URL,
 }
 
 
@@ -107,12 +113,16 @@ async def validate_steam(hass: Any, key: str, steam_id: str) -> tuple[str | None
     return client.steamid, None
 
 
-async def validate_xbox(hass: Any, key: str) -> str | None:
-    """None when the OpenXBL key works, else an error key."""
+async def validate_xbox(hass: Any, key: str, entry_id: str | None = None) -> str | None:
+    """None when the OpenXBL key (or the Xbox integration's sign-in) works, else an error key."""
+    session = async_get_clientsession(hass)
+    client = XboxLiveClient(hass, session, entry_id) if entry_id else XboxClient(session, key)
     try:
-        await XboxClient(async_get_clientsession(hass), key).account()
+        await client.account()
     except AuthError:
         return "xbox_auth"
+    except NeedsAction:
+        return "xbox_signed_out"
     except ApiError:
         return "cannot_connect"
     return None
@@ -240,7 +250,7 @@ class GameLedgerConfigFlow(ConfigFlow, domain=DOMAIN):
             return await getattr(self, f"async_step_{self.pending[0]}")()
         for source, keys in (
             (STEAM, (CONF_STEAM_API_KEY, CONF_STEAM_ID)),
-            (XBOX, (CONF_XBOX_API_KEY,)),
+            (XBOX, (CONF_XBOX_API_KEY, CONF_XBOX_ENTRY)),
             (EPIC, (CONF_EPIC_TOKEN,)),
             (PSN, (CONF_PSN_TOKEN,)),
             (NINTENDO, (CONF_NINTENDO_DEVICE, CONF_NINTENDO_PLAYER)),
@@ -291,21 +301,42 @@ class GameLedgerConfigFlow(ConfigFlow, domain=DOMAIN):
         )
 
     async def async_step_xbox(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """OpenXBL API key."""
+        """Home Assistant's own Xbox sign-in, when there is one, or an OpenXBL API key."""
         errors: dict[str, str] = {}
+        accounts = {e.entry_id: e.title for e in self.hass.config_entries.async_entries(XBOX_DOMAIN)}
         have_key = bool(self.data.get(CONF_XBOX_API_KEY))
         if user_input is not None:
+            via = user_input.get(CONF_XBOX_ENTRY, OPENXBL)
             key = user_input.get(CONF_XBOX_API_KEY) or self.data.get(CONF_XBOX_API_KEY, "")
-            if error := await validate_xbox(self.hass, key):
+            if via == OPENXBL and not key:
+                errors["base"] = "xbox_key_required"
+            elif error := await validate_xbox(self.hass, key, None if via == OPENXBL else via):
                 errors["base"] = error
             else:
-                self.data[CONF_XBOX_API_KEY] = key
+                if via == OPENXBL:
+                    self.data.pop(CONF_XBOX_ENTRY, None)
+                    self.data[CONF_XBOX_API_KEY] = key
+                else:
+                    self.data.pop(CONF_XBOX_API_KEY, None)
+                    self.data[CONF_XBOX_ENTRY] = via
                 self._done(XBOX)
                 return await self._next()
-        key_field = vol.Optional(CONF_XBOX_API_KEY) if have_key else vol.Required(CONF_XBOX_API_KEY)
+        fields: dict[Any, Any] = {}
+        if accounts:
+            current = self.data.get(CONF_XBOX_ENTRY)
+            options = [
+                *({"value": k, "label": v} for k, v in accounts.items()),
+                {"value": OPENXBL, "label": "An OpenXBL API key"},
+            ]
+            default = current if current in accounts else OPENXBL if have_key else next(iter(accounts))
+            fields[vol.Required(CONF_XBOX_ENTRY, default=default)] = SelectSelector(
+                SelectSelectorConfig(options=options, mode=SelectSelectorMode.LIST)
+            )
+        key_field = vol.Optional(CONF_XBOX_API_KEY) if have_key or accounts else vol.Required(CONF_XBOX_API_KEY)
+        fields[key_field] = SECRET
         return self.async_show_form(
             step_id=XBOX,
-            data_schema=vol.Schema({key_field: SECRET}),
+            data_schema=vol.Schema(fields),
             errors=errors,
             description_placeholders=PLACEHOLDERS,
         )

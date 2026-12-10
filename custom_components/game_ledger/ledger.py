@@ -44,6 +44,7 @@ from .const import (
     STEAM,
     STEAM_PRIVACY_URL,
     XBOX,
+    XBOX_URL,
 )
 from .entity import platform_device
 from .store import Store, now
@@ -58,6 +59,8 @@ ISSUE_URLS = {
     "steam_friends_private": STEAM_PRIVACY_URL,
     "psn_private": PSN_PRIVACY_URL,
     "gog_private": GOG_PRIVACY_URL,
+    "xbox_missing": XBOX_URL,
+    "xbox_signed_out": XBOX_URL,
     "nintendo_missing": NINTENDO_URL,
     "nintendo_player": NINTENDO_URL,
 }
@@ -423,11 +426,12 @@ class Ledger:
         assert self.xbox
         return await self.db(self.store.apply_friends, XBOX, await self.xbox.friends(), now())
 
-    async def xbox_friend_games(self, limit: int = 3) -> int:
-        """Friends' title histories, a few per hour to stay inside the OpenXBL budget."""
+    async def xbox_friend_games(self, limit: int | None = None) -> int:
+        """Friends' title histories, a few per hour to stay inside the hourly budget."""
         assert self.xbox
         done = 0
-        for friend_id in await self.db(self.store.friend_games_queue, XBOX, limit, FRIEND_LIBRARY_AGE):
+        batch = limit or self.xbox.friend_batch
+        for friend_id in await self.db(self.store.friend_games_queue, XBOX, batch, FRIEND_LIBRARY_AGE):
             if self.xbox.budget_left() < 40:  # presence and the owner's own syncs come first
                 break
             await self.db(self.store.put_friend_games, XBOX, friend_id, await self.xbox.titles_of(friend_id), now())
