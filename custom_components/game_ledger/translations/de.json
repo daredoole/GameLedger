@@ -291,6 +291,29 @@
         "name": "Spielsitzungen"
       }
     },
+    "event": {
+      "session": {
+        "name": "Spielsitzung",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "session_started": "Gestartet",
+              "session_ended": "Beendet"
+            }
+          }
+        }
+      },
+      "achievement": {
+        "name": "Erfolg",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "achievement_unlocked": "Freigeschaltet"
+            }
+          }
+        }
+      }
+    },
     "image": {
       "cover": {
         "name": "Cover des aktuellen Spiels"

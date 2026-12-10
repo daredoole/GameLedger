@@ -17,6 +17,10 @@
     "calendar": {
       "sessions": { "default": "mdi:calendar-clock" }
     },
+    "event": {
+      "session": { "default": "mdi:controller" },
+      "achievement": { "default": "mdi:trophy" }
+    },
     "image": {
       "cover": { "default": "mdi:image-album" }
     },

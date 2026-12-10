@@ -114,6 +114,8 @@ Polling Epic more often would not make it more precise: Epic only reports a life
 | `sensor.xbox_gamerscore` | `23,450` | |
 | `button.gameledger_sync_now` | | Syncs every account now. |
 | `calendar.gameledger_play_sessions` | `on` | On while a game is being played. Every tracked play session as an event (game, platform, length), for the calendar panel, the calendar card and automations. |
+| `event.gameledger_play_session` | time of the last event | `event_type` is `session_started` or `session_ended`, with the same data as the bus event. Shows in the logbook and works as a state trigger. |
+| `event.gameledger_achievement` | time of the last unlock | `event_type` `achievement_unlocked`, with the unlock's data. |
 | `image.gameledger_now_playing_cover` | | The cover of the game being played, for picture cards and notifications. No image while nothing is played. |
 | `todo.gameledger_backlog` | `3` | Games you marked Backlog, to play (and those Beaten or 100% as done). Add a game by its name, check it off to mark it beaten, and its description is your notes. Works with Assist: "add Hades to my backlog". |
 | `sensor.gameledger_play_time_left_today` | `40 min` | Unknown while no daily limit is set. |
@@ -223,6 +225,8 @@ GameLedger fires these events. Each Steam, Xbox and PlayStation device offers th
 | `game_ledger_session_ended` | The same, plus `ended_at` and `minutes` |
 | `game_ledger_weekly_report` | `entry_id`, `player`, `title`, `message`, `week_start`, `week_end`, `minutes`, `previous_minutes`, `change_minutes`, `days_played`, `platforms`, `top_games`, `busiest_day`, `achievements`, `longest_session`, `device_id` (the GameLedger device) |
 | `game_ledger_achievement_unlocked` | `platform`, `platform_name`, `game_id`, `game`, `achievement`, `description`, `icon`, `rarity`, `score`, `tier` (PlayStation), `unlocked_at`, `device_id` |
+
+The session and achievement events are also the **Play session** and **Achievement** event entities of each player, carrying the same data (without `device_id`), so they show in the logbook and history and can be used as entity state triggers.
 
 Unlocks are reported only for achievements GameLedger has already seen locked. The first sync of a game never floods your automations with old unlocks, and at most 25 unlocks are reported per game per sync.
 

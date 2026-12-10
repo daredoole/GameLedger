@@ -291,6 +291,29 @@
         "name": "Sessions de jeu"
       }
     },
+    "event": {
+      "session": {
+        "name": "Session de jeu",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "session_started": "Commencée",
+              "session_ended": "Terminée"
+            }
+          }
+        }
+      },
+      "achievement": {
+        "name": "Succès",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "achievement_unlocked": "Débloqué"
+            }
+          }
+        }
+      }
+    },
     "image": {
       "cover": {
         "name": "Jaquette du jeu en cours"

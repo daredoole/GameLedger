@@ -202,6 +202,29 @@
     "calendar": {
       "sessions": { "name": "Play sessions" }
     },
+    "event": {
+      "session": {
+        "name": "Play session",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "session_started": "Started",
+              "session_ended": "Ended"
+            }
+          }
+        }
+      },
+      "achievement": {
+        "name": "Achievement",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "achievement_unlocked": "Unlocked"
+            }
+          }
+        }
+      }
+    },
     "image": {
       "cover": { "name": "Now playing cover" }
     },

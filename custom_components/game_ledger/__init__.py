@@ -63,6 +63,7 @@ PLATFORMS = [
     Platform.BINARY_SENSOR,
     Platform.BUTTON,
     Platform.CALENDAR,
+    Platform.EVENT,
     Platform.IMAGE,
     Platform.NUMBER,
     Platform.SWITCH,
