@@ -106,9 +106,9 @@ test("dialog details: gamerscore, rarity pills, locked and untitled achievements
   const dlg = dialog(page);
   await expect(dlg.locator(".m-stats")).toContainText("gamerscore");
   await expect(dlg.locator(".m-stats")).toContainText("250/1,000");
-  await expect(dlg.locator(".pill.ultra")).toHaveText("Ultra rare 0.4%");
-  await expect(dlg.locator(".pill.rare")).toHaveText("Rare 7.5%");
-  await expect(dlg.locator(".ach.locked b")).toHaveText("Achievement");
+  await expect(dlg.locator(".ach-list .pill.ultra")).toHaveText("Ultra rare 0.4%");
+  await expect(dlg.locator(".ach-list .pill.rare")).toHaveText("Rare 7.5%");
+  await expect(dlg.locator(".ach-list .ach.locked b")).toHaveText("Achievement");
   await expect(dlg.locator(".ach-list")).toContainText("60% of players");
   await expect(dlg.locator(".ach-list .ph")).toHaveCount(3); // two without icons and a broken one
   await expect(dlg.locator(".m-hero")).toHaveAttribute("style", /hero\.png/);
@@ -179,5 +179,57 @@ test("the header offers Play and the store page where they exist", async ({ page
   await expect(play).toHaveAttribute("href", "goggalaxy://openGameView/1207658924");
   await expect(dlg.locator(".facts")).toBeVisible();
   await expect(store).toBeHidden(); // an unsafe store address is never linked
+  await noErrors(page);
+});
+
+test("achievements by rarity: the rarest you have, what to chase next, filters and rarest first", async ({ page }) => {
+  const rated = data((d) => {
+    const det = d.game["xbox/1A2B3C4D"];
+    const a = (id, unlocked, rarity) => ({ ach_id: id, name: id, unlocked, unlocked_at: unlocked ? det.game.last_played : null, rarity });
+    det.achievements = [a("Common", 1, 80), a("Gem", 1, 2.5), a("Unrated", 1, null), a("Easy", 0, 70), a("Easier", 0, 90), a("Mid", 0, 40), a("Hard", 0, 5), a("Mystery", 0, null)];
+  });
+  await open(page, { data: rated });
+  await page.locator("#library .tile", { hasText: "Velocity Circuit" }).click();
+  const dlg = dialog(page);
+  const hi = dlg.locator(".ach-hi");
+  await expect(hi.locator("h5")).toHaveText(["Rarest you have", "Next to chase: most players have these"]);
+  await expect(hi.locator("> div").first().locator(".ach b")).toHaveText("Gem");
+  await expect(hi.locator(".ach-col .ach b")).toHaveText(["Easier", "Easy", "Mid"]);
+
+  const list = dlg.locator(".ach-list .ach b");
+  const filter = (name) => dlg.getByRole("group", { name: "Achievements filter" }).getByRole("button", { name });
+  await expect(filter(/^All/)).toHaveText("All (8)");
+  await expect(filter(/^All/)).toHaveAttribute("aria-pressed", "true");
+  await filter(/^Unlocked/).click();
+  await expect(list).toHaveText(["Common", "Gem", "Unrated"]);
+  await filter(/^Locked/).click();
+  await expect(list).toHaveText(["Easy", "Easier", "Mid", "Hard", "Mystery"]);
+  await filter(/^Rare/).click();
+  await expect(filter(/^Rare/)).toHaveText("Rare (10% or less) (2)");
+  await expect(list).toHaveText(["Gem", "Hard"]);
+  await filter(/^All/).click();
+  await dlg.getByRole("button", { name: "Rarest first" }).click();
+  await expect(dlg.getByRole("button", { name: "Rarest first" })).toHaveAttribute("aria-pressed", "true");
+  await expect(list).toHaveText(["Gem", "Hard", "Mid", "Easy", "Common", "Easier", "Unrated", "Mystery"]);
+  await dlg.getByRole("button", { name: "Rarest first" }).click();
+  await expect(list.first()).toHaveText("Common");
+  await noErrors(page);
+});
+
+test("without rarity there are no highlights, no rare filter and no sort; an empty filter says so", async ({ page }) => {
+  const plain = data((d) => {
+    const det = d.game["xbox/1A2B3C4D"];
+    det.achievements = det.achievements.slice(0, 3).map((a) => ({ ...a, unlocked: 1, rarity: null }));
+  });
+  await open(page, { data: plain });
+  await page.locator("#library .tile", { hasText: "Velocity Circuit" }).click();
+  const dlg = dialog(page);
+  await expect(dlg.locator(".ach-list .ach")).toHaveCount(3);
+  await expect(dlg.locator(".ach-hi")).toHaveCount(0);
+  await expect(dlg.getByRole("button", { name: "Rarest first" })).toHaveCount(0);
+  const group = dlg.getByRole("group", { name: "Achievements filter" });
+  await expect(group.getByRole("button")).toHaveText(["All (3)", "Unlocked (3)", "Locked (0)"]);
+  await group.getByRole("button", { name: /^Locked/ }).click();
+  await expect(dlg.locator(".ach-list + p")).toHaveText("None.");
   await noErrors(page);
 });

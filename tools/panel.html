@@ -242,6 +242,11 @@ dialog::backdrop{background:rgba(4,5,8,.72);backdrop-filter:blur(4px)}
 .m-head{display:flex;gap:18px;padding:0 24px;margin-top:-92px;position:relative;z-index:1}
 .m-head .cover{width:118px;aspect-ratio:2/3;border-radius:12px;overflow:hidden;flex:none;box-shadow:0 12px 30px rgba(0,0,0,.55);background:var(--surface-2);position:relative}
 .m-head h2{margin:44px 0 8px;font-size:26px;line-height:1.1;letter-spacing:-.01em}
+.ach-hi{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:12px;margin-bottom:14px}
+.ach-hi h5{margin:0 0 8px;font-size:12px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--text-2)}
+.ach-hi .ach-col{display:grid;gap:8px}
+.ach-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+.ach-tools .btn[aria-pressed=true]{border-color:var(--accent);color:var(--text)}
 .m-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.m-actions .btn{text-decoration:none;color:var(--text)}.m-actions .btn.primary{color:var(--on-accent)}
 .m-body{padding:18px 24px 24px;overflow:auto}
 .m-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:6px 0 18px}
@@ -1265,8 +1270,7 @@ async function openGame(items,start=0,fromRoute=false){
     const friends=det.friends||[];let cmp=null;
     const drawAch=()=>{
       achBox.replaceChildren();if(!det.achievements.length)return;
-      if(!cmp){achBox.append(h('h4',{text:`${achWord(G.platform)} (${det.achievements.filter(a=>a.unlocked).length}/${det.achievements.length})`}),
-        h('div',{class:'ach-list'},...det.achievements.map(a=>achCard({...a,platform:G.platform,game_id:G.id},false))));return;}
+      if(!cmp){drawList();return;}
       const who=cmp.f.name,theirs=cmp.unlocks;
       achBox.append(h('div',{class:'panel-head',style:{marginTop:'18px'}},h('h4',{style:{margin:0},text:`${achWord(G.platform)}: you and ${who}`}),
         h('button',{class:'btn',style:{marginLeft:'auto'},text:'Stop comparing',onclick:()=>{cmp=null;drawAch();}})));
@@ -1284,6 +1288,28 @@ async function openGame(items,start=0,fromRoute=false){
         if(t)card.classList.add('them');return card;})));
       if(!shown.length)achBox.append(h('p',{class:'muted',text:'None.'}));
     };
+    // The list on its own: highlights by rarity (where the platform reports it), filters and a rarest-first sort.
+    const drawList=()=>{
+      const all=det.achievements,word=achWord(G.platform),rated=all.some(a=>a.rarity!=null);
+      const card=a=>achCard({...a,platform:G.platform,game_id:G.id},false);
+      achBox.append(h('h4',{text:`${word} (${all.filter(a=>a.unlocked).length}/${all.length})`}));
+      const hi=h('div',{class:'ach-hi'});
+      const rarest=all.filter(a=>a.unlocked&&a.rarity!=null).sort((a,b)=>a.rarity-b.rarity)[0];
+      const chase=all.filter(a=>!a.unlocked&&a.rarity!=null).sort((a,b)=>b.rarity-a.rarity).slice(0,3);
+      if(rarest)hi.append(h('div',{},h('h5',{text:'Rarest you have'}),card(rarest)));
+      if(chase.length)hi.append(h('div',{},h('h5',{text:'Next to chase: most players have these'}),h('div',{class:'ach-col'},...chase.map(card))));
+      if(hi.childNodes.length)achBox.append(hi);
+      const keep={all:()=>true,unlocked:a=>!!a.unlocked,locked:a=>!a.unlocked,rare:a=>a.rarity!=null&&a.rarity<=10};
+      const label={all:'All',unlocked:'Unlocked',locked:'Locked',rare:'Rare (10% or less)'};
+      const seg=h('div',{class:'seg',role:'group','aria-label':word+' filter'},...Object.keys(keep).filter(k=>k!=='rare'||rated).map(k=>
+        h('button',{'aria-pressed':String(view.filter===k),onclick:()=>{view.filter=k;drawAch();}},`${label[k]} (${all.filter(keep[k]).length})`)));
+      const sort=rated?h('button',{class:'btn','aria-pressed':String(view.rarest),text:'Rarest first',onclick:()=>{view.rarest=!view.rarest;drawAch();}}):null;
+      let shown=all.filter(keep[view.filter]);
+      if(view.rarest)shown=[...shown].sort((a,b)=>(a.rarity??101)-(b.rarity??101)); // unrated last
+      achBox.append(h('div',{class:'ach-tools'},seg,sort),h('div',{class:'ach-list'},...shown.map(card)));
+      if(!shown.length)achBox.append(h('p',{class:'muted',text:'None.'}));
+    };
+    const view={filter:'all',rarest:false};
     const compare=async f=>{let res=null;try{res=await ws('unlocks',{platform:G.platform,game_id:G.id,friend_id:f.id});}catch(e){}
       cmp={f,unlocks:res&&res.unlocks,failed:!res,filter:'all'};drawAch();achBox.scrollIntoView({block:'start'});};
     if(friends.length){const canCmp=G.platform!=='epic'&&det.achievements.length>0;

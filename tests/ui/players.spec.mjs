@@ -104,9 +104,11 @@ test("a player that fails to load after a newer switch is ignored", async ({ pag
   await open(page, { ...h, mount: false });
   await page.evaluate(() => { window.__GL__.delay = Object.fromEntries(["summary", "games", "daily", "timeline", "recent", "sessions", "friends"].map((k) => [k, 400])); window.mount(); });
   await page.clock.runFor(1000);
+  // Both switches start before either answers, however slowly the browser clicks.
+  await page.evaluate(() => { for (const k of Object.keys(window.__GL__.delay)) window.__GL__.delay[k] = 5000; });
   await button(page, "Alex").click();
   await button(page, "Player One").click();
-  await page.clock.runFor(1000);
+  await page.clock.runFor(6000);
   await expect(button(page, "Player One")).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#library .tile")).toHaveCount(12);
   expect(await page.evaluate(() => localStorage.gsPlayer)).toBe(ME);
