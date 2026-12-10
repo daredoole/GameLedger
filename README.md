@@ -152,6 +152,18 @@ title: Gaming
 days: 14
 ```
 
+## Look and feel
+
+The gear button on the **Games** page opens **Look and feel**. Everything previews as you change it; **Save** keeps it for your Home Assistant user on every device, and **Cancel** puts it back.
+
+- **Themes**: Midnight, OLED black, Slate, Synthwave, Forest and Ember. Each keeps every platform colour readable in the charts.
+- **Accent colour** for highlights, focus rings and sliders.
+- **Background**: the art of what you are playing (the default), any game's artwork from your library, an image link (any `http(s)` address, or a file in your `www` folder as `/local/wallpaper.jpg`), or plain. Blur and strength sliders set how much it shows.
+- **Card opacity**, from glassy to solid.
+- **Custom CSS** for anything else. It only styles this page, for your user. If a rule breaks the page, add `?safe` to the address to open it without your CSS, then fix or reset it.
+
+Images from an address load straight from that site in your browser, so that site sees the request.
+
 ## Households
 
 Add GameLedger again (**Settings → Devices & services → Add integration → GameLedger**) for each player. Give them a name and, optionally, link their Home Assistant person.

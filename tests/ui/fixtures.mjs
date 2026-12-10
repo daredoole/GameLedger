@@ -43,7 +43,8 @@ export const test = base.extend({
 /**
  * Open the panel. Options: data (object), fail ({kind: true}), narrow, hassFirst, mount,
  * storage ({key: value} for localStorage), query (search string), now (epoch ms),
- * delay ({kind: ms} on the page clock before a command answers), players ({entry_id: data}) and user.
+ * delay ({kind: ms} on the page clock before a command answers), players ({entry_id: data}), user and
+ * userData (Home Assistant's per-user frontend storage, {key: value}).
  */
 export async function keepCoverage(page) {
   if (new URL(page.url()).origin === "http://ledger.test") {
@@ -65,6 +66,7 @@ export async function open(page, opts = {}) {
     mount: opts.mount,
     players: opts.players,
     user: opts.user,
+    userData: opts.userData,
   };
   await page.addInitScript(
     ([c, storage]) => {
