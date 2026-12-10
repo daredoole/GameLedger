@@ -30,7 +30,7 @@ Every release keeps 100% test coverage (Python and browser), the security checks
 - [x] To-do entity for the backlog.
 - [x] Image entity with the now-playing cover.
 - [x] Event entities for sessions and achievements.
-- [ ] Long-term statistics of play time per platform.
+- [x] Long-term statistics of play time per platform.
 - [ ] Streak, achievements-this-week and most-played-this-week sensors.
 - [ ] Blueprints: rare achievement alert, game started scene, backlog nudge.
 
