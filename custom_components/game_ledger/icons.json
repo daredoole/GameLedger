@@ -4,6 +4,9 @@
       "now_playing": { "default": "mdi:controller" },
       "play_time_today": { "default": "mdi:timer-outline" },
       "play_time_week": { "default": "mdi:calendar-week" },
+      "play_streak": { "default": "mdi:fire" },
+      "achievements_week": { "default": "mdi:trophy-award" },
+      "most_played_week": { "default": "mdi:podium-gold" },
       "lifetime_play_time": { "default": "mdi:history" },
       "achievements": { "default": "mdi:trophy" },
       "gamerscore": { "default": "mdi:star-circle" }
