@@ -60,6 +60,18 @@ OVERALL: tuple[LedgerSensorDescription, ...] = (
     LedgerSensorDescription(
         key="play_time_week", value=_minutes("week"), state_class=SensorStateClass.TOTAL_INCREASING, **DURATION
     ),
+    LedgerSensorDescription(
+        key="play_streak",
+        value=lambda v: v.get("streak", 0),
+        native_unit_of_measurement=UnitOfTime.DAYS,
+        state_class=SensorStateClass.MEASUREMENT,
+    ),
+    LedgerSensorDescription(
+        key="achievements_week",
+        value=lambda v: v.get("achievements_week", 0),
+        state_class=SensorStateClass.TOTAL_INCREASING,
+    ),
+    LedgerSensorDescription(key="most_played_week", value=lambda v: (v.get("top_week") or {}).get("name")),
 )
 
 PER_SOURCE: tuple[LedgerSensorDescription, ...] = (
@@ -129,7 +141,10 @@ class LedgerSensor(GameLedgerEntity, SensorEntity):
 
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:
-        """Game, source and start of the current session."""
+        """Game, source and start of the current session; platform and minutes of the week's top game."""
+        if self.entity_description.key == "most_played_week":
+            top = self.values.get("top_week")
+            return {k: top[k] for k in ("platform", "game_id", "minutes")} if top else None
         if self.entity_description.key != "now_playing" or not self.values.get("playing"):
             return None
         since = self.values.get("since")

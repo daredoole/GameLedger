@@ -108,6 +108,9 @@ Polling Epic more often would not make it more precise: Epic only reports a life
 | `binary_sensor.gameledger_playing` | `on` | Also one per account that reports live play (Steam, Xbox, PlayStation, Nintendo Switch, PC games). |
 | `sensor.gameledger_play_time_today` | `1.5 h` | Also per account. Resets at midnight. |
 | `sensor.gameledger_play_time_this_week` | `9.2 h` | Week starts on Monday. |
+| `sensor.gameledger_play_streak` | `4 d` | Days in a row with at least 5 tracked minutes, up to today (or yesterday, until you play today), as on the Games page. |
+| `sensor.gameledger_achievements_this_week` | `7` | Unlocks since Monday. |
+| `sensor.gameledger_most_played_this_week` | `Starfall Tactics` | `platform`, `game_id` and `minutes` attributes. Unknown until something is played this week. |
 | `sensor.steam_lifetime_play_time` | `1,204 h` | One per account. |
 | `sensor.steam_achievements` | `412` | Steam, Xbox and PlayStation (trophies). |
 | `sensor.playstation_trophy_level` | `214` | PlayStation only. |

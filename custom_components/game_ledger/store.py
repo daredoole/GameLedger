@@ -63,6 +63,8 @@ EST_GAP_DAYS = 14  # days between two evidence days that may share the time
 EST_GAP_WEIGHT = 0.25  # weight of an in-between day relative to an evidence day
 REPLAY_DAY_CAP = 720
 LIVE_WINDOW = 420  # an open session older than this is not "now playing"
+STREAK_MINUTES = 5  # tracked minutes that make a day count as played, as on the Games page
+STREAK_MAX_DAYS = 4096
 TABLES_PER_GAME = ("games", "samples", "daily", "sessions", "estimates", "achievements")
 
 
@@ -1417,7 +1419,54 @@ class Store:
         out["week"] = sum(p["week"] for p in out["platforms"].values())
         out["screen_time"] = self.screen_time_status(out["today"], today)
         out["backlog"] = self.backlog()
+        out["streak"] = self.play_streak(tracked, today)
+        out["achievements_week"] = (
+            self.one(
+                "SELECT COUNT(*) n FROM achievements WHERE unlocked=1 AND unlocked_at>=?",
+                self.day_start(week_key),
+            )
+            or {}
+        ).get("n", 0)
+        out["top_week"] = self.top_game(r for r in tracked if r["day"] >= week_key)
         return out
+
+    @staticmethod
+    def top_game(rows: Iterable[dict[str, Any]]) -> dict[str, Any] | None:
+        """The game with the most tracked minutes in the rows (the first by name on a tie)."""
+        totals: dict[tuple[str, str], dict[str, Any]] = {}
+        for r in rows:
+            game = totals.setdefault((r["platform"], r["id"]), {**r, "minutes": 0.0})
+            game["minutes"] += r["minutes"]
+        best = min(totals.values(), key=lambda g: (-g["minutes"], g["name"] or ""), default=None)
+        if best is None:
+            return None
+        return {
+            "name": best["name"] or best["id"],
+            "platform": best["platform"],
+            "game_id": best["id"],
+            "minutes": round(best["minutes"]),
+        }
+
+    def play_streak(self, recent: list[dict[str, Any]], today: datetime, span: int = 8) -> int:
+        """Days in a row with at least 5 tracked minutes, up to today (or yesterday, while today has less).
+
+        `recent` is the tracked rows of the last `span` days; a streak that reaches back that far is counted
+        again over a longer span.
+        """
+        per_day: dict[str, float] = {}
+        for r in recent:
+            per_day[r["day"]] = per_day.get(r["day"], 0) + r["minutes"]
+        played = {day for day, minutes in per_day.items() if minutes >= STREAK_MINUTES}
+        day = today if today.strftime("%Y-%m-%d") in played else today - timedelta(days=1)
+        streak = 0
+        while day.strftime("%Y-%m-%d") in played:
+            streak += 1
+            day -= timedelta(days=1)
+        first = today - timedelta(days=span - 1)
+        if day.date() < first.date() and span < STREAK_MAX_DAYS:
+            longer = min(span * 8, STREAK_MAX_DAYS)
+            return self.play_streak(self.daily(longer, estimates=False, at=today.timestamp()), today, longer)
+        return streak
 
     # ---- screen time ----------------------------------------------------------------
     def screen_time(self) -> dict[str, Any]:

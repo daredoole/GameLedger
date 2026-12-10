@@ -41,7 +41,9 @@ def test_in_window(at, start, end, inside):
 
 def played_today(store: Store, minutes: int) -> None:
     day = datetime.now(store.tz).strftime("%Y-%m-%d")
-    store.daily = lambda *_a, **_k: [{"platform": "steam", "day": day, "minutes": minutes}]  # type: ignore[method-assign]
+    store.daily = lambda *_a, **_k: [  # type: ignore[method-assign]
+        {"platform": "steam", "id": "10", "name": "Ember Vale", "day": day, "minutes": minutes}
+    ]
 
 
 def test_limit_and_curfew_in_the_snapshot(store: Store):

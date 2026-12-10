@@ -254,6 +254,15 @@
       "play_time_week": {
         "name": "Tiempo de juego esta semana"
       },
+      "play_streak": {
+        "name": "Racha de juego"
+      },
+      "achievements_week": {
+        "name": "Logros esta semana"
+      },
+      "most_played_week": {
+        "name": "Más jugado esta semana"
+      },
       "lifetime_play_time": {
         "name": "Tiempo de juego total"
       },
