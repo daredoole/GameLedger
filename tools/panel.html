@@ -1211,11 +1211,42 @@ function renderLibrary(){
   const more=$('#more');more.hidden=list.length<=state.shown;
 }
 
+/* ---------- addresses ---------- */
+// A game's details live at <panel>/game/<platform>/<id>, so the back button and shared links work. Home Assistant
+// routes that address here (ROUTE); to navigate, the panel sets its own address and fires location-changed,
+// which Home Assistant's custom panel host forwards to the page's router.
+let addressed=false,pushedGame=false,routeLoaded=false;
+const gamePath=g=>`/game/${encodeURIComponent(g.platform)}/${encodeURIComponent(g.id)}`;
+function setAddress(path,replace){
+  if(!ROUTE)return false;
+  history.replaceState(history.state,'',ROUTE.prefix+path);
+  dispatchEvent(new CustomEvent('location-changed',{detail:{replace}}));
+  return true;
+}
+function routeChanged(){
+  const m=/^\/game\/([^/]+)\/([^/]+)$/.exec(ROUTE&&ROUTE.path||'');const dlg=$('#modal');
+  if(!m){if(addressed){addressed=false;pushedGame=false;dlg.close();}return;} // back to the page
+  if(!D.summary)return; // opened after the first load
+  let p,id;try{p=decodeURIComponent(m[1]);id=decodeURIComponent(m[2]);}catch(e){return;}
+  if(addressed&&dlg.dataset.k==='game:'+p+'/'+id)return; // already showing it (or about to: our own address coming back)
+  const e=mergedGames().find(x=>x.items.some(i=>i.platform===p&&i.id===id));
+  if(!e)return; // not in this library
+  addressed=true;pushedGame=false;
+  openGame(e.items,e.items.findIndex(i=>i.platform===p&&i.id===id),true);
+}
+document.getElementById('modal').addEventListener('close',()=>{
+  if(!addressed)return;addressed=false;
+  if(pushedGame){pushedGame=false;history.back();}else setAddress('',true); // a shared link: leave without a back step
+});
+
 /* ---------- modal ---------- */
-async function openGame(items){
-  const dlg=$('#modal');let active=0;
+async function openGame(items,start=0,fromRoute=false){
+  const dlg=$('#modal');let active=start;
   const render=async()=>{
-    const g=items[active];let det;const key='game:'+g.platform+'/'+g.id;dlg.dataset.k=key;
+    const g=items[active];let det;const key='game:'+g.platform+'/'+g.id;
+    const wasGame=dlg.open&&dlg.dataset.k.startsWith('game:');dlg.dataset.k=key;
+    if(!fromRoute&&setAddress(gamePath(g),wasGame)){if(!wasGame)pushedGame=true;addressed=true;}
+    fromRoute=false; // later switches between platforms update the address
     try{det=await api(`api/game/${g.platform}/${encodeURIComponent(g.id)}`);}catch(e){det={game:g,achievements:[],daily:[],sessions:[],friends:[]};}
     const G={...det.game,name:det.game.name||g.name};const modal=h('div',{class:'modal'});
     const hero=h('div',{class:'m-hero'});if(hasImg(G,'hero'))hero.style.backgroundImage=`url(${JSON.stringify(G.hero[0])})`;
@@ -1373,6 +1404,7 @@ async function load(){
       const me=ps.find(p=>p.user_id&&p.user_id===HASS.user.id);
       if(me&&me.entry_id!==summary.player){state.player=me.entry_id;return load();}}
     Object.assign(D,{summary,games:games.map(g=>({...g,name:g.name||'Unknown game'})),daily,timeline,recent,sessions,friends,loadedDays:days});renderAll();renderPlayers();
+    if(!routeLoaded){routeLoaded=true;routeChanged();} // a shared game address
   }catch(e){
     if(seq!==loadSeq)return;
     if(state.player){state.player=null;delete localStorage.gsPlayer;return load();} // that player was removed
