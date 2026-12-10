@@ -12,12 +12,12 @@ body:
     attributes:
       label: Which account?
       multiple: true
-      options: [Steam, Xbox, Epic Games, The Games page, Entities]
+      options: [Steam, Xbox, PlayStation, Epic Games, Nintendo Switch, GOG, PC games, The Games page, Look and feel, Dashboard cards, Entities, Assist, Setup]
   - type: input
     id: versions
     attributes:
       label: GameLedger and Home Assistant versions
-      placeholder: "0.1.0 / 2026.12.1"
+      placeholder: "0.4.1 / 2026.12.1"
     validations: { required: true }
   - type: textarea
     id: diagnostics
