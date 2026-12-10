@@ -843,6 +843,20 @@ class Store:
                 out[row["key"][len("details:") :]] = [n for n in names if isinstance(n, str)][:6]
         return out
 
+    def search_achievements(self, query: str, limit: int = 20) -> list[dict[str, Any]]:
+        """Achievements whose name or description contains the query (unlocked first, then the rarest)."""
+        pattern = "%" + query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+        return self.q(
+            "SELECT a.platform, a.game_id, a.ach_id, a.name, a.description, a.icon_url, a.unlocked, a.unlocked_at, "
+            "a.rarity, a.tier, g.name AS game FROM achievements a JOIN games g "
+            "ON g.platform=a.platform AND g.game_id=a.game_id "
+            "WHERE a.name LIKE ? ESCAPE '\\' OR a.description LIKE ? ESCAPE '\\' "
+            "ORDER BY a.unlocked DESC, COALESCE(a.rarity, 101), a.name LIMIT ?",
+            pattern,
+            pattern,
+            limit,
+        )
+
     # ---- the player's own notes ----------------------------------------------------
     def notes(self, platform: str, game_id: str) -> dict[str, Any] | None:
         """Status, rating, notes and price paid for one game, or None."""

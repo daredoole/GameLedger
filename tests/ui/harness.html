@@ -28,6 +28,14 @@ const answer = (msg) => {
   if (kind === "unlocks") return data.unlocks[`${msg.platform}/${msg.game_id}/${msg.friend_id}`] ?? { unlocks: {} };
   if (kind === "sync") return { ok: true };
   // The player's notes: kept in the data, so reopening a game shows them.
+  // Achievements across every game in the data, as the ledger's search finds them.
+  if (kind === "search") {
+    const q = msg.query.toLowerCase();
+    const found = Object.values(data.game).filter(Boolean).flatMap((det) =>
+      det.achievements.filter((a) => `${a.name ?? ""} ${a.description ?? ""}`.toLowerCase().includes(q))
+        .map((a) => ({ ...a, platform: det.game.platform, game_id: det.game.id, game: det.game.name })));
+    return { achievements: found.slice(0, 20) };
+  }
   if (kind === "set_notes") {
     const empty = msg.status == null && msg.rating == null && !msg.notes && msg.price == null;
     const notes = empty ? null : { status: msg.status, rating: msg.rating, notes: msg.notes, price: msg.price, updated: 1 };
