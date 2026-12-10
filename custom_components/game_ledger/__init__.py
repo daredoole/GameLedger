@@ -37,6 +37,7 @@ from .const import (
     XBOX,
 )
 from .coordinator import GameLedgerCoordinator
+from .intents import async_remove_intents, async_setup_intents
 from .ledger import Ledger
 from .panel import async_register_panel, async_unregister_panel
 from .store import Store
@@ -106,6 +107,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: GameLedgerConfigEntry) -
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     if entry.options.get(CONF_SHOW_PANEL, True):
         await async_register_panel(hass)
+    async_setup_intents(hass)
+    entry.async_on_unload(lambda: async_remove_intents(hass))
     entry.async_on_unload(entry.add_update_listener(_async_entry_updated))
     return True
 

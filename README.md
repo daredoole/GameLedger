@@ -34,6 +34,7 @@ hours per day and week, what you're playing now, achievements, friends and lifet
 - **History from before you installed it.** Lifetime totals are placed on the days you were probably playing, using achievement unlock dates, last-played dates, Steam's two-week total and Steam Replay. These estimates are hatched in the charts, and you can hide them.
 - **Everything about a game.** Release date, developer and publisher, genres, Metacritic score, store and official links, a screenshot viewer, and the latest patch notes and news (Steam), with store info for Xbox and Epic games too.
 - **Your friends.** Who is online and what they're playing, games you have in common, play time (Steam, PlayStation) or achievements and Gamerscore (Xbox) side by side, and the games they play that you don't own. On any game, see which friends play it and compare achievements or trophies one by one.
+- **Voice.** Ask Assist how long you've played today or what a friend is playing.
 - **Screen time.** A daily limit and a curfew, with time-left and over-limit sensors and a blueprint that warns, then acts.
 - **PlayStation trophies.** Bronze, silver, gold and platinum on every trophy, trophy points per game, and your trophy level.
 - **No idle time.** If a game is left open (or crashes and its launcher hangs) while Steam shows you as Away, that time is not counted.
@@ -127,6 +128,13 @@ Set a **Daily play limit** (minutes, 0 for none) and a **Curfew** window on the 
 
 The **GameLedger screen time** blueprint warns when time is running low. When the limit is reached or the curfew starts during play, it waits a grace period to save and quit. If a game is still running after that, it runs your actions: a notification, or pausing or turning off the console through its own integration or a smart plug. Today's play counts every connected account. For Xbox and PlayStation, time between syncs is counted from live presence.
 
+## Voice (Assist)
+
+Ask *"How long have I played today?"*, *"How much did I play this week on Xbox?"*, *"What am I playing?"* or *"What is Nova playing?"*. The play-time answer includes the time left when a daily limit is set.
+
+- **Assistants that use an AI model** (OpenAI, Anthropic, Google, Ollama) with **Assist** control enabled pick these up on their own.
+- **The built-in Assist agent** needs the sentences: copy [`custom_sentences/en/game_ledger.yaml`](custom_sentences/en/game_ledger.yaml) to `custom_sentences/en/` in your Home Assistant config folder, then restart.
+
 ## Events and automation triggers
 
 GameLedger fires three events. Each Steam, Xbox and PlayStation device offers them as triggers in the automation editor (**Device → GameLedger**), and the Logbook shows each one as a single line, such as *Steam started playing Starfall Tactics* or *PlayStation unlocked the gold trophy “Lift Off” in Astro Trail*.
@@ -173,6 +181,7 @@ To add or remove an account or replace a key, use **⋮ → Reconfigure**. If a 
 - Downloaded diagnostics leave out every key, token and account id. The NPSSO value is used once to sign in and never stored.
 - Cover art and avatars load straight from Steam, Xbox, PlayStation and Epic's image servers in your browser.
 - For friends, GameLedger stores only what the services show any friend: gamertag, Online ID or profile name, avatar, online status, and their games and achievements. Real names are never stored. Friends who keep their library private stay private.
+- Answers about friends go to whichever voice assistant you ask. With a cloud AI model, that service receives the friend's name and what they are playing.
 - Game info and news come from Steam's public store and news APIs (no key sent) and are cached for a week and six hours respectively.
 
 ## Troubleshooting
