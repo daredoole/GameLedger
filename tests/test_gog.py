@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
+from urllib.parse import urlparse
 
 import aiohttp
 from homeassistant import config_entries
@@ -214,7 +215,7 @@ async def test_get_errors():
     answers = iter([FakeResponse(401, None), FakeResponse(200, stats_page())])
     client, session = gog_client({"/games/stats": lambda kw: next(answers)})
     assert await client.games() == []
-    assert sum("auth.gog.com" in c[1] for c in session.calls) == 2
+    assert sum(c[1] == GogClient.OAUTH for c in session.calls) == 2
     for answer, kind in (
         (FakeResponse(401, None), AuthError),
         (FakeResponse(403, None), NeedsAction),
@@ -275,7 +276,8 @@ async def test_setup_and_reconfigure(hass: HomeAssistant, loaded):
     ):
         result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
         result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_SOURCES: [GOG]})
-        assert result["step_id"] == GOG and "auth.gog.com" in result["description_placeholders"]["gog_code_url"]
+        assert result["step_id"] == GOG
+        assert urlparse(result["description_placeholders"]["gog_code_url"]).hostname == "auth.gog.com"
         result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_GOG_CODE: "nope"})
         assert result["errors"] == {"base": "gog_code"}
         result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_GOG_CODE: "down"})
