@@ -45,12 +45,16 @@ export const test = base.extend({
  * storage ({key: value} for localStorage), query (search string), now (epoch ms),
  * delay ({kind: ms} on the page clock before a command answers), players ({entry_id: data}) and user.
  */
-export async function open(page, opts = {}) {
+export async function keepCoverage(page) {
   if (new URL(page.url()).origin === "http://ledger.test") {
     // A second load in one test: keep the first page's coverage before it is replaced.
     await MCR(coverageOptions).add(await page.coverage.stopJSCoverage());
     await page.coverage.startJSCoverage({ resetOnNavigation: false });
   }
+}
+
+export async function open(page, opts = {}) {
+  await keepCoverage(page);
   await page.clock.install({ time: opts.now ?? NOW });
   const cfg = {
     data: opts.data ?? DEMO,

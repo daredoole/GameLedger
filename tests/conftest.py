@@ -10,6 +10,7 @@ from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 from zoneinfo import ZoneInfo
 
+from homeassistant.components import frontend
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
 import pytest
@@ -270,6 +271,7 @@ async def deps(hass: HomeAssistant, tmp_path: Path) -> None:
     """Real http and websocket_api; frontend and panel_custom marked loaded (no frontend build in tests)."""
     hass.config.config_dir = str(tmp_path)
     hass.config.components.update({"frontend", "panel_custom"})
+    hass.data[frontend.DATA_EXTRA_MODULE_URL] = frontend.UrlManager(lambda *_: None, [])
     assert await async_setup_component(hass, "http", {})
     assert await async_setup_component(hass, "websocket_api", {})
 

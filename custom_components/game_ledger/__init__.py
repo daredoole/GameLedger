@@ -40,7 +40,7 @@ from .const import (
 from .coordinator import GameLedgerCoordinator
 from .intents import async_remove_intents, async_setup_intents
 from .ledger import Ledger
-from .panel import async_register_panel, async_unregister_panel
+from .panel import async_register_cards, async_register_panel, async_unregister_cards, async_unregister_panel
 from .store import Store
 from .websocket_api import async_register_commands
 
@@ -106,6 +106,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: GameLedgerConfigEntry) -
     entry.async_on_unload(async_track_time_interval(hass, tick, TICK, name="GameLedger sync"))
     entry.async_create_background_task(hass, tick(), "GameLedger first sync")
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    await async_register_cards(hass)
     if entry.options.get(CONF_SHOW_PANEL, True):
         await async_register_panel(hass)
     async_setup_intents(hass)
@@ -133,6 +134,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: GameLedgerConfigEntry) 
         others = [e for e in hass.config_entries.async_loaded_entries(DOMAIN) if e.entry_id != entry.entry_id]
         if not any(e.options.get(CONF_SHOW_PANEL, True) for e in others):
             async_unregister_panel(hass)
+        if not others:
+            async_unregister_cards(hass)
         await hass.async_add_executor_job(entry.runtime_data.store.close)
     return unloaded
 
