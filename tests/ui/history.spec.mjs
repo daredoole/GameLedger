@@ -90,3 +90,30 @@ test("only admins with Steam see it", async ({ page }) => {
   await openLook(page);
   await expect(section(page)).toHaveCount(0);
 });
+
+test("imported play is labelled in the chart tooltip and the game's sessions", async ({ page }) => {
+  const imported = data((d) => {
+    const sample = d.daily["371"].filter((r) => !r.est && r.platform === "steam").at(-1);
+    for (const rows of [d.daily["371"], d.daily["9200"]])
+      rows.push({ ...sample, minutes: 90, src: "imported", day: sample.day });
+    const sessions = d.game["steam/900001"].sessions;
+    sessions[0].source = "steam_log";
+    sessions[1].source = "unknown_source";
+  });
+  await open(page, { data: imported });
+  const texts = await page.evaluate(() =>
+    [...document.querySelectorAll("#daily .bar-hit[tabindex='0']")].map((el) => {
+      const r = el.getBoundingClientRect();
+      el.dispatchEvent(new PointerEvent("pointermove", { clientX: r.left + 1, clientY: r.top + 1, bubbles: true }));
+      return document.querySelector("#tip").textContent;
+    }),
+  );
+  expect(texts.filter((t) => t.includes("imported history"))).toHaveLength(1);
+  await page.locator("#hero .hero-main").click();
+  const pills = page.locator("#modal .sessions span");
+  await expect(pills.first()).toContainText("· Steam's log");
+  await expect(pills.first()).toHaveAttribute("title", "Imported from Steam's log");
+  await expect(pills.nth(1)).toHaveText(/^[A-Z][a-z]{2} \d+ · [^·]+$/); // a source the panel does not know: no label
+  await expect(pills.nth(1)).not.toHaveAttribute("title", /.+/);
+  await noErrors(page);
+});

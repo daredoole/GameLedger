@@ -219,5 +219,20 @@ def test_a_050_database_gets_the_backlog_date(tmp_path, clock):
     db.close()
     store = Store(path, TZ)
     assert store.one("SELECT status_since FROM game_notes")["status_since"] == 1234
-    assert store.one("PRAGMA user_version")["user_version"] == 3
+    assert store.one("PRAGMA user_version")["user_version"] == 4
+    store.close()
+
+
+def test_a_060_database_gets_the_day_source(tmp_path):
+    path = tmp_path / "old.db"
+    db = sqlite3.connect(path)
+    db.executescript(
+        "CREATE TABLE daily(platform TEXT, game_id TEXT, day TEXT, minutes REAL, PRIMARY KEY(platform, game_id, day));"
+        "INSERT INTO daily VALUES('steam','1','2026-12-01',30);"
+        "PRAGMA user_version=3;"
+    )
+    db.close()
+    store = Store(path, TZ)
+    assert store.one("SELECT source FROM daily") == {"source": None}  # tracked
+    assert store.one("PRAGMA user_version")["user_version"] == 4
     store.close()

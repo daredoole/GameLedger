@@ -14,6 +14,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.game_ledger.api import NintendoClient
 from custom_components.game_ledger.const import NINTENDO, NINTENDO_DOMAIN
+from custom_components.game_ledger.importers import NINTENDO_HISTORY
 from custom_components.game_ledger.parsers import parse_nintendo_history
 from custom_components.game_ledger.store import Store
 
@@ -116,7 +117,7 @@ def test_history_fills_days_before_tracking_and_live_counting_goes_on(store: Sto
         {"id": "quiet-harbor", "name": "Quiet Harbor", "image": "https://img.test/q.png", "days": {"2026-12-05": 45}},
         {"id": "starfall", "name": "Starfall", "image": None, "days": {"2026-12-09": 10}},  # tracked already
     ]
-    assert store.import_daily_history(NINTENDO, history, "Switch", ts("2026-12-09 12:00")) == 75
+    assert store.import_daily_history(NINTENDO, history, "Switch", ts("2026-12-09 12:00"), NINTENDO_HISTORY) == 75
     assert daily(store) == {
         ("ember-vale", "2026-12-08"): 20,
         ("ember-vale", "2026-12-06"): 30,
@@ -138,8 +139,14 @@ def test_history_fills_days_before_tracking_and_live_counting_goes_on(store: Sto
     )
     assert daily(store)[("ember-vale", "2026-12-08")] == 35
     assert store.one("SELECT minutes_total m FROM games WHERE game_id='ember-vale'")["m"] == 65
+    marked = {(r["id"], r["day"]): r.get("src") for r in store.daily(3650, at=ts("2026-12-09 12:00"))}
+    assert marked == {
+        ("ember-vale", "2026-12-08"): None,  # tracked
+        ("ember-vale", "2026-12-06"): "imported",
+        ("quiet-harbor", "2026-12-05"): "imported",
+    }
     # A second import adds nothing.
-    assert store.import_daily_history(NINTENDO, history, "Switch", ts("2026-12-09 12:00")) == 0
+    assert store.import_daily_history(NINTENDO, history, "Switch", ts("2026-12-09 12:00"), NINTENDO_HISTORY) == 0
 
 
 async def test_the_client_reads_the_loaded_switch(hass: HomeAssistant):

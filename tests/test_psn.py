@@ -637,7 +637,7 @@ def test_older_databases_gain_the_tier_column(tmp_path):
     db.close()
     store = Store(path, ZoneInfo("UTC"))
     assert "tier" in {r["name"] for r in store.q("PRAGMA table_info(achievements)")}
-    assert store.one("PRAGMA user_version")["user_version"] == 3
+    assert store.one("PRAGMA user_version")["user_version"] == 4
     store.close()
     Store(path, ZoneInfo("UTC")).close()  # already current: nothing to do
 

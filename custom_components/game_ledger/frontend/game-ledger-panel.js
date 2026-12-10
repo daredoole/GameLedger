@@ -448,6 +448,7 @@ function renderDaily(){
   }
   for(const r of dailyRows(start)){const i=idx.get(r.day);if(i==null)continue;const b=buckets[i];b[r.platform]+=r.minutes;
     if(r.kind==='month'){b.replay=(b.replay||0)+r.minutes;if(mode!=='month')b[r.platform+'E']+=r.minutes;}else if(r.est)b[r.platform+'E']+=r.minutes;
+    if(r.src)b.imported=(b.imported||0)+r.minutes;
     const nm=r.name||'Unknown';b.games.set(nm,(b.games.get(nm)||0)+r.minutes);}
   $('#daily-sub').textContent=mode==='day'?'hours per day':mode==='week'?'hours per week':'hours per month';
   const ps=platformsShown();const anyEst=buckets.some(b=>ptot(b,'E')>0);
@@ -477,6 +478,7 @@ function renderDaily(){
     const show=ev=>{const topG=[...b.games.entries()].sort((a,c)=>c[1]-a[1])[0];
       showTip(ev,b.label,[...ps.map(p=>({color:C[p],value:fmtDur(b[p]),label:PL[p]+(b[p+'E']>=1?` (~${fmtDur(b[p+'E'])} ${mode==='month'?'estimated':'spread across days'})`:'')})),
         ...(b.replay>=1?[{value:fmtDur(b.replay),label:mode==='month'?'exact, from Steam Replay':'Steam Replay monthly total, days estimated'}]:[]),
+        ...(b.imported>=1?[{value:fmtDur(b.imported),label:'imported history'}]:[]),
         ...(topG?[{value:topG[0],label:'most played'}]:[])],g);};
     g.addEventListener('pointermove',show);g.addEventListener('focus',show);g.addEventListener('pointerleave',hideTip);g.addEventListener('blur',hideTip);
     svg.append(g);});
@@ -815,6 +817,7 @@ function achRow(a){
 }
 /* ---------- Play history import (admins, Steam) ---------- */
 const IMPORT_MAX=3000000; // the server's limit; Home Assistant's websocket takes 4 MiB
+const SOURCES={steam_log:"Steam's log"}; // where an imported session came from
 function historyImport(){
   if(!(HASS.user&&HASS.user.is_admin)||!(D.summary&&D.summary.configured&&D.summary.configured.steam))return null;
   const out=h('p',{class:'muted look-note',role:'status','aria-live':'polite'});
@@ -999,7 +1002,8 @@ async function openGame(items,start=0,fromRoute=false){
     if(sk.best>1)tiles.push([sk.best+' days','longest streak']);
     if(sk.current>1)tiles.push([sk.current+' days','current streak']);
     if(tiles.length)body.append(h('h4',{text:'Sessions and streaks'}),h('div',{class:'m-sessions'},...tiles.map(([b,t])=>h('div',{},h('b',{text:b}),h('span',{text:t})))));
-    if(det.sessions.length){body.append(h('h4',{text:'Recent sessions'}),h('div',{class:'sessions'},...det.sessions.slice(0,8).map(s=>h('span',{text:new Date(s.start*1000).toLocaleDateString(undefined,{month:'short',day:'numeric'})+' · '+fmtDur((s.end-s.start)/60)}))));}
+    if(det.sessions.length){body.append(h('h4',{text:'Recent sessions'}),h('div',{class:'sessions'},...det.sessions.slice(0,8).map(s=>h('span',{title:SOURCES[s.source]?'Imported from '+SOURCES[s.source]:null,
+      text:new Date(s.start*1000).toLocaleDateString(undefined,{month:'short',day:'numeric'})+' · '+fmtDur((s.end-s.start)/60)+(SOURCES[s.source]?' · '+SOURCES[s.source]:'')}))));}
     body.append(news,achBox);drawAch();
     modal.append(hero,head,body);dlg.replaceChildren(modal);
     if(refocus!=null){modal.querySelectorAll('.split-item')[refocus].focus();refocus=null;}

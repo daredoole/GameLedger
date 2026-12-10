@@ -53,6 +53,7 @@ from .const import (
     event_signal,
 )
 from .entity import platform_device
+from .importers import NINTENDO_HISTORY
 from .store import Store, now
 
 _LOGGER = logging.getLogger(__name__)
@@ -567,7 +568,7 @@ class Ledger:
         games = self.nintendo.history()
         if games is None:
             return  # not available yet: try again at the next update
-        minutes = await self.db(self.store.import_daily_history, NINTENDO, games, "Switch", ts)
+        minutes = await self.db(self.store.import_daily_history, NINTENDO, games, "Switch", ts, NINTENDO_HISTORY)
         await self.db(self.store.set_meta, "nintendo_history", {"at": ts, "minutes": minutes})
 
     async def psn_titles(self) -> int:
