@@ -226,6 +226,21 @@
   "exceptions": {
     "not_loaded": {
       "message": "Ese jugador de GameLedger no está configurado o no está cargado."
+    },
+    "game_not_found": {
+      "message": "No hay ningún juego llamado «{name}» en esta biblioteca."
+    },
+    "game_ambiguous": {
+      "message": "Varios juegos coinciden con «{name}»: {games}. Usa su nombre completo."
+    },
+    "item_not_found": {
+      "message": "Ese juego no está en la lista de pendientes."
+    },
+    "rename_not_supported": {
+      "message": "Los juegos conservan su nombre; añade el juego que buscas."
+    },
+    "not_allowed": {
+      "message": "Solo este jugador o un administrador puede cambiar sus juegos."
     }
   },
   "entity": {
@@ -274,6 +289,11 @@
     "calendar": {
       "sessions": {
         "name": "Sesiones de juego"
+      }
+    },
+    "todo": {
+      "backlog": {
+        "name": "Pendientes"
       }
     },
     "number": {

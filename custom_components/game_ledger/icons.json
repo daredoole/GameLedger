@@ -16,6 +16,9 @@
     },
     "calendar": {
       "sessions": { "default": "mdi:calendar-clock" }
+    },
+    "todo": {
+      "backlog": { "default": "mdi:format-list-checks" }
     }
   },
   "services": {

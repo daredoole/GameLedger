@@ -27,7 +27,7 @@ Every release keeps 100% test coverage (Python and browser), the security checks
 ## 0.6: native to Home Assistant
 
 - [x] Calendar entity of play sessions.
-- [ ] To-do entity for the backlog.
+- [x] To-do entity for the backlog.
 - [ ] Image entity with the now-playing cover.
 - [ ] Event entities for sessions and achievements.
 - [ ] Long-term statistics of play time per platform.

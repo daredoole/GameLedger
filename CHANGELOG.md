@@ -9,6 +9,7 @@ All notable changes to GameLedger are listed here. The format follows
 ### Added
 
 - A **Play sessions** calendar: every tracked session is an event with the game, platform and length, so play time shows in Home Assistant's calendar and calendar cards; it is on while a game is being played.
+- A **Backlog** to-do list: games with the Backlog status to play, and Beaten or 100% games as done. Add a game by name (from your library), check it off to mark it beaten, uncheck to put it back, and edit its description to change your notes; changes in the Games page show up straight away.
 
 ## [0.5.0] - 2026-12-10
 

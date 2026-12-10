@@ -55,7 +55,7 @@ CREATE INDEX IF NOT EXISTS friend_games_game ON friend_games(platform, game_id);
 CREATE TABLE IF NOT EXISTS cache(key TEXT PRIMARY KEY, value TEXT, fetched_at INTEGER);
 CREATE TABLE IF NOT EXISTS game_notes(
   platform TEXT, game_id TEXT, status TEXT, rating INTEGER, notes TEXT, price REAL, updated INTEGER,
-  PRIMARY KEY(platform, game_id));
+  status_since INTEGER, PRIMARY KEY(platform, game_id));
 """
 
 EST_DAY_CAP = 300  # minutes per game per day; overflow stays undated
@@ -176,6 +176,13 @@ class Store:
                 if "tier" not in columns:
                     self.db.execute("ALTER TABLE achievements ADD COLUMN tier TEXT")
                 self.db.execute("PRAGMA user_version=2")
+            if version < 3:
+                # When a game got its current status (0.5.0 kept only when its notes last changed).
+                columns = {r[1] for r in self.db.execute("PRAGMA table_info(game_notes)")}
+                if "status_since" not in columns:
+                    self.db.execute("ALTER TABLE game_notes ADD COLUMN status_since INTEGER")
+                self.db.execute("UPDATE game_notes SET status_since=updated WHERE status_since IS NULL")
+                self.db.execute("PRAGMA user_version=3")
 
     def close(self) -> None:
         """Close the connection."""
@@ -866,6 +873,44 @@ class Store:
             game_id,
         )
 
+    def update_notes(self, platform: str, game_id: str, **changes: Any) -> dict[str, Any] | None:
+        """Change some of one game's notes and keep the rest, as one step."""
+        with self.lock:
+            current = self.notes(platform, game_id) or {"status": None, "rating": None, "notes": "", "price": None}
+            merged = {**current, **changes}
+            return self.set_notes(
+                platform, game_id, merged["status"], merged["rating"], merged["notes"] or "", merged["price"]
+            )
+
+    def set_backlog_state(self, platform: str, game_id: str, done: bool | None, notes: str | None) -> None:
+        """Check a game off (Beaten, or 100% kept) or put it back in the backlog; None leaves that part alone."""
+        with self.lock:
+            changes: dict[str, Any] = {}
+            if done is not None:
+                status = (self.notes(platform, game_id) or {}).get("status")
+                changes["status"] = (status if status in ("beaten", "completed") else "beaten") if done else "backlog"
+            if notes is not None:
+                changes["notes"] = notes
+            if changes:
+                self.update_notes(platform, game_id, **changes)
+
+    def backlog(self) -> list[dict[str, Any]]:
+        """Games in the backlog (most recently added first), then those beaten or completed."""
+        return self.q(
+            "SELECT n.platform, n.game_id, g.name, n.status, n.notes FROM game_notes n JOIN games g "
+            "ON g.platform=n.platform AND g.game_id=n.game_id WHERE n.status IN ('backlog','beaten','completed') "
+            "ORDER BY n.status!='backlog', COALESCE(n.status_since, n.updated) DESC, g.name"
+        )
+
+    def find_games(self, name: str, limit: int = 20) -> list[dict[str, Any]]:
+        """Library games named exactly so (ignoring case), or else those whose name contains it; most played first."""
+        key = name.casefold()
+        games = self.q(
+            "SELECT platform, game_id, name FROM games WHERE name IS NOT NULL ORDER BY minutes_total DESC, name"
+        )
+        exact = [g for g in games if g["name"].casefold() == key]
+        return exact or [g for g in games if key in g["name"].casefold()][:limit]
+
     def set_notes(
         self, platform: str, game_id: str, status: str | None, rating: int | None, notes: str, price: float | None
     ) -> dict[str, Any] | None:
@@ -873,17 +918,22 @@ class Store:
         if status is None and rating is None and not notes and price is None:
             self.run("DELETE FROM game_notes WHERE platform=? AND game_id=?", platform, game_id)
             return None
+        ts = now()
         self.run(
-            "INSERT INTO game_notes(platform, game_id, status, rating, notes, price, updated) VALUES(?,?,?,?,?,?,?) "
-            "ON CONFLICT(platform, game_id) DO UPDATE SET status=excluded.status, rating=excluded.rating, "
-            "notes=excluded.notes, price=excluded.price, updated=excluded.updated",
+            "INSERT INTO game_notes(platform, game_id, status, rating, notes, price, updated, status_since) "
+            "VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(platform, game_id) DO UPDATE SET status=excluded.status, "
+            "rating=excluded.rating, notes=excluded.notes, price=excluded.price, updated=excluded.updated, "
+            # A status kept keeps its date: the backlog lists games by when they were added to it.
+            "status_since=CASE WHEN game_notes.status IS excluded.status THEN game_notes.status_since "
+            "ELSE excluded.status_since END",
             platform,
             game_id,
             status,
             rating,
             notes,
             price,
-            now(),
+            ts,
+            ts,
         )
         return self.notes(platform, game_id)
 
@@ -1353,6 +1403,7 @@ class Store:
         out["today"] = sum(p["today"] for p in out["platforms"].values())
         out["week"] = sum(p["week"] for p in out["platforms"].values())
         out["screen_time"] = self.screen_time_status(out["today"], today)
+        out["backlog"] = self.backlog()
         return out
 
     # ---- screen time ----------------------------------------------------------------
