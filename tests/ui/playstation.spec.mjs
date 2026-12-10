@@ -35,8 +35,8 @@ test("a PlayStation game counts trophies and trophy points, and compares with a 
   await expect(dlg.locator(".m-stats")).toContainText("trophy points");
   await expect(dlg.locator(".m-stats")).not.toContainText("gamerscore");
   await expect(dlg.locator("h4", { hasText: "Trophies (" })).toHaveText(/^Trophies \(\d+\/45\)$/);
-  await expect(dlg.locator(".ach .pill.tier.platinum")).toHaveText("Platinum");
-  await expect(dlg.locator(".ach.locked .pill.tier.platinum")).toHaveCount(1);
+  await expect(dlg.locator(".ach-list .ach .pill.tier.platinum")).toHaveText("Platinum");
+  await expect(dlg.locator(".ach-list .ach.locked .pill.tier.platinum")).toHaveCount(1);
   await dlg.getByRole("button", { name: "Compare trophies with Comet" }).click();
   await expect(dlg.locator("h4", { hasText: "Trophies:" })).toHaveText("Trophies: you and Comet");
   await expect(dlg.locator(".ach.them").first()).toContainText("✓ Comet ·");

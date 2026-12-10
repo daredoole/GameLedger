@@ -12,6 +12,7 @@ All notable changes to GameLedger are listed here. The format follows
 - Layout in Look and feel: hide any section of the Games page, move sections up or down (with keyboard-friendly arrows), and a Compact density.
 - Every game's details have their own address on the Games page (`/game-ledger/game/<platform>/<id>`): the back button closes them, forward reopens them, and a bookmarked or shared address opens the game.
 - **Play** and **Store** buttons at the top of a game's details: Play opens Steam (or GOG Galaxy) on the device you're using and starts or installs the game; Store opens its store page on Steam, Xbox, Epic or PlayStation.
+- Achievements by rarity in a game's details: the rarest one you have, the next three to chase (the locked ones most players have), filters for unlocked, locked and rare (10% or less), and a rarest-first sort.
 
 ## [0.4.1] - 2026-12-10
 

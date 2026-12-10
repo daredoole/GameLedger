@@ -17,7 +17,7 @@ Every release keeps 100% test coverage (Python and browser), the security checks
 
 - [x] Every game gets its own address, so the back button and sharing work.
 - [x] **Play** (Steam, GOG Galaxy) and **Store** buttons at the top of a game's details. Xbox has no launcher link a browser can open.
-- [ ] Achievement rarity (Steam global percentages, Xbox rarity, PlayStation earned rate), the rarest unlock, rarity filters and "next to chase".
+- [x] Achievement rarity (Steam global percentages, Xbox rarity, PlayStation earned rate), the rarest unlock, rarity filters and "next to chase".
 - [ ] Session timeline per game: longest and average session, streaks.
 - [ ] Your status (Backlog, Playing, Beaten, 100%, Dropped, Wishlist), rating, notes and price paid (cost per hour).
 - [ ] One game owned on several platforms shows as one, with the split.
