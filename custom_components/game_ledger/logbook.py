@@ -8,7 +8,7 @@ from typing import Any
 from homeassistant.components.logbook import LOGBOOK_ENTRY_MESSAGE, LOGBOOK_ENTRY_NAME
 from homeassistant.core import Event, HomeAssistant, callback
 
-from .const import ACHIEVEMENT_UNLOCKED, DOMAIN, NAME, SESSION_ENDED, SESSION_STARTED
+from .const import ACHIEVEMENT_UNLOCKED, DOMAIN, NAME, SESSION_ENDED, SESSION_STARTED, WEEKLY_REPORT
 
 
 def duration(minutes: Any) -> str:
@@ -25,6 +25,11 @@ def describe(event: Event) -> dict[str, str]:
     data = event.data
     game = data.get("game") or "a game"
     kind = event.event_type.removeprefix(f"{DOMAIN}_")
+    if kind == WEEKLY_REPORT:
+        return {
+            LOGBOOK_ENTRY_NAME: data.get("player") or NAME,
+            LOGBOOK_ENTRY_MESSAGE: f"weekly report: {duration(data.get('minutes'))} of play",
+        }
     if kind == SESSION_STARTED:
         message = f"started playing {game}"
     elif kind == SESSION_ENDED:
@@ -42,6 +47,6 @@ def async_describe_events(
     hass: HomeAssistant,
     async_describe_event: Callable[[str, str, Callable[[Event], dict[str, str]]], None],
 ) -> None:
-    """Describe session and achievement events."""
-    for kind in (SESSION_STARTED, SESSION_ENDED, ACHIEVEMENT_UNLOCKED):
+    """Describe session, achievement and weekly report events."""
+    for kind in (SESSION_STARTED, SESSION_ENDED, ACHIEVEMENT_UNLOCKED, WEEKLY_REPORT):
         async_describe_event(DOMAIN, f"{DOMAIN}_{kind}", describe)

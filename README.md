@@ -36,6 +36,7 @@ hours per day and week, what you're playing now, achievements, friends and lifet
 - **Everything about a game.** Release date, developer and publisher, genres, Metacritic score, store and official links, a screenshot viewer, and the latest patch notes and news (Steam), with store info for Xbox and Epic games too.
 - **Your friends.** Who is online and what they're playing, games you have in common, play time (Steam, PlayStation) or achievements and Gamerscore (Xbox) side by side, and the games they play that you don't own. On any game, see which friends play it and compare achievements or trophies one by one.
 - **The whole household.** Add a player for each person, each with their own accounts, history, devices, daily limit and curfew. The Games page switches between them and opens on your own stats.
+- **A weekly report.** Every Monday morning: last week's play time and how it compares, the most played game, the busiest day and achievements, sent to your phone by a blueprint.
 - **Voice.** Ask Assist how long you've played today or what a friend is playing.
 - **Screen time.** A daily limit and a curfew, with time-left and over-limit sensors and a blueprint that warns, then acts.
 - **PlayStation trophies** (preview). Bronze, silver, gold and platinum on every trophy, trophy points per game, and your trophy level.
@@ -159,6 +160,18 @@ Set a **Daily play limit** (minutes, 0 for none) and a **Curfew** window on the 
 
 The **GameLedger screen time** blueprint warns when time is running low. When the limit is reached or the curfew starts during play, it waits a grace period to save and quit. If a game is still running after that, it runs your actions: a notification, or pausing or turning off the console through its own integration or a smart plug. Today's play counts every connected account. For Xbox and PlayStation, time between syncs is counted from live presence.
 
+## Weekly report
+
+Every Monday at 9:00, GameLedger sums up the week before for each player. The summary covers play time and how it compares with the week before, play time per platform, the top three games, the busiest day, the longest session, and achievements unlocked. It comes with a ready-made title and message, such as *Your gaming week: 12 h 30 min of play last week, 2 h more than the week before. Most played: Starfall Tactics (5 h 10 min). Busiest day: Saturday (3 h). 14 achievements unlocked.*
+
+[![Import the weekly report blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fdaredoole%2FGameLedger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fgame_ledger%2Fweekly_report.yaml)
+
+- **To your phone:** the **GameLedger weekly report** blueprint sends it through the Home Assistant app. You can limit it to one household player and add more actions.
+- **In your own automations:** use the **The weekly report is ready** trigger on the GameLedger device, or the `game_ledger_weekly_report` event.
+- **Any week, on demand:** the **GameLedger: Weekly report** action (`game_ledger.weekly_report`) returns the report as a response. Pass `weeks_ago: 0` for this week so far, and `config_entry_id` for a household player. Assistants that use an AI model can call it from a script.
+
+Turn it off with **Weekly report** in the options.
+
 ## Voice (Assist)
 
 Ask *"How long have I played today?"*, *"How much did I play this week on Xbox?"*, *"What am I playing?"* or *"What is Nova playing?"*. The play-time answer includes the time left when a daily limit is set.
@@ -168,12 +181,13 @@ Ask *"How long have I played today?"*, *"How much did I play this week on Xbox?"
 
 ## Events and automation triggers
 
-GameLedger fires three events. Each Steam, Xbox and PlayStation device offers them as triggers in the automation editor (**Device → GameLedger**), and the Logbook shows each one as a single line, such as *Steam started playing Starfall Tactics* or *PlayStation unlocked the gold trophy “Lift Off” in Astro Trail*.
+GameLedger fires these events. Each Steam, Xbox and PlayStation device offers the game events as triggers, and the GameLedger device offers the weekly report, in the automation editor (**Device → GameLedger**), and the Logbook shows each one as a single line, such as *Steam started playing Starfall Tactics* or *PlayStation unlocked the gold trophy “Lift Off” in Astro Trail*.
 
 | Event | Data |
 |---|---|
 | `game_ledger_session_started` | `platform`, `platform_name`, `game_id`, `game`, `started_at`, `device_id` |
 | `game_ledger_session_ended` | The same, plus `ended_at` and `minutes` |
+| `game_ledger_weekly_report` | `entry_id`, `player`, `title`, `message`, `week_start`, `week_end`, `minutes`, `previous_minutes`, `change_minutes`, `days_played`, `platforms`, `top_games`, `busiest_day`, `achievements`, `longest_session`, `device_id` (the GameLedger device) |
 | `game_ledger_achievement_unlocked` | `platform`, `platform_name`, `game_id`, `game`, `achievement`, `description`, `icon`, `rarity`, `score`, `tier` (PlayStation), `unlocked_at`, `device_id` |
 
 Unlocks are reported only for achievements GameLedger has already seen locked. The first sync of a game never floods your automations with old unlocks, and at most 25 unlocks are reported per game per sync.
@@ -201,6 +215,7 @@ automation:
 
 - **Show Games in the sidebar**: turn the page off if you only want the entities.
 - **Idle after**: how long Steam must show you as Away, with a game open, before that time stops counting (default 10 minutes).
+- **Weekly report**: sum up last week every Monday at 9:00 (on by default).
 - **Track friends**: show your Steam, Xbox and PlayStation friends and compare games with them (on by default). Turning it off deletes the friend data GameLedger has stored.
 
 To add or remove an account or replace a key, use **⋮ → Reconfigure**. If a key stops working, the Epic sign-in expires (after about three weeks without Home Assistant running) or the PlayStation sign-in ends (about two months), Home Assistant asks you to sign in again.

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
-from datetime import datetime, timedelta, tzinfo
+from datetime import date, datetime, timedelta, tzinfo
 from itertools import pairwise
 import json
 import math
@@ -694,9 +694,9 @@ class Store:
                 cursor = segment_end
         return out
 
-    def daily(self, days: int, estimates: bool = True) -> list[dict[str, Any]]:
-        """Per-day minutes per game: tracked (larger of total deltas and sessions) plus estimates."""
-        start_day = (datetime.fromtimestamp(now(), self.tz) - timedelta(days=days - 1)).strftime("%Y-%m-%d")
+    def daily(self, days: int, estimates: bool = True, at: float | None = None) -> list[dict[str, Any]]:
+        """Minutes per game per day for `days` days up to `at` (now): tracked (deltas or sessions), estimates."""
+        start_day = (datetime.fromtimestamp(at or now(), self.tz) - timedelta(days=days - 1)).strftime("%Y-%m-%d")
         merged = {
             (r["platform"], r["game_id"], r["day"]): r["minutes"]
             for r in self.q("SELECT platform, game_id, day, minutes FROM daily WHERE day>=?", start_day)
@@ -790,6 +790,71 @@ class Store:
                 "played": totals.get("p") or 0,
                 "achievements": (self.one("SELECT COUNT(*) n FROM achievements WHERE unlocked=1") or {}).get("n", 0),
             },
+        }
+
+    def week_report(self, weeks_ago: int = 1, at: float | None = None) -> dict[str, Any]:
+        """Play time, top games, busiest day and unlocks of one Monday-to-Sunday week (0: the week of `at`, now)."""
+        at = at or now()
+        today = datetime.fromtimestamp(at, self.tz).date()
+        start = today - timedelta(days=today.weekday() + 7 * weeks_ago)
+        end = start + timedelta(days=6)
+        before = start - timedelta(days=7)
+        rows = self.daily((today - before).days + 1, estimates=False, at=at)
+        previous = sum(r["minutes"] for r in rows if before.isoformat() <= r["day"] < start.isoformat())
+        platforms: dict[str, float] = {}
+        games: dict[tuple[str, str], dict[str, Any]] = {}
+        days: dict[str, float] = {}
+        for r in rows:
+            if not start.isoformat() <= r["day"] <= end.isoformat():
+                continue
+            platforms[r["platform"]] = platforms.get(r["platform"], 0) + r["minutes"]
+            game = games.setdefault(
+                (r["platform"], r["id"]),
+                {"platform": r["platform"], "game_id": r["id"], "name": r["name"], "minutes": 0},
+            )
+            game["minutes"] += r["minutes"]
+            days[r["day"]] = days.get(r["day"], 0) + r["minutes"]
+        lo, hi = self.day_start(start.isoformat()), self.day_start((end + timedelta(days=1)).isoformat())
+        unlocks = self.one(
+            "SELECT COUNT(*) n FROM achievements WHERE unlocked=1 AND unlocked_at>=? AND unlocked_at<?", lo, hi
+        )
+        longest = self.one(
+            "SELECT platform, game_id, name, end-start AS secs FROM sessions WHERE start>=? AND start<? AND end>start "
+            "ORDER BY end-start DESC LIMIT 1",
+            lo,
+            hi,
+        )
+        busiest = max(days.items(), key=lambda kv: kv[1], default=None)
+        total = sum(days.values())
+        return {
+            "week_start": start.isoformat(),
+            "week_end": end.isoformat(),
+            "minutes": round(total),
+            "previous_minutes": round(previous),
+            "change_minutes": round(total) - round(previous),
+            "days_played": len(days),
+            "platforms": [
+                {"platform": p, "minutes": round(m)} for p, m in sorted(platforms.items(), key=lambda kv: -kv[1])
+            ],
+            "top_games": [
+                {**g, "minutes": round(g["minutes"])} for g in sorted(games.values(), key=lambda g: -g["minutes"])[:3]
+            ],
+            "busiest_day": {
+                "day": busiest[0],
+                "weekday": date.fromisoformat(busiest[0]).strftime("%A"),
+                "minutes": round(busiest[1]),
+            }
+            if busiest
+            else None,
+            "achievements": (unlocks or {}).get("n", 0),
+            "longest_session": {
+                "platform": longest["platform"],
+                "game_id": longest["game_id"],
+                "name": longest["name"],
+                "minutes": round(longest["secs"] / 60),
+            }
+            if longest
+            else None,
         }
 
     def timeline(self) -> list[dict[str, Any]]:

@@ -71,10 +71,11 @@
     "step": {
       "init": {
         "title": "GameLedger options",
-        "data": { "show_panel": "Show Games in the sidebar", "idle_minutes": "Idle after", "track_friends": "Track friends", "person": "Person" },
+        "data": { "show_panel": "Show Games in the sidebar", "idle_minutes": "Idle after", "track_friends": "Track friends", "weekly_report": "Weekly report", "person": "Person" },
         "data_description": {
           "idle_minutes": "When Steam reports you Away while a game is open for this long, that time is not counted (for example a crashed game whose launcher stayed open).",
           "track_friends": "Show your Steam, Xbox and PlayStation friends, what they are playing and how your play time and achievements compare. Turning this off deletes every stored friend.",
+          "weekly_report": "Every Monday at 9:00, sum up last week: play time and how it compares, the most played game, the busiest day and achievements. It fires an event for automations; the **GameLedger weekly report** blueprint sends it to a phone.",
           "person": "The person these games belong to. When they sign in, the Games page opens on their stats, and Assist answers \"how long have I played\" for them."
         }
       }
@@ -107,8 +108,22 @@
     "trigger_type": {
       "session_started": "A game started",
       "session_ended": "A game stopped",
-      "achievement_unlocked": "An achievement or trophy unlocked"
+      "achievement_unlocked": "An achievement or trophy unlocked",
+      "weekly_report": "The weekly report is ready"
     }
+  },
+  "services": {
+    "weekly_report": {
+      "name": "Weekly report",
+      "description": "Sums up one week of play: total and how it compares with the week before, platforms, top games, the busiest day, the longest session and achievements, with a ready-made notification title and message.",
+      "fields": {
+        "config_entry_id": { "name": "Player", "description": "The household player. Leave empty for the first." },
+        "weeks_ago": { "name": "Weeks ago", "description": "1 is last week (Monday to Sunday), 0 is this week so far." }
+      }
+    }
+  },
+  "exceptions": {
+    "not_loaded": { "message": "That GameLedger player is not set up or not loaded." }
   },
   "entity": {
     "sensor": {

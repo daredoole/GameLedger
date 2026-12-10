@@ -1,0 +1,71 @@
+blueprint:
+  name: GameLedger weekly report
+  description: >-
+    Every Monday morning GameLedger sums up last week: play time and how it compares
+    with the week before, the most played game, the busiest day and achievements.
+    This sends that summary to a phone, and runs any other actions you add.
+
+
+    Turn the report on or off in the GameLedger options (**Weekly report**).
+  domain: automation
+  author: GameLedger
+  source_url: https://github.com/daredoole/GameLedger/blob/main/blueprints/automation/game_ledger/weekly_report.yaml
+  homeassistant:
+    min_version: "2024.10.0"
+  input:
+    player:
+      name: Player
+      description: Only this household player's report. Leave empty for every player.
+      default: ""
+      selector:
+        config_entry:
+          integration: game_ledger
+    phone:
+      name: Phone
+      description: The Home Assistant app that gets the notification. Leave empty to only run the actions below.
+      default: ""
+      selector:
+        device:
+          filter:
+            - integration: mobile_app
+    actions:
+      name: Other actions
+      description: >-
+        Run as well, for example a persistent notification or a message to a speaker.
+        Use the variables title and message.
+      default: []
+      selector:
+        action: {}
+
+mode: queued
+max: 10
+
+triggers:
+  - trigger: event
+    event_type: game_ledger_weekly_report
+
+variables:
+  player: !input player
+  phone: !input phone
+  title: "{{ trigger.event.data.title }}"
+  message: "{{ trigger.event.data.message }}"
+
+conditions:
+  - condition: template
+    value_template: "{{ not player or trigger.event.data.entry_id == player }}"
+
+actions:
+  - if:
+      - condition: template
+        value_template: "{{ phone not in ('', none) }}"
+    then:
+      # The Home Assistant app's notify action is named after the phone.
+      - action: "notify.mobile_app_{{ device_attr(phone, 'name') | slugify }}"
+        data:
+          title: "{{ title }}"
+          message: "{{ message }}"
+          data:
+            tag: game_ledger_weekly_report
+            group: GameLedger
+  - choose: []
+    default: !input actions

@@ -39,6 +39,7 @@ from .const import (
     CONF_STEAM_API_KEY,
     CONF_STEAM_ID,
     CONF_TRACK_FRIENDS,
+    CONF_WEEKLY_REPORT,
     CONF_XBOX_API_KEY,
     DEFAULT_IDLE_MINUTES,
     DOMAIN,
@@ -346,6 +347,7 @@ class GameLedgerOptionsFlow(OptionsFlow):
                     CONF_SHOW_PANEL: user_input[CONF_SHOW_PANEL],
                     CONF_IDLE_MINUTES: int(user_input[CONF_IDLE_MINUTES]),
                     CONF_TRACK_FRIENDS: user_input[CONF_TRACK_FRIENDS],
+                    CONF_WEEKLY_REPORT: user_input[CONF_WEEKLY_REPORT],
                     **({CONF_PERSON: user_input[CONF_PERSON]} if user_input.get(CONF_PERSON) else {}),
                 }
             )
@@ -361,6 +363,7 @@ class GameLedgerOptionsFlow(OptionsFlow):
                     )
                 ),
                 vol.Required(CONF_TRACK_FRIENDS, default=options.get(CONF_TRACK_FRIENDS, True)): BooleanSelector(),
+                vol.Required(CONF_WEEKLY_REPORT, default=options.get(CONF_WEEKLY_REPORT, True)): BooleanSelector(),
                 vol.Optional(CONF_PERSON, description={"suggested_value": options.get(CONF_PERSON)}): EntitySelector(
                     EntitySelectorConfig(domain="person")
                 ),

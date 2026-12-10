@@ -8,6 +8,7 @@ All notable changes to GameLedger are listed here. The format follows
 
 ### Added
 
+- Weekly report: every Monday at 9:00, last week's play time and how it compares, platforms, top games, the busiest day, the longest session and achievements, with a ready-made notification. It arrives as the `game_ledger_weekly_report` event, a device trigger and a Logbook line, and the **GameLedger weekly report** blueprint sends it to a phone. The `game_ledger.weekly_report` action returns any week on demand. It can be turned off in the options.
 - Dashboard cards: now playing, play time per day (7, 14 or 30 days, by platform) and a gamer card. They load on every dashboard automatically, appear in the card picker with a visual editor, follow the theme and support household players.
 
 ## [0.3.0] - 2026-12-10
