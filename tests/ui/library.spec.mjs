@@ -19,11 +19,16 @@ const library = data((d) => {
 });
 
 test("show, status and genre filters narrow the library, and an empty result can be cleared", async ({ page }) => {
-  await open(page, { data: library });
+  // Xbox lists only games played, even with no minutes or achievements recorded: played, never "never played".
+  const withXbox = data((d) => {
+    d.games.push(...structuredClone(library.games.filter((g) => g.name.startsWith("Zed"))));
+    d.games.push(zed(0, 0, 0, { platform: "xbox", id: "ZEDXB", name: "Zed Xbox" }));
+  });
+  await open(page, { data: withXbox });
   await page.fill("#q", "zed");
   await page.selectOption("#sort", "name");
-  await expect(names(page)).toHaveText(["Zed Done", "Zed Nearly", "Zed Playing", "Zed Short"]); // played only
-  const shows = { all: 5, never: ["Zed Never"], short: ["Zed Short"], nearly: ["Zed Nearly"], done: ["Zed Done"] };
+  await expect(names(page)).toHaveText(["Zed Done", "Zed Nearly", "Zed Playing", "Zed Short", "Zed Xbox"]); // played only
+  const shows = { all: 6, never: ["Zed Never"], short: ["Zed Short"], nearly: ["Zed Nearly"], done: ["Zed Done"] };
   for (const [show, expected] of Object.entries(shows)) {
     await page.selectOption("#show", show);
     if (typeof expected === "number") await expect(tiles(page)).toHaveCount(expected);
@@ -36,7 +41,7 @@ test("show, status and genre filters narrow the library, and an empty result can
   await expect(names(page)).toHaveText(["Zed Playing"]);
   await expect(tiles(page).locator(".lp")).toHaveText(/^Playing · 20% · /);
   await page.selectOption("#status", "none");
-  await expect(names(page)).toHaveText(["Zed Nearly", "Zed Never", "Zed Short"]);
+  await expect(names(page)).toHaveText(["Zed Nearly", "Zed Never", "Zed Short", "Zed Xbox"]);
   await page.selectOption("#status", "");
 
   // Genres come from the games whose store details are known: the demo's and the Puzzle game here.
@@ -137,5 +142,18 @@ test("long libraries load more as you scroll, and keep what is loaded when re-so
   await expect(page.locator("#more")).toBeHidden();
   await page.mouse.wheel(0, 20000); // the end of the page: nothing more to load
   await expect(tiles(page)).toHaveCount(312);
+  await noErrors(page);
+});
+
+test("a full or blocked storage never stops the view, filters or theme from changing", async ({ page }) => {
+  await page.addInitScript(() => {
+    Storage.prototype.setItem = () => { throw new DOMException("Storage is full", "QuotaExceededError"); };
+  });
+  await open(page, { data: library });
+  await page.click('#view button:text-is("List")');
+  await expect(page.locator("#library")).toHaveClass(/as-list/);
+  await page.click('#f-range button:text-is("All")');
+  await expect(page.locator('#f-range button:text-is("All")')).toHaveAttribute("aria-pressed", "true");
+  expect(await page.evaluate(() => localStorage.getItem("gsView"))).toBeNull(); // nothing saved, nothing broken
   await noErrors(page);
 });

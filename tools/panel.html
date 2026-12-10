@@ -541,6 +541,8 @@ const ptot=(o,sfx='')=>PLATS.reduce((a,p)=>a+(o[p+sfx]||0),0);
 const HEAT=['','','','','',''];
 const HEAT_BINS=[0,30,60,120,240];
 const QP=new URLSearchParams(location.search);
+// Saves a preference on this device; a full or blocked storage never stops the page from doing what was asked.
+function remember(key,value){try{localStorage.setItem(key,value);}catch(e){}}
 const state={player:localStorage.gsPlayer||null,range:QP.get('range')||localStorage.gsRange||'30',platform:localStorage.gsPlatform||'all',est:localStorage.gsEst||'on',top:null,sort:'recent',q:'',show:'played',status:'',genre:'',view:localStorage.gsView==='list'?'list':'grid',shown:0,fq:'',friendsAll:false};
 const D={summary:null,games:[],daily:[],timeline:[],recent:[],sessions:[],friends:[],loadedDays:0};
 
@@ -674,10 +676,10 @@ function applyLook(L){
 }
 async function fetchLook(){
   try{const {value}=await HASS.callWS({type:'frontend/get_user_data',key:LOOK_KEY});
-    if(value){look=cleanLook(value);localStorage.glLook=JSON.stringify(look);applyLook(look);}}catch(e){} // keep this device's copy
+    if(value){look=cleanLook(value);remember('glLook',JSON.stringify(look));applyLook(look);}}catch(e){} // keep this device's copy
 }
 async function saveLook(L){
-  look=L;localStorage.glLook=JSON.stringify(L);applyLook(L);
+  look=L;remember('glLook',JSON.stringify(L));applyLook(L);
   try{await HASS.callWS({type:'frontend/set_user_data',key:LOOK_KEY,value:L});return true;}catch(e){return false;}
 }
 function openLook(){
@@ -1227,7 +1229,7 @@ function theirsGrid(rows,platform){
 /* ---------- library ---------- */
 const LIB_CHUNK=60;
 // What the Show filter keeps: "played" hides games never started (Xbox lists only games played, so they stay).
-const SHOW={played:e=>e.minutes>0||e.unl>0||e.items.some(i=>i.platform==='xbox'),all:()=>true,never:e=>!e.minutes,
+const SHOW={played:e=>e.minutes>0||e.unl>0||e.items.some(i=>i.platform==='xbox'),all:()=>true,never:e=>!SHOW.played(e),
   short:e=>e.minutes>0&&e.minutes<60,nearly:e=>e.tot>0&&e.unl/e.tot>=.8&&e.unl<e.tot,done:e=>e.tot>0&&e.unl>=e.tot};
 let libList=[];
 function renderLibrary(){
@@ -1528,7 +1530,7 @@ function miniBars(daily,platform){
 
 /* ---------- wiring ---------- */
 function syncSeg(id,key){document.querySelectorAll(`#${id} button`).forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.v===state[key]));
-  b.onclick=()=>{state[key]=b.dataset.v;if(key==='range')localStorage.gsRange=state.range;if(key==='platform')localStorage.gsPlatform=state.platform;if(key==='est')localStorage.gsEst=state.est;
+  b.onclick=()=>{state[key]=b.dataset.v;if(key==='range')remember('gsRange',state.range);if(key==='platform')remember('gsPlatform',state.platform);if(key==='est')remember('gsEst',state.est);
     syncSeg(id,key);if(key==='range'&&state.range==='all'&&D.loadedDays<9200)load();else renderAll();};});}
 function renderAll(){
   document.querySelector('#f-platform [data-v="epic"]').hidden=!hasP('epic');
@@ -1551,7 +1553,7 @@ function renderPlayers(){
 }
 function choosePlayer(id){
   if(id===(state.player||D.summary.player))return; // compare with a switch still loading
-  state.player=id;localStorage.gsPlayer=id;
+  state.player=id;remember('gsPlayer',id);
   $('#sync').replaceChildren(h('span',{class:'dot'}),h('span',{text:'Loading…'}));
   load();
 }
@@ -1580,7 +1582,7 @@ $('#q').addEventListener('input',e=>{state.q=e.target.value;state.shown=0;render
 $('#sort').addEventListener('change',e=>{state.sort=e.target.value;renderLibrary();});
 $('#status').append(h('option',{value:'',text:'Any status'}),...Object.entries(STATUS_LABEL).map(([k,t])=>h('option',{value:k,text:t})),h('option',{value:'none',text:'No status'}));
 for(const [id,k] of [['show','show'],['status','status'],['genre','genre']])$('#'+id).addEventListener('change',e=>{state[k]=e.target.value;state.shown=0;renderLibrary();});
-$('#view').addEventListener('click',e=>{const v=e.target.closest('button');if(!v)return;state.view=v.dataset.v;localStorage.gsView=state.view;state.shown=0;renderLibrary();});
+$('#view').addEventListener('click',e=>{const v=e.target.closest('button');if(!v)return;state.view=v.dataset.v;remember('gsView',state.view);state.shown=0;renderLibrary();});
 $('#more').onclick=()=>moreLibrary();
 // Endless scrolling: the next games load as the end of the library comes near (the button stays for keyboards).
 const libIO=new IntersectionObserver(es=>{if(es[0].isIntersecting&&!$('#more').hidden)moreLibrary();},{rootMargin:'0px 0px 400px 0px'});libIO.observe($('#more'));
