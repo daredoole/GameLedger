@@ -36,13 +36,16 @@ from .parsers import (
     parse_psn_unlocks,
     parse_steam_achievements,
     parse_steam_assets,
+    parse_steam_background,
     parse_steam_details,
     parse_steam_friend_ids,
     parse_steam_friends,
     parse_steam_news,
     parse_steam_owned,
     parse_steam_replay,
+    parse_steam_shop_backgrounds,
     parse_steam_unlocks,
+    parse_wallhaven,
     parse_xbox_account,
     parse_xbox_achievements,
     parse_xbox_details,
@@ -101,7 +104,7 @@ class SteamClient:
         body = None
         if status in ok_status or status == 403:
             try:
-                body = json.loads(text)
+                body = json.loads(text, strict=False)  # some fields carry raw control characters
             except ValueError:
                 body = None
         error = str(((body or {}).get("playerstats") or {}).get("error", "")).lower()
@@ -223,6 +226,20 @@ class SteamClient:
             raise ApiError(f"Steam store HTTP {status}")
         return parse_steam_details(data, appid)
 
+    async def profile_background(self) -> dict[str, Any] | None:
+        """The background equipped on the Steam profile, or None."""
+        data = await self.get("/IPlayerService/GetProfileItemsEquipped/v1/", steamid=await self.resolve())
+        return parse_steam_background(data)
+
+    async def shop_backgrounds(self, appids: list[str]) -> list[dict[str, Any]]:
+        """Points Shop profile backgrounds for these games (up to 100)."""
+        if not appids:
+            return []
+        params: dict[str, Any] = {f"appids[{i}]": appid for i, appid in enumerate(appids)}
+        params["community_item_classes[0]"] = 3  # profile backgrounds
+        data = await self.get("/ILoyaltyRewardsService/QueryRewardItems/v1/", count=100, **params)
+        return parse_steam_shop_backgrounds(data)
+
     async def news(self, appid: str) -> list[dict[str, Any]]:
         """Official announcements and patch notes, newest first."""
         data = await self.get(
@@ -258,6 +275,44 @@ class SteamClient:
 
 
 # ---- Xbox (OpenXBL) ---------------------------------------------------------------
+
+
+class WallhavenClient:
+    """Wallhaven's free wallpaper search, safe-for-work only, without a key."""
+
+    SEARCH = "https://wallhaven.cc/api/v1/search"
+    LIMIT = 30  # requests a minute, below Wallhaven's 45 for everyone behind this address
+
+    def __init__(self, session: aiohttp.ClientSession) -> None:
+        """Shared Home Assistant HTTP session."""
+        self.session = session
+        self.calls: list[float] = []
+
+    async def search(self, query: str, page: int = 1) -> dict[str, Any]:
+        """Wide wallpapers matching the words, best match first."""
+        now_ts = time.monotonic()
+        self.calls = [t for t in self.calls if now_ts - t < 60]
+        if len(self.calls) >= self.LIMIT:
+            raise ApiError("Wallhaven: too many searches, try again in a minute")
+        self.calls.append(now_ts)
+        params = {
+            "q": query,
+            "page": str(page),
+            "purity": "100",  # safe for work, always
+            "categories": "111",
+            "sorting": "relevance",
+            "atleast": "1920x1080",
+            "ratios": "landscape",
+        }
+        try:
+            async with self.session.get(self.SEARCH, params=params, timeout=TIMEOUT) as resp:
+                status = resp.status
+                data = await resp.json(content_type=None) if status == 200 else None
+        except NETWORK_ERRORS as err:
+            raise ApiError(f"Wallhaven: {type(err).__name__}") from None
+        if status != 200:
+            raise ApiError(f"Wallhaven HTTP {status}")
+        return parse_wallhaven(data)
 
 
 class XboxClient:

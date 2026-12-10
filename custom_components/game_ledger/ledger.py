@@ -15,6 +15,7 @@ from typing import Any, TypeVar
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.util import dt as dt_util
 
 from .api import (
@@ -27,6 +28,7 @@ from .api import (
     PcClient,
     PsnClient,
     SteamClient,
+    WallhavenClient,
     XboxClient,
 )
 from .const import (
@@ -73,6 +75,10 @@ NINTENDO_GAP = 900  # no growth for this long ends the session; Nintendo's count
 DETAILS_TTL = 7 * 86400  # store pages rarely change
 NEWS_TTL = 6 * 3600
 UNLOCKS_TTL = 3600
+BACKGROUND_TTL = 3600  # an equipped background changes rarely
+SHOP_TTL = 7 * 86400
+WALLPAPER_TTL = 86400
+SHOP_GAMES = 30  # the most played Steam games whose Points Shop backgrounds are offered
 FRIEND_LIBRARY_AGE = 86400
 
 
@@ -108,6 +114,7 @@ class Ledger:
         """Clients are None for sources that are not set up."""
         self.hass, self.entry, self.store = hass, entry, store
         self.steam, self.xbox, self.epic, self.psn, self.nintendo, self.gog = steam, xbox, epic, psn, nintendo, gog
+        self.wallhaven: WallhavenClient | None = None  # made on the first wallpaper search
         self.pc = pc
         self.idle_after = idle_minutes * 60
         self.idle_state: dict[str, Any] = {}
@@ -632,6 +639,31 @@ class Ledger:
             if ids:
                 details = await self._cached("details:" + key, DETAILS_TTL, lambda: epic.details(*ids))
         return {"details": details, "news": news}
+
+    async def backgrounds(self, source: str, query: str = "", page: int = 1) -> dict[str, Any]:
+        """Backgrounds for the panel: the Steam profile's and its games' Points Shop, or a wallpaper search."""
+        if source == "wallhaven":
+            if self.wallhaven is None:
+                self.wallhaven = WallhavenClient(async_get_clientsession(self.hass))
+            wallhaven = self.wallhaven
+            key = f"wallhaven:{query.strip().lower()}:{page}"
+            found = await self._cached(key, WALLPAPER_TTL, lambda: wallhaven.search(query.strip(), page))
+            return found or {"items": [], "pages": 0}
+        if not self.steam:
+            return {"equipped": None, "shop": []}
+        steam = self.steam
+        equipped = await self._cached("background:steam", BACKGROUND_TTL, steam.profile_background)
+        rows = await self.db(
+            self.store.q,
+            "SELECT game_id FROM games WHERE platform=? ORDER BY minutes_total DESC LIMIT ?",
+            STEAM,
+            SHOP_GAMES,
+        )
+        appids = [r["game_id"] for r in rows if str(r["game_id"]).isdigit()]
+        shop = await self._cached(
+            "background:shop:" + ",".join(appids), SHOP_TTL, lambda: steam.shop_backgrounds(appids)
+        )
+        return {"equipped": equipped, "shop": shop or []}
 
     async def unlocks(self, platform: str, game_id: str, friend_id: str) -> dict[str, int] | None:
         """A friend's unlocks for a game (achievement id to time, 0 when locked); None when hidden or unknown."""

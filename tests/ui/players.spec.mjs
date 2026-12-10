@@ -70,11 +70,14 @@ test("a removed player falls back to the first", async ({ page }) => {
 });
 
 test("quick switches end on the last choice", async ({ page }) => {
-  await open(page, { ...household(), delay: { games: 400 } });
-  await page.clock.runFor(1000);
+  await open(page, household());
+  // Both switches start before either answers, however slowly the browser clicks.
+  await page.evaluate(() => {
+    window.__GL__.delay = { games: 5000 };
+  });
   await button(page, "Alex").click();
   await button(page, "Player One").click();
-  await page.clock.runFor(1000);
+  await page.clock.runFor(6000);
   await expect(button(page, "Player One")).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#library .tile")).toHaveCount(12);
   await noErrors(page);

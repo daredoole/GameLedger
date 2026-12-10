@@ -27,6 +27,11 @@ const answer = (msg) => {
   if (kind === "friend") return data.friend[`${msg.platform}/${msg.friend_id}`];
   if (kind === "unlocks") return data.unlocks[`${msg.platform}/${msg.game_id}/${msg.friend_id}`] ?? { unlocks: {} };
   if (kind === "sync") return { ok: true };
+  // Backgrounds: data.backgrounds.steam, and data.backgrounds["wallhaven:<query>:<page>"].
+  if (kind === "backgrounds") {
+    const key = msg.source === "steam" ? "steam" : `wallhaven:${msg.query}:${msg.page}`;
+    return (data.backgrounds ?? {})[key] ?? (msg.source === "steam" ? { equipped: null, shop: [] } : { items: [], pages: 0 });
+  }
   return data[kind];
 };
 window.hass = {

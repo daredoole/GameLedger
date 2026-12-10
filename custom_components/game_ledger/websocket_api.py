@@ -76,6 +76,7 @@ def async_register_commands(hass: HomeAssistant) -> None:
         ws_friends,
         ws_friend,
         ws_unlocks,
+        ws_backgrounds,
         ws_sync,
     ):
         websocket_api.async_register_command(hass, command)
@@ -246,6 +247,25 @@ async def ws_unlocks(hass: HomeAssistant, connection: Any, msg: dict[str, Any], 
         connection.send_error(msg["id"], "not_found", "Unknown game or friend")
         return
     connection.send_result(msg["id"], {"unlocks": await data.ledger.unlocks(platform, game_id, friend_id)})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/backgrounds",
+        **ENTRY,
+        vol.Required("source"): vol.In(("steam", "wallhaven")),
+        vol.Optional("query", default=""): vol.All(str, vol.Length(max=100)),
+        vol.Optional("page", default=1): vol.All(int, vol.Range(min=1, max=50)),
+    }
+)
+@websocket_api.async_response
+@_guard
+async def ws_backgrounds(hass: HomeAssistant, connection: Any, msg: dict[str, Any], data: GameLedgerData) -> None:
+    """Backgrounds for the look settings: Steam's (equipped and Points Shop) or a wallpaper search."""
+    if msg["source"] == "wallhaven" and not msg["query"].strip():
+        connection.send_error(msg["id"], "invalid_format", "Enter something to search for")
+        return
+    connection.send_result(msg["id"], await data.ledger.backgrounds(msg["source"], msg["query"], msg["page"]))
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/sync", **ENTRY})
