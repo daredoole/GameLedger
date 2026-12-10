@@ -71,7 +71,9 @@ jobs:
 
   ui:
     name: panel (browser)
-    runs-on: ubuntu-latest
+    # Playwright installs its system libraries per Ubuntu release; ubuntu-latest moved to 26.04 before
+    # Playwright supports it. Move up when Playwright does.
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
     steps:
