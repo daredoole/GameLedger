@@ -98,6 +98,10 @@ GameLedger keeps every reading and works out the change since the last one, so d
 | PC games | Every minute | Sessions and totals to the minute while the entity is on. |
 | Epic Games | Hourly | Daily and weekly totals. Epic uploads play time when you quit a game, so a long evening appears in one go at the end. |
 
+### Steam play from before you installed GameLedger
+
+The Steam client keeps a log of every game it starts and stops on a computer: `logs/gameprocess_log.txt` in the Steam folder (`~/.local/share/Steam` on Linux, `C:\Program Files (x86)\Steam` on Windows). Steam trims it as it grows, so it usually covers the last few weeks or months. An admin can add it under **Look and feel → Play history** on the Games page: its sessions become real tracked play, replacing estimates on those days. Only games in your Steam library are added, never over time already tracked, so importing the same file again adds nothing. Sessions shorter than a minute are left out, and relaunches a minute apart count as one.
+
 Polling Epic more often would not make it more precise: Epic only reports a lifetime total, updated when a game closes. Epic counts play through the Epic Games Launcher; games started from other launchers don't report time to Epic.
 
 ## Entities
@@ -282,6 +286,7 @@ To add or remove an account or replace a key, use **⋮ → Reconfigure**. If a 
 ## Privacy
 
 - Keys and the Epic and PlayStation sign-ins are stored in Home Assistant's config entry, like any other integration's credentials. They are only sent to the service they belong to.
+- A Steam log you import is read in Home Assistant and not kept: only the game sessions found in it are stored.
 - Play history and your notes on games are kept in `game_ledger.db` in your config folder and never leave Home Assistant. Removing the integration deletes it.
 - Downloaded diagnostics leave out every key, token and account id. The NPSSO value is used once to sign in and never stored.
 - Cover art and avatars load straight from Steam, Xbox, PlayStation and Epic's image servers in your browser.

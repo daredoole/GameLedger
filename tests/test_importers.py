@@ -1,0 +1,194 @@
+"""Real history from the Steam client's process log."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from unittest.mock import patch
+
+import pytest
+
+from custom_components.game_ledger.const import CONF_SOURCES, EPIC, STEAM, XBOX
+from custom_components.game_ledger.importers import IMPORT_MAX_BYTES, STEAM_LOG, parse_steam_process_log
+from custom_components.game_ledger.store import Store
+
+from .conftest import DATA, TZ, setup
+
+
+def ts(text: str) -> int:
+    return int(datetime.strptime(text, "%Y-%m-%d %H:%M:%S").replace(tzinfo=TZ).timestamp())
+
+
+def log(*lines: str) -> str:
+    return "\n".join(lines) + "\n"
+
+
+def test_a_session_runs_from_the_first_process_to_the_last():
+    text = log(
+        "[2026-10-01 20:00:00] AppID 10 adding PID 100 as a tracked process",
+        "[2026-10-01 20:00:05] SSGL: InternalUpdateClientGame indicates change to games list",
+        "[2026-10-01 20:00:09] AppID 10 adding PID 101 as a tracked process",
+        "[2026-10-01 20:00:09] AppID 10 PID 101 was launched outside Steam, using container PID 99 as root",
+        "[2026-10-01 21:30:00] AppID 10 no longer tracking PID 101, exit code 0",
+        "[2026-10-01 21:30:02] AppID 10 no longer tracking PID 100, exit code -1",
+        "[2026-10-01 21:30:02] Remove 10 from running list",
+    )
+    assert parse_steam_process_log(text, TZ) == [("10", ts("2026-10-01 20:00:00"), ts("2026-10-01 21:30:02"))]
+
+
+def test_relaunches_join_and_launches_that_fail_drop():
+    text = log(
+        "[2026-10-02 19:00:00] AppID 20 adding PID 1 as a tracked process",
+        "[2026-10-02 19:40:00] Remove 20 from running list",  # the game left Steam's running list
+        "[2026-10-02 19:40:45] AppID 20 adding PID 2 as a tracked process",  # back within a minute
+        "[2026-10-02 20:00:00] AppID 20 no longer tracking PID 2, exit code 0",
+        "[2026-10-02 22:00:00] AppID 30 adding PID 3 as a tracked process",
+        "[2026-10-02 22:00:20] AppID 30 no longer tracking PID 3, exit code 1",  # 20 seconds: not play
+        "[2026-10-02 22:05:00] AppID 0 adding PID 4 as a tracked process",
+        "[2026-10-02 23:05:00] AppID 0 no longer tracking PID 4, exit code 0",  # no game
+        "[2026-10-02 23:06:00] AppID 40 no longer tracking PID 9, exit code 0",  # never seen starting
+        "[2026-10-02 23:07:00] Remove 40 from running list",
+    )
+    assert parse_steam_process_log(text, TZ) == [("20", ts("2026-10-02 19:00:00"), ts("2026-10-02 20:00:00"))]
+
+
+def test_a_restart_of_steam_ends_what_it_left_open_and_the_end_of_the_log_is_unknown():
+    text = log(
+        "[2026-10-03 18:00:00] AppID 50 adding PID 1 as a tracked process",
+        "[2026-10-03 19:00:00] SSGL: InternalUpdateClientGame indicates change to games list",
+        "[2026-10-04 09:00:00] Client version: 1765000000",  # Steam stopped with the game open
+        "[2026-10-04 10:00:00] AppID 60 adding PID 2 as a tracked process",
+        "[2026-10-06 11:00:00] AppID 60 no longer tracking PID 2, exit code 0",  # 49 hours: an exit was lost
+        "[2026-10-06 12:00:00] AppID 70 adding PID 3 as a tracked process",  # still running
+    )
+    assert parse_steam_process_log(text, TZ) == [("50", ts("2026-10-03 18:00:00"), ts("2026-10-03 19:00:00"))]
+
+
+def test_other_lines_and_bad_dates_are_skipped():
+    text = log(
+        "",
+        "garbage",
+        "[2026-13-40 10:00:00] AppID 80 adding PID 1 as a tracked process",
+        "[2026-10-05 10:00:00] AppID 80 adding PID 1 as a tracked process",
+        "  [2026-10-05 11:00:00] AppID 80 no longer tracking PID 1, exit code 0  ",
+    )
+    assert parse_steam_process_log(text, TZ) == [("80", ts("2026-10-05 10:00:00"), ts("2026-10-05 11:00:00"))]
+    assert parse_steam_process_log("", TZ) == []
+
+
+def add_game(store: Store, platform: str, game_id: str, name: str) -> None:
+    store.run(
+        "INSERT OR REPLACE INTO games(platform, game_id, name, minutes_total) VALUES(?,?,?,?)",
+        platform,
+        game_id,
+        name,
+        600,
+    )
+
+
+def test_imported_sessions_skip_unknown_games_and_recorded_time(store: Store):
+    add_game(store, STEAM, "10", "Ember Vale")
+    add_game(store, STEAM, "20", "Quiet Harbor")
+    add_game(store, XBOX, "30", "Elsewhere")
+    store.run(
+        "INSERT INTO sessions(platform, game_id, name, start, end, open) VALUES(?,?,?,?,?,0)",
+        STEAM,
+        "20",
+        "Quiet Harbor",
+        ts("2026-10-01 20:30:00"),
+        ts("2026-10-01 22:00:00"),
+    )
+    sessions = [
+        ("10", ts("2026-09-30 18:00:00"), ts("2026-09-30 19:00:00")),
+        ("10", ts("2026-10-01 20:00:00"), ts("2026-10-01 21:00:00")),  # overlaps tracked play
+        ("30", ts("2026-10-02 18:00:00"), ts("2026-10-02 19:00:00")),  # an Xbox id: not in the Steam library
+        ("99", ts("2026-10-03 18:00:00"), ts("2026-10-03 19:00:00")),  # a tool or a game no longer owned
+        ("20", ts("2026-10-04 18:00:00"), ts("2026-10-04 18:30:00")),
+        ("20", ts("2026-10-04 18:20:00"), ts("2026-10-04 18:40:00")),  # overlaps the one just added
+    ]
+    result = store.import_sessions(STEAM, sessions, STEAM_LOG)
+    assert result == {"added": 2, "overlapping": 2, "not_in_library": 2, "first": ts("2026-09-30 18:00:00")}
+    rows = store.q("SELECT game_id, name, open, source FROM sessions WHERE source=? ORDER BY start", STEAM_LOG)
+    assert rows == [
+        {"game_id": "10", "name": "Ember Vale", "open": 0, "source": STEAM_LOG},
+        {"game_id": "20", "name": "Quiet Harbor", "open": 0, "source": STEAM_LOG},
+    ]
+    # The same file again adds nothing.
+    again = store.import_sessions(STEAM, sessions, STEAM_LOG)
+    assert again["added"] == 0 and again["overlapping"] == 4
+
+
+def test_importing_nothing_known(store: Store):
+    assert store.import_sessions(STEAM, [("1", 0, 100)], STEAM_LOG) == {
+        "added": 0,
+        "overlapping": 0,
+        "not_in_library": 1,
+        "first": 0,
+    }
+
+
+def test_imported_play_replaces_estimates(store: Store, clock):
+    store.upsert_game(STEAM, "10", name="Ember Vale", last_played=ts("2026-10-20 20:00:00"))
+    store.put_achievements(
+        STEAM,
+        "10",
+        [
+            {"id": "a", "unlocked": True, "unlocked_at": ts("2026-10-10 20:00:00")},
+            {"id": "b", "unlocked": True, "unlocked_at": ts("2026-10-15 20:00:00")},
+        ],
+    )
+    store.record_total(STEAM, "10", 600, int(datetime(2026, 12, 9, 12, tzinfo=TZ).timestamp()))
+    store.rebuild_estimates()
+    total = "SELECT COALESCE(SUM(minutes),0) m FROM estimates"
+    assert store.one(total)["m"] == pytest.approx(600, abs=1)
+    store.import_sessions(STEAM, [("10", ts("2026-10-15 18:00:00"), ts("2026-10-15 20:00:00"))], STEAM_LOG)
+    assert store.one(total)["m"] == pytest.approx(480, abs=1)  # two of the ten hours are real now
+    assert not store.q("SELECT 1 FROM estimates WHERE day='2026-10-15'")  # and that day is tracked
+
+
+# ---- through the websocket ---------------------------------------------------------------------
+
+LOG = log(
+    "[2026-10-01 20:00:00] AppID 10 adding PID 100 as a tracked process",
+    "[2026-10-01 21:30:00] AppID 10 no longer tracking PID 100, exit code 0",
+    "[2026-10-02 20:00:00] AppID 77 adding PID 101 as a tracked process",
+    "[2026-10-02 21:00:00] AppID 77 no longer tracking PID 101, exit code 0",
+)
+
+
+async def send(ws, **msg):
+    await ws.send_json_auto_id({"type": "game_ledger/import_steam_log", "time_zone": "America/New_York", **msg})
+    return await ws.receive_json()
+
+
+async def test_an_admin_imports_a_steam_log(hass, deps, clients, hass_ws_client):
+    entry = await setup(hass)
+    store = entry.runtime_data.store
+    await hass.async_add_executor_job(add_game, store, STEAM, "10", "Ember Vale")
+    ws = await hass_ws_client(hass)
+    with patch("custom_components.game_ledger.websocket_api.async_update_statistics") as stats:
+        answer = await send(ws, text=LOG)
+        assert answer["success"]
+        assert answer["result"] == {
+            "added": 1,
+            "overlapping": 0,
+            "not_in_library": 1,
+            "first": ts("2026-10-01 20:00:00"),
+            "found": 2,
+        }
+        assert stats.call_args.kwargs == {"full": True}
+        again = await send(ws, text=LOG)  # nothing new: no refresh, no statistics
+        assert again["result"]["added"] == 0 and stats.call_count == 1
+    session = await hass.async_add_executor_job(store.one, "SELECT name, source FROM sessions WHERE game_id='10'")
+    assert session == {"name": "Ember Vale", "source": STEAM_LOG}
+
+
+async def test_only_admins_with_steam_import(hass, deps, clients, hass_ws_client, hass_read_only_access_token):
+    await setup(hass, data={**DATA, CONF_SOURCES: [XBOX, EPIC]}, unique_id="no-steam")
+    member = await hass_ws_client(hass, hass_read_only_access_token)
+    assert (await send(member, text=LOG))["error"]["code"] == "unauthorized"
+    admin = await hass_ws_client(hass)
+    answer = await send(admin, text=LOG)
+    assert answer["error"]["code"] == "not_configured"
+    assert (await send(admin, text=LOG, time_zone="Mars/Olympus"))["error"]["code"] == "invalid_format"
+    too_big = "x" * (IMPORT_MAX_BYTES + 1)
+    assert (await send(admin, text=too_big))["error"]["code"] == "invalid_format"

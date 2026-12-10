@@ -98,3 +98,37 @@ async def test_play_time_is_imported_and_kept_up_to_date(hass, deps, clients, cl
     assert recent[3] == (T0 + H, 0.0, round(2.0 + 10 / 60, 3))
     assert len(recent) == 4  # the hour going on now waits until it is complete
     assert (await stats(hass, sid, T0 - 31 * 86400))[0] == (T0 - 30 * 86400, 1.0, 1.0)  # older hours kept
+
+
+async def test_a_full_update_rewrites_every_hour_after_an_import(hass, deps, clients, clock):
+    entry = await setup(hass)
+    store = entry.runtime_data.store
+
+    def fill():
+        store.run("DELETE FROM sessions")
+        store.run("DELETE FROM samples")
+        store.run("INSERT INTO samples(platform, game_id, ts, minutes_total) VALUES('steam','10',?,0)", T0 - 3 * H)
+        add(store, STEAM, T0 - 2 * H, T0 - H)
+
+    await hass.async_add_executor_job(fill)
+    sid = statistic_id(entry.entry_id, STEAM)
+    await async_update_statistics(hass, entry, store)  # the first import
+    await async_wait_recording_done(hass)
+    clock.tick(H)
+    await async_update_statistics(hass, entry, store)  # an hourly update: zero hours too
+    await async_wait_recording_done(hass)
+    assert (await stats(hass, sid, T0 - 10 * H))[-1] == (T0, 0.0, 1.0)
+
+    # Ten days before tracking began, an imported session: every later sum grows by it.
+    await hass.async_add_executor_job(add, store, STEAM, T0 - 10 * 86400, T0 - 10 * 86400 + 1800)
+    await async_update_statistics(hass, entry, store)  # an ordinary update only rewrites the last week
+    await async_wait_recording_done(hass)
+    rows = await stats(hass, sid, T0 - 11 * 86400)
+    assert rows[0][0] > T0 - 10 * 86400  # the imported hour is not there yet
+    assert any(r[2] == 0.0 for r in rows)  # and older zero hours still have the old sum
+    await async_update_statistics(hass, entry, store, full=True)
+    await async_wait_recording_done(hass)
+    rows = await stats(hass, sid, T0 - 11 * 86400)
+    assert rows[0] == (T0 - 10 * 86400, 0.5, 0.5)
+    assert rows[-1] == (T0, 0.0, 1.5)
+    assert all(r[2] >= 0.5 for r in rows)  # the zero hours carry the new sum too

@@ -6,10 +6,14 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import config_validation as cv
+from homeassistant.util import dt as dt_util
 import voluptuous as vol
 
 from .access import may_change_notes
-from .const import CONF_PERSON, DOMAIN, NOTES_MAX, PRICE_MAX, SOURCES, STATUSES
+from .const import CONF_PERSON, DOMAIN, NOTES_MAX, PRICE_MAX, SOURCES, STATUSES, STEAM
+from .importers import IMPORT_MAX_BYTES, STEAM_LOG, parse_steam_process_log
+from .statistics import async_update_statistics
 
 if TYPE_CHECKING:
     from . import GameLedgerData
@@ -80,6 +84,7 @@ def async_register_commands(hass: HomeAssistant) -> None:
         ws_backgrounds,
         ws_set_notes,
         ws_search,
+        ws_import_steam_log,
         ws_sync,
     ):
         websocket_api.async_register_command(hass, command)
@@ -319,6 +324,32 @@ async def ws_search(hass: HomeAssistant, connection: Any, msg: dict[str, Any], d
     """Achievements matching a search, for the panel's search everywhere (games and friends are already loaded)."""
     found = await hass.async_add_executor_job(data.store.search_achievements, msg["query"])
     connection.send_result(msg["id"], {"achievements": found})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/import_steam_log",
+        **ENTRY,
+        vol.Required("text"): vol.All(str, vol.Length(max=IMPORT_MAX_BYTES)),
+        vol.Required("time_zone"): cv.time_zone,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+@_guard
+async def ws_import_steam_log(hass: HomeAssistant, connection: Any, msg: dict[str, Any], data: GameLedgerData) -> None:
+    """Add the sessions in a Steam client's gameprocess_log.txt (read in the computer's time zone)."""
+    if data.ledger.steam is None:
+        connection.send_error(msg["id"], "not_configured", "Steam is not set up for this player")
+        return
+    tz = dt_util.get_time_zone(msg["time_zone"]) or dt_util.get_default_time_zone()
+    sessions = await hass.async_add_executor_job(parse_steam_process_log, msg["text"], tz)
+    result = await hass.async_add_executor_job(data.store.import_sessions, STEAM, sessions, STEAM_LOG)
+    result["found"] = len(sessions)
+    if result["added"]:
+        await data.coordinator.async_request_refresh()
+        await async_update_statistics(hass, data.ledger.entry, data.store, full=True)
+    connection.send_result(msg["id"], result)
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/sync", **ENTRY})
