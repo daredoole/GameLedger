@@ -4,14 +4,14 @@ GameLedger's aim: the one place for every hour you play, across every platform, 
 
 Every release keeps 100% test coverage (Python and browser), the security checks, every CI check green, and one feature per pull request.
 
-## Personalize (in progress)
+## Personalize
 
 - [x] Look and feel: themes, accent colour, backgrounds (now playing, game artwork, image link, plain) with blur and strength, card opacity and custom CSS, saved per Home Assistant user.
 - [x] Your equipped Steam profile background, animated ones included.
 - [x] Steam Points Shop backgrounds from your most played games.
 - [x] A free wallpaper search (Wallhaven, safe-for-work only), through Home Assistant so the browser never calls it directly.
 - [x] A light theme, and following Home Assistant's light or dark setting.
-- [ ] Layout: choose and reorder the sections of the Games page, compact density.
+- [x] Layout: choose and reorder the sections of the Games page, compact density.
 
 ## 0.5: the game page and backlog
 
