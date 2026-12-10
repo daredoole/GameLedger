@@ -242,6 +242,12 @@ dialog::backdrop{background:rgba(4,5,8,.72);backdrop-filter:blur(4px)}
 .m-head{display:flex;gap:18px;padding:0 24px;margin-top:-92px;position:relative;z-index:1}
 .m-head .cover{width:118px;aspect-ratio:2/3;border-radius:12px;overflow:hidden;flex:none;box-shadow:0 12px 30px rgba(0,0,0,.55);background:var(--surface-2);position:relative}
 .m-head h2{margin:44px 0 8px;font-size:26px;line-height:1.1;letter-spacing:-.01em}
+.split-bar{display:flex;gap:2px;height:10px;border-radius:5px;overflow:hidden;margin:4px 0 10px}.split-bar div{min-width:4px}
+.split-items{display:flex;flex-wrap:wrap;gap:8px}
+.split-item{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:10px;background:var(--surface-2);border:1px solid var(--ring);color:inherit;font:inherit;cursor:pointer}
+.split-item[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.split-item .sw{width:10px;height:10px;border-radius:3px}
+.split-item:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .your-notes .look-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
 .your-notes textarea{width:100%;min-height:70px;margin-top:10px;background:var(--surface-2);border:1px solid var(--ring);border-radius:10px;padding:8px 10px;resize:vertical;font:inherit;color:inherit}
 .your-notes .price{width:130px}
@@ -1288,8 +1294,20 @@ function streaks(days){
   for(const k of days){const d=parseDay(k);run=prev&&Math.round((d-prev)/864e5)===1?run+1:1;best=Math.max(best,run);prev=d;}
   return {best,current:prev&&Math.round((today()-prev)/864e5)<=1?run:0};
 }
+// One game on several platforms: the time on each as one bar, and a button per platform that opens its details.
+function splitRow(items,active,pick){
+  const total=items.reduce((t,i)=>t+(i.minutes||0),0);
+  const bar=total?h('div',{class:'split-bar',role:'img','aria-label':items.map(i=>`${PL[i.platform]} ${fmtH(i.minutes)}`).join(', ')},
+    ...items.filter(i=>i.minutes>0).map(i=>h('div',{style:{flexGrow:String(i.minutes),background:C[i.platform]}}))):null;
+  return h('section',{class:'split'},h('h4',{text:`On ${items.length} platforms · ${fmtH(total)} in all`}),bar,
+    h('div',{class:'split-items',role:'group','aria-label':'Platform'},...items.map((it,i)=>h('button',{class:'split-item','aria-pressed':String(i===active),onclick:()=>pick(i)},
+      h('i',{class:'sw',style:{background:C[it.platform]}}),h('b',{text:PL[it.platform]}),
+      h('span',{class:'muted',text:[fmtH(it.minutes)+(total?` (${Math.round((it.minutes||0)/total*100)}%)`:''),
+        it.ach_total?`${it.ach_unlocked||0}/${it.ach_total} ${achWord(it.platform).toLowerCase()}`:''].filter(Boolean).join(' · ')})))));
+}
 async function openGame(items,start=0,fromRoute=false){
-  const dlg=$('#modal');let active=start;
+  const dlg=$('#modal');let active=start,refocus=null;
+  const pick=i=>{active=i;refocus=i;render();};
   const render=async()=>{
     const g=items[active];let det;const key='game:'+g.platform+'/'+g.id;
     const wasGame=dlg.open&&dlg.dataset.k.startsWith('game:');dlg.dataset.k=key;
@@ -1308,7 +1326,7 @@ async function openGame(items,start=0,fromRoute=false){
       h('div',{},h('b',{text:G.ach_total?`${G.ach_unlocked||0}/${G.ach_total}`:(G.ach_unlocked?fmtInt(G.ach_unlocked):'—')}),h('span',{text:G.ach_total?Math.round((G.ach_unlocked||0)/G.ach_total*100)+'% achievements':(G.ach_unlocked?'achievements unlocked':'no achievements')})),
       G.score_total?h('div',{},h('b',{text:`${fmtInt(G.score_unlocked||0)}/${fmtInt(G.score_total)}`}),h('span',{text:G.platform==='psn'?'trophy points':'gamerscore'})):null);
     const about=h('div',{},h('p',{class:'muted',text:'Loading game info…'}));const news=h('div');const achBox=h('div');
-    const body=h('div',{class:'m-body'},stats,yourNotes(G,det.notes),about);
+    const body=h('div',{class:'m-body'},items.length>1?splitRow(items,active,pick):null,stats,yourNotes(G,det.notes),about);
     const friends=det.friends||[];let cmp=null;
     const drawAch=()=>{
       achBox.replaceChildren();if(!det.achievements.length)return;
@@ -1372,6 +1390,7 @@ async function openGame(items,start=0,fromRoute=false){
     if(det.sessions.length){body.append(h('h4',{text:'Recent sessions'}),h('div',{class:'sessions'},...det.sessions.slice(0,8).map(s=>h('span',{text:new Date(s.start*1000).toLocaleDateString(undefined,{month:'short',day:'numeric'})+' · '+fmtDur((s.end-s.start)/60)}))));}
     body.append(news,achBox);drawAch();
     modal.append(hero,head,body);dlg.replaceChildren(modal);
+    if(refocus!=null){modal.querySelectorAll('.split-item')[refocus].focus();refocus=null;}
     ws('details',{platform:G.platform,game_id:G.id}).then(r=>{if(dlg.dataset.k===key)fillAbout(r,about,news,hero,G,store);},()=>{if(dlg.dataset.k===key)about.replaceChildren();});
   };
   await render();if(!dlg.open)dlg.showModal();
