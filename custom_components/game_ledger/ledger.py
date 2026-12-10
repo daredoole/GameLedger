@@ -10,7 +10,7 @@ from functools import partial
 import json
 import logging
 import time
-from typing import Any
+from typing import Any, TypeVar
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
@@ -52,6 +52,7 @@ from .entity import platform_device
 from .store import Store, now
 
 _LOGGER = logging.getLogger(__name__)
+T = TypeVar("T")
 
 STEAM_AWAY_STATES = (3, 4)  # Away, Snooze: Steam saw no input
 REPLAY_FIRST_YEAR = 2022
@@ -153,7 +154,7 @@ class Ledger:
     def _add(self, name: str, interval: int, run: Callable[[], Awaitable[Any]]) -> None:
         self.jobs[name] = Job(name, interval, run)
 
-    async def db(self, func: Callable[..., Any], *args: Any, **kwargs: Any) -> Any:
+    async def db(self, func: Callable[..., T], *args: Any, **kwargs: Any) -> T:
         """Run a store call in the executor."""
         return await self.hass.async_add_executor_job(partial(func, *args, **kwargs))
 
@@ -184,6 +185,7 @@ class Ledger:
         """Run one job and record its outcome; never raises."""
         job.status["last_try"] = now()
         interval = job.interval
+        was_ok = job.status.get("ok")
         try:
             result = await job.run()
         except NeedsAction as err:
@@ -204,6 +206,10 @@ class Ledger:
             _LOGGER.exception("GameLedger %s failed", job.name)
         else:
             job.status.update(ok=True, last_ok=now(), error=None, action=None, result=result)
+        if was_ok is not False and job.status["ok"] is False:
+            _LOGGER.info("GameLedger %s is unavailable: %s", job.name, job.status["error"])
+        elif was_ok is False and job.status["ok"] is True:
+            _LOGGER.info("GameLedger %s is back", job.name)
         if job.name == "xbox_presence":  # poll faster while a game is open
             interval = 120 if job.status.get("result") else interval
         job.due = time.time() + interval
@@ -275,7 +281,8 @@ class Ledger:
             if ts - idle["since"] >= self.idle_after:
                 elapsed = ts - (idle["since"] if not idle.get("counted") else idle["last"])
                 idle["counted"] = True
-                self.idle_minutes[game_id] = self.idle_minutes.get(game_id, 0) + elapsed / 60  # type: ignore[index]
+                assert game_id  # away only counts while a game is running
+                self.idle_minutes[game_id] = self.idle_minutes.get(game_id, 0) + elapsed / 60
             idle["last"] = ts
         elif away:
             self.idle_state = idle = {"game_id": game_id, "name": name, "since": ts, "last": ts}
@@ -382,7 +389,7 @@ class Ledger:
         account = await self.xbox.account()
         await self.db(self.store.set_meta, "xbox_xuid", account["xuid"])
         await self.db(self.store.set_profile, XBOX, account["name"], account["avatar"], account["score"])
-        return account["name"]
+        return str(account["name"])
 
     async def xbox_titles(self) -> int:
         """Title history."""
@@ -492,7 +499,8 @@ class Ledger:
         assert self.psn
         info = await self.psn.profile()
         await self.db(self.store.set_profile, PSN, info["name"], info["avatar"], info["level"])
-        return info["name"]
+        name: str | None = info["name"]
+        return name
 
     # ---- PC games -----------------------------------------------------------------------
     async def pc_running(self) -> str | None:
@@ -500,9 +508,9 @@ class Ledger:
         assert self.pc
         games, ts = self.pc.running(), now()
         await self.db(self.store.apply_running, PC, games, ts, 3 * PC_POLL)
-        game = games[0] if games else None
-        await self._presence(PC, game and game["id"], game and game["name"], ts, 3 * PC_POLL)
-        return game and game["name"]
+        game_id, name = (games[0]["id"], games[0]["name"]) if games else (None, None)
+        await self._presence(PC, game_id, name, ts, 3 * PC_POLL)
+        return name
 
     # ---- GOG ----------------------------------------------------------------------------
     async def gog_sync(self) -> int:
@@ -531,8 +539,9 @@ class Ledger:
         elif ts - grew_at > NINTENDO_GAP:
             self.nintendo_playing = None  # quiet for too long: the session is over
         game = self.nintendo_playing
-        await self._presence(NINTENDO, game and game["id"], game and game["name"], ts, NINTENDO_GAP)
-        return game and game["name"]
+        game_id, name = (game["id"], game["name"]) if game else (None, None)
+        await self._presence(NINTENDO, game_id, name, ts, NINTENDO_GAP)
+        return name
 
     async def psn_titles(self) -> int:
         """Every PS4 and PS5 game with its lifetime play time."""
@@ -626,6 +635,10 @@ class Ledger:
 
     async def unlocks(self, platform: str, game_id: str, friend_id: str) -> dict[str, int] | None:
         """A friend's unlocks for a game (achievement id to time, 0 when locked); None when hidden or unknown."""
+        found: dict[str, int] | None = await self._unlocks(platform, game_id, friend_id)
+        return found
+
+    async def _unlocks(self, platform: str, game_id: str, friend_id: str) -> Any:
         key = f"unlocks:{platform}:{friend_id}:{game_id}"
         if platform == STEAM and self.steam:
             steam = self.steam

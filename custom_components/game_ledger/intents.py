@@ -172,7 +172,7 @@ class NowPlayingIntent(intent.IntentHandler):
         if who is not None:
             snapshot = who.data.coordinator.data or {}
             if snapshot.get("playing"):
-                platform = SOURCE_NAMES.get(snapshot.get("playing_platform"), "")
+                platform = SOURCE_NAMES.get(str(snapshot.get("playing_platform")), "")
                 speech = f"{who.name} {who.is_} playing {snapshot['playing']} on {platform}."
             else:
                 speech = f"{who.name} {who.is_} not playing anything right now."

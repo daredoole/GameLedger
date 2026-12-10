@@ -18,7 +18,7 @@ GAME_ID = vol.All(str, vol.Length(min=1, max=128))
 FRIEND_ID = vol.All(str, vol.Match(r"^\d{1,20}$"))
 
 
-ENTRY = {vol.Optional("entry_id"): vol.All(str, vol.Length(min=1, max=64))}
+ENTRY: dict[Any, Any] = {vol.Optional("entry_id"): vol.All(str, vol.Length(min=1, max=64))}
 
 
 def _data(hass: HomeAssistant, entry_id: str | None = None) -> GameLedgerData | None:
@@ -91,7 +91,7 @@ async def ws_summary(hass: HomeAssistant, connection: Any, msg: dict[str, Any], 
     summary["configured"] = {source: getattr(ledger, source) is not None for source in SOURCES}
     summary["status"] = ledger.status
     summary["players"] = _players(hass)
-    summary["player"] = data.coordinator.config_entry.entry_id
+    summary["player"] = data.ledger.entry.entry_id
     connection.send_result(msg["id"], summary)
 
 

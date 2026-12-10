@@ -17,6 +17,9 @@ if TYPE_CHECKING:
 LIVE = (STEAM, XBOX, PSN, NINTENDO, PC)  # sources that report live play
 
 
+PARALLEL_UPDATES = 0  # values come from the coordinator; controls write to the local store
+
+
 async def async_setup_entry(
     hass: HomeAssistant, entry: GameLedgerConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:

@@ -12,7 +12,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
 from homeassistant.exceptions import ServiceValidationError
-from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import config_validation as cv, device_registry as dr
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.event import async_track_time_change, async_track_time_interval
 from homeassistant.helpers.typing import ConfigType
@@ -155,6 +155,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: GameLedgerConfigEntry) -
         entry.async_on_unload(async_track_time_change(hass, weekly, hour=REPORT_HOUR, minute=0, second=0))
     entry.async_create_background_task(hass, tick(), "GameLedger first sync")
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    _remove_stale_devices(hass, entry)
     await async_register_cards(hass)
     if entry.options.get(CONF_SHOW_PANEL, True):
         await async_register_panel(hass)
@@ -162,6 +163,28 @@ async def async_setup_entry(hass: HomeAssistant, entry: GameLedgerConfigEntry) -
     entry.async_on_unload(lambda: _remove_intents_if_last(hass, entry))
     entry.async_on_unload(entry.add_update_listener(_async_entry_updated))
     return True
+
+
+def _device_ids(entry: GameLedgerConfigEntry) -> set[str]:
+    """The overall device and one per configured source."""
+    return {entry.entry_id, *(f"{entry.entry_id}_{source}" for source in entry.data.get(CONF_SOURCES, []))}
+
+
+def _remove_stale_devices(hass: HomeAssistant, entry: GameLedgerConfigEntry) -> None:
+    """Drop the devices of sources that were removed with Reconfigure."""
+    registry = dr.async_get(hass)
+    keep = _device_ids(entry)
+    for device in dr.async_entries_for_config_entry(registry, entry.entry_id):
+        if not any(domain == DOMAIN and key in keep for domain, key in device.identifiers):
+            registry.async_update_device(device.id, remove_config_entry_id=entry.entry_id)
+
+
+async def async_remove_config_entry_device(
+    hass: HomeAssistant, entry: GameLedgerConfigEntry, device: dr.DeviceEntry
+) -> bool:
+    """A device can be deleted once its source is no longer configured."""
+    keep = _device_ids(entry)
+    return not any(domain == DOMAIN and key in keep for domain, key in device.identifiers)
 
 
 def _remove_intents_if_last(hass: HomeAssistant, entry: GameLedgerConfigEntry) -> None:

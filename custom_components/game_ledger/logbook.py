@@ -24,7 +24,7 @@ def describe(event: Event) -> dict[str, str]:
     """One readable line per event."""
     data = event.data
     game = data.get("game") or "a game"
-    kind = event.event_type.removeprefix(f"{DOMAIN}_")
+    kind = str(event.event_type).removeprefix(f"{DOMAIN}_")
     if kind == WEEKLY_REPORT:
         return {
             LOGBOOK_ENTRY_NAME: data.get("player") or NAME,

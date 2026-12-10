@@ -15,6 +15,9 @@ if TYPE_CHECKING:
     from . import GameLedgerConfigEntry
 
 
+PARALLEL_UPDATES = 0  # values come from the coordinator; controls write to the local store
+
+
 async def async_setup_entry(
     hass: HomeAssistant, entry: GameLedgerConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:

@@ -43,6 +43,8 @@ jobs:
         with:
           python-version: "3.13"
       - run: uv venv && uv pip install -r requirements_test.txt
+      - name: Strict typing
+        run: uv run mypy
       - name: Tests with 100% line and branch coverage
         run: |
           uv run pytest -q -p no:cacheprovider --cov --cov-report=term \

@@ -228,3 +228,39 @@ async def test_cards_load_on_every_dashboard_until_the_last_player_unloads(hass,
     resp = await (await hass_client()).get(CARDS_URL)
     assert resp.status == 200  # still served: a dashboard cached in a browser does not break
     assert "game-ledger-week-card" in await resp.text()
+
+
+async def test_removed_sources_lose_their_devices(hass, deps, clients):
+    from homeassistant.helpers import device_registry as dr
+
+    from custom_components.game_ledger import async_remove_config_entry_device
+
+    entry = await setup(hass)
+    registry = dr.async_get(hass)
+    names = lambda: sorted(d.name for d in dr.async_entries_for_config_entry(registry, entry.entry_id))  # noqa: E731
+    assert names() == ["Epic Games", "GameLedger", "Steam", "Xbox"]
+    xbox = next(d for d in dr.async_entries_for_config_entry(registry, entry.entry_id) if d.name == "Xbox")
+    assert not await async_remove_config_entry_device(hass, entry, xbox)  # still in use
+
+    hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_SOURCES: [STEAM, EPIC]})
+    assert await hass.config_entries.async_reload(entry.entry_id)  # as Reconfigure does
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert names() == ["Epic Games", "GameLedger", "Steam"]
+    assert await async_remove_config_entry_device(hass, entry, xbox)
+
+
+async def test_a_failing_job_is_logged_once_and_when_it_is_back(hass, deps, clients, caplog):
+    from custom_components.game_ledger.api import ApiError
+
+    entry = await setup(hass)
+    ledger = entry.runtime_data.ledger
+    job = ledger.jobs["steam_library"]
+    clients.steam.owned.side_effect = ApiError("Steam down")
+    with caplog.at_level("INFO", logger="custom_components.game_ledger.ledger"):
+        await ledger.run_job(job)
+        await ledger.run_job(job)
+        clients.steam.owned.side_effect = None
+        await ledger.run_job(job)
+        await ledger.run_job(job)
+    lines = [r.getMessage() for r in caplog.records if r.name == "custom_components.game_ledger.ledger"]
+    assert lines == ["GameLedger steam_library is unavailable: Steam down", "GameLedger steam_library is back"]
