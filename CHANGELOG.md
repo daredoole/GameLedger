@@ -8,10 +8,11 @@ All notable changes to GameLedger are listed here. The format follows
 
 ### Added
 
+- PC games: pick one entity per game that is on while it runs (System Monitor, HASS.Agent or IoTLink process sensors, or any binary sensor, switch or helper) and GameLedger times its sessions every minute, whichever launcher started it. PC games appear in the Games page, cards and Assist ("on PC") in a neutral colour, since a seventh hue could not stay distinct from the other six.
 - Xbox without OpenXBL: if Home Assistant's own Xbox integration is set up, pick its account and GameLedger uses that Microsoft sign-in to talk to Xbox Live directly. No API key and no hourly limit, so friends' libraries refresh about three times faster. OpenXBL keys keep working, and **Reconfigure** switches between the two.
 - GOG (preview): sign in once with the code GOG shows after signing in, and every game on your GOG profile brings its lifetime play time, last session and unlocked achievement count. Daily history builds up from there. A repair notice explains a profile whose game stats are hidden.
 - Nintendo Switch: play per game read from Home Assistant's own Nintendo Switch parental controls integration (no extra sign-in). Today's count per game becomes daily history and lifetime totals, the game whose count grows is shown as now playing, and the Games page, cards and Assist ("how long did I play on Switch") include it. Repair notices explain a missing integration or a player who is no longer on the Switch.
-- The sixth tile on the Games page shows the most played game for Epic Games and Nintendo Switch, which have no score of their own, instead of Gamerscore.
+- The sixth tile on the Games page shows the most played game for Epic Games, Nintendo Switch, GOG and PC games, which have no score of their own, instead of Gamerscore.
 - Weekly report: every Monday at 9:00, last week's play time and how it compares, platforms, top games, the busiest day, the longest session and achievements, with a ready-made notification. It arrives as the `game_ledger_weekly_report` event, a device trigger and a Logbook line, and the **GameLedger weekly report** blueprint sends it to a phone. The `game_ledger.weekly_report` action returns any week on demand. It can be turned off in the options.
 - Dashboard cards: now playing, play time per day (7, 14 or 30 days, by platform) and a gamer card. They load on every dashboard automatically, appear in the card picker with a visual editor, follow the theme and support household players.
 

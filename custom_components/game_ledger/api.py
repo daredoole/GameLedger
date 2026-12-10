@@ -690,6 +690,45 @@ class EpicClient:
         return item if isinstance(item, dict) else None
 
 
+# ---- PC games ----------------------------------------------------------------------------
+RUNNING_STATES = {"on", "running", "playing", "open", "true", "home"}
+
+
+def pc_game_name(state: Any) -> str:
+    """A game's name from its entity: the friendly name without process wording."""
+    name = str(state.attributes.get("friendly_name") or state.object_id.replace("_", " "))
+    name = re.sub(r"(?i)\.exe\b|\b(process|running|is running)\b|^system monitor\b", " ", name)
+    return re.sub(r"\s+", " ", name).strip(" -:") or state.entity_id
+
+
+class PcClient:
+    """Games on a PC, seen through entities that are on while each game runs.
+
+    System Monitor's process sensors, HASS.Agent or IoTLink process sensors, or any
+    binary sensor, switch or helper work; a numeric sensor counts as running above zero.
+    """
+
+    def __init__(self, hass: HomeAssistant, entity_ids: list[str]) -> None:
+        """One entity per game."""
+        self.hass, self.entity_ids = hass, entity_ids
+
+    def running(self) -> list[dict[str, str]]:
+        """Games running now, in the order they were set up."""
+        games = []
+        for entity_id in self.entity_ids:
+            state = self.hass.states.get(entity_id)
+            if state is None:
+                continue
+            value = state.state.casefold()
+            try:
+                on = value in RUNNING_STATES or float(value) > 0
+            except ValueError:
+                on = False
+            if on:
+                games.append({"id": entity_id, "name": pc_game_name(state)})
+        return games
+
+
 # ---- GOG ------------------------------------------------------------------------------
 class GogClient:
     """GOG (the GOG Galaxy client's sign-in, as Heroic and lgogdownloader use it).

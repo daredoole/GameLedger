@@ -161,7 +161,15 @@ async def test_websocket_commands(hass, deps, clients, hass_ws_client):
         return await client.receive_json()
 
     summary = (await call("summary"))["result"]
-    assert summary["configured"] == {STEAM: True, XBOX: True, PSN: False, EPIC: True, "nintendo": False, "gog": False}
+    assert summary["configured"] == {
+        STEAM: True,
+        XBOX: True,
+        PSN: False,
+        EPIC: True,
+        "nintendo": False,
+        "gog": False,
+        "pc": False,
+    }
     assert summary["status"]["epic"]["ok"] is True
     games = (await call("games"))["result"]
     assert {g["platform"] for g in games} == {STEAM, XBOX, EPIC}

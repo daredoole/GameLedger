@@ -14,7 +14,8 @@ EPIC: Final = "epic"
 PSN: Final = "psn"
 NINTENDO: Final = "nintendo"
 GOG: Final = "gog"
-SOURCES: Final = (STEAM, XBOX, PSN, EPIC, NINTENDO, GOG)
+PC: Final = "pc"
+SOURCES: Final = (STEAM, XBOX, PSN, EPIC, NINTENDO, GOG, PC)
 SOURCE_NAMES: Final = {
     STEAM: "Steam",
     XBOX: "Xbox",
@@ -22,6 +23,7 @@ SOURCE_NAMES: Final = {
     EPIC: "Epic Games",
     NINTENDO: "Nintendo Switch",
     GOG: "GOG",
+    PC: "PC games",
 }
 
 CONF_SOURCES: Final = "sources"
@@ -33,6 +35,7 @@ CONF_EPIC_CODE: Final = "epic_code"
 CONF_EPIC_TOKEN: Final = "epic_token"  # noqa: S105 - a config key, not a secret
 CONF_PSN_NPSSO: Final = "psn_npsso"
 CONF_PSN_TOKEN: Final = "psn_token"  # noqa: S105 - a config key, not a secret
+CONF_PC_GAMES: Final = "pc_games"  # entities that are on while a game runs
 CONF_GOG_CODE: Final = "gog_code"
 CONF_GOG_TOKEN: Final = "gog_token"  # noqa: S105 - a config key, not a secret
 CONF_NINTENDO_DEVICE: Final = "nintendo_device"

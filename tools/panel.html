@@ -10,7 +10,7 @@
   --bg:#08090d; --surface:#14161c; --surface-2:#1b1e26; --surface-3:#232733;
   --ring:rgba(255,255,255,.08); --grid:#2a2d36; --axis:#474747;
   --text:#efefef; --text-2:#9c9c9c; --text-3:#6f7380;
-  --steam:#338ced; --xbox:#0aac23; --psn:#7b61ff; --epic:#e24d8b; --nintendo:#e67700; --gog:#00a3a3; --gold:#fbb315;
+  --steam:#338ced; --xbox:#0aac23; --psn:#7b61ff; --epic:#e24d8b; --nintendo:#e67700; --gog:#00a3a3; --pc:#8b8f98; --gold:#fbb315;
   --r:16px; --gap:16px;
 }
 *{box-sizing:border-box}
@@ -85,7 +85,7 @@ button,select,input{font:inherit;color:inherit}
 .badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;
   padding:3px 8px;border-radius:999px;background:rgba(11,12,16,.7);border:1px solid var(--ring);color:var(--text)}
 .badge i{width:7px;height:7px;border-radius:50%;display:inline-block}
-.badge.steam i{background:var(--steam)}.badge.xbox i{background:var(--xbox)}.badge.psn i{background:var(--psn)}.badge.epic i{background:var(--epic)}.badge.nintendo i{background:var(--nintendo)}.badge.gog i{background:var(--gog)}
+.badge.steam i{background:var(--steam)}.badge.xbox i{background:var(--xbox)}.badge.psn i{background:var(--psn)}.badge.epic i{background:var(--epic)}.badge.nintendo i{background:var(--nintendo)}.badge.gog i{background:var(--gog)}.badge.pc i{background:var(--pc)}
 
 /* filters */
 .filters{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:18px 0 14px}
@@ -347,7 +347,7 @@ h4{margin:18px 0 10px;font-size:14px;font-weight:650}
       <button data-v="7">7D</button><button data-v="30">30D</button><button data-v="90">90D</button><button data-v="365">1Y</button><button data-v="all">All</button>
     </div>
     <div class="seg" id="f-platform" aria-label="Platform">
-      <button data-v="all">All</button><button data-v="steam">Steam</button><button data-v="xbox">Xbox</button><button data-v="psn" hidden>PlayStation</button><button data-v="epic" hidden>Epic</button><button data-v="nintendo" hidden>Switch</button><button data-v="gog" hidden>GOG</button>
+      <button data-v="all">All</button><button data-v="steam">Steam</button><button data-v="xbox">Xbox</button><button data-v="psn" hidden>PlayStation</button><button data-v="epic" hidden>Epic</button><button data-v="nintendo" hidden>Switch</button><button data-v="gog" hidden>GOG</button><button data-v="pc" hidden>PC</button>
     </div>
     <div class="seg" id="f-est" aria-label="Estimated play time">
       <button data-v="on" title="Include play time estimated from achievement dates and last-played dates">With estimates</button><button data-v="off">Tracked only</button>
@@ -410,13 +410,13 @@ h4{margin:18px 0 10px;font-size:14px;font-weight:650}
 <script>
 'use strict';
 const NS='http://www.w3.org/2000/svg';
-const C={steam:'#338ced',xbox:'#0aac23',psn:'#7b61ff',epic:'#e24d8b',nintendo:'#e67700',gog:'#00a3a3',grid:'#2a2d36',axis:'#474747',surface:'#14161c'};
+const C={steam:'#338ced',xbox:'#0aac23',psn:'#7b61ff',epic:'#e24d8b',nintendo:'#e67700',gog:'#00a3a3',pc:'#8b8f98',grid:'#2a2d36',axis:'#474747',surface:'#14161c'};
 // A friend's bar beside yours: checked for colour-blind separation against each platform colour.
 const FC={steam:'#d27a1e',xbox:'#a66be0',psn:'#d27a1e'};
-const PL={steam:'Steam',xbox:'Xbox',psn:'PlayStation',epic:'Epic',nintendo:'Switch',gog:'GOG'};
+const PL={steam:'Steam',xbox:'Xbox',psn:'PlayStation',epic:'Epic',nintendo:'Switch',gog:'GOG',pc:'PC'};
 const TIERS={bronze:'Bronze',silver:'Silver',gold:'Gold',platinum:'Platinum'};
 const achWord=p=>p==='psn'?'Trophies':'Achievements';
-const PLATS=['steam','xbox','psn','epic','nintendo','gog'];
+const PLATS=['steam','xbox','psn','epic','nintendo','gog','pc']; // pc is neutral: a 7th hue cannot stay distinct
 const ACTIONS={reauth:'Sign-in needed: Settings → Devices & services → GameLedger → Reconfigure',
   steam_private:'Set Steam “Game details” to Public to sync achievements',
   steam_library_private:'Set Steam “Game details” to Public so GameLedger can see your games'};
@@ -603,7 +603,7 @@ function renderKpis(){
     ['Achievements',fmtInt(ach),state.range==='all'?'all time':rl],
     ['Lifetime play time',fmtH(life),`${D.games.filter(g=>pOk(g.platform)&&g.minutes>0).length} games with play time`],
     state.platform==='steam'?['Steam achievements',fmtInt(D.timeline.filter(r=>r.platform==='steam').reduce((a,r)=>a+r.count,0)),'all time']
-      :['epic','nintendo','gog'].includes(state.platform)?mostPlayed()
+      :['epic','nintendo','gog','pc'].includes(state.platform)?mostPlayed()
       :state.platform==='psn'||(!xp&&ps)?['Trophy level',ps&&ps.score?fmtInt(ps.score):'—',ps?ps.name||'PlayStation':'PlayStation not connected']
       :['Gamerscore',xp&&xp.score?fmtInt(xp.score):'—',xp?xp.name||'Xbox':'Xbox not connected'],
   ];
@@ -1046,7 +1046,7 @@ function syncSeg(id,key){document.querySelectorAll(`#${id} button`).forEach(b=>{
 function renderAll(){
   document.querySelector('#f-platform [data-v="epic"]').hidden=!hasP('epic');
   document.querySelector('#f-platform [data-v="psn"]').hidden=!hasP('psn');
-  for(const p of ['nintendo','gog'])document.querySelector(`#f-platform [data-v="${p}"]`).hidden=!hasP(p);
+  for(const p of ['nintendo','gog','pc'])document.querySelector(`#f-platform [data-v="${p}"]`).hidden=!hasP(p);
   if(!D.summary)return;
   document.querySelectorAll('.chart svg').forEach(s=>s.style.opacity=.6);
   renderSync();renderHero();renderKpis();renderDaily();renderAch();renderHeat();renderTod();renderTop();renderRecent();renderFriends();renderLibrary();

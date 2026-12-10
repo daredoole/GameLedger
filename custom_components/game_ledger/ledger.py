@@ -24,6 +24,7 @@ from .api import (
     GogClient,
     NeedsAction,
     NintendoClient,
+    PcClient,
     PsnClient,
     SteamClient,
     XboxClient,
@@ -37,6 +38,7 @@ from .const import (
     MAX_UNLOCK_EVENTS,
     NINTENDO,
     NINTENDO_URL,
+    PC,
     PSN,
     PSN_PRIVACY_URL,
     SESSION_ENDED,
@@ -64,6 +66,7 @@ ISSUE_URLS = {
     "nintendo_missing": NINTENDO_URL,
     "nintendo_player": NINTENDO_URL,
 }
+PC_POLL = 60
 NINTENDO_POLL = 300
 NINTENDO_GAP = 900  # no growth for this long ends the session; Nintendo's count can lag a report
 DETAILS_TTL = 7 * 86400  # store pages rarely change
@@ -97,12 +100,14 @@ class Ledger:
         psn: PsnClient | None = None,
         nintendo: NintendoClient | None = None,
         gog: GogClient | None = None,
+        pc: PcClient | None = None,
         idle_minutes: int = 10,
         friends: bool = True,
     ) -> None:
         """Clients are None for sources that are not set up."""
         self.hass, self.entry, self.store = hass, entry, store
         self.steam, self.xbox, self.epic, self.psn, self.nintendo, self.gog = steam, xbox, epic, psn, nintendo, gog
+        self.pc = pc
         self.idle_after = idle_minutes * 60
         self.idle_state: dict[str, Any] = {}
         self.idle_minutes: dict[str, float] = {}
@@ -141,6 +146,8 @@ class Ledger:
             self._add("nintendo", NINTENDO_POLL, self.nintendo_usage)
         if gog:
             self._add("gog", 1800, self.gog_sync)
+        if pc:
+            self._add("pc", PC_POLL, self.pc_running)
         self._add("estimates", 1800, self.estimates)
 
     def _add(self, name: str, interval: int, run: Callable[[], Awaitable[Any]]) -> None:
@@ -486,6 +493,16 @@ class Ledger:
         info = await self.psn.profile()
         await self.db(self.store.set_profile, PSN, info["name"], info["avatar"], info["level"])
         return info["name"]
+
+    # ---- PC games -----------------------------------------------------------------------
+    async def pc_running(self) -> str | None:
+        """Count play for every game whose entity is on; the first one is now playing."""
+        assert self.pc
+        games, ts = self.pc.running(), now()
+        await self.db(self.store.apply_running, PC, games, ts, 3 * PC_POLL)
+        game = games[0] if games else None
+        await self._presence(PC, game and game["id"], game and game["name"], ts, 3 * PC_POLL)
+        return game and game["name"]
 
     # ---- GOG ----------------------------------------------------------------------------
     async def gog_sync(self) -> int:
