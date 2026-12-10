@@ -6,6 +6,8 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-10
+
 ### Added
 
 - Backgrounds from Steam and Wallhaven in Look and feel: the background equipped on your Steam profile (animated ones play as muted video, still with reduced motion), Points Shop backgrounds of your 30 most played Steam games, and a safe-for-work wallpaper search on wallhaven.cc that starts with the game you are playing. Home Assistant fetches and caches the lists; only images on Steam's and Wallhaven's own hosts are offered.
