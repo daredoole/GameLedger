@@ -10,7 +10,7 @@ Every release keeps 100% test coverage (Python and browser), the security checks
 - [x] Your equipped Steam profile background, animated ones included.
 - [x] Steam Points Shop backgrounds from your most played games.
 - [x] A free wallpaper search (Wallhaven, safe-for-work only), through Home Assistant so the browser never calls it directly.
-- [ ] A light theme, and following Home Assistant's light or dark setting.
+- [x] A light theme, and following Home Assistant's light or dark setting.
 - [ ] Layout: choose and reorder the sections of the Games page, compact density.
 
 ## 0.5: the game page and backlog

@@ -44,7 +44,7 @@ export const test = base.extend({
  * Open the panel. Options: data (object), fail ({kind: true}), narrow, hassFirst, mount,
  * storage ({key: value} for localStorage), query (search string), now (epoch ms),
  * delay ({kind: ms} on the page clock before a command answers), players ({entry_id: data}), user and
- * userData (Home Assistant's per-user frontend storage, {key: value}).
+ * userData (Home Assistant's per-user frontend storage, {key: value}) and themes (hass.themes, e.g. {darkMode: false}).
  */
 export async function keepCoverage(page) {
   if (new URL(page.url()).origin === "http://ledger.test") {
@@ -67,6 +67,7 @@ export async function open(page, opts = {}) {
     players: opts.players,
     user: opts.user,
     userData: opts.userData,
+    themes: opts.themes,
   };
   await page.addInitScript(
     ([c, storage]) => {
@@ -79,6 +80,8 @@ export async function open(page, opts = {}) {
     [cfg, opts.storage],
   );
   await page.goto("http://ledger.test/" + (opts.query ?? ""));
+  // The harness defines window.mount once the panel module has loaded, which can be after the load event.
+  if (opts.mount === false) await page.waitForFunction(() => typeof window.mount === "function");
   if (opts.mount !== false && !(opts.fail && opts.fail.summary)) {
     await expect(page.locator("#kpis .kpi").first()).toBeVisible();
   }

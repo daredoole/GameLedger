@@ -36,6 +36,7 @@ const answer = (msg) => {
 };
 window.hass = {
   user: cfg.user,
+  themes: cfg.themes,
   callWS: async (msg) => {
     window.calls.push(msg);
     const kind = msg.type.split("/")[1];

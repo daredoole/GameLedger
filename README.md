@@ -156,7 +156,7 @@ days: 14
 
 The gear button on the **Games** page opens **Look and feel**. Everything previews as you change it; **Save** keeps it for your Home Assistant user on every device, and **Cancel** puts it back.
 
-- **Themes**: Midnight, OLED black, Slate, Synthwave, Forest and Ember. Each keeps every platform colour readable in the charts.
+- **Themes**: Midnight (the default), Light, OLED black, Slate, Synthwave, Forest and Ember, or **Auto**, which follows Home Assistant's light or dark mode (Light or Midnight) and switches as soon as Home Assistant does. Each keeps every platform colour readable in the charts; Light has its own darker chart colours, checked for colour-blind separation like the dark ones.
 - **Accent colour** for highlights, focus rings and sliders.
 - **Background**:
   - **Now playing**: the art of what you are playing (the default).
