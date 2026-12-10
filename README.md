@@ -37,7 +37,7 @@ hours per day and week, what you're playing now, achievements, friends and lifet
 - **The whole household.** Add a player for each person, each with their own accounts, history, devices, daily limit and curfew. The Games page switches between them and opens on your own stats.
 - **Voice.** Ask Assist how long you've played today or what a friend is playing.
 - **Screen time.** A daily limit and a curfew, with time-left and over-limit sensors and a blueprint that warns, then acts.
-- **PlayStation trophies.** Bronze, silver, gold and platinum on every trophy, trophy points per game, and your trophy level.
+- **PlayStation trophies** (preview). Bronze, silver, gold and platinum on every trophy, trophy points per game, and your trophy level.
 - **No idle time.** If a game is left open (or crashes and its launcher hangs) while Steam shows you as Away, that time is not counted.
 
 <table>
@@ -199,6 +199,7 @@ To add or remove an account or replace a key, use **⋮ → Reconfigure**. If a 
 - **"Steam hides this library"**: set Steam **Game details** to **Public**, then try again.
 - **"Steam hides your friends list"**: set Steam **Friends List** to **Public** in the same privacy settings, or turn off **Track friends**.
 - **"Epic did not accept that code"**: codes work once and expire within minutes. Open the link again for a fresh one.
+- **PlayStation is a preview.** It follows the community-documented PlayStation app API and is fully tested against simulated responses, but has not yet been checked on a live account. If something looks wrong, please open an issue with diagnostics.
 - **"PlayStation did not accept that NPSSO value"**: sign in at playstation.com again and copy a fresh value. Signing out there invalidates it.
 - **"PlayStation game history is private"**: on playstation.com, open **Privacy settings** and set **Gaming | Media** to at least **Only Me**.
 - **Xbox shows "hourly limit reached"**: OpenXBL's free plan allows 150 calls an hour. GameLedger stays under it on its own, but other tools using the same key count too. It recovers by itself.

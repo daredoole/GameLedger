@@ -4,11 +4,11 @@ All notable changes to GameLedger are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.3.0] - 2026-12-10
 
 ### Added
 
-- PlayStation (PS4 and PS5): live presence and sessions, lifetime play time per game, trophies with their tier (bronze, silver, gold, platinum) and trophy points, trophy level, store details, and friends with play-time and trophy comparisons.
+- PlayStation (PS4 and PS5, preview: built against the community-documented PlayStation app API and tested with simulated responses; not yet verified on a live account): live presence and sessions, lifetime play time per game, trophies with their tier (bronze, silver, gold, platinum) and trophy points, trophy level, store details, and friends with play-time and trophy comparisons.
 - `sensor.playstation_trophy_level`, plus PlayStation now-playing, playing, play time and trophy sensors.
 - A PlayStation filter on the Games page. Trophies show their tier instead of points.
 - A repair notice when PlayStation game history is private.
