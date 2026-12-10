@@ -194,6 +194,9 @@
     "button": {
       "sync": { "name": "Sync now" }
     },
+    "calendar": {
+      "sessions": { "name": "Play sessions" }
+    },
     "number": {
       "daily_limit": { "name": "Daily play limit" }
     },

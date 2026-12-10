@@ -6,6 +6,10 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- A **Play sessions** calendar: every tracked session is an event with the game, platform and length, so play time shows in Home Assistant's calendar and calendar cards; it is on while a game is being played.
+
 ## [0.5.0] - 2026-12-10
 
 ### Added
