@@ -6,6 +6,8 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-10
+
 ### Added
 
 - A Light theme for the Games page, with its own chart colours (checked for colour-blind separation and 3:1 contrast), and an Auto theme that follows Home Assistant's light or dark mode as it changes.
