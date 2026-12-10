@@ -9,8 +9,15 @@ window.calls = [];
 window.errors = [];
 addEventListener("error", (e) => window.errors.push(String(e.message)));
 addEventListener("unhandledrejection", (e) => window.errors.push(String(e.reason)));
+// Home Assistant's per-user frontend storage.
+window.userData = structuredClone(cfg.userData ?? {});
 const answer = (msg) => {
   const kind = msg.type.split("/")[1];
+  if (msg.type === "frontend/get_user_data") return { value: window.userData[msg.key] ?? null };
+  if (msg.type === "frontend/set_user_data") {
+    window.userData[msg.key] = msg.value;
+    return null;
+  }
   // Households: cfg.players maps an entry_id to that player's data; an unknown one is not loaded.
   const data = msg.entry_id && cfg.players ? cfg.players[msg.entry_id] : cfg.data;
   if (!data) throw new Error("not_loaded");

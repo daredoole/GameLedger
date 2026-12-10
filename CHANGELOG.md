@@ -6,6 +6,10 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Look and feel: a gear button on the Games page opens themes (Midnight, OLED black, Slate, Synthwave, Forest, Ember), an accent colour, a background (now playing art, any game's artwork, an image link or plain, with blur and strength), card opacity and custom CSS. Changes preview live and are saved for each Home Assistant user, on every device; `?safe` opens the page without custom CSS.
+
 ## [0.4.0] - 2026-12-10
 
 ### Added
