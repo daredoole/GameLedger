@@ -1,0 +1,293 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Deine Spiele erfassen",
+        "description": "Wähle die Konten, die erfasst werden sollen. Jedes dauert auf den nächsten Seiten etwa 30 Sekunden, und GameLedger fügt der Seitenleiste eine Seite **Games** hinzu.",
+        "data": {
+          "sources": "Konten"
+        }
+      },
+      "player": {
+        "title": "Spieler hinzufügen",
+        "description": "GameLedger erfasst bereits jemanden. Gib diesem Spieler einen Namen: Er bekommt eigene Konten, Verlauf, Geräte, Tageslimit und Sperrzeit sowie einen Platz im Spielerwechsel der Seite **Games**. Verknüpfe eine Person, damit die Seite beim Anmelden ihre eigenen Statistiken zeigt.",
+        "data": {
+          "name": "Name des Spielers",
+          "person": "Person"
+        }
+      },
+      "reconfigure": {
+        "title": "Konten ändern",
+        "description": "Konten hinzufügen oder entfernen. Schlüssel, die du auf den nächsten Seiten leer lässt, bleiben erhalten.",
+        "data": {
+          "sources": "Konten"
+        }
+      },
+      "steam": {
+        "title": "Steam",
+        "description": "1. Hol dir einen kostenlosen Web-API-Schlüssel unter [{steam_key_url}]({steam_key_url}) (jeder Domainname geht, zum Beispiel `localhost`).\n2. Gib dein Steam-Profil ein: einen Profillink, einen eigenen URL-Namen oder die SteamID64.\n\nFür Erfolge setze **Spieldetails** in deinen [Privatsphäre-Einstellungen]({steam_privacy_url}) auf **Öffentlich**.",
+        "data": {
+          "steam_api_key": "Web-API-Schlüssel",
+          "steam_id": "Steam-Profil"
+        },
+        "data_description": {
+          "steam_api_key": "Wird nur in Home Assistant gespeichert. Leer lassen, um den aktuellen Schlüssel zu behalten.",
+          "steam_id": "Dein Profillink, eigener URL-Name oder die 17-stellige SteamID64."
+        }
+      },
+      "xbox": {
+        "title": "Xbox",
+        "description": "Wenn die [Xbox-Integration]({xbox_url}) von Home Assistant eingerichtet ist, wähle ihr Konto: GameLedger nutzt diese Microsoft-Anmeldung und spricht direkt mit Xbox Live, ohne Schlüssel und ohne Stundenlimit.\n\nSonst liest GameLedger Xbox über OpenXBL, eine kostenlose Xbox-Live-API:\n1. Melde dich unter [{xbox_key_url}]({xbox_key_url}) mit deinem Xbox-Konto an.\n2. Erstelle auf deiner Profilseite einen API-Schlüssel und füge ihn hier ein.",
+        "data": {
+          "xbox_entry": "Anmelden mit",
+          "xbox_api_key": "OpenXBL-API-Schlüssel"
+        },
+        "data_description": {
+          "xbox_entry": "Ein Konto aus der Xbox-Integration oder ein OpenXBL-Schlüssel.",
+          "xbox_api_key": "Nur für OpenXBL. Leer lassen, um den aktuellen Schlüssel zu behalten."
+        }
+      },
+      "psn": {
+        "title": "PlayStation",
+        "description": "1. Melde dich in diesem Browser bei [playstation.com]({psn_sign_in_url}) an.\n2. Öffne [diese PlayStation-Seite]({psn_npsso_url}). Sie zeigt eine kurze Textzeile mit einem **npsso**-Wert.\n3. Füge diesen Wert (64 Buchstaben und Ziffern) hier ein. Du kannst auch die ganze Seite einfügen.\n\nGameLedger tauscht ihn gegen eine eigene Anmeldung, die etwa zwei Monate hält; danach bittet Home Assistant um eine neue Anmeldung. Behandle den Wert wie ein Passwort und melde dich bei playstation.com erst ab, wenn die Einrichtung fertig ist.",
+        "data": {
+          "psn_npsso": "NPSSO-Wert"
+        },
+        "data_description": {
+          "psn_npsso": "Leer lassen, um die aktuelle Anmeldung zu behalten."
+        }
+      },
+      "pc": {
+        "title": "PC-Spiele",
+        "description": "Wähle pro Spiel eine Entität, die eingeschaltet ist, solange das Spiel läuft: einen Prozesssensor von System Monitor (zum Beispiel `binary_sensor.system_monitor_process_eldenring_exe`), einen Prozesssensor von HASS.Agent oder IoTLink oder einen beliebigen Binärsensor, Schalter oder Helfer. Eine Zahl über null gilt als laufend.\n\nDas Spiel übernimmt den Namen der Entität ohne Wörter wie Process oder .exe; benenne die Entität um, um ihn zu ändern. GameLedger zählt die Spielzeit jede Minute.",
+        "data": {
+          "pc_games": "Spiel-Entitäten"
+        }
+      },
+      "gog": {
+        "title": "GOG (Vorschau)",
+        "description": "1. Öffne die [Anmeldeseite von GOG]({gog_code_url}) und melde dich an.\n2. GOG zeigt danach eine leere Seite. Kopiere ihre ganze Adresse aus der Adressleiste (sie enthält `code=`) und füge sie hier ein.\n\nDer Code funktioniert einmal und läuft nach wenigen Minuten ab; GameLedger tauscht ihn gegen eine eigene Anmeldung. Die Spielzeit kommt aus deinem GOG-Profil, also muss GOG Galaxy sie zählen. Die GOG-Unterstützung ist eine Vorschau.",
+        "data": {
+          "gog_code": "Adresse oder Code"
+        },
+        "data_description": {
+          "gog_code": "Leer lassen, um die aktuelle Anmeldung zu behalten."
+        }
+      },
+      "nintendo": {
+        "title": "Nintendo Switch",
+        "description": "GameLedger liest die Switch-Spielzeit aus der Home-Assistant-Integration [Nintendo Switch Parental Controls]({nintendo_url}) und braucht daher keine eigene Nintendo-Anmeldung. Richte zuerst diese Integration ein und wähle dann hier die Switch.\n\nNintendo meldet die heutige Spielzeit pro Spiel; GameLedger macht daraus ab jetzt Tagesverlauf, Gesamtzeiten und Sitzungen.",
+        "data": {
+          "nintendo_device": "Nintendo Switch"
+        }
+      },
+      "nintendo_player": {
+        "title": "Welcher Spieler?",
+        "description": "Diese Switch hat mehr als einen Spieler. Wähle den, dem diese Spiele gehören; füge GameLedger für jeden weiteren Spieler erneut hinzu.",
+        "data": {
+          "nintendo_player": "Spieler"
+        }
+      },
+      "epic": {
+        "title": "Epic Games",
+        "description": "1. Melde dich in diesem Browser bei epicgames.com an.\n2. Öffne [diesen Epic-Anmeldelink]({epic_code_url}).\n3. Kopiere den Wert **authorizationCode** (32 Buchstaben und Ziffern) und füge ihn hier ein. Du kannst auch die ganze Seite einfügen.\n\nDer Code funktioniert einmal und läuft nach wenigen Minuten ab; GameLedger tauscht ihn gegen eine eigene Anmeldung. Epic zählt die über den Epic Games Launcher gespielte Zeit.",
+        "data": {
+          "epic_code": "Autorisierungscode"
+        },
+        "data_description": {
+          "epic_code": "Leer lassen, um die aktuelle Anmeldung zu behalten."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Erneut anmelden",
+        "description": "Ein Schlüssel wurde abgelehnt oder eine Anmeldung ist abgelaufen. Füge auf den nächsten Seiten bei Bedarf einen neuen Schlüssel oder Code ein; leer gelassene Felder bleiben erhalten."
+      }
+    },
+    "error": {
+      "no_sources": "Wähle mindestens ein Konto.",
+      "name_required": "Gib einen Namen ein.",
+      "name_taken": "Ein anderer Spieler hat bereits diesen Namen.",
+      "steam_auth": "Steam hat diesen Web-API-Schlüssel abgelehnt.",
+      "steam_not_found": "Kein Steam-Profil passt zu diesem Link oder Namen.",
+      "steam_private": "Steam verbirgt diese Bibliothek. Setze Spieldetails in deinen Steam-Privatsphäre-Einstellungen auf Öffentlich und versuche es erneut.",
+      "xbox_auth": "OpenXBL hat diesen API-Schlüssel abgelehnt.",
+      "xbox_key_required": "Gib einen OpenXBL-API-Schlüssel ein oder wähle ein Konto aus der Xbox-Integration.",
+      "xbox_signed_out": "Die Anmeldung der Xbox-Integration funktioniert nicht mehr. Melde dich dort erneut an (Neu konfigurieren in der Xbox-Integration) und versuche es dann noch einmal.",
+      "psn_npsso": "PlayStation hat diesen Wert nicht akzeptiert. Melde dich erneut bei playstation.com an und öffne den Link für einen neuen Wert.",
+      "epic_code": "Epic hat diesen Code nicht akzeptiert. Codes funktionieren einmal und laufen nach wenigen Minuten ab: Öffne den Link erneut für einen neuen.",
+      "gog_code": "GOG hat diesen Code nicht akzeptiert. Codes funktionieren einmal und laufen nach wenigen Minuten ab: Öffne den Link erneut für einen neuen.",
+      "nintendo_missing": "Die Integration Nintendo Switch Parental Controls ist nicht eingerichtet oder nicht geladen.",
+      "nintendo_failed": "Die Nintendo-Integration konnte die Spielzeit dieser Switch nicht melden. Prüfe, ob die Switch online ist, und versuche es erneut.",
+      "nintendo_no_players": "Für diese Switch wurde noch für keinen Spieler Spielzeit gemeldet. Spiele etwas darauf und versuche es erneut.",
+      "cannot_connect": "Der Dienst ist nicht erreichbar. Versuche es gleich noch einmal."
+    },
+    "abort": {
+      "already_configured": "GameLedger ist bereits eingerichtet.",
+      "single_instance_allowed": "GameLedger ist bereits eingerichtet.",
+      "reconfigure_successful": "Konten aktualisiert.",
+      "reauth_successful": "Erneut angemeldet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "GameLedger-Optionen",
+        "data": {
+          "show_panel": "Games in der Seitenleiste zeigen",
+          "idle_minutes": "Inaktiv nach",
+          "track_friends": "Freunde verfolgen",
+          "weekly_report": "Wochenbericht",
+          "person": "Person"
+        },
+        "data_description": {
+          "idle_minutes": "Wenn Steam dich so lange als Abwesend meldet, während ein Spiel offen ist, wird diese Zeit nicht gezählt (zum Beispiel ein abgestürztes Spiel, dessen Launcher offen geblieben ist).",
+          "track_friends": "Zeigt deine Steam-, Xbox- und PlayStation-Freunde, was sie spielen und wie sich eure Spielzeit und Erfolge vergleichen. Beim Ausschalten werden alle gespeicherten Freunde gelöscht.",
+          "weekly_report": "Jeden Montag um 9:00 eine Zusammenfassung der letzten Woche: Spielzeit und Vergleich, das meistgespielte Spiel, der aktivste Tag und Erfolge. Es löst ein Ereignis für Automatisierungen aus; die Blueprint **GameLedger weekly report** schickt es an ein Telefon.",
+          "person": "Die Person, der diese Spiele gehören. Wenn sie sich anmeldet, öffnet die Seite Games ihre Statistiken, und Assist beantwortet „wie lange habe ich gespielt“ für sie."
+        }
+      }
+    }
+  },
+  "selector": {
+    "sources": {
+      "options": {
+        "steam": "Steam",
+        "xbox": "Xbox",
+        "psn": "PlayStation",
+        "epic": "Epic Games",
+        "nintendo": "Nintendo Switch",
+        "gog": "GOG",
+        "pc": "PC-Spiele"
+      }
+    }
+  },
+  "issues": {
+    "steam_private": {
+      "title": "Steam-Erfolge sind privat",
+      "description": "GameLedger kann deine Steam-Bibliothek lesen, aber nicht deine Erfolge. Öffne in Steam die Privatsphäre-Einstellungen deines Profils und setze **Spieldetails** auf **Öffentlich**. Dieser Hinweis verschwindet bei der nächsten Synchronisierung."
+    },
+    "steam_friends_private": {
+      "title": "Steam-Freundesliste ist privat",
+      "description": "GameLedger kann deine Steam-Freundesliste nicht lesen. Öffne in Steam die Privatsphäre-Einstellungen deines Profils und setze **Freundesliste** auf **Öffentlich**, oder schalte **Freunde verfolgen** in den GameLedger-Optionen aus. Dieser Hinweis verschwindet bei der nächsten Synchronisierung."
+    },
+    "psn_private": {
+      "title": "PlayStation-Spielverlauf ist privat",
+      "description": "PlayStation verbirgt deine gespielten Spiele vor GameLedger. Öffne auf playstation.com die **Datenschutzeinstellungen** und stelle **Gaming | Media** (Spiele und Spielaktivität) so ein, dass du sie sehen kannst, mindestens **Nur ich**. Dieser Hinweis verschwindet bei der nächsten Synchronisierung."
+    },
+    "xbox_missing": {
+      "title": "Xbox-Integration fehlt",
+      "description": "GameLedger meldet sich über die Xbox-Integration von Home Assistant bei Xbox Live an, die entfernt wurde. Richte sie erneut ein oder stelle GameLedger mit **Neu konfigurieren** auf einen OpenXBL-Schlüssel um. Dieser Hinweis verschwindet bei der nächsten Synchronisierung."
+    },
+    "xbox_signed_out": {
+      "title": "Xbox-Anmeldung funktioniert nicht mehr",
+      "description": "Xbox Live akzeptiert die Microsoft-Anmeldung der Xbox-Integration nicht mehr. Melde dich in der Xbox-Integration erneut an; GameLedger übernimmt das bei der nächsten Synchronisierung."
+    },
+    "gog_private": {
+      "title": "GOG-Spielzeit ist privat",
+      "description": "GOG verbirgt die Spielzeit deiner Spiele vor GameLedger. Erlaube in den Datenschutzeinstellungen deines GOG-Kontos, dass andere dein Profil und deine Spielstatistiken sehen. Dieser Hinweis verschwindet bei der nächsten Synchronisierung."
+    },
+    "nintendo_missing": {
+      "title": "Nintendo-Switch-Integration fehlt",
+      "description": "GameLedger liest die Switch-Spielzeit über die Integration Nintendo Switch Parental Controls, die nicht eingerichtet oder nicht geladen ist. Richte sie erneut ein oder entferne Nintendo Switch mit **Neu konfigurieren** aus GameLedger. Dieser Hinweis verschwindet bei der nächsten Synchronisierung."
+    },
+    "nintendo_player": {
+      "title": "Nintendo-Switch-Spieler nicht gefunden",
+      "description": "Die Switch meldet den Spieler, dem GameLedger folgt, nicht mehr. Wenn sich der Spitzname geändert hat, wähle den Spieler mit **Neu konfigurieren** erneut. Dieser Hinweis verschwindet bei der nächsten Synchronisierung."
+    },
+    "steam_library_private": {
+      "title": "Steam-Bibliothek ist privat",
+      "description": "Steam verbirgt deine Spiele vor GameLedger. Öffne in Steam die Privatsphäre-Einstellungen deines Profils und setze **Spieldetails** auf **Öffentlich**. Dieser Hinweis verschwindet bei der nächsten Synchronisierung."
+    }
+  },
+  "device_automation": {
+    "trigger_type": {
+      "session_started": "Ein Spiel wurde gestartet",
+      "session_ended": "Ein Spiel wurde beendet",
+      "achievement_unlocked": "Ein Erfolg oder eine Trophäe wurde freigeschaltet",
+      "weekly_report": "Der Wochenbericht ist fertig"
+    }
+  },
+  "services": {
+    "weekly_report": {
+      "name": "Wochenbericht",
+      "description": "Fasst eine Spielwoche zusammen: Gesamtzeit und Vergleich mit der Vorwoche, Plattformen, Top-Spiele, der aktivste Tag, die längste Sitzung und Erfolge, mit fertigem Titel und Text für eine Benachrichtigung.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Spieler",
+          "description": "Der Spieler im Haushalt. Leer lassen für den ersten."
+        },
+        "weeks_ago": {
+          "name": "Wochen zurück",
+          "description": "1 ist letzte Woche (Montag bis Sonntag), 0 ist die laufende Woche."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "not_loaded": {
+      "message": "Dieser GameLedger-Spieler ist nicht eingerichtet oder nicht geladen."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "now_playing": {
+        "name": "Spielt gerade"
+      },
+      "play_time_today": {
+        "name": "Spielzeit heute"
+      },
+      "play_time_week": {
+        "name": "Spielzeit diese Woche"
+      },
+      "lifetime_play_time": {
+        "name": "Gesamtspielzeit"
+      },
+      "achievements": {
+        "name": "Erfolge"
+      },
+      "gamerscore": {
+        "name": "Gamerscore"
+      },
+      "trophy_level": {
+        "name": "Trophäenstufe"
+      },
+      "play_time_remaining": {
+        "name": "Verbleibende Spielzeit heute"
+      }
+    },
+    "binary_sensor": {
+      "playing": {
+        "name": "Spielt"
+      },
+      "over_limit": {
+        "name": "Tageslimit überschritten"
+      },
+      "curfew_active": {
+        "name": "Sperrzeit aktiv"
+      }
+    },
+    "button": {
+      "sync": {
+        "name": "Jetzt synchronisieren"
+      }
+    },
+    "number": {
+      "daily_limit": {
+        "name": "Tägliches Spiellimit"
+      }
+    },
+    "switch": {
+      "curfew": {
+        "name": "Sperrzeit"
+      }
+    },
+    "time": {
+      "curfew_start": {
+        "name": "Sperrzeit beginnt"
+      },
+      "curfew_end": {
+        "name": "Sperrzeit endet"
+      }
+    }
+  }
+}

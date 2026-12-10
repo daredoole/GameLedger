@@ -1,0 +1,293 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Registra tus juegos",
+        "description": "Elige las cuentas que quieres registrar. Cada una lleva unos 30 segundos en las siguientes pantallas, y GameLedger añade una página **Games** a la barra lateral.",
+        "data": {
+          "sources": "Cuentas"
+        }
+      },
+      "player": {
+        "title": "Añadir un jugador",
+        "description": "GameLedger ya registra a alguien. Pon nombre a este jugador: tendrá sus propias cuentas, historial, dispositivos, límite diario y toque de queda, y un lugar en el selector de jugadores de la página **Games**. Vincula una persona para que la página se abra con sus estadísticas cuando inicie sesión.",
+        "data": {
+          "name": "Nombre del jugador",
+          "person": "Persona"
+        }
+      },
+      "reconfigure": {
+        "title": "Cambiar cuentas",
+        "description": "Añade o quita cuentas. Las claves que dejes en blanco en las siguientes pantallas se conservan.",
+        "data": {
+          "sources": "Cuentas"
+        }
+      },
+      "steam": {
+        "title": "Steam",
+        "description": "1. Consigue una clave Web API gratuita en [{steam_key_url}]({steam_key_url}) (vale cualquier dominio, por ejemplo `localhost`).\n2. Introduce tu perfil de Steam: un enlace al perfil, un nombre de URL personalizado o el SteamID64.\n\nPara los logros, pon **Detalles de juego** en **Público** en tu [configuración de privacidad]({steam_privacy_url}).",
+        "data": {
+          "steam_api_key": "Clave Web API",
+          "steam_id": "Perfil de Steam"
+        },
+        "data_description": {
+          "steam_api_key": "Solo se guarda en Home Assistant. Déjala en blanco para conservar la clave actual.",
+          "steam_id": "El enlace a tu perfil, tu nombre de URL personalizado o el SteamID64 de 17 dígitos."
+        }
+      },
+      "xbox": {
+        "title": "Xbox",
+        "description": "Si la [integración de Xbox]({xbox_url}) de Home Assistant está configurada, elige su cuenta: GameLedger usa ese inicio de sesión de Microsoft y habla directamente con Xbox Live, sin clave y sin límite por hora.\n\nSi no, GameLedger lee Xbox a través de OpenXBL, una API gratuita de Xbox Live:\n1. Inicia sesión en [{xbox_key_url}]({xbox_key_url}) con tu cuenta de Xbox.\n2. Crea una clave API en tu página de perfil y pégala aquí.",
+        "data": {
+          "xbox_entry": "Iniciar sesión con",
+          "xbox_api_key": "Clave API de OpenXBL"
+        },
+        "data_description": {
+          "xbox_entry": "Una cuenta de la integración de Xbox o una clave de OpenXBL.",
+          "xbox_api_key": "Solo para OpenXBL. Déjala en blanco para conservar la clave actual."
+        }
+      },
+      "psn": {
+        "title": "PlayStation",
+        "description": "1. Inicia sesión en [playstation.com]({psn_sign_in_url}) en este navegador.\n2. Abre [esta página de PlayStation]({psn_npsso_url}). Muestra una línea corta de texto con un valor **npsso**.\n3. Pega ese valor (64 letras y dígitos) aquí. También puedes pegar la página entera.\n\nGameLedger lo cambia por su propio inicio de sesión, que dura unos dos meses; cuando caduque, Home Assistant te pedirá que vuelvas a iniciar sesión. Trata el valor como una contraseña y no cierres la sesión de playstation.com hasta terminar la configuración.",
+        "data": {
+          "psn_npsso": "Valor NPSSO"
+        },
+        "data_description": {
+          "psn_npsso": "Déjalo en blanco para conservar el inicio de sesión actual."
+        }
+      },
+      "pc": {
+        "title": "Juegos de PC",
+        "description": "Elige una entidad por juego que esté encendida mientras el juego se ejecuta: un sensor de proceso de System Monitor (por ejemplo `binary_sensor.system_monitor_process_eldenring_exe`), un sensor de proceso de HASS.Agent o IoTLink, o cualquier sensor binario, interruptor o ayudante. Un número mayor que cero cuenta como en ejecución.\n\nEl juego toma el nombre de la entidad, sin palabras como Process o .exe; cambia el nombre de la entidad para cambiarlo. GameLedger cuenta el tiempo de juego cada minuto.",
+        "data": {
+          "pc_games": "Entidades de juegos"
+        }
+      },
+      "gog": {
+        "title": "GOG (versión preliminar)",
+        "description": "1. Abre la [página de inicio de sesión de GOG]({gog_code_url}) e inicia sesión.\n2. GOG muestra después una página en blanco. Copia su dirección completa de la barra de direcciones (contiene `code=`) y pégala aquí.\n\nEl código funciona una vez y caduca en pocos minutos; GameLedger lo cambia por su propio inicio de sesión. El tiempo de juego viene de tu perfil de GOG, así que GOG Galaxy debe registrarlo. La compatibilidad con GOG es preliminar.",
+        "data": {
+          "gog_code": "Dirección o código"
+        },
+        "data_description": {
+          "gog_code": "Déjalo en blanco para conservar el inicio de sesión actual."
+        }
+      },
+      "nintendo": {
+        "title": "Nintendo Switch",
+        "description": "GameLedger lee el tiempo de juego de la Switch desde la integración [Nintendo Switch Parental Controls]({nintendo_url}) de Home Assistant, así que no necesita un inicio de sesión de Nintendo propio. Configura primero esa integración y luego elige aquí la Switch.\n\nNintendo informa del tiempo de juego de hoy por juego; GameLedger lo convierte desde ahora en historial diario, totales y sesiones.",
+        "data": {
+          "nintendo_device": "Nintendo Switch"
+        }
+      },
+      "nintendo_player": {
+        "title": "¿Qué jugador?",
+        "description": "Esta Switch tiene más de un jugador. Elige a quién pertenecen estos juegos; añade GameLedger otra vez para cada uno de los demás.",
+        "data": {
+          "nintendo_player": "Jugador"
+        }
+      },
+      "epic": {
+        "title": "Epic Games",
+        "description": "1. Inicia sesión en epicgames.com en este navegador.\n2. Abre [este enlace de inicio de sesión de Epic]({epic_code_url}).\n3. Copia el valor **authorizationCode** (32 letras y dígitos) y pégalo aquí. También puedes pegar la página entera.\n\nEl código funciona una vez y caduca en pocos minutos; GameLedger lo cambia por su propio inicio de sesión. Epic cuenta el tiempo jugado a través de Epic Games Launcher.",
+        "data": {
+          "epic_code": "Código de autorización"
+        },
+        "data_description": {
+          "epic_code": "Déjalo en blanco para conservar el inicio de sesión actual."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Volver a iniciar sesión",
+        "description": "Se rechazó una clave o caducó un inicio de sesión. En las siguientes pantallas, pega una clave o un código nuevo donde haga falta; lo que dejes en blanco se conserva."
+      }
+    },
+    "error": {
+      "no_sources": "Elige al menos una cuenta.",
+      "name_required": "Escribe un nombre.",
+      "name_taken": "Otro jugador ya tiene ese nombre.",
+      "steam_auth": "Steam rechazó esa clave Web API.",
+      "steam_not_found": "Ningún perfil de Steam coincide con ese enlace o nombre.",
+      "steam_private": "Steam oculta esta biblioteca. Pon Detalles de juego en Público en tu configuración de privacidad de Steam y vuelve a intentarlo.",
+      "xbox_auth": "OpenXBL rechazó esa clave API.",
+      "xbox_key_required": "Escribe una clave API de OpenXBL o elige una cuenta de la integración de Xbox.",
+      "xbox_signed_out": "El inicio de sesión de la integración de Xbox ya no funciona. Vuelve a iniciar sesión en ella (Reconfigurar en la integración de Xbox) y vuelve a intentarlo.",
+      "psn_npsso": "PlayStation no aceptó ese valor. Vuelve a iniciar sesión en playstation.com y abre el enlace para obtener uno nuevo.",
+      "epic_code": "Epic no aceptó ese código. Los códigos funcionan una vez y caducan en pocos minutos: abre el enlace otra vez para obtener uno nuevo.",
+      "gog_code": "GOG no aceptó ese código. Los códigos funcionan una vez y caducan en pocos minutos: abre el enlace otra vez para obtener uno nuevo.",
+      "nintendo_missing": "La integración Nintendo Switch Parental Controls no está configurada o no está cargada.",
+      "nintendo_failed": "La integración de Nintendo no pudo informar del tiempo de juego de esta Switch. Comprueba que la Switch esté en línea y vuelve a intentarlo.",
+      "nintendo_no_players": "Esta Switch aún no tiene jugadores con tiempo de juego registrado. Juega a algo en ella y vuelve a intentarlo.",
+      "cannot_connect": "No se pudo contactar con el servicio. Vuelve a intentarlo en un momento."
+    },
+    "abort": {
+      "already_configured": "GameLedger ya está configurado.",
+      "single_instance_allowed": "GameLedger ya está configurado.",
+      "reconfigure_successful": "Cuentas actualizadas.",
+      "reauth_successful": "Sesión iniciada de nuevo."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opciones de GameLedger",
+        "data": {
+          "show_panel": "Mostrar Games en la barra lateral",
+          "idle_minutes": "Inactivo tras",
+          "track_friends": "Seguir a amigos",
+          "weekly_report": "Informe semanal",
+          "person": "Persona"
+        },
+        "data_description": {
+          "idle_minutes": "Si Steam te muestra como Ausente durante este tiempo con un juego abierto, ese tiempo no cuenta (por ejemplo, un juego que se colgó y dejó abierto su lanzador).",
+          "track_friends": "Muestra a tus amigos de Steam, Xbox y PlayStation, a qué juegan y cómo se comparan vuestro tiempo de juego y vuestros logros. Desactivarlo borra todos los amigos guardados.",
+          "weekly_report": "Cada lunes a las 9:00, un resumen de la semana anterior: tiempo de juego y comparación, el juego más jugado, el día más activo y los logros. Lanza un evento para automatizaciones; el blueprint **GameLedger weekly report** lo envía a un teléfono.",
+          "person": "La persona a la que pertenecen estos juegos. Cuando inicia sesión, la página Games se abre con sus estadísticas y Assist responde por ella a «cuánto he jugado»."
+        }
+      }
+    }
+  },
+  "selector": {
+    "sources": {
+      "options": {
+        "steam": "Steam",
+        "xbox": "Xbox",
+        "psn": "PlayStation",
+        "epic": "Epic Games",
+        "nintendo": "Nintendo Switch",
+        "gog": "GOG",
+        "pc": "Juegos de PC"
+      }
+    }
+  },
+  "issues": {
+    "steam_private": {
+      "title": "Los logros de Steam son privados",
+      "description": "GameLedger puede leer tu biblioteca de Steam, pero no tus logros. En Steam, abre la configuración de privacidad de tu perfil y pon **Detalles de juego** en **Público**. Este aviso desaparece en la siguiente sincronización."
+    },
+    "steam_friends_private": {
+      "title": "La lista de amigos de Steam es privada",
+      "description": "GameLedger no puede leer tu lista de amigos de Steam. En Steam, abre la configuración de privacidad de tu perfil y pon **Lista de amigos** en **Público**, o desactiva **Seguir a amigos** en las opciones de GameLedger. Este aviso desaparece en la siguiente sincronización."
+    },
+    "psn_private": {
+      "title": "El historial de juegos de PlayStation es privado",
+      "description": "PlayStation oculta tus juegos a GameLedger. En playstation.com, abre la **Configuración de privacidad** y ajusta **Gaming | Media** (Juegos y actividad de juego) para que puedas verlo, como mínimo **Solo yo**. Este aviso desaparece en la siguiente sincronización."
+    },
+    "xbox_missing": {
+      "title": "Falta la integración de Xbox",
+      "description": "GameLedger inicia sesión en Xbox Live a través de la integración de Xbox de Home Assistant, que se ha eliminado. Vuelve a configurarla o cambia GameLedger a una clave de OpenXBL con **Reconfigurar**. Este aviso desaparece en la siguiente sincronización."
+    },
+    "xbox_signed_out": {
+      "title": "El inicio de sesión de Xbox dejó de funcionar",
+      "description": "Xbox Live ya no acepta el inicio de sesión de Microsoft de la integración de Xbox. Vuelve a iniciar sesión en la integración de Xbox; GameLedger lo recoge en la siguiente sincronización."
+    },
+    "gog_private": {
+      "title": "El tiempo de juego de GOG es privado",
+      "description": "GOG oculta a GameLedger el tiempo de juego de tus juegos. En la configuración de privacidad de tu cuenta de GOG, permite que otros vean tu perfil y tus estadísticas de juego. Este aviso desaparece en la siguiente sincronización."
+    },
+    "nintendo_missing": {
+      "title": "Falta la integración de Nintendo Switch",
+      "description": "GameLedger lee el tiempo de juego de la Switch a través de la integración Nintendo Switch Parental Controls, que no está configurada o no está cargada. Vuelve a configurarla o quita Nintendo Switch de GameLedger con **Reconfigurar**. Este aviso desaparece en la siguiente sincronización."
+    },
+    "nintendo_player": {
+      "title": "No se encuentra el jugador de Nintendo Switch",
+      "description": "La Switch ya no informa del jugador que sigue GameLedger. Si cambió el apodo, vuelve a elegir el jugador con **Reconfigurar**. Este aviso desaparece en la siguiente sincronización."
+    },
+    "steam_library_private": {
+      "title": "La biblioteca de Steam es privada",
+      "description": "Steam oculta tus juegos a GameLedger. En Steam, abre la configuración de privacidad de tu perfil y pon **Detalles de juego** en **Público**. Este aviso desaparece en la siguiente sincronización."
+    }
+  },
+  "device_automation": {
+    "trigger_type": {
+      "session_started": "Empezó un juego",
+      "session_ended": "Terminó un juego",
+      "achievement_unlocked": "Se desbloqueó un logro o trofeo",
+      "weekly_report": "El informe semanal está listo"
+    }
+  },
+  "services": {
+    "weekly_report": {
+      "name": "Informe semanal",
+      "description": "Resume una semana de juego: total y comparación con la semana anterior, plataformas, juegos principales, el día más activo, la sesión más larga y los logros, con un título y un mensaje listos para una notificación.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Jugador",
+          "description": "El jugador del hogar. Déjalo vacío para el primero."
+        },
+        "weeks_ago": {
+          "name": "Semanas atrás",
+          "description": "1 es la semana pasada (de lunes a domingo), 0 es lo que va de esta semana."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "not_loaded": {
+      "message": "Ese jugador de GameLedger no está configurado o no está cargado."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "now_playing": {
+        "name": "Jugando ahora"
+      },
+      "play_time_today": {
+        "name": "Tiempo de juego hoy"
+      },
+      "play_time_week": {
+        "name": "Tiempo de juego esta semana"
+      },
+      "lifetime_play_time": {
+        "name": "Tiempo de juego total"
+      },
+      "achievements": {
+        "name": "Logros"
+      },
+      "gamerscore": {
+        "name": "Gamerscore"
+      },
+      "trophy_level": {
+        "name": "Nivel de trofeos"
+      },
+      "play_time_remaining": {
+        "name": "Tiempo de juego restante hoy"
+      }
+    },
+    "binary_sensor": {
+      "playing": {
+        "name": "Jugando"
+      },
+      "over_limit": {
+        "name": "Límite diario superado"
+      },
+      "curfew_active": {
+        "name": "Toque de queda activo"
+      }
+    },
+    "button": {
+      "sync": {
+        "name": "Sincronizar ahora"
+      }
+    },
+    "number": {
+      "daily_limit": {
+        "name": "Límite diario de juego"
+      }
+    },
+    "switch": {
+      "curfew": {
+        "name": "Toque de queda"
+      }
+    },
+    "time": {
+      "curfew_start": {
+        "name": "Inicio del toque de queda"
+      },
+      "curfew_end": {
+        "name": "Fin del toque de queda"
+      }
+    }
+  }
+}

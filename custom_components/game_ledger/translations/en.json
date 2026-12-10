@@ -69,7 +69,7 @@
       },
       "reauth_confirm": {
         "title": "Sign in again",
-        "description": "A key was rejected, or the Epic or PlayStation sign-in expired. On the next screens, paste a new key or code where needed; anything left blank is kept."
+        "description": "A key was rejected, or a sign-in expired. On the next screens, paste a new key or code where needed; anything left blank is kept."
       }
     },
     "error": {
