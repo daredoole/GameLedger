@@ -98,6 +98,7 @@ async def test_sessions_fire_with_the_platform_device(hass, entry, store: Store,
     await hass.async_block_till_done()
     (started,) = events[STARTED]
     assert started.data == {
+        "entry_id": entry.entry_id,
         "platform": PSN,
         "platform_name": "PlayStation",
         "game_id": "PPSA00001",

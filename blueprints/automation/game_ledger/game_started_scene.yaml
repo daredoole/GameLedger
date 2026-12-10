@@ -1,0 +1,123 @@
+blueprint:
+  name: GameLedger game started scene
+  description: >-
+    Set the room for play: turn on a scene when a game starts, and another when the
+    session ends, with any other actions you add for either.
+
+
+    Sessions are what GameLedger tracks: live play on Steam, Xbox, PlayStation, Nintendo
+    and the PC agent. A session ends when the game is closed (or after the idle time
+    set in the options).
+  domain: automation
+  author: GameLedger
+  source_url: https://github.com/daredoole/GameLedger/blob/main/blueprints/automation/game_ledger/game_started_scene.yaml
+  homeassistant:
+    min_version: "2024.10.0"
+  input:
+    player:
+      name: Player
+      description: Only this household player's games. Leave empty for every player.
+      default: ""
+      selector:
+        config_entry:
+          integration: game_ledger
+    platforms:
+      name: Platforms
+      description: Only games on these platforms. Leave empty for all of them.
+      default: []
+      selector:
+        select:
+          multiple: true
+          options:
+            - label: Steam
+              value: steam
+            - label: Xbox
+              value: xbox
+            - label: PlayStation
+              value: psn
+            - label: Nintendo
+              value: nintendo
+            - label: PC
+              value: pc
+    start_scene:
+      name: Scene when a game starts
+      default: ""
+      selector:
+        entity:
+          filter:
+            - domain: scene
+    end_scene:
+      name: Scene when it ends
+      description: Leave empty to leave the room as it is.
+      default: ""
+      selector:
+        entity:
+          filter:
+            - domain: scene
+    start_actions:
+      name: Other actions when a game starts
+      description: Use the variables game and platform.
+      default: []
+      selector:
+        action: {}
+    end_actions:
+      name: Other actions when it ends
+      description: Use the variables game, platform and minutes.
+      default: []
+      selector:
+        action: {}
+
+mode: queued
+max: 10
+
+triggers:
+  - trigger: event
+    event_type: game_ledger_session_started
+    id: started
+  - trigger: event
+    event_type: game_ledger_session_ended
+    id: ended
+
+variables:
+  player: !input player
+  platforms: !input platforms
+  start_scene: !input start_scene
+  end_scene: !input end_scene
+  game: "{{ trigger.event.data.game }}"
+  platform: "{{ trigger.event.data.platform_name }}"
+  minutes: "{{ trigger.event.data.minutes | default(0) }}"
+
+conditions:
+  - condition: template
+    value_template: "{{ not player or trigger.event.data.entry_id == player }}"
+  - condition: template
+    value_template: "{{ not platforms or trigger.event.data.platform in platforms }}"
+
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: started
+        sequence:
+          - if:
+              - condition: template
+                value_template: "{{ start_scene not in ('', none) }}"
+            then:
+              - action: scene.turn_on
+                target:
+                  entity_id: "{{ start_scene }}"
+          - choose: []
+            default: !input start_actions
+      - conditions:
+          - condition: trigger
+            id: ended
+        sequence:
+          - if:
+              - condition: template
+                value_template: "{{ end_scene not in ('', none) }}"
+            then:
+              - action: scene.turn_on
+                target:
+                  entity_id: "{{ end_scene }}"
+          - choose: []
+            default: !input end_actions
