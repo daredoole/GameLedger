@@ -75,14 +75,14 @@ test("library search, sort, unplayed filter and show more", async ({ page }) => 
   await expect(page.locator("#library .tile")).toHaveCount(60);
   await expect(page.locator("#more")).toBeVisible();
   await page.click("#more");
-  // 58 synthetic games have play time or achievements, plus the 9 demo games.
-  await expect(page.locator("#library .tile")).toHaveCount(67);
-  await expect(count).toHaveText("67 of 79");
+  // 58 synthetic games have play time or achievements, plus the 12 demo games.
+  await expect(page.locator("#library .tile")).toHaveCount(70);
+  await expect(count).toHaveText("70 of 82");
   await expect(page.locator("#more")).toBeHidden();
   await page.check("#unplayed");
-  await expect(count).toHaveText("79");
+  await expect(count).toHaveText("82");
   await page.uncheck("#unplayed");
-  await expect(count).toContainText(" of 79");
+  await expect(count).toContainText(" of 82");
   for (const sort of ["hours", "completion", "name", "recent"]) {
     await page.selectOption("#sort", sort);
     await expect(page.locator("#library .tile").first()).toBeVisible();

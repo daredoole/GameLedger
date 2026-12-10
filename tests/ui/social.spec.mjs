@@ -19,8 +19,11 @@ function friendRow(id, name, extra = {}) {
 
 test("friends section lists status, games in common and play time", async ({ page }) => {
   await open(page);
-  await expect(page.locator("#friends-sub")).toHaveText("6 friends · 3 online · 2 in game");
-  await expect(page.locator("#friends .friend b")).toHaveText(["Nova", "QuietStorm", "Pixel", "Lumen", "Rook", "Moth"]);
+  await expect(page.locator("#friends-sub")).toHaveText("7 friends · 4 online · 3 in game");
+  await expect(page.locator("#friends .friend b")).toHaveText(["Comet", "Nova", "QuietStorm", "Pixel", "Lumen", "Rook", "Moth"]);
+  await expect(card(page, "Comet")).toContainText("Playing Tidebreaker");
+  await expect(card(page, "Comet")).toContainText("PlayStation");
+  await expect(card(page, "Comet")).toContainText("2 in common");
   await expect(card(page, "Nova")).toContainText("Playing Starfall Tactics");
   await expect(card(page, "Nova")).toContainText("2 in common");
   await expect(card(page, "Nova").locator(".st")).toHaveClass(/play/);

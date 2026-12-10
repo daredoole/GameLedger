@@ -16,8 +16,8 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 
-from .api import ApiError, AuthError, EpicClient, NeedsAction, SteamClient, XboxClient
-from .const import DOMAIN, EPIC, STEAM, STEAM_PRIVACY_URL, XBOX
+from .api import ApiError, AuthError, EpicClient, NeedsAction, PsnClient, SteamClient, XboxClient
+from .const import DOMAIN, EPIC, PSN, PSN_PRIVACY_URL, STEAM, STEAM_PRIVACY_URL, XBOX
 from .store import Store, now
 
 _LOGGER = logging.getLogger(__name__)
@@ -28,6 +28,7 @@ ISSUE_URLS = {
     "steam_private": STEAM_PRIVACY_URL,
     "steam_library_private": STEAM_PRIVACY_URL,
     "steam_friends_private": STEAM_PRIVACY_URL,
+    "psn_private": PSN_PRIVACY_URL,
 }
 DETAILS_TTL = 7 * 86400  # store pages rarely change
 NEWS_TTL = 6 * 3600
@@ -57,12 +58,13 @@ class Ledger:
         steam: SteamClient | None = None,
         xbox: XboxClient | None = None,
         epic: EpicClient | None = None,
+        psn: PsnClient | None = None,
         idle_minutes: int = 10,
         friends: bool = True,
     ) -> None:
         """Clients are None for sources that are not set up."""
         self.hass, self.entry, self.store = hass, entry, store
-        self.steam, self.xbox, self.epic = steam, xbox, epic
+        self.steam, self.xbox, self.epic, self.psn = steam, xbox, epic, psn
         self.idle_after = idle_minutes * 60
         self.idle_state: dict[str, Any] = {}
         self.idle_minutes: dict[str, float] = {}
@@ -86,6 +88,14 @@ class Ledger:
             if friends:
                 self._add("xbox_friends", 1800, self.xbox_friends)
                 self._add("xbox_friend_games", 3600, self.xbox_friend_games)
+        if psn:
+            self._add("psn_profile", 6 * 3600, self.psn_profile)
+            self._add("psn_titles", 1800, self.psn_titles)
+            self._add("psn_presence", 120, self.psn_presence)
+            self._add("psn_trophies", 900, self.psn_trophies)
+            if friends:
+                self._add("psn_friends", 1800, self.psn_friends)
+                self._add("psn_friend_games", 3600, self.psn_friend_games)
         if epic:
             self._add("epic", 3600, self.epic_sync)
         self._add("estimates", 1800, self.estimates)
@@ -391,6 +401,69 @@ class Ledger:
         await self.db(self.store.set_profile, EPIC, self.epic.display_name or "Epic Games")
         return len(totals)
 
+    # ---- PlayStation --------------------------------------------------------------------
+    async def psn_profile(self) -> str | None:
+        """Online ID, avatar and trophy level."""
+        assert self.psn
+        info = await self.psn.profile()
+        await self.db(self.store.set_profile, PSN, info["name"], info["avatar"], info["level"])
+        return info["name"]
+
+    async def psn_titles(self) -> int:
+        """Every PS4 and PS5 game with its lifetime play time."""
+        assert self.psn
+        titles = await self.psn.titles()
+        if titles is None:
+            raise NeedsAction("psn_private")
+        self._clear_issue("psn_private")
+        return await self.db(self.store.apply_psn_titles, titles, now())
+
+    async def psn_presence(self) -> str | None:
+        """The game being played, if any."""
+        assert self.psn
+        title_id, name, _online = await self.psn.presence()
+        await self.db(self.store.presence, PSN, title_id, name, now(), 300)
+        return name
+
+    async def psn_trophies(self, limit: int = 10) -> int:
+        """Trophies for games played since their last check."""
+        assert self.psn
+        queue = await self.db(self.store.psn_achievement_queue, limit)
+        sets: dict[str, list[str]] = await self.db(self.store.meta, "psn_trophy_sets", {})
+        missing = [row["game_id"] for row in queue if row["game_id"] not in sets]
+        if missing:
+            found = await self.psn.trophy_sets(missing)
+            sets.update({game_id: list(found.get(game_id) or []) for game_id in missing})
+            await self.db(self.store.set_meta, "psn_trophy_sets", sets)
+        done = 0
+        for row in queue:
+            if self.psn.budget_left() < 40:  # presence comes first
+                break
+            trophy_set = sets.get(row["game_id"]) or []
+            if trophy_set:
+                items = await self.psn.trophies(*trophy_set)
+                if items:
+                    await self.db(self.store.put_achievements, PSN, row["game_id"], items)
+            await self.db(self.store.upsert_game, PSN, row["game_id"], ach_sig=row["sig"], ach_synced_at=now())
+            done += 1
+        return done
+
+    async def psn_friends(self) -> int:
+        """Friends with status and the game each is in."""
+        assert self.psn
+        return await self.db(self.store.apply_friends, PSN, await self.psn.friends(), now())
+
+    async def psn_friend_games(self, limit: int = 15) -> int:
+        """Friends' game lists with play time, refreshed daily."""
+        assert self.psn
+        done = 0
+        for friend_id in await self.db(self.store.friend_games_queue, PSN, limit, FRIEND_LIBRARY_AGE):
+            if self.psn.budget_left() < 60:
+                break
+            await self.db(self.store.put_friend_games, PSN, friend_id, await self.psn.titles(friend_id), now())
+            done += 1
+        return done
+
     # ---- on demand (the panel's game and friend views) --------------------------------
     async def _cached(self, key: str, ttl: int, fetch: Callable[[], Awaitable[Any]]) -> Any:
         """A cached lookup; on failure the stale value (or None) and a retry next time."""
@@ -416,6 +489,9 @@ class Ledger:
         elif platform == XBOX and self.xbox:
             xbox = self.xbox
             details = await self._cached("details:" + key, DETAILS_TTL, lambda: xbox.details(game_id))
+        elif platform == PSN and self.psn:
+            psn = self.psn
+            details = await self._cached("details:" + key, DETAILS_TTL, lambda: psn.details(game_id))
         elif platform == EPIC and self.epic:
             epic = self.epic
             ids = (await self.db(self.store.meta, "epic_catalog_ids", {})).get(game_id)
@@ -437,6 +513,11 @@ class Ledger:
             devices = json.loads((row or {}).get("devices") or "[]")
             x360 = bool(devices) and all(d.lower() == "xbox360" for d in devices)
             return await self._cached(key, UNLOCKS_TTL, lambda: xbox.unlocks(friend_id, game_id, x360))
+        if platform == PSN and self.psn:
+            psn = self.psn
+            trophy_set = (await self.db(self.store.meta, "psn_trophy_sets", {})).get(game_id)
+            if trophy_set:
+                return await self._cached(key, UNLOCKS_TTL, lambda: psn.unlocks(friend_id, *trophy_set))
         return None
 
     # ---- estimates --------------------------------------------------------------------

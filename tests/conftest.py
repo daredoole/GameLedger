@@ -200,6 +200,59 @@ def stub_epic() -> MagicMock:
     return client
 
 
+PSN_TITLE = {
+    "game_id": "PPSA00001",
+    "name": "Astro Trail",
+    "cover": ["https://image.api.playstation.com/cover.png"],
+    "hero": ["https://image.api.playstation.com/hero.png"],
+    "minutes": 600,
+    "last_played": 1_700_000_000,
+    "first_played": 1_690_000_000,
+    "devices": ["PS5"],
+}
+PSN_TROPHIES = [
+    {
+        "id": "0",
+        "name": "Lift Off",
+        "description": "Launch",
+        "icon": None,
+        "unlocked": True,
+        "unlocked_at": 1_700_000_000,
+        "rarity": 80.0,
+        "score": 15,
+        "tier": "bronze",
+    },
+    {
+        "id": "1",
+        "name": "Star Map",
+        "description": "All of it",
+        "icon": None,
+        "unlocked": False,
+        "unlocked_at": None,
+        "rarity": 2.5,
+        "score": 300,
+        "tier": "platinum",
+    },
+]
+
+
+def stub_psn() -> MagicMock:
+    """A PlayStation client with one game, two trophies and one friend."""
+    client = MagicMock()
+    client.token = {"refresh_token": "r", "refresh_until": 9999999999, "account_id": "1234"}
+    client.account_id = "1234"
+    client.budget_left = MagicMock(return_value=200)
+    client.profile = AsyncMock(return_value={"name": "StarPilot", "avatar": "https://p.test/a.png", "level": 12})
+    client.titles = AsyncMock(return_value=[dict(PSN_TITLE)])
+    client.presence = AsyncMock(return_value=("PPSA00001", "Astro Trail", True))
+    client.trophy_sets = AsyncMock(return_value={"PPSA00001": ("NPWR00001_00", "trophy2")})
+    client.trophies = AsyncMock(return_value=[dict(t) for t in PSN_TROPHIES])
+    client.friends = AsyncMock(return_value=[friend("5555", "Comet", game_id="PPSA00001", game_name="Astro Trail")])
+    client.unlocks = AsyncMock(return_value={"0": 1_700_000_100, "1": 0})
+    client.details = AsyncMock(return_value={"description": "Fly", "screenshots": []})
+    return client
+
+
 # ---- integration setup ---------------------------------------------------------------
 
 TOKEN = {"refresh_token": "r", "refresh_until": 9999999999, "account_id": "acct", "display_name": "Epic Person"}
@@ -224,17 +277,25 @@ async def deps(hass: HomeAssistant, tmp_path: Path) -> None:
 @pytest.fixture
 def clients():
     """Stub source clients handed to the integration."""
-    ns = SimpleNamespace(steam=stub_steam(), xbox=stub_xbox(), epic=stub_epic(), on_token=None)
+    ns = SimpleNamespace(
+        steam=stub_steam(), xbox=stub_xbox(), epic=stub_epic(), psn=stub_psn(), on_token=None, on_psn_token=None
+    )
 
     def make_epic(session, token, on_token):
         ns.on_token = on_token
         ns.epic.token = token
         return ns.epic
 
+    def make_psn(session, token, on_token):
+        ns.on_psn_token = on_token
+        ns.psn.token = token
+        return ns.psn
+
     with (
         patch("custom_components.game_ledger.SteamClient", return_value=ns.steam),
         patch("custom_components.game_ledger.XboxClient", return_value=ns.xbox),
         patch("custom_components.game_ledger.EpicClient", side_effect=make_epic),
+        patch("custom_components.game_ledger.PsnClient", side_effect=make_psn),
     ):
         yield ns
 

@@ -285,11 +285,91 @@ def build(path: Path) -> Store:
                 for i in range(ach_total)
             ]
             store.put_achievements(platform, game_id, items)
+    add_playstation(store, start, now)
     store.presence("steam", "900001", "Starfall Tactics", now - 2400, 99999)
     store.presence("steam", "900001", "Starfall Tactics", now - 30, 99999)
     store.rebuild_estimates()
     add_social(store, now)
     return store
+
+
+# (id, name, lifetime minutes, days since played, device, trophies per tier: bronze, silver, gold, platinum)
+PSN_GAMES = [
+    ("PPSA10001", "Tidebreaker", 3900, 1, "PS5", (30, 10, 4, 1)),
+    ("CUSA20002", "Lantern Drift", 1250, 9, "PS4", (18, 6, 2, 1)),
+    ("PPSA10003", "Copper Skies", 240, 30, "PS5", (12, 4, 1, 0)),
+]
+PSN_FRIEND = ("7700000000000000001", "Comet", "#7b61ff")
+
+
+def add_playstation(store: Store, start: int, now: int) -> None:
+    """PlayStation games with lifetime play time, tiered trophies and one friend; its own random stream."""
+    rng = random.Random(11)
+    store.set_profile("psn", "PlayerOne", avatar("#7b61ff"), 214)
+    titles = []
+    for game_id, name, minutes, days_ago, device, tiers in PSN_GAMES:
+        played = now - days_ago * DAY
+        titles.append(
+            {
+                "game_id": game_id,
+                "name": name,
+                "cover": [],
+                "hero": [],
+                "minutes": minutes - 300,
+                "last_played": played - 7 * DAY,
+                "first_played": start,
+                "devices": [device],
+            }
+        )
+        items = []
+        for tier, count in zip(("bronze", "silver", "gold", "platinum"), tiers, strict=True):
+            for i in range(count):
+                unlocked = tier != "platinum" and rng.random() < 0.6
+                items.append(
+                    {
+                        "id": f"{tier}{i}",
+                        "name": f"{name} {tier} {i + 1}",
+                        "description": "Made-up trophy for the preview.",
+                        "unlocked": unlocked,
+                        "unlocked_at": played - rng.randint(0, 200) * DAY if unlocked else None,
+                        "rarity": round(rng.uniform(0.5, 70), 1),
+                        "score": {"bronze": 15, "silver": 30, "gold": 90, "platinum": 300}[tier],
+                        "tier": tier,
+                    }
+                )
+        store.apply_psn_titles(titles[-1:], start)
+        store.apply_psn_titles([{**titles[-1], "minutes": minutes, "last_played": played}], played)
+        store.put_achievements("psn", game_id, items)
+    friend_id, name, color = PSN_FRIEND
+    store.apply_friends(
+        "psn",
+        [
+            {
+                "friend_id": friend_id,
+                "name": name,
+                "avatar_url": avatar(color),
+                "online": 1,
+                "status": "Playing Tidebreaker",
+                "game_id": "PPSA10001",
+                "game_name": "Tidebreaker",
+                "last_seen": None,
+                "since": None,
+                "score": None,
+                "private": 0,
+            }
+        ],
+        now,
+    )
+    store.put_friend_games(
+        "psn",
+        friend_id,
+        [
+            {"game_id": "PPSA10001", "name": "Tidebreaker", "minutes": 6100, "last_played": now},
+            {"game_id": "CUSA20002", "name": "Lantern Drift", "minutes": 300, "last_played": now - 40 * DAY},
+            {"game_id": "PPSA10099", "name": "Harbor Lights", "minutes": 880, "last_played": now - 3 * DAY},
+        ],
+        now,
+    )
 
 
 def main() -> None:
@@ -301,8 +381,8 @@ def main() -> None:
         store = build(Path(tmp) / "demo.db")
         summary = store.summary()
         ok = {"ok": True, "last_ok": int(time.time()) - 120, "error": None, "action": None}
-        summary["configured"] = {"steam": True, "xbox": True, "epic": True}
-        summary["status"] = {"steam_presence": ok, "xbox_presence": ok, "epic": ok}
+        summary["configured"] = {"steam": True, "xbox": True, "psn": True, "epic": True}
+        summary["status"] = {"steam_presence": ok, "xbox_presence": ok, "psn_presence": ok, "epic": ok}
         games = store.games()
         data = {
             "summary": summary,
@@ -323,6 +403,7 @@ def main() -> None:
                 "steam/900001/76500000000000001": {"unlocks": unlocks(store, "steam", "900001", 2)},
                 "steam/900001/76500000000000003": {"unlocks": None},
                 "xbox/1A2B3C4D/2533000000000001": {"unlocks": unlocks(store, "xbox", "1A2B3C4D", 3)},
+                f"psn/PPSA10001/{PSN_FRIEND[0]}": {"unlocks": unlocks(store, "psn", "PPSA10001", 2)},
             },
             "generated_at": int(time.time()),
         }

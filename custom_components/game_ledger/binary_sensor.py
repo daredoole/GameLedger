@@ -8,7 +8,7 @@ from homeassistant.components.binary_sensor import BinarySensorEntity
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import STEAM, XBOX
+from .const import PSN, STEAM, XBOX
 from .entity import GameLedgerEntity
 
 if TYPE_CHECKING:
@@ -22,7 +22,7 @@ async def async_setup_entry(
     coordinator = entry.runtime_data.coordinator
     ledger = entry.runtime_data.ledger
     entities = [PlayingSensor(coordinator)]
-    entities += [PlayingSensor(coordinator, s) for s in (STEAM, XBOX) if getattr(ledger, s) is not None]
+    entities += [PlayingSensor(coordinator, s) for s in (STEAM, XBOX, PSN) if getattr(ledger, s) is not None]
     async_add_entities(entities)
 
 

@@ -1,4 +1,4 @@
-"""Network clients for Steam, OpenXBL and Epic Games. No storage; secrets never in messages."""
+"""Network clients for Steam, OpenXBL, Epic Games and PlayStation. No storage; secrets never in messages."""
 
 from __future__ import annotations
 
@@ -17,6 +17,15 @@ from .parsers import (
     parse_epic_details,
     parse_epic_library,
     parse_epic_playtime,
+    parse_psn_details,
+    parse_psn_friends,
+    parse_psn_presence,
+    parse_psn_profile,
+    parse_psn_title_map,
+    parse_psn_titles,
+    parse_psn_trophies,
+    parse_psn_trophy_level,
+    parse_psn_unlocks,
     parse_steam_achievements,
     parse_steam_assets,
     parse_steam_details,
@@ -488,3 +497,238 @@ class EpicClient:
         )
         item = (items or {}).get(catalog_id)
         return item if isinstance(item, dict) else None
+
+
+# ---- PlayStation ---------------------------------------------------------------------
+class PsnClient:
+    """PlayStation Network (the PlayStation App's API, as Home Assistant's own integration uses it).
+
+    Sign-in exchanges the NPSSO cookie value for a refresh token (about two months);
+    each refresh returns a new one, persisted through `on_token`. Sony allows 300
+    requests per 15 minutes; the client keeps well inside that.
+    """
+
+    AUTH = "https://ca.account.sony.com/api/authz/v3/oauth"
+    API = "https://m.np.playstation.com/api"
+    # The PlayStation App's public client, embedded in the app itself.
+    CLIENT = ("09515159-7237-4370-9b40-3806e67c0891", "ucPjka5tntB2KqsP")
+    REDIRECT = "com.scee.psxandroid.scecompcall://redirect"
+    SCOPE = "psn:mobile.v2.core psn:clientapp"
+    WINDOW = 900
+
+    def __init__(
+        self,
+        session: aiohttp.ClientSession,
+        token: dict[str, Any] | None,
+        on_token: Callable[[dict[str, Any]], Awaitable[None]] | None = None,
+        budget: int = 240,
+    ) -> None:
+        """`token` is the stored refresh token; `budget` the calls allowed per 15 minutes."""
+        self.session = session
+        self.token: dict[str, Any] = dict(token or {})
+        self.on_token = on_token
+        self.access: str | None = None
+        self.access_until = 0.0
+        self.budget = budget
+        self.calls: deque[float] = deque()
+
+    @property
+    def account_id(self) -> str | None:
+        """PlayStation account id."""
+        return self.token.get("account_id")
+
+    def budget_left(self) -> int:
+        """Calls still allowed in the current 15 minutes."""
+        cutoff = time.time() - self.WINDOW
+        while self.calls and self.calls[0] < cutoff:
+            self.calls.popleft()
+        return self.budget - len(self.calls)
+
+    async def _grant(self, **form: str) -> None:
+        basic = base64.b64encode(":".join(self.CLIENT).encode()).decode()
+        try:
+            async with self.session.post(
+                f"{self.AUTH}/token",
+                data={**form, "token_format": "jwt"},
+                headers={"Authorization": f"Basic {basic}"},
+                timeout=TIMEOUT,
+            ) as resp:
+                status, data = resp.status, await resp.json(content_type=None)
+        except NETWORK_ERRORS as err:
+            raise ApiError(f"PlayStation sign-in: {type(err).__name__}") from None
+        if status >= 500:
+            raise ApiError(f"PlayStation sign-in HTTP {status}")
+        if status >= 400 or not isinstance(data, dict) or "access_token" not in data or "refresh_token" not in data:
+            raise AuthError("PlayStation sign-in was refused")
+        self.access = data["access_token"]
+        self.access_until = time.time() + int(data.get("expires_in") or 3600)
+        self.token = {
+            **self.token,
+            "refresh_token": data["refresh_token"],
+            "refresh_until": int(time.time()) + int(data.get("refresh_token_expires_in") or 0),
+        }
+
+    async def _save(self) -> None:
+        if self.on_token:
+            await self.on_token(self.token)
+
+    async def sign_in(self, npsso: str) -> dict[str, Any]:
+        """Exchange an NPSSO value (or the JSON page holding it) for a refresh token and the account's ids."""
+        npsso = npsso.strip()
+        if npsso.startswith("{"):
+            try:
+                npsso = str(json.loads(npsso).get("npsso") or "")
+            except ValueError:
+                npsso = ""
+        if not re.fullmatch(r"[A-Za-z0-9]{64}", npsso):
+            raise AuthError("That is not an NPSSO value")
+        params = {
+            "access_type": "offline",
+            "client_id": self.CLIENT[0],
+            "redirect_uri": self.REDIRECT,
+            "response_type": "code",
+            "scope": self.SCOPE,
+        }
+        try:
+            async with self.session.get(
+                f"{self.AUTH}/authorize",
+                params=params,
+                headers={"Cookie": f"npsso={npsso}"},
+                allow_redirects=False,
+                timeout=TIMEOUT,
+            ) as resp:
+                status, location = resp.status, resp.headers.get("Location", "")
+        except NETWORK_ERRORS as err:
+            raise ApiError(f"PlayStation sign-in: {type(err).__name__}") from None
+        if status >= 500:
+            raise ApiError(f"PlayStation sign-in HTTP {status}")
+        code = re.search(r"[?&]code=([A-Za-z0-9._-]{1,128})(?:&|$)", location)
+        if not code:
+            raise AuthError("PlayStation did not accept that NPSSO value")
+        await self._grant(grant_type="authorization_code", code=code.group(1), redirect_uri=self.REDIRECT)
+        account = await self.get("https://dms.api.playstation.com/api/v1/devices/accounts/me")
+        account_id = str((account or {}).get("accountId") or "")
+        if not re.fullmatch(r"\d{1,20}", account_id):
+            raise ApiError("PlayStation returned no account id")
+        self.token["account_id"] = account_id
+        await self._save()
+        return self.token
+
+    async def ensure(self) -> None:
+        """A valid access token, refreshing (and saving the rotated refresh token) when needed."""
+        if self.access and time.time() < self.access_until - 120:
+            return
+        if not self.token.get("refresh_token") or self.token.get("refresh_until", 0) <= time.time():
+            raise AuthError("PlayStation sign-in expired")
+        await self._grant(grant_type="refresh_token", refresh_token=self.token["refresh_token"], scope=self.SCOPE)
+        await self._save()
+
+    async def _get(self, url: str, params: dict[str, str]) -> tuple[int, Any]:
+        await self.ensure()
+        if self.budget_left() <= 0:
+            raise ApiError("PlayStation request budget used up; trying again shortly")
+        self.calls.append(time.time())
+        try:
+            async with self.session.get(
+                url, params=params or None, headers={"Authorization": f"Bearer {self.access}"}, timeout=TIMEOUT
+            ) as resp:
+                return resp.status, await resp.json(content_type=None) if resp.status == 200 else None
+        except NETWORK_ERRORS as err:
+            raise ApiError(f"PlayStation API: {type(err).__name__}") from None
+
+    async def get(self, url: str, ok_status: tuple[int, ...] = (200,), **params: str) -> Any:
+        """Authorised GET; one retry with a fresh token on 401. Statuses in ok_status other than 200 give None."""
+        status, data = await self._get(url, params)
+        if status == 401:
+            self.access = None
+            status, data = await self._get(url, params)
+        if status == 401:
+            raise AuthError("PlayStation rejected the sign-in")
+        if status == 429:
+            raise ApiError("PlayStation rate limit reached")
+        if status not in ok_status:
+            raise ApiError(f"PlayStation API HTTP {status}")
+        return data
+
+    async def profile(self) -> dict[str, Any]:
+        """Online ID, avatar and trophy level."""
+        info = parse_psn_profile(await self.get(f"{self.API}/userProfile/v1/internal/users/{self.account_id}/profiles"))
+        summary = await self.get(f"{self.API}/trophy/v1/users/me/trophySummary")
+        return {**info, "level": parse_psn_trophy_level(summary)}
+
+    async def titles(self, account_id: str = "me") -> list[dict[str, Any]] | None:
+        """Every PS4 and PS5 game played, with lifetime play time; None when the player hides it."""
+        out: list[dict[str, Any]] = []
+        for offset in range(0, 5000, 200):
+            page = await self.get(
+                f"{self.API}/gamelist/v2/users/{account_id}/titles",
+                ok_status=(200, 403, 404),
+                categories="ps4_game,ps5_native_game,pspc_game",
+                limit="200",
+                offset=str(offset),
+            )
+            if page is None:
+                return None
+            out += parse_psn_titles(page)
+            if page.get("nextOffset") is None:
+                break
+        return out
+
+    async def presence(self) -> tuple[str | None, str | None, bool]:
+        """(title id, title name, online)."""
+        return parse_psn_presence(
+            await self.get(f"{self.API}/userProfile/v1/internal/users/{self.account_id}/basicPresences", type="primary")
+        )
+
+    async def trophy_sets(self, title_ids: list[str]) -> dict[str, tuple[str, str]]:
+        """Title id to its trophy set, five titles per request."""
+        out: dict[str, tuple[str, str]] = {}
+        for i in range(0, len(title_ids), 5):
+            batch = ",".join(f"{t}_00" for t in title_ids[i : i + 5])
+            out.update(
+                parse_psn_title_map(
+                    await self.get(f"{self.API}/trophy/v1/users/me/titles/trophyTitles", npTitleIds=batch)
+                )
+            )
+        return out
+
+    async def trophies(self, set_id: str, service: str) -> list[dict[str, Any]]:
+        """A trophy set with the owner's progress."""
+        path = f"npCommunicationIds/{set_id}/trophyGroups/all/trophies"
+        definitions = await self.get(f"{self.API}/trophy/v1/{path}", npServiceName=service)
+        earned = await self.get(f"{self.API}/trophy/v1/users/me/{path}", npServiceName=service)
+        return parse_psn_trophies(definitions, earned)
+
+    async def friends(self) -> list[dict[str, Any]]:
+        """Friends with status and the game each is in; 100 profiles per request."""
+        listing = await self.get(f"{self.API}/userProfile/v1/internal/users/me/friends", limit="1000")
+        ids = [str(i) for i in (listing or {}).get("friends") or [] if re.fullmatch(r"\d{1,20}", str(i))]
+        out: list[dict[str, Any]] = []
+        for i in range(0, len(ids), 100):
+            batch = ids[i : i + 100]
+            joined = ",".join(batch)
+            profiles = await self.get(f"{self.API}/userProfile/v1/internal/users/profiles", accountIds=joined)
+            presences = await self.get(
+                f"{self.API}/userProfile/v1/internal/users/basicPresences", type="primary", accountIds=joined
+            )
+            out += parse_psn_friends(batch, profiles, presences)
+        return out
+
+    async def unlocks(self, account_id: str, set_id: str, service: str) -> dict[str, int] | None:
+        """A friend's trophies in one set; None when hidden."""
+        data = await self.get(
+            f"{self.API}/trophy/v1/users/{account_id}/npCommunicationIds/{set_id}/trophyGroups/all/trophies",
+            ok_status=(200, 403, 404),
+            npServiceName=service,
+        )
+        return parse_psn_unlocks(data) if data is not None else None
+
+    async def details(self, title_id: str) -> dict[str, Any] | None:
+        """Catalog facts for a title."""
+        data = await self.get(
+            f"{self.API}/catalog/v2/titles/{title_id}_00/concepts",
+            ok_status=(200, 404),
+            country="US",
+            language="en-US",
+        )
+        return parse_psn_details(data) if data is not None else None

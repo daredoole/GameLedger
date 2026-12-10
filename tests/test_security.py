@@ -7,7 +7,7 @@ import logging
 import pytest
 
 from custom_components.game_ledger.api import ApiError, AuthError
-from custom_components.game_ledger.const import EPIC, STATIC_URL, STEAM, XBOX
+from custom_components.game_ledger.const import CONF_PSN_TOKEN, CONF_SOURCES, EPIC, PSN, STATIC_URL, STEAM, XBOX
 
 from .conftest import DATA, setup
 
@@ -28,7 +28,7 @@ SECRETS = (DATA["steam_api_key"], DATA["xbox_api_key"], DATA["steam_id"])
         {"type": "game_ledger/summary", "extra": "field"},
         {"type": "game_ledger/details", "platform": STEAM, "game_id": ""},
         {"type": "game_ledger/details", "platform": STEAM, "game_id": "x" * 129},
-        {"type": "game_ledger/details", "platform": "psn", "game_id": "1"},
+        {"type": "game_ledger/details", "platform": "playstation", "game_id": "1"},
         {"type": "game_ledger/friend", "platform": STEAM, "friend_id": "1/../../account"},
         {"type": "game_ledger/friend", "platform": XBOX, "friend_id": "1 OR 1=1"},
         {"type": "game_ledger/friend", "platform": STEAM, "friend_id": "1" * 21},
@@ -109,6 +109,23 @@ async def test_lookups_only_reach_the_network_for_known_ids(hass, deps, clients,
     clients.steam.news.assert_not_awaited()
     clients.steam.unlocks.assert_not_awaited()
     clients.xbox.details.assert_not_awaited()
+
+
+@pytest.mark.parametrize("game_id", ["PPSA00001/../../trophy", "PPSA00001?npServiceName=x", "' OR 1=1 --", "%2e%2e%2f"])
+async def test_playstation_lookups_only_reach_the_network_for_known_ids(hass, deps, clients, hass_ws_client, game_id):
+    """A crafted id can never become part of a request to PlayStation, nor can an unknown friend."""
+    await setup(hass, data={CONF_SOURCES: [PSN], CONF_PSN_TOKEN: {"refresh_token": "r", "account_id": "1"}})
+    await hass.async_block_till_done(wait_background_tasks=True)
+    client = await hass_ws_client(hass)
+    for message in (
+        {"type": "game_ledger/details", "platform": PSN, "game_id": game_id},
+        {"type": "game_ledger/unlocks", "platform": PSN, "game_id": game_id, "friend_id": "5555"},
+        {"type": "game_ledger/unlocks", "platform": PSN, "game_id": "PPSA00001", "friend_id": game_id},
+    ):
+        await client.send_json_auto_id(message)
+        assert (await client.receive_json())["error"]["code"] in ("not_found", "invalid_format")
+    clients.psn.details.assert_not_awaited()
+    clients.psn.unlocks.assert_not_awaited()
 
 
 async def test_friend_data_never_reaches_diagnostics(hass, deps, clients):

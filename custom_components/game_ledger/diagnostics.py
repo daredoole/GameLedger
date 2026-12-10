@@ -7,12 +7,12 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.components.diagnostics import async_redact_data
 from homeassistant.core import HomeAssistant
 
-from .const import CONF_EPIC_TOKEN, CONF_STEAM_API_KEY, CONF_STEAM_ID, CONF_XBOX_API_KEY
+from .const import CONF_EPIC_TOKEN, CONF_PSN_TOKEN, CONF_STEAM_API_KEY, CONF_STEAM_ID, CONF_XBOX_API_KEY
 
 if TYPE_CHECKING:
     from . import GameLedgerConfigEntry
 
-REDACT = {CONF_STEAM_API_KEY, CONF_STEAM_ID, CONF_XBOX_API_KEY, CONF_EPIC_TOKEN}
+REDACT = {CONF_STEAM_API_KEY, CONF_STEAM_ID, CONF_XBOX_API_KEY, CONF_EPIC_TOKEN, CONF_PSN_TOKEN}
 
 
 async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: GameLedgerConfigEntry) -> dict[str, Any]:

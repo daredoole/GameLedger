@@ -21,11 +21,13 @@ from homeassistant.helpers.selector import (
 )
 import voluptuous as vol
 
-from .api import ApiError, AuthError, EpicClient, NeedsAction, SteamClient, XboxClient
+from .api import ApiError, AuthError, EpicClient, NeedsAction, PsnClient, SteamClient, XboxClient
 from .const import (
     CONF_EPIC_CODE,
     CONF_EPIC_TOKEN,
     CONF_IDLE_MINUTES,
+    CONF_PSN_NPSSO,
+    CONF_PSN_TOKEN,
     CONF_SHOW_PANEL,
     CONF_SOURCES,
     CONF_STEAM_API_KEY,
@@ -37,6 +39,9 @@ from .const import (
     EPIC,
     EPIC_CODE_URL,
     NAME,
+    PSN,
+    PSN_NPSSO_URL,
+    PSN_SIGN_IN_URL,
     SOURCES,
     STEAM,
     STEAM_KEY_URL,
@@ -52,6 +57,8 @@ PLACEHOLDERS = {
     "steam_privacy_url": STEAM_PRIVACY_URL,
     "xbox_key_url": XBOX_KEY_URL,
     "epic_code_url": EPIC_CODE_URL,
+    "psn_sign_in_url": PSN_SIGN_IN_URL,
+    "psn_npsso_url": PSN_NPSSO_URL,
 }
 
 
@@ -92,6 +99,17 @@ async def validate_epic(hass: Any, code: str) -> tuple[dict[str, Any] | None, st
     return token, None
 
 
+async def validate_psn(hass: Any, npsso: str) -> tuple[dict[str, Any] | None, str | None]:
+    """(token, None) after exchanging the NPSSO value, else (None, error)."""
+    try:
+        token = await PsnClient(async_get_clientsession(hass), None).sign_in(npsso)
+    except AuthError:
+        return None, "psn_npsso"
+    except ApiError:
+        return None, "cannot_connect"
+    return token, None
+
+
 class GameLedgerConfigFlow(ConfigFlow, domain=DOMAIN):
     """Pick sources, then one short step per source."""
 
@@ -101,7 +119,7 @@ class GameLedgerConfigFlow(ConfigFlow, domain=DOMAIN):
         """Start empty."""
         self.data: dict[str, Any] = {}
         self.pending: list[str] = []
-        self.new_epic_token = False
+        self.new_tokens: set[str] = set()
 
     @staticmethod
     @callback
@@ -156,15 +174,17 @@ class GameLedgerConfigFlow(ConfigFlow, domain=DOMAIN):
             (STEAM, (CONF_STEAM_API_KEY, CONF_STEAM_ID)),
             (XBOX, (CONF_XBOX_API_KEY,)),
             (EPIC, (CONF_EPIC_TOKEN,)),
+            (PSN, (CONF_PSN_TOKEN,)),
         ):
             if source not in self.data[CONF_SOURCES]:
                 for key in keys:
                     self.data.pop(key, None)
         if self.source in ("reconfigure", "reauth"):
             entry = self._get_reconfigure_entry() if self.source == "reconfigure" else self._get_reauth_entry()
-            if EPIC in self.data[CONF_SOURCES] and not self.new_epic_token:
-                # The running integration may have rotated the token while this flow was open.
-                self.data[CONF_EPIC_TOKEN] = entry.data.get(CONF_EPIC_TOKEN)
+            for source, key in ((EPIC, CONF_EPIC_TOKEN), (PSN, CONF_PSN_TOKEN)):
+                if source in self.data[CONF_SOURCES] and source not in self.new_tokens:
+                    # The running integration may have rotated the token while this flow was open.
+                    self.data[key] = entry.data.get(key)
             return self.async_update_reload_and_abort(entry, data=self.data)
         await self.async_set_unique_id(DOMAIN)
         self._abort_if_unique_id_configured()
@@ -232,13 +252,38 @@ class GameLedgerConfigFlow(ConfigFlow, domain=DOMAIN):
                 errors["base"] = error
             else:
                 self.data[CONF_EPIC_TOKEN] = token
-                self.new_epic_token = True
+                self.new_tokens.add(EPIC)
                 self._done(EPIC)
                 return await self._next()
         code_field = vol.Optional(CONF_EPIC_CODE) if signed_in else vol.Required(CONF_EPIC_CODE)
         return self.async_show_form(
             step_id=EPIC,
             data_schema=vol.Schema({code_field: SECRET}),
+            errors=errors,
+            description_placeholders=PLACEHOLDERS,
+        )
+
+    async def async_step_psn(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """The NPSSO value from PlayStation's sign-in cookie page."""
+        errors: dict[str, str] = {}
+        signed_in = bool(self.data.get(CONF_PSN_TOKEN))
+        if user_input is not None:
+            npsso = user_input.get(CONF_PSN_NPSSO, "")
+            if not npsso and signed_in:
+                self._done(PSN)
+                return await self._next()
+            token, error = await validate_psn(self.hass, npsso)
+            if error:
+                errors["base"] = error
+            else:
+                self.data[CONF_PSN_TOKEN] = token
+                self.new_tokens.add(PSN)
+                self._done(PSN)
+                return await self._next()
+        field = vol.Optional(CONF_PSN_NPSSO) if signed_in else vol.Required(CONF_PSN_NPSSO)
+        return self.async_show_form(
+            step_id=PSN,
+            data_schema=vol.Schema({field: SECRET}),
             errors=errors,
             description_placeholders=PLACEHOLDERS,
         )
