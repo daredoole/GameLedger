@@ -79,8 +79,8 @@ async def test_play_time_answers(hass: HomeAssistant, deps, clients):
 
     coordinator.data = None
     assert await ask(hass, INTENT_PLAY_TIME) == "You haven't played today."
-    with pytest.raises(intent.IntentHandleError, match="does not track Nintendo"):
-        await ask(hass, INTENT_PLAY_TIME, platform="Nintendo")
+    with pytest.raises(intent.IntentHandleError, match="does not track GOG"):
+        await ask(hass, INTENT_PLAY_TIME, platform="GOG")
     with pytest.raises(intent.InvalidSlotInfo):
         await ask(hass, INTENT_PLAY_TIME, period="yesterday")
 

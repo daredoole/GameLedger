@@ -12,8 +12,15 @@ STEAM: Final = "steam"
 XBOX: Final = "xbox"
 EPIC: Final = "epic"
 PSN: Final = "psn"
-SOURCES: Final = (STEAM, XBOX, PSN, EPIC)
-SOURCE_NAMES: Final = {STEAM: "Steam", XBOX: "Xbox", PSN: "PlayStation", EPIC: "Epic Games"}
+NINTENDO: Final = "nintendo"
+SOURCES: Final = (STEAM, XBOX, PSN, EPIC, NINTENDO)
+SOURCE_NAMES: Final = {
+    STEAM: "Steam",
+    XBOX: "Xbox",
+    PSN: "PlayStation",
+    EPIC: "Epic Games",
+    NINTENDO: "Nintendo Switch",
+}
 
 CONF_SOURCES: Final = "sources"
 CONF_STEAM_API_KEY: Final = "steam_api_key"
@@ -23,6 +30,8 @@ CONF_EPIC_CODE: Final = "epic_code"
 CONF_EPIC_TOKEN: Final = "epic_token"  # noqa: S105 - a config key, not a secret
 CONF_PSN_NPSSO: Final = "psn_npsso"
 CONF_PSN_TOKEN: Final = "psn_token"  # noqa: S105 - a config key, not a secret
+CONF_NINTENDO_DEVICE: Final = "nintendo_device"
+CONF_NINTENDO_PLAYER: Final = "nintendo_player"
 CONF_SHOW_PANEL: Final = "show_panel"
 CONF_IDLE_MINUTES: Final = "idle_minutes"
 CONF_TRACK_FRIENDS: Final = "track_friends"
@@ -43,6 +52,9 @@ XBOX_KEY_URL: Final = "https://xbl.io/"
 PSN_SIGN_IN_URL: Final = "https://www.playstation.com/"
 PSN_NPSSO_URL: Final = "https://ca.account.sony.com/api/v1/ssocookie"
 PSN_PRIVACY_URL: Final = "https://www.playstation.com/acct/management"
+# Nintendo Switch play comes from Home Assistant's own Nintendo Switch parental controls integration.
+NINTENDO_DOMAIN: Final = "nintendo_parental_controls"
+NINTENDO_URL: Final = "https://www.home-assistant.io/integrations/nintendo_parental_controls/"
 EPIC_CLIENT_ID: Final = "34a02cf8f4414e29b15921876da36f9a"
 EPIC_CODE_URL: Final = f"https://www.epicgames.com/id/api/redirect?clientId={EPIC_CLIENT_ID}&responseType=code"
 

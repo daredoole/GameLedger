@@ -19,11 +19,13 @@ from homeassistant.helpers.typing import ConfigType
 from homeassistant.util import dt as dt_util
 import voluptuous as vol
 
-from .api import EpicClient, PsnClient, SteamClient, XboxClient
+from .api import EpicClient, NintendoClient, PsnClient, SteamClient, XboxClient
 from .const import (
     CONF_DB,
     CONF_EPIC_TOKEN,
     CONF_IDLE_MINUTES,
+    CONF_NINTENDO_DEVICE,
+    CONF_NINTENDO_PLAYER,
     CONF_PSN_TOKEN,
     CONF_SHOW_PANEL,
     CONF_SOURCES,
@@ -36,6 +38,7 @@ from .const import (
     DEFAULT_IDLE_MINUTES,
     DOMAIN,
     EPIC,
+    NINTENDO,
     PSN,
     REPORT_HOUR,
     STEAM,
@@ -114,6 +117,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: GameLedgerConfigEntry) -
         xbox=XboxClient(session, data[CONF_XBOX_API_KEY]) if XBOX in sources else None,
         epic=EpicClient(session, data.get(CONF_EPIC_TOKEN), saver(CONF_EPIC_TOKEN)) if EPIC in sources else None,
         psn=PsnClient(session, data.get(CONF_PSN_TOKEN), saver(CONF_PSN_TOKEN)) if PSN in sources else None,
+        nintendo=NintendoClient(hass, data[CONF_NINTENDO_DEVICE], data[CONF_NINTENDO_PLAYER])
+        if NINTENDO in sources
+        else None,
         idle_minutes=entry.options.get(CONF_IDLE_MINUTES, DEFAULT_IDLE_MINUTES),
         friends=entry.options.get(CONF_TRACK_FRIENDS, True),
     )

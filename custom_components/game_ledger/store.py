@@ -13,7 +13,7 @@ import threading
 import time
 from typing import Any
 
-from .const import EPIC, MIN_VALID_TS, PSN, STEAM, XBOX
+from .const import EPIC, MIN_VALID_TS, NINTENDO, PSN, STEAM, XBOX
 from .parsers import steam_art
 
 SCHEMA = """
@@ -480,6 +480,48 @@ class Store:
                         title["game_id"],
                     )
             return self.apply_totals(PSN, {t["game_id"]: t["minutes"] for t in titles}, ts)
+
+    def apply_usage(
+        self, platform: str, games: list[dict[str, Any]], ts: int, device: str
+    ) -> tuple[dict[str, Any] | None, int]:
+        """Today's minutes per game, a count that starts again each day.
+
+        Growth since the last report is added to the game's lifetime total and placed just before
+        `ts`. Returns the game that grew most (being played) and when any game last grew.
+        """
+        day = self.day_of(ts)
+        with self.lock:
+            seen = self.meta(f"{platform}_usage", {})
+            earlier = seen.get("minutes", {}) if seen.get("day") == day else {}
+            since = seen["at"] if seen.get("day") == day else self.day_start(day)
+            grew_at = seen.get("grew_at", 0)
+            playing, most = None, 0
+            for game in games:
+                self.upsert_game(
+                    platform,
+                    game["id"],
+                    name=game["name"],
+                    cover_urls=[game["image"]] if game["image"] else None,
+                    devices=[device],
+                )
+                gained = game["minutes"] - earlier.get(game["id"], 0)
+                if gained <= 0:
+                    continue
+                key = (platform, game["id"])
+                total = self.one("SELECT minutes_total m FROM games WHERE platform=? AND game_id=?", *key)["m"] or 0  # type: ignore[index]
+                if not self.one("SELECT 1 FROM samples WHERE platform=? AND game_id=?", *key):
+                    # The first reading counts too: start the count at the previous report (or midnight).
+                    self.run(
+                        "INSERT INTO samples(platform,game_id,ts,minutes_total) VALUES(?,?,?,?)", *key, since, total
+                    )
+                self.record_total(platform, game["id"], total + gained, ts)
+                self.upsert_game(platform, game["id"], last_played=ts)
+                grew_at = ts
+                if gained > most:
+                    playing, most = game, gained
+            minutes = {**earlier, **{g["id"]: max(g["minutes"], earlier.get(g["id"], 0)) for g in games}}
+            self.set_meta(f"{platform}_usage", {"day": day, "at": ts, "minutes": minutes, "grew_at": grew_at})
+        return playing, grew_at
 
     def psn_achievement_queue(self, limit: int) -> list[dict[str, Any]]:
         """PlayStation games whose trophies are missing or older than their last play, most recent first."""
@@ -1157,7 +1199,7 @@ class Store:
         }
         profiles = {p["platform"]: p for p in self.q("SELECT * FROM profile")}
         out: dict[str, Any] = {"platforms": {}}
-        for platform in (STEAM, XBOX, PSN, EPIC):
+        for platform in (STEAM, XBOX, PSN, EPIC, NINTENDO):
             session = live.get(platform)
             stats = (
                 self.one(

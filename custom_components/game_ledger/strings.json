@@ -37,6 +37,16 @@
         "data": { "psn_npsso": "NPSSO value" },
         "data_description": { "psn_npsso": "Leave blank to keep the current sign-in." }
       },
+      "nintendo": {
+        "title": "Nintendo Switch",
+        "description": "GameLedger reads Switch play from Home Assistant's own [Nintendo Switch parental controls]({nintendo_url}) integration, so it needs no Nintendo sign-in of its own. Set that integration up first, then pick the Switch here.\n\nNintendo reports today's play per game; GameLedger turns it into daily history, lifetime totals and sessions from now on.",
+        "data": { "nintendo_device": "Nintendo Switch" }
+      },
+      "nintendo_player": {
+        "title": "Which player?",
+        "description": "This Switch has more than one player. Pick the one these games belong to; add GameLedger again for each other player.",
+        "data": { "nintendo_player": "Player" }
+      },
       "epic": {
         "title": "Epic Games",
         "description": "1. Sign in at epicgames.com in this browser.\n2. Open [this Epic sign-in link]({epic_code_url}).\n3. Copy the **authorizationCode** value (32 letters and digits) and paste it here. You can also paste the whole page.\n\nThe code works once and expires within minutes; GameLedger swaps it for its own sign-in. Epic counts time played through the Epic Games Launcher.",
@@ -58,6 +68,9 @@
       "xbox_auth": "OpenXBL rejected that API key.",
       "psn_npsso": "PlayStation did not accept that value. Sign in at playstation.com again, then open the link for a fresh one.",
       "epic_code": "Epic did not accept that code. Codes work once and expire within minutes: open the link again for a new one.",
+      "nintendo_missing": "The Nintendo Switch parental controls integration is not set up or not loaded.",
+      "nintendo_failed": "The Nintendo integration could not report this Switch's play. Check that the Switch is online, then try again.",
+      "nintendo_no_players": "This Switch has no players with play reported yet. Play a game on it, then try again.",
       "cannot_connect": "Could not reach the service. Try again in a moment."
     },
     "abort": {
@@ -83,7 +96,7 @@
   },
   "selector": {
     "sources": {
-      "options": { "steam": "Steam", "xbox": "Xbox", "psn": "PlayStation", "epic": "Epic Games" }
+      "options": { "steam": "Steam", "xbox": "Xbox", "psn": "PlayStation", "epic": "Epic Games", "nintendo": "Nintendo Switch" }
     }
   },
   "issues": {
@@ -98,6 +111,14 @@
     "psn_private": {
       "title": "PlayStation game history is private",
       "description": "PlayStation hides your played games from GameLedger. On playstation.com, open **Privacy settings** and set **Gaming | Media** (Games and Game Activity) so you can see it, at least **Only Me**. This notice clears on the next sync."
+    },
+    "nintendo_missing": {
+      "title": "Nintendo Switch integration is missing",
+      "description": "GameLedger reads Switch play through the Nintendo Switch parental controls integration, which is not set up or not loaded. Set it up again, or remove Nintendo Switch from GameLedger with **Reconfigure**. This notice clears on the next sync."
+    },
+    "nintendo_player": {
+      "title": "Nintendo Switch player not found",
+      "description": "The Switch no longer reports the player GameLedger follows. If the nickname changed, pick the player again with **Reconfigure**. This notice clears on the next sync."
     },
     "steam_library_private": {
       "title": "Steam library is private",

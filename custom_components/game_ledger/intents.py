@@ -22,7 +22,16 @@ INTENT_PLAY_TIME = "GameLedgerPlayTime"
 INTENT_NOW_PLAYING = "GameLedgerNowPlaying"
 PERIODS = {"today": "today", "week": "this week", "lifetime": "in total"}
 NONE_YET = {"today": "today", "week": "this week", "lifetime": "yet"}
-PLATFORM_WORDS = {"steam": "steam", "xbox": "xbox", "playstation": "psn", "psn": "psn", "epic": "epic"}
+PLATFORM_WORDS = {
+    "steam": "steam",
+    "xbox": "xbox",
+    "playstation": "psn",
+    "psn": "psn",
+    "epic": "epic",
+    "switch": "nintendo",
+    "nintendo": "nintendo",
+    "nintendo switch": "nintendo",
+}
 
 
 def spoken(minutes: float | None) -> str:
