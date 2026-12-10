@@ -34,13 +34,26 @@ Every release keeps 100% test coverage (Python and browser), the security checks
 - [x] Streak, achievements-this-week and most-played-this-week sensors.
 - [x] Blueprints: rare achievement alert, game started scene, backlog nudge.
 
+## 0.6.x: real history from before installation
+
+Real play time, not estimates, from sources that keep history. Each import is idempotent, never overlaps tracked sessions, and records where its data came from.
+
+- [ ] Steam process log import: the Steam client's `gameprocess_log.txt` records every game start and exit on that computer (often more than a year back). Upload it on the Games page; sessions become real tracked history.
+- [ ] Nintendo Switch history: Home Assistant's Nintendo integration already holds 31 days of per-player, per-game daily minutes, and Nintendo's monthly reports go back up to 12 months.
+- [ ] Data source on every session and day (tracked, log import, platform history, estimate), shown on the Games page and in exports.
+- [ ] Steam Replay: also use its monthly session counts, first-played dates and longest streak to place estimates.
+
+Checked and left for later: GOG's gameplay sessions endpoint (unverified, needs a live account), PlayStation `playCount` (PlayStation stays in preview), Playnite GameActivity import (with the 0.9 Playnite add-on), Xbox Playback (a time-limited Microsoft site without an API).
+
 ## 0.7: insights and a year in review
 
-- [ ] Wrapped: a yearly recap to scroll through, shareable as an image.
-- [ ] Monthly recap alongside the weekly report.
+Records and recaps first, since the yearly recap builds on them.
+
 - [ ] Personal records and milestones, as events too.
+- [ ] Monthly recap alongside the weekly report.
 - [ ] Goals with progress (games finished, hours per week).
 - [ ] Genre and time-of-day mix, compared year on year.
+- [ ] Wrapped: a yearly recap to scroll through, shareable as an image.
 
 ## 0.8: family
 
