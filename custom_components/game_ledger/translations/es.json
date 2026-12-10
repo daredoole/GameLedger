@@ -291,6 +291,11 @@
         "name": "Sesiones de juego"
       }
     },
+    "image": {
+      "cover": {
+        "name": "Portada del juego actual"
+      }
+    },
     "todo": {
       "backlog": {
         "name": "Pendientes"

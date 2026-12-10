@@ -291,6 +291,11 @@
         "name": "Spielsitzungen"
       }
     },
+    "image": {
+      "cover": {
+        "name": "Cover des aktuellen Spiels"
+      }
+    },
     "todo": {
       "backlog": {
         "name": "Backlog"
