@@ -56,6 +56,14 @@ def test_distribute():
     out, left = distribute(1000, [], exclude=["2024-01-02"], window=("2024-01-01", "2024-01-03"), day_cap=100)
     assert set(out) == {"2024-01-01", "2024-01-03"} and left == pytest.approx(800)
     assert distribute(0.2, [], window=("2024-01-01", "2024-01-01")) == ({}, 0.2)
+    # A session count limits the days: evidence days first, the rest spaced across the window.
+    month = ("2024-01-01", "2024-01-30")
+    out, left = distribute(300, {"2024-01-20": 2, "2024-01-05": 1}, window=month, day_cap=720, max_days=4)
+    assert sorted(out) == ["2024-01-05", "2024-01-09", "2024-01-20", "2024-01-24"] and left == pytest.approx(0)
+    out, _ = distribute(300, {"2024-01-20": 2, "2024-01-05": 1, "2024-01-09": 1}, window=month, max_days=2)
+    assert sorted(out) == ["2024-01-05", "2024-01-20"]  # the strongest evidence, earliest first on a tie
+    out, _ = distribute(60, {}, window=("2024-01-01", "2024-01-03"), max_days=5)  # more sessions than days
+    assert len(out) == 3
 
 
 # ---- primitives -----------------------------------------------------------------------
@@ -345,7 +353,8 @@ def test_estimates_use_steam_replay_and_two_week_total(store):
     march = [r for r in rows if r["day"].startswith("2025-03")]
     assert {r["kind"] for r in march} == {"month"}
     assert sum(r["minutes"] for r in march) == pytest.approx(120, abs=1)
-    assert march[4]["minutes"] == max(r["minutes"] for r in march)  # the unlock day weighs more
+    assert len(march) == 3  # three sessions that month: three days, the unlock day among them
+    assert max(march, key=lambda r: r["minutes"])["day"] == "2025-03-05"  # and it weighs more
     rest_2025 = [r for r in rows if r["day"].startswith("2025") and not r["day"].startswith("2025-03")]
     assert sum(r["minutes"] for r in rest_2025) == pytest.approx(1000, abs=1)
     two_weeks = [r for r in rows if "2026-11-26" <= r["day"] <= "2026-12-08"]

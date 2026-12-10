@@ -6,6 +6,10 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Steam Replay months are placed on about as many days as the month had sessions (unlock days first, the rest spaced evenly), not spread thinly across the whole month.
+
 ### Added
 
 - Where play came from: days and sessions record whether they were tracked or imported (Steam's log, Nintendo's history). The daily chart's tooltip shows imported time, and a game's recent sessions say which came from Steam's log.

@@ -95,11 +95,14 @@ def distribute(
     exclude: Iterable[str] = (),
     window: tuple[str, str] | None = None,
     day_cap: float | None = None,
+    max_days: int | None = None,
 ) -> tuple[dict[str, float], float]:
     """Spread minutes over evidence days and short gaps between them.
 
     anchors maps day to evidence count (unlocks); busier days get more time. Without
-    a window two evidence days are needed. Returns ({day: minutes}, leftover).
+    a window two evidence days are needed. In a window, max_days (such as a month's
+    session count) keeps the strongest evidence days and spaces the rest evenly.
+    Returns ({day: minutes}, leftover).
     """
     if not isinstance(anchors, dict):
         anchors = dict.fromkeys(anchors, 1)
@@ -122,6 +125,13 @@ def distribute(
                 for day in gap:
                     if day not in excluded:
                         weights.setdefault(day, EST_GAP_WEIGHT)
+    if window and max_days and len(weights) > max_days:
+        kept = sorted((d for d in weights if d in strength), key=lambda d: (-strength[d], d))[:max_days]
+        others = [d for d in weights if d not in strength]
+        need = min(max_days - len(kept), len(others))
+        stride = len(others) / need if need else 0
+        kept += [others[int(i * stride + stride / 2)] for i in range(need)]
+        weights = {d: weights[d] for d in sorted(kept)}
     top = max(weights.values(), default=1.0)
     cap = {day: (day_cap or EST_DAY_CAP) * min(1.0, 0.4 + 0.6 * weight / top) for day, weight in weights.items()}
     out: dict[str, float] = {}
@@ -761,7 +771,7 @@ class Store:
         placed: list[tuple[Any, ...]] = []
         unplaced = 0.0  # Replay time known to belong to a month or year but too thin to place on days
         # Steam Replay: exact totals per month; only the days inside a month are estimated.
-        for year_month, (seconds, _sessions) in months.items():
+        for year_month, (seconds, sessions) in months.items():
             low, high = month_bounds(year_month)
             if high >= t0_day:
                 continue  # tracking covers the month it started in
@@ -775,6 +785,7 @@ class Store:
                 real_days,
                 window=(low, high),
                 day_cap=REPLAY_DAY_CAP,
+                max_days=sessions or None,  # play on about as many days as the month had sessions
             )
             kept = [(*key, d, m, "month") for d, m in part.items() if m >= 0.5]
             placed += kept

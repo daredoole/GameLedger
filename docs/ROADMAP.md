@@ -42,7 +42,8 @@ Real play time, not estimates, from sources that keep history. Each import is id
 - [x] Nintendo Switch history: the last month of daily play per player and game, from Home Assistant's Nintendo integration.
 - [ ] Nintendo monthly reports (up to 12 months back), once their format is checked on a live Switch.
 - [x] Data source on every session and day (tracked, Steam log, Nintendo history), shown in the daily chart and a game's sessions; exports follow with 1.0.
-- [ ] Steam Replay: also use its monthly session counts, first-played dates and longest streak to place estimates.
+- [x] Steam Replay session counts: a month's hours go on about as many days as it had sessions.
+- [ ] Steam Replay first-played dates and longest streak, once those fields are checked in a live Replay response.
 
 Checked and left for later: GOG's gameplay sessions endpoint (unverified, needs a live account), PlayStation `playCount` (PlayStation stays in preview), Playnite GameActivity import (with the 0.9 Playnite add-on), Xbox Playback (a time-limited Microsoft site without an API).
 
