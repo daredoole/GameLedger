@@ -58,7 +58,15 @@ from .report import async_build, async_send_weekly
 from .store import Store
 from .websocket_api import async_register_commands
 
-PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.BUTTON, Platform.NUMBER, Platform.SWITCH, Platform.TIME]
+PLATFORMS = [
+    Platform.SENSOR,
+    Platform.BINARY_SENSOR,
+    Platform.BUTTON,
+    Platform.CALENDAR,
+    Platform.NUMBER,
+    Platform.SWITCH,
+    Platform.TIME,
+]
 TICK = timedelta(seconds=10)
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 REPORT_SCHEMA = vol.Schema(

@@ -1023,6 +1023,16 @@ class Store:
             now() - days * 86400,
         )
 
+    def sessions_between(self, start: float, end: float, limit: int = 5000) -> list[dict[str, Any]]:
+        """Sessions that overlap [start, end), oldest first."""
+        return self.q(
+            "SELECT id, platform, game_id, name, start, end FROM sessions "
+            "WHERE end>start AND start<? AND end>? ORDER BY start LIMIT ?",
+            end,
+            start,
+            limit,
+        )
+
     def game_detail(self, platform: str, game_id: str) -> dict[str, Any] | None:
         """One game with its achievements, play history and latest sessions."""
         game = self.one("SELECT * FROM games WHERE platform=? AND game_id=?", platform, game_id)

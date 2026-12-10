@@ -13,6 +13,9 @@
     },
     "button": {
       "sync": { "default": "mdi:sync" }
+    },
+    "calendar": {
+      "sessions": { "default": "mdi:calendar-clock" }
     }
   },
   "services": {
