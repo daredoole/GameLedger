@@ -1,0 +1,48 @@
+[project]
+name = "game-ledger"
+version = "0.1.0"
+description = "Steam, Xbox and Epic Games play history for Home Assistant."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.13"
+authors = [{ name = "daredoole" }]
+
+[project.urls]
+Homepage = "https://github.com/daredoole/GameLedger"
+Issues = "https://github.com/daredoole/GameLedger/issues"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.coverage.run]
+source = ["custom_components/game_ledger"]
+branch = true
+relative_files = true
+
+[tool.coverage.report]
+fail_under = 100
+precision = 2
+show_missing = true
+skip_covered = true
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+extend-exclude = [".venv"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "ASYNC", "RUF", "D", "S", "PT", "RET"]
+ignore = ["D203", "D213", "D105", "D107", "D401", "D404"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D", "S101", "S105", "S106", "PT018", "PT011", "ASYNC240"]
+"custom_components/game_ledger/ledger.py" = ["S101"]  # asserts only narrow optional clients for type checkers
+"tools/**" = ["D103", "S"]
+
+[tool.ruff.lint.isort]
+force-sort-within-sections = true
+known-first-party = ["custom_components"]
+combine-as-imports = true

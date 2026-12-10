@@ -1,0 +1,33 @@
+"""Diagnostics with every credential redacted."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+from homeassistant.components.diagnostics import async_redact_data
+from homeassistant.core import HomeAssistant
+
+from .const import CONF_EPIC_TOKEN, CONF_STEAM_API_KEY, CONF_STEAM_ID, CONF_XBOX_API_KEY
+
+if TYPE_CHECKING:
+    from . import GameLedgerConfigEntry
+
+REDACT = {CONF_STEAM_API_KEY, CONF_STEAM_ID, CONF_XBOX_API_KEY, CONF_EPIC_TOKEN}
+
+
+async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: GameLedgerConfigEntry) -> dict[str, Any]:
+    """Sync status, row counts and options; no keys, tokens or account ids."""
+    store = entry.runtime_data.store
+
+    def counts() -> dict[str, Any]:
+        return {
+            table: (store.one(f"SELECT COUNT(*) n FROM {table}") or {}).get("n")  # noqa: S608
+            for table in ("games", "samples", "daily", "sessions", "achievements", "estimates")
+        }
+
+    return {
+        "entry": async_redact_data(dict(entry.data), REDACT),
+        "options": dict(entry.options),
+        "status": entry.runtime_data.ledger.status,
+        "rows": await hass.async_add_executor_job(counts),
+    }

@@ -1,0 +1,239 @@
+"""Setup, reconfigure, reauth and options flows."""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from typing import Any
+from unittest.mock import AsyncMock, patch
+
+from homeassistant import config_entries
+from homeassistant.core import HomeAssistant
+from homeassistant.data_entry_flow import FlowResultType
+import pytest
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from custom_components.game_ledger.api import ApiError, AuthError, EpicClient, NeedsAction, SteamClient, XboxClient
+from custom_components.game_ledger.const import (
+    CONF_EPIC_CODE,
+    CONF_EPIC_TOKEN,
+    CONF_IDLE_MINUTES,
+    CONF_SHOW_PANEL,
+    CONF_SOURCES,
+    CONF_STEAM_API_KEY,
+    CONF_STEAM_ID,
+    CONF_XBOX_API_KEY,
+    DOMAIN,
+    EPIC,
+    STEAM,
+    XBOX,
+)
+
+STEAMID = "76561198000000001"
+TOKEN = {"refresh_token": "r", "refresh_until": 9999999999, "account_id": "acct", "display_name": "Epic Person"}
+
+
+class Sources:
+    """Controls what each validation call does."""
+
+    def __init__(self) -> None:
+        self.steam: Exception | None = None
+        self.xbox: Exception | None = None
+        self.epic: Exception | None = None
+        self.keys: list[str] = []
+        self.codes: list[str] = []
+
+
+@pytest.fixture(autouse=True)
+def loaded_dependencies(hass: HomeAssistant) -> None:
+    """The flow never reaches setup; mark the integration's dependencies as loaded."""
+    hass.config.components.update({"http", "frontend", "panel_custom", "websocket_api"})
+
+
+@pytest.fixture
+def sources() -> Iterator[Sources]:
+    state = Sources()
+
+    async def player(client: SteamClient) -> dict[str, Any]:
+        state.keys.append(client.key)
+        if state.steam:
+            raise state.steam
+        await client.resolve()
+        return {"personaname": "Darr"}
+
+    async def account(client: XboxClient) -> dict[str, Any]:
+        state.keys.append(client.key)
+        if state.xbox:
+            raise state.xbox
+        return {"xuid": "1"}
+
+    async def sign_in(client: EpicClient, code: str) -> dict[str, Any]:
+        state.codes.append(code)
+        if state.epic:
+            raise state.epic
+        return {**TOKEN, "refresh_token": f"new-{code}"}
+
+    with (
+        patch.object(SteamClient, "player", player),
+        patch.object(SteamClient, "owned", AsyncMock(return_value=[])),
+        patch.object(XboxClient, "account", account),
+        patch.object(EpicClient, "sign_in", sign_in),
+        patch("custom_components.game_ledger.async_setup_entry", return_value=True),
+    ):
+        yield state
+
+
+async def start(hass: HomeAssistant) -> dict[str, Any]:
+    return await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+
+
+async def submit(hass: HomeAssistant, result: dict[str, Any], data: dict[str, Any]) -> dict[str, Any]:
+    return await hass.config_entries.flow.async_configure(result["flow_id"], data)
+
+
+async def test_full_setup_in_four_screens(hass, sources):
+    result = await start(hass)
+    assert result["type"] is FlowResultType.FORM and result["step_id"] == "user"
+    assert "https://steamcommunity.com/dev/apikey" in result["description_placeholders"]["steam_key_url"]
+
+    result = await submit(hass, result, {CONF_SOURCES: [EPIC, STEAM, XBOX]})
+    assert result["step_id"] == STEAM
+    result = await submit(hass, result, {CONF_STEAM_API_KEY: "steam-key", CONF_STEAM_ID: STEAMID})
+    assert result["step_id"] == XBOX
+    result = await submit(hass, result, {CONF_XBOX_API_KEY: "xbox-key"})
+    assert result["step_id"] == EPIC
+    result = await submit(hass, result, {CONF_EPIC_CODE: "code"})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"] == {
+        CONF_SOURCES: [STEAM, XBOX, EPIC],
+        CONF_STEAM_API_KEY: "steam-key",
+        CONF_STEAM_ID: STEAMID,
+        CONF_XBOX_API_KEY: "xbox-key",
+        CONF_EPIC_TOKEN: {**TOKEN, "refresh_token": "new-code"},
+    }
+    assert result["options"] == {CONF_SHOW_PANEL: True, CONF_IDLE_MINUTES: 10}
+    assert result["result"].unique_id == DOMAIN
+
+    again = await start(hass)
+    assert again["type"] is FlowResultType.ABORT and again["reason"] == "single_instance_allowed"
+
+
+async def test_needs_a_source(hass, sources):
+    result = await submit(hass, await start(hass), {CONF_SOURCES: []})
+    assert result["errors"] == {"base": "no_sources"}
+
+
+@pytest.mark.parametrize(
+    ("error", "code"),
+    [
+        (NeedsAction("steam_library_private"), "steam_private"),
+        (AuthError("key"), "steam_auth"),
+        (ApiError("Steam profile not found"), "steam_not_found"),
+        (ApiError("Steam GetPlayerSummaries HTTP 500"), "cannot_connect"),
+    ],
+)
+async def test_steam_errors(hass, sources, error, code):
+    result = await submit(hass, await start(hass), {CONF_SOURCES: [STEAM]})
+    sources.steam = error
+    result = await submit(hass, result, {CONF_STEAM_API_KEY: "k", CONF_STEAM_ID: "x"})
+    assert result["step_id"] == STEAM and result["errors"] == {"base": code}
+    sources.steam = None
+    result = await submit(hass, result, {CONF_STEAM_API_KEY: "k", CONF_STEAM_ID: STEAMID})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+
+
+@pytest.mark.parametrize(("error", "code"), [(AuthError("key"), "xbox_auth"), (ApiError("down"), "cannot_connect")])
+async def test_xbox_errors(hass, sources, error, code):
+    result = await submit(hass, await start(hass), {CONF_SOURCES: [XBOX]})
+    sources.xbox = error
+    result = await submit(hass, result, {CONF_XBOX_API_KEY: "k"})
+    assert result["errors"] == {"base": code}
+
+
+@pytest.mark.parametrize(("error", "code"), [(AuthError("code"), "epic_code"), (ApiError("down"), "cannot_connect")])
+async def test_epic_errors(hass, sources, error, code):
+    result = await submit(hass, await start(hass), {CONF_SOURCES: [EPIC]})
+    sources.epic = error
+    result = await submit(hass, result, {CONF_EPIC_CODE: "bad"})
+    assert result["errors"] == {"base": code}
+
+
+def configured(hass: HomeAssistant, **data: Any) -> MockConfigEntry:
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        unique_id=DOMAIN,
+        data={
+            CONF_SOURCES: [STEAM, XBOX, EPIC],
+            CONF_STEAM_API_KEY: "old-steam",
+            CONF_STEAM_ID: STEAMID,
+            CONF_XBOX_API_KEY: "old-xbox",
+            CONF_EPIC_TOKEN: TOKEN,
+            **data,
+        },
+        options={CONF_SHOW_PANEL: True, CONF_IDLE_MINUTES: 10},
+    )
+    entry.add_to_hass(hass)
+    return entry
+
+
+async def test_reconfigure_keeps_blank_keys_and_drops_removed_sources(hass, sources):
+    entry = configured(hass)
+    result = await entry.start_reconfigure_flow(hass)
+    assert result["step_id"] == "reconfigure"
+    result = await submit(hass, result, {CONF_SOURCES: []})
+    assert result["errors"] == {"base": "no_sources"}
+    result = await submit(hass, result, {CONF_SOURCES: [STEAM, EPIC]})
+    result = await submit(hass, result, {CONF_STEAM_ID: STEAMID})  # key left blank
+    assert sources.keys == ["old-steam"]
+    rotated = {**TOKEN, "refresh_token": "rotated-meanwhile"}
+    hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_EPIC_TOKEN: rotated})
+    result = await submit(hass, result, {})  # Epic: keep the sign-in
+    assert result["type"] is FlowResultType.ABORT and result["reason"] == "reconfigure_successful"
+    assert entry.data == {
+        CONF_SOURCES: [STEAM, EPIC],
+        CONF_STEAM_API_KEY: "old-steam",
+        CONF_STEAM_ID: STEAMID,
+        CONF_EPIC_TOKEN: rotated,
+    }
+    assert sources.codes == []
+
+
+async def test_reconfigure_adds_a_source(hass, sources):
+    entry = configured(hass, **{CONF_SOURCES: [STEAM]})
+    del_keys = {k: v for k, v in entry.data.items() if k not in (CONF_XBOX_API_KEY, CONF_EPIC_TOKEN)}
+    hass.config_entries.async_update_entry(entry, data=del_keys)
+    result = await entry.start_reconfigure_flow(hass)
+    result = await submit(hass, result, {CONF_SOURCES: [STEAM, EPIC]})
+    result = await submit(hass, result, {CONF_STEAM_API_KEY: "new-steam", CONF_STEAM_ID: STEAMID})
+    result = await submit(hass, result, {CONF_EPIC_CODE: "c0de"})
+    assert result["reason"] == "reconfigure_successful"
+    assert entry.data[CONF_STEAM_API_KEY] == "new-steam"
+    assert entry.data[CONF_EPIC_TOKEN]["refresh_token"] == "new-c0de"
+
+
+async def test_reauth(hass, sources):
+    entry = configured(hass)
+    result = await entry.start_reauth_flow(hass)
+    assert result["step_id"] == "reauth_confirm"
+    result = await submit(hass, result, {})
+    assert result["step_id"] == STEAM
+    result = await submit(hass, result, {CONF_STEAM_ID: STEAMID})
+    sources.xbox = AuthError("still bad")
+    result = await submit(hass, result, {})
+    assert result["step_id"] == XBOX and result["errors"] == {"base": "xbox_auth"}
+    sources.xbox = None
+    result = await submit(hass, result, {CONF_XBOX_API_KEY: "new-xbox"})
+    result = await submit(hass, result, {CONF_EPIC_CODE: "fresh"})
+    assert result["type"] is FlowResultType.ABORT and result["reason"] == "reauth_successful"
+    assert entry.data[CONF_XBOX_API_KEY] == "new-xbox"
+    assert entry.data[CONF_EPIC_TOKEN]["refresh_token"] == "new-fresh"
+
+
+async def test_options(hass, sources):
+    entry = configured(hass)
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert result["step_id"] == "init"
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {CONF_SHOW_PANEL: False, CONF_IDLE_MINUTES: 15.0}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert entry.options == {CONF_SHOW_PANEL: False, CONF_IDLE_MINUTES: 15}

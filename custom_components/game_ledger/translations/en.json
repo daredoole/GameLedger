@@ -1,0 +1,98 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Track your games",
+        "description": "Pick the accounts to track. Each one takes about 30 seconds on the next screens, and GameLedger adds a **Games** page to the sidebar.",
+        "data": { "sources": "Accounts" }
+      },
+      "reconfigure": {
+        "title": "Change accounts",
+        "description": "Add or remove accounts. Keys you leave blank on the next screens are kept.",
+        "data": { "sources": "Accounts" }
+      },
+      "steam": {
+        "title": "Steam",
+        "description": "1. Get a free Web API key at [{steam_key_url}]({steam_key_url}) (any domain name works, for example `localhost`).\n2. Enter your Steam profile: a profile link, custom URL name or SteamID64.\n\nFor achievements, set **Game details** to **Public** in your [privacy settings]({steam_privacy_url}).",
+        "data": { "steam_api_key": "Web API key", "steam_id": "Steam profile" },
+        "data_description": {
+          "steam_api_key": "Stored in Home Assistant only. Leave blank to keep the current key.",
+          "steam_id": "Your profile link, custom URL name or 17-digit SteamID64."
+        }
+      },
+      "xbox": {
+        "title": "Xbox",
+        "description": "GameLedger reads Xbox through OpenXBL, a free Xbox Live API.\n\n1. Sign in at [{xbox_key_url}]({xbox_key_url}) with your Xbox account.\n2. Create an API key on your profile page and paste it here.",
+        "data": { "xbox_api_key": "OpenXBL API key" },
+        "data_description": { "xbox_api_key": "Leave blank to keep the current key." }
+      },
+      "epic": {
+        "title": "Epic Games",
+        "description": "1. Sign in at epicgames.com in this browser.\n2. Open [this Epic sign-in link]({epic_code_url}).\n3. Copy the **authorizationCode** value (32 letters and digits) and paste it here. You can also paste the whole page.\n\nThe code works once and expires within minutes; GameLedger swaps it for its own sign-in. Epic counts time played through the Epic Games Launcher.",
+        "data": { "epic_code": "Authorization code" },
+        "data_description": { "epic_code": "Leave blank to keep the current sign-in." }
+      },
+      "reauth_confirm": {
+        "title": "Sign in again",
+        "description": "A key was rejected or the Epic sign-in expired. On the next screens, paste a new key or code where needed; anything left blank is kept."
+      }
+    },
+    "error": {
+      "no_sources": "Pick at least one account.",
+      "steam_auth": "Steam rejected that Web API key.",
+      "steam_not_found": "No Steam profile matches that link or name.",
+      "steam_private": "Steam hides this library. Set Game details to Public in your Steam privacy settings, then try again.",
+      "xbox_auth": "OpenXBL rejected that API key.",
+      "epic_code": "Epic did not accept that code. Codes work once and expire within minutes: open the link again for a new one.",
+      "cannot_connect": "Could not reach the service. Try again in a moment."
+    },
+    "abort": {
+      "already_configured": "GameLedger is already set up.",
+      "single_instance_allowed": "GameLedger is already set up.",
+      "reconfigure_successful": "Accounts updated.",
+      "reauth_successful": "Signed in again."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "GameLedger options",
+        "data": { "show_panel": "Show Games in the sidebar", "idle_minutes": "Idle after" },
+        "data_description": {
+          "idle_minutes": "When Steam reports you Away while a game is open for this long, that time is not counted (for example a crashed game whose launcher stayed open)."
+        }
+      }
+    }
+  },
+  "selector": {
+    "sources": {
+      "options": { "steam": "Steam", "xbox": "Xbox", "epic": "Epic Games" }
+    }
+  },
+  "issues": {
+    "steam_private": {
+      "title": "Steam achievements are private",
+      "description": "GameLedger can read your Steam library but not your achievements. In Steam, open your profile's privacy settings and set **Game details** to **Public**. This notice clears on the next sync."
+    },
+    "steam_library_private": {
+      "title": "Steam library is private",
+      "description": "Steam hides your games from GameLedger. In Steam, open your profile's privacy settings and set **Game details** to **Public**. This notice clears on the next sync."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "now_playing": { "name": "Now playing" },
+      "play_time_today": { "name": "Play time today" },
+      "play_time_week": { "name": "Play time this week" },
+      "lifetime_play_time": { "name": "Lifetime play time" },
+      "achievements": { "name": "Achievements" },
+      "gamerscore": { "name": "Gamerscore" }
+    },
+    "binary_sensor": {
+      "playing": { "name": "Playing" }
+    },
+    "button": {
+      "sync": { "name": "Sync now" }
+    }
+  }
+}

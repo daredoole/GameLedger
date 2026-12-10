@@ -1,0 +1,283 @@
+"""Config, reconfigure, reauth and options flows: about two minutes from start to dashboard."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from homeassistant.config_entries import ConfigFlow, ConfigFlowResult, OptionsFlow
+from homeassistant.core import callback
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.selector import (
+    BooleanSelector,
+    NumberSelector,
+    NumberSelectorConfig,
+    NumberSelectorMode,
+    SelectSelector,
+    SelectSelectorConfig,
+    SelectSelectorMode,
+    TextSelector,
+    TextSelectorConfig,
+    TextSelectorType,
+)
+import voluptuous as vol
+
+from .api import ApiError, AuthError, EpicClient, NeedsAction, SteamClient, XboxClient
+from .const import (
+    CONF_EPIC_CODE,
+    CONF_EPIC_TOKEN,
+    CONF_IDLE_MINUTES,
+    CONF_SHOW_PANEL,
+    CONF_SOURCES,
+    CONF_STEAM_API_KEY,
+    CONF_STEAM_ID,
+    CONF_XBOX_API_KEY,
+    DEFAULT_IDLE_MINUTES,
+    DOMAIN,
+    EPIC,
+    EPIC_CODE_URL,
+    NAME,
+    SOURCES,
+    STEAM,
+    STEAM_KEY_URL,
+    STEAM_PRIVACY_URL,
+    XBOX,
+    XBOX_KEY_URL,
+)
+
+SECRET = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
+TEXT = TextSelector()
+PLACEHOLDERS = {
+    "steam_key_url": STEAM_KEY_URL,
+    "steam_privacy_url": STEAM_PRIVACY_URL,
+    "xbox_key_url": XBOX_KEY_URL,
+    "epic_code_url": EPIC_CODE_URL,
+}
+
+
+async def validate_steam(hass: Any, key: str, steam_id: str) -> tuple[str | None, str | None]:
+    """(SteamID64, None) when the key works and the library is visible, else (None, error)."""
+    client = SteamClient(async_get_clientsession(hass), key, steam_id)
+    try:
+        await client.player()
+        await client.owned()
+    except NeedsAction:
+        return None, "steam_private"
+    except AuthError:
+        return None, "steam_auth"
+    except ApiError as err:
+        return None, "steam_not_found" if "not found" in str(err) else "cannot_connect"
+    return client.steamid, None
+
+
+async def validate_xbox(hass: Any, key: str) -> str | None:
+    """None when the OpenXBL key works, else an error key."""
+    try:
+        await XboxClient(async_get_clientsession(hass), key).account()
+    except AuthError:
+        return "xbox_auth"
+    except ApiError:
+        return "cannot_connect"
+    return None
+
+
+async def validate_epic(hass: Any, code: str) -> tuple[dict[str, Any] | None, str | None]:
+    """(token, None) after exchanging the one-time code, else (None, error)."""
+    try:
+        token = await EpicClient(async_get_clientsession(hass), None).sign_in(code)
+    except AuthError:
+        return None, "epic_code"
+    except ApiError:
+        return None, "cannot_connect"
+    return token, None
+
+
+class GameLedgerConfigFlow(ConfigFlow, domain=DOMAIN):
+    """Pick sources, then one short step per source."""
+
+    VERSION = 1
+
+    def __init__(self) -> None:
+        """Start empty."""
+        self.data: dict[str, Any] = {}
+        self.pending: list[str] = []
+        self.new_epic_token = False
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: Any) -> GameLedgerOptionsFlow:
+        """Options: sidebar panel and idle detection."""
+        return GameLedgerOptionsFlow()
+
+    def _sources_schema(self, chosen: list[str]) -> vol.Schema:
+        return vol.Schema(
+            {
+                vol.Required(CONF_SOURCES, default=chosen): SelectSelector(
+                    SelectSelectorConfig(
+                        options=list(SOURCES),
+                        multiple=True,
+                        mode=SelectSelectorMode.LIST,
+                        translation_key=CONF_SOURCES,
+                    )
+                )
+            }
+        )
+
+    async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Which accounts to track."""
+        return await self._sources_step("user", user_input, [STEAM, XBOX])
+
+    async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Add or remove sources, or replace keys."""
+        if not self.data:
+            self.data = dict(self._get_reconfigure_entry().data)
+        return await self._sources_step("reconfigure", user_input, self.data.get(CONF_SOURCES, []))
+
+    async def _sources_step(self, step: str, user_input: dict[str, Any] | None, default: list[str]) -> ConfigFlowResult:
+        errors = {}
+        if user_input is not None:
+            chosen = [s for s in SOURCES if s in user_input[CONF_SOURCES]]
+            if chosen:
+                self.data[CONF_SOURCES] = chosen
+                self.pending = list(chosen)
+                return await self._next()
+            errors["base"] = "no_sources"
+        return self.async_show_form(
+            step_id=step,
+            data_schema=self._sources_schema(default),
+            errors=errors,
+            description_placeholders=PLACEHOLDERS,
+        )
+
+    async def _next(self) -> ConfigFlowResult:
+        if self.pending:
+            return await getattr(self, f"async_step_{self.pending[0]}")()
+        for source, keys in (
+            (STEAM, (CONF_STEAM_API_KEY, CONF_STEAM_ID)),
+            (XBOX, (CONF_XBOX_API_KEY,)),
+            (EPIC, (CONF_EPIC_TOKEN,)),
+        ):
+            if source not in self.data[CONF_SOURCES]:
+                for key in keys:
+                    self.data.pop(key, None)
+        if self.source in ("reconfigure", "reauth"):
+            entry = self._get_reconfigure_entry() if self.source == "reconfigure" else self._get_reauth_entry()
+            if EPIC in self.data[CONF_SOURCES] and not self.new_epic_token:
+                # The running integration may have rotated the token while this flow was open.
+                self.data[CONF_EPIC_TOKEN] = entry.data.get(CONF_EPIC_TOKEN)
+            return self.async_update_reload_and_abort(entry, data=self.data)
+        await self.async_set_unique_id(DOMAIN)
+        self._abort_if_unique_id_configured()
+        return self.async_create_entry(
+            title=NAME,
+            data=self.data,
+            options={CONF_SHOW_PANEL: True, CONF_IDLE_MINUTES: DEFAULT_IDLE_MINUTES},
+        )
+
+    def _done(self, source: str) -> None:
+        self.pending.remove(source)
+
+    async def async_step_steam(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Steam Web API key and profile."""
+        errors: dict[str, str] = {}
+        have_key = bool(self.data.get(CONF_STEAM_API_KEY))
+        if user_input is not None:
+            key = user_input.get(CONF_STEAM_API_KEY) or self.data.get(CONF_STEAM_API_KEY, "")
+            steamid, error = await validate_steam(self.hass, key, user_input[CONF_STEAM_ID])
+            if error:
+                errors["base"] = error
+            else:
+                self.data.update({CONF_STEAM_API_KEY: key, CONF_STEAM_ID: steamid})
+                self._done(STEAM)
+                return await self._next()
+        key_field = vol.Optional(CONF_STEAM_API_KEY) if have_key else vol.Required(CONF_STEAM_API_KEY)
+        schema = vol.Schema(
+            {key_field: SECRET, vol.Required(CONF_STEAM_ID, default=self.data.get(CONF_STEAM_ID, "")): TEXT}
+        )
+        return self.async_show_form(
+            step_id=STEAM, data_schema=schema, errors=errors, description_placeholders=PLACEHOLDERS
+        )
+
+    async def async_step_xbox(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """OpenXBL API key."""
+        errors: dict[str, str] = {}
+        have_key = bool(self.data.get(CONF_XBOX_API_KEY))
+        if user_input is not None:
+            key = user_input.get(CONF_XBOX_API_KEY) or self.data.get(CONF_XBOX_API_KEY, "")
+            if error := await validate_xbox(self.hass, key):
+                errors["base"] = error
+            else:
+                self.data[CONF_XBOX_API_KEY] = key
+                self._done(XBOX)
+                return await self._next()
+        key_field = vol.Optional(CONF_XBOX_API_KEY) if have_key else vol.Required(CONF_XBOX_API_KEY)
+        return self.async_show_form(
+            step_id=XBOX,
+            data_schema=vol.Schema({key_field: SECRET}),
+            errors=errors,
+            description_placeholders=PLACEHOLDERS,
+        )
+
+    async def async_step_epic(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """One-time Epic authorization code."""
+        errors: dict[str, str] = {}
+        signed_in = bool(self.data.get(CONF_EPIC_TOKEN))
+        if user_input is not None:
+            code = user_input.get(CONF_EPIC_CODE, "")
+            if not code and signed_in:
+                self._done(EPIC)
+                return await self._next()
+            token, error = await validate_epic(self.hass, code)
+            if error:
+                errors["base"] = error
+            else:
+                self.data[CONF_EPIC_TOKEN] = token
+                self.new_epic_token = True
+                self._done(EPIC)
+                return await self._next()
+        code_field = vol.Optional(CONF_EPIC_CODE) if signed_in else vol.Required(CONF_EPIC_CODE)
+        return self.async_show_form(
+            step_id=EPIC,
+            data_schema=vol.Schema({code_field: SECRET}),
+            errors=errors,
+            description_placeholders=PLACEHOLDERS,
+        )
+
+    async def async_step_reauth(self, entry_data: dict[str, Any]) -> ConfigFlowResult:
+        """A key was rejected or the Epic sign-in lapsed."""
+        self.data = dict(entry_data)
+        return await self.async_step_reauth_confirm()
+
+    async def async_step_reauth_confirm(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Walk the configured sources again, keeping anything left blank."""
+        if user_input is None:
+            return self.async_show_form(step_id="reauth_confirm", description_placeholders=PLACEHOLDERS)
+        self.pending = list(self.data.get(CONF_SOURCES, []))
+        return await self._next()
+
+
+class GameLedgerOptionsFlow(OptionsFlow):
+    """Sidebar panel and idle detection."""
+
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """One form."""
+        if user_input is not None:
+            return self.async_create_entry(
+                data={
+                    CONF_SHOW_PANEL: user_input[CONF_SHOW_PANEL],
+                    CONF_IDLE_MINUTES: int(user_input[CONF_IDLE_MINUTES]),
+                }
+            )
+        options = self.config_entry.options
+        schema = vol.Schema(
+            {
+                vol.Required(CONF_SHOW_PANEL, default=options.get(CONF_SHOW_PANEL, True)): BooleanSelector(),
+                vol.Required(
+                    CONF_IDLE_MINUTES, default=options.get(CONF_IDLE_MINUTES, DEFAULT_IDLE_MINUTES)
+                ): NumberSelector(
+                    NumberSelectorConfig(
+                        min=5, max=60, step=5, unit_of_measurement="min", mode=NumberSelectorMode.SLIDER
+                    )
+                ),
+            }
+        )
+        return self.async_show_form(step_id="init", data_schema=schema)
