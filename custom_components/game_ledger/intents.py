@@ -30,7 +30,8 @@ PLATFORM_WORDS = {
     "epic": "epic",
     "switch": "nintendo",
     "nintendo": "nintendo",
-    "nintendo switch": "nintendo",
+    "nintendoswitch": "nintendo",  # spaces are removed before the lookup
+    "gog": "gog",
 }
 
 

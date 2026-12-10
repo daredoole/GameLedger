@@ -17,11 +17,23 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
 
-from .api import ApiError, AuthError, EpicClient, NeedsAction, NintendoClient, PsnClient, SteamClient, XboxClient
+from .api import (
+    ApiError,
+    AuthError,
+    EpicClient,
+    GogClient,
+    NeedsAction,
+    NintendoClient,
+    PsnClient,
+    SteamClient,
+    XboxClient,
+)
 from .const import (
     ACHIEVEMENT_UNLOCKED,
     DOMAIN,
     EPIC,
+    GOG,
+    GOG_PRIVACY_URL,
     MAX_UNLOCK_EVENTS,
     NINTENDO,
     NINTENDO_URL,
@@ -45,6 +57,7 @@ ISSUE_URLS = {
     "steam_library_private": STEAM_PRIVACY_URL,
     "steam_friends_private": STEAM_PRIVACY_URL,
     "psn_private": PSN_PRIVACY_URL,
+    "gog_private": GOG_PRIVACY_URL,
     "nintendo_missing": NINTENDO_URL,
     "nintendo_player": NINTENDO_URL,
 }
@@ -80,12 +93,13 @@ class Ledger:
         epic: EpicClient | None = None,
         psn: PsnClient | None = None,
         nintendo: NintendoClient | None = None,
+        gog: GogClient | None = None,
         idle_minutes: int = 10,
         friends: bool = True,
     ) -> None:
         """Clients are None for sources that are not set up."""
         self.hass, self.entry, self.store = hass, entry, store
-        self.steam, self.xbox, self.epic, self.psn, self.nintendo = steam, xbox, epic, psn, nintendo
+        self.steam, self.xbox, self.epic, self.psn, self.nintendo, self.gog = steam, xbox, epic, psn, nintendo, gog
         self.idle_after = idle_minutes * 60
         self.idle_state: dict[str, Any] = {}
         self.idle_minutes: dict[str, float] = {}
@@ -122,6 +136,8 @@ class Ledger:
             self._add("epic", 3600, self.epic_sync)
         if nintendo:
             self._add("nintendo", NINTENDO_POLL, self.nintendo_usage)
+        if gog:
+            self._add("gog", 1800, self.gog_sync)
         self._add("estimates", 1800, self.estimates)
 
     def _add(self, name: str, interval: int, run: Callable[[], Awaitable[Any]]) -> None:
@@ -466,6 +482,17 @@ class Ledger:
         info = await self.psn.profile()
         await self.db(self.store.set_profile, PSN, info["name"], info["avatar"], info["level"])
         return info["name"]
+
+    # ---- GOG ----------------------------------------------------------------------------
+    async def gog_sync(self) -> int:
+        """Every GOG game with its lifetime play time, last session and unlocked achievements."""
+        assert self.gog
+        titles = await self.gog.games()
+        self._clear_issue("gog_private")
+        stored = await self.db(self.store.apply_titles, GOG, titles, now())
+        token = self.gog.token
+        await self.db(self.store.set_profile, GOG, token.get("username") or "GOG", token.get("avatar"))
+        return stored
 
     # ---- Nintendo Switch ----------------------------------------------------------------
     async def nintendo_usage(self) -> str | None:

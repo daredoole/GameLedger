@@ -17,7 +17,7 @@ from homeassistant.const import UnitOfTime
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import NINTENDO, PSN, SOURCES, STEAM, XBOX
+from .const import GOG, NINTENDO, PSN, SOURCES, STEAM, XBOX
 from .entity import GameLedgerEntity
 
 if TYPE_CHECKING:
@@ -79,7 +79,7 @@ PER_SOURCE: tuple[LedgerSensorDescription, ...] = (
         key="achievements",
         value=lambda v: v.get("achievements", 0),
         state_class=SensorStateClass.TOTAL_INCREASING,
-        sources=(STEAM, XBOX, PSN),
+        sources=(STEAM, XBOX, PSN, GOG),
     ),
     LedgerSensorDescription(
         key="gamerscore", value=lambda v: v.get("score"), state_class=SensorStateClass.TOTAL_INCREASING, sources=(XBOX,)

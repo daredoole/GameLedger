@@ -8,6 +8,7 @@ All notable changes to GameLedger are listed here. The format follows
 
 ### Added
 
+- GOG (preview): sign in once with the code GOG shows after signing in, and every game on your GOG profile brings its lifetime play time, last session and unlocked achievement count. Daily history builds up from there. A repair notice explains a profile whose game stats are hidden.
 - Nintendo Switch: play per game read from Home Assistant's own Nintendo Switch parental controls integration (no extra sign-in). Today's count per game becomes daily history and lifetime totals, the game whose count grows is shown as now playing, and the Games page, cards and Assist ("how long did I play on Switch") include it. Repair notices explain a missing integration or a player who is no longer on the Switch.
 - The sixth tile on the Games page shows the most played game for Epic Games and Nintendo Switch, which have no score of their own, instead of Gamerscore.
 - Weekly report: every Monday at 9:00, last week's play time and how it compares, platforms, top games, the busiest day, the longest session and achievements, with a ready-made notification. It arrives as the `game_ledger_weekly_report` event, a device trigger and a Logbook line, and the **GameLedger weekly report** blueprint sends it to a phone. The `game_ledger.weekly_report` action returns any week on demand. It can be turned off in the options.

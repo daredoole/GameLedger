@@ -9,6 +9,7 @@ from homeassistant.core import HomeAssistant
 
 from .const import (
     CONF_EPIC_TOKEN,
+    CONF_GOG_TOKEN,
     CONF_NINTENDO_PLAYER,
     CONF_PSN_TOKEN,
     CONF_STEAM_API_KEY,
@@ -19,7 +20,15 @@ from .const import (
 if TYPE_CHECKING:
     from . import GameLedgerConfigEntry
 
-REDACT = {CONF_STEAM_API_KEY, CONF_STEAM_ID, CONF_XBOX_API_KEY, CONF_EPIC_TOKEN, CONF_PSN_TOKEN, CONF_NINTENDO_PLAYER}
+REDACT = {
+    CONF_STEAM_API_KEY,
+    CONF_STEAM_ID,
+    CONF_XBOX_API_KEY,
+    CONF_EPIC_TOKEN,
+    CONF_PSN_TOKEN,
+    CONF_NINTENDO_PLAYER,
+    CONF_GOG_TOKEN,
+}
 
 
 async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: GameLedgerConfigEntry) -> dict[str, Any]:
