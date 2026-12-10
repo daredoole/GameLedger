@@ -61,6 +61,15 @@ def test_the_weeks_top_game_and_unlocks(store: Store):
     assert store.sensor_snapshot()["top_week"]["name"] == "Ember Vale"
     played(store, 0, 31, STEAM, "11")  # 101 minutes now
     assert store.sensor_snapshot()["top_week"]["name"] == "11"
+    assert (
+        Store.top_game(  # unnamed games tied: the id decides, not the order of the rows
+            [
+                {"platform": "gog", "id": "20", "name": None, "minutes": 30},
+                {"platform": "gog", "id": "10", "name": None, "minutes": 30},
+            ]
+        )["game_id"]
+        == "10"
+    )
 
     monday = int(datetime(2026, 12, 7, tzinfo=TZ).timestamp())
     for i, ts in enumerate((monday - 1, monday, monday + 3600)):

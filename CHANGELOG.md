@@ -13,7 +13,7 @@ All notable changes to GameLedger are listed here. The format follows
 - A **Now playing cover** image: the cover of the game being played, for picture cards and notifications. Home Assistant fetches it once per game, only from public `https` addresses.
 - **Play session** and **Achievement** event entities: each session start or end and each unlock also updates an event entity with the same data as the bus event, so it shows in the logbook and history and works as an entity trigger.
 - **Long-term statistics** of play time per platform (*GameLedger Steam play time* and so on), hour by hour back to the first tracked session, for the Statistics graph card. Updated hourly; the last week is rewritten each time, so sessions that close late are counted right.
-- **Play streak**, **Achievements this week** and **Most played this week** sensors. The streak counts days with at least 5 tracked minutes, as the Games page does, however long it is.
+- **Play streak**, **Achievements this week** and **Most played this week** sensors. The streak counts days with at least 5 tracked minutes, as the Games page does, over up to the last 4096 days.
 
 ## [0.5.0] - 2026-12-10
 

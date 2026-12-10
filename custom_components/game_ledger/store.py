@@ -1437,7 +1437,7 @@ class Store:
         for r in rows:
             game = totals.setdefault((r["platform"], r["id"]), {**r, "minutes": 0.0})
             game["minutes"] += r["minutes"]
-        best = min(totals.values(), key=lambda g: (-g["minutes"], g["name"] or ""), default=None)
+        best = min(totals.values(), key=lambda g: (-g["minutes"], g["name"] or g["id"]), default=None)
         if best is None:
             return None
         return {
