@@ -21,7 +21,8 @@ async def async_setup_entry(
     """One overall sensor, plus one per source that reports live presence."""
     coordinator = entry.runtime_data.coordinator
     ledger = entry.runtime_data.ledger
-    entities = [PlayingSensor(coordinator)]
+    entities: list[BinarySensorEntity] = [PlayingSensor(coordinator), ScreenTimeSensor(coordinator, "over_limit")]
+    entities.append(ScreenTimeSensor(coordinator, "curfew_active"))
     entities += [PlayingSensor(coordinator, s) for s in (STEAM, XBOX, PSN) if getattr(ledger, s) is not None]
     async_add_entities(entities)
 
@@ -37,3 +38,17 @@ class PlayingSensor(GameLedgerEntity, BinarySensorEntity):
     def is_on(self) -> bool:
         """Whether a game is running."""
         return bool(self.values.get("playing"))
+
+
+class ScreenTimeSensor(GameLedgerEntity, BinarySensorEntity):
+    """On once today's play reaches the daily limit, or while the curfew window is on."""
+
+    def __init__(self, coordinator: object, key: str) -> None:
+        """over_limit or curfew_active."""
+        super().__init__(coordinator, key)  # type: ignore[arg-type]
+        self.key = key
+
+    @property
+    def is_on(self) -> bool:
+        """The flag from the screen-time snapshot."""
+        return bool((self.values.get("screen_time") or {}).get(self.key))

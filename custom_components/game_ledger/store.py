@@ -696,7 +696,7 @@ class Store:
 
     def daily(self, days: int, estimates: bool = True) -> list[dict[str, Any]]:
         """Per-day minutes per game: tracked (larger of total deltas and sessions) plus estimates."""
-        start_day = (datetime.now(self.tz) - timedelta(days=days - 1)).strftime("%Y-%m-%d")
+        start_day = (datetime.fromtimestamp(now(), self.tz) - timedelta(days=days - 1)).strftime("%Y-%m-%d")
         merged = {
             (r["platform"], r["game_id"], r["day"]): r["minutes"]
             for r in self.q("SELECT platform, game_id, day, minutes FROM daily WHERE day>=?", start_day)
@@ -781,6 +781,7 @@ class Store:
             "live": self.live(),
             "last": last,
             "idle": self.meta("steam_idle"),
+            "screen_time": self.screen_time_status(),
             "tracking_since": tracking.get("t"),
             "estimates": self.meta("estimate_info"),
             "totals": {
@@ -1080,7 +1081,7 @@ class Store:
 
     def sensor_snapshot(self) -> dict[str, Any]:
         """Values the HA entities show."""
-        today = datetime.now(self.tz)
+        today = datetime.fromtimestamp(now(), self.tz)
         today_key = today.strftime("%Y-%m-%d")
         week_key = (today - timedelta(days=today.weekday())).strftime("%Y-%m-%d")
         tracked = self.daily(8, estimates=False)
@@ -1122,4 +1123,46 @@ class Store:
         out["cover"] = out["platforms"][current["platform"]]["cover"] if current else None
         out["today"] = sum(p["today"] for p in out["platforms"].values())
         out["week"] = sum(p["week"] for p in out["platforms"].values())
+        out["screen_time"] = self.screen_time_status(out["today"], today)
         return out
+
+    # ---- screen time ----------------------------------------------------------------
+    def screen_time(self) -> dict[str, Any]:
+        """Daily limit in minutes (0 for none) and the curfew window."""
+        return {**SCREEN_TIME_DEFAULTS, **(self.meta("screen_time", {}) or {})}
+
+    def screen_time_status(self, today_minutes: int | None = None, at: datetime | None = None) -> dict[str, Any]:
+        """Settings plus today's play, the time left and whether the limit or curfew applies now."""
+        at = at or datetime.fromtimestamp(now(), self.tz)
+        if today_minutes is None:
+            day = at.strftime("%Y-%m-%d")
+            today_minutes = round(sum(r["minutes"] for r in self.daily(1, estimates=False) if r["day"] == day))
+        settings = self.screen_time()
+        limit = settings["limit"]
+        return {
+            **settings,
+            "today": today_minutes,
+            "remaining": max(limit - today_minutes, 0) if limit else None,
+            "over_limit": bool(limit) and today_minutes >= limit,
+            "curfew_active": settings["curfew"] and in_window(at, settings["curfew_start"], settings["curfew_end"]),
+        }
+
+    def set_screen_time(self, **changes: Any) -> dict[str, Any]:
+        """Change some screen-time settings; returns them all."""
+        with self.lock:
+            settings = {**self.screen_time(), **changes}
+            self.set_meta("screen_time", settings)
+        return settings
+
+
+SCREEN_TIME_DEFAULTS: dict[str, Any] = {"limit": 0, "curfew": False, "curfew_start": "21:00", "curfew_end": "07:00"}
+
+
+def in_window(at: datetime, start: str, end: str) -> bool:
+    """Whether a local time falls in a daily window; a window past midnight wraps, an empty one never matches."""
+    now_hm = at.strftime("%H:%M")
+    if start == end:
+        return False
+    if start < end:
+        return start <= now_hm < end
+    return now_hm >= start or now_hm < end

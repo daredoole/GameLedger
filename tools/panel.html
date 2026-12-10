@@ -71,6 +71,13 @@ button,select,input{font:inherit;color:inherit}
 @keyframes pulse{70%{box-shadow:0 0 0 10px rgba(83,197,86,0)}100%{box-shadow:0 0 0 0 rgba(83,197,86,0)}}
 .hero h2{font-size:clamp(26px,3.4vw,40px);line-height:1.08;margin:8px 0 10px;font-weight:700;letter-spacing:-.02em;text-wrap:balance}
 .hero-meta{display:flex;flex-wrap:wrap;gap:10px;align-items:center;color:var(--text-2)}
+.limit{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:14px;font-size:13px;color:var(--text-2)}
+.limit .meter{flex:1 1 180px;max-width:320px;height:6px;border-radius:3px;background:var(--surface-3);overflow:hidden}
+.limit .meter i{display:block;height:100%;border-radius:3px;background:var(--text-2);transition:width .4s ease}
+.limit.warn .meter i{background:var(--gold)}.limit.over .meter i{background:#ff6874}
+.limit b{color:var(--text);font-weight:650}
+.limit .chip{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:999px;border:1px solid var(--ring)}
+.limit .chip.on{color:#0b0b0b;background:var(--gold);border-color:transparent;font-weight:650}
 .profiles{display:flex;flex-direction:column;gap:10px;align-self:flex-start}
 .prof{display:flex;align-items:center;gap:10px;background:rgba(11,12,16,.55);border:1px solid var(--ring);border-radius:999px;padding:5px 14px 5px 5px}
 .prof img{width:34px;height:34px;border-radius:50%;object-fit:cover;background:var(--surface-3)}
@@ -498,12 +505,23 @@ function mergedGames(){
 }
 
 /* ---------- hero ---------- */
+/* Today's play against the daily limit, and the curfew; nothing when neither is set. */
+function limitRow(st){
+  if(!st||!(st.limit>0||st.curfew))return null;
+  const row=h('div',{class:'limit'});
+  if(st.limit>0){const pct=Math.min(st.today/st.limit,1);
+    row.classList.add(st.over_limit?'over':pct>=.8?'warn':'ok');
+    row.append(h('div',{class:'meter',role:'progressbar','aria-label':'Play time today against the daily limit','aria-valuemin':'0','aria-valuemax':String(st.limit),'aria-valuenow':String(Math.min(st.today,st.limit))},h('i',{style:{width:(pct*100).toFixed(1)+'%'}})),
+      h('span',{},h('b',{text:fmtDur(st.today)}),` of ${fmtDur(st.limit).replace(/ 0m$/,'')} today · `,st.over_limit?h('b',{text:'limit reached'}):`${fmtDur(st.remaining)} left`));}
+  if(st.curfew)row.append(h('span',{class:'chip'+(st.curfew_active?' on':''),title:'Set on the GameLedger device in Home Assistant',text:(st.curfew_active?'Curfew now · ':'Curfew ')+`${st.curfew_start}–${st.curfew_end}`}));
+  return row;
+}
 function renderHero(){
   const s=D.summary,el=$('#hero');el.replaceChildren();
   if(!PLATS.some(p=>s.configured[p])){
     el.classList.remove('hero');el.classList.add('setup');
     el.append(h('div',{},h('h2',{text:'Connect your accounts'}),
-      h('p',{class:'muted',text:'No accounts are connected. Open Settings → Devices & services → GameLedger → Reconfigure to add Steam, Xbox or Epic Games.'})));
+      h('p',{class:'muted',text:'No accounts are connected. Open Settings → Devices & services → GameLedger → Reconfigure to add Steam, Xbox, PlayStation or Epic Games.'})));
     return;
   }
   el.classList.add('hero');el.classList.remove('setup');
@@ -528,6 +546,7 @@ function renderHero(){
   if(game&&game.minutes)meta.append(h('span',{text:fmtH(game.minutes)+' total'}));
   if(game&&game.ach_total)meta.append(h('span',{text:`${game.ach_unlocked||0}/${game.ach_total} achievements`}));
   main.append(meta);el.append(main);
+  const lim=limitRow(s.screen_time);if(lim)main.append(lim);
   if(game){main.style.cursor='pointer';main.onclick=()=>openGame([game]);}
   const prof=h('div',{class:'profiles'});
   for(const p of PLATS){const pr=s.profiles[p];if(!pr)continue;

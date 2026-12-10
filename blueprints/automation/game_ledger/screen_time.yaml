@@ -1,0 +1,158 @@
+blueprint:
+  name: GameLedger screen time
+  description: >-
+    Warns when daily play time is running out. When the daily limit is reached or
+    the curfew starts during play, it waits a grace period and, if the game is still
+    running, runs your actions. For example, send a notification, pause the console
+    through its own integration, or turn off a smart plug.
+
+
+    Set the limit and curfew on the GameLedger device: **Daily play limit**,
+    **Curfew**, **Curfew starts** and **Curfew ends**.
+  domain: automation
+  author: GameLedger
+  source_url: https://github.com/daredoole/GameLedger/blob/main/blueprints/automation/game_ledger/screen_time.yaml
+  homeassistant:
+    min_version: "2024.10.0"
+  input:
+    sensors:
+      name: GameLedger sensors
+      icon: mdi:controller
+      input:
+        playing:
+          name: Playing
+          default: binary_sensor.gameledger_playing
+          selector:
+            entity:
+              filter:
+                - integration: game_ledger
+                  domain: binary_sensor
+        remaining:
+          name: Play time left today
+          default: sensor.gameledger_play_time_left_today
+          selector:
+            entity:
+              filter:
+                - integration: game_ledger
+                  domain: sensor
+                  device_class: duration
+        over_limit:
+          name: Over daily limit
+          default: binary_sensor.gameledger_over_daily_limit
+          selector:
+            entity:
+              filter:
+                - integration: game_ledger
+                  domain: binary_sensor
+        now_playing:
+          name: Now playing
+          default: sensor.gameledger_now_playing
+          selector:
+            entity:
+              filter:
+                - integration: game_ledger
+                  domain: sensor
+        curfew:
+          name: Curfew active
+          default: binary_sensor.gameledger_curfew_active
+          selector:
+            entity:
+              filter:
+                - integration: game_ledger
+                  domain: binary_sensor
+    timing:
+      name: Timing
+      icon: mdi:timer-sand
+      input:
+        warn_minutes:
+          name: Warn when this many minutes are left
+          default: 10
+          selector:
+            number:
+              min: 1
+              max: 60
+              unit_of_measurement: min
+        grace_minutes:
+          name: Grace period before acting
+          description: Time to save and quit after the limit or curfew starts.
+          default: 5
+          selector:
+            number:
+              min: 0
+              max: 30
+              unit_of_measurement: min
+    responses:
+      name: What to do
+      icon: mdi:bell-ring
+      input:
+        warning_actions:
+          name: When time is running low
+          description: "Variables: `minutes_left`, `game`."
+          default: []
+          selector:
+            action: {}
+        limit_actions:
+          name: When time is up or the curfew starts
+          description: "Runs after the grace period, only if a game is still running. Variables: `reason` (`limit` or `curfew`), `game`."
+          default: []
+          selector:
+            action: {}
+
+mode: single
+max_exceeded: silent
+
+variables:
+  playing_entity: !input playing
+  remaining_entity: !input remaining
+  over_limit_entity: !input over_limit
+  curfew_entity: !input curfew
+  warn_minutes: !input warn_minutes
+  now_playing_entity: !input now_playing
+  game: "{{ states(now_playing_entity) }}"
+  minutes_left: "{{ states(remaining_entity) | int(0) }}"
+  reason: "{{ 'curfew' if is_state(curfew_entity, 'on') else 'limit' }}"
+
+triggers:
+  - trigger: numeric_state
+    entity_id: !input remaining
+    below: !input warn_minutes
+    id: low
+  - trigger: state
+    entity_id: !input over_limit
+    to: "on"
+    id: up
+  - trigger: state
+    entity_id: !input curfew
+    to: "on"
+    id: up
+  - trigger: state
+    entity_id: !input playing
+    to: "on"
+    id: started
+
+conditions:
+  - condition: state
+    entity_id: !input playing
+    state: "on"
+
+actions:
+  - choose:
+      - conditions:
+          - condition: template
+            value_template: >-
+              {{ trigger.id == 'up' or (trigger.id == 'started'
+                 and (is_state(over_limit_entity, 'on') or is_state(curfew_entity, 'on'))) }}
+        sequence:
+          - delay:
+              minutes: !input grace_minutes
+          - condition: state
+            entity_id: !input playing
+            state: "on"
+          - sequence: !input limit_actions
+      - conditions:
+          - condition: template
+            value_template: >-
+              {{ trigger.id == 'low' or (trigger.id == 'started'
+                 and states(remaining_entity) | is_number
+                 and states(remaining_entity) | float < warn_minutes | float) }}
+        sequence: !input warning_actions

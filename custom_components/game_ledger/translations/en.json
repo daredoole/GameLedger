@@ -110,13 +110,26 @@
       "lifetime_play_time": { "name": "Lifetime play time" },
       "achievements": { "name": "Achievements" },
       "gamerscore": { "name": "Gamerscore" },
-      "trophy_level": { "name": "Trophy level" }
+      "trophy_level": { "name": "Trophy level" },
+      "play_time_remaining": { "name": "Play time left today" }
     },
     "binary_sensor": {
-      "playing": { "name": "Playing" }
+      "playing": { "name": "Playing" },
+      "over_limit": { "name": "Over daily limit" },
+      "curfew_active": { "name": "Curfew active" }
     },
     "button": {
       "sync": { "name": "Sync now" }
+    },
+    "number": {
+      "daily_limit": { "name": "Daily play limit" }
+    },
+    "switch": {
+      "curfew": { "name": "Curfew" }
+    },
+    "time": {
+      "curfew_start": { "name": "Curfew starts" },
+      "curfew_end": { "name": "Curfew ends" }
     }
   }
 }
