@@ -253,7 +253,7 @@ To add or remove an account or replace a key, use **⋮ → Reconfigure**. If a 
 ## Privacy
 
 - Keys and the Epic and PlayStation sign-ins are stored in Home Assistant's config entry, like any other integration's credentials. They are only sent to the service they belong to.
-- Play history is kept in `game_ledger.db` in your config folder and never leaves Home Assistant. Removing the integration deletes it.
+- Play history and your notes on games are kept in `game_ledger.db` in your config folder and never leave Home Assistant. Removing the integration deletes it.
 - Downloaded diagnostics leave out every key, token and account id. The NPSSO value is used once to sign in and never stored.
 - Cover art and avatars load straight from Steam, Xbox, PlayStation and Epic's image servers in your browser.
 - For friends, GameLedger stores only what the services show any friend: gamertag, Online ID or profile name, avatar, online status, and their games and achievements. Real names are never stored. Friends who keep their library private stay private.

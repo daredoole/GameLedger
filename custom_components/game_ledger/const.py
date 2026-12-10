@@ -16,6 +16,10 @@ NINTENDO: Final = "nintendo"
 GOG: Final = "gog"
 PC: Final = "pc"
 SOURCES: Final = (STEAM, XBOX, PSN, EPIC, NINTENDO, GOG, PC)
+# A player's own status for a game, in the order the panel offers them.
+STATUSES: Final = ("playing", "backlog", "beaten", "completed", "dropped", "wishlist")
+NOTES_MAX: Final = 2000
+PRICE_MAX: Final = 100000
 SOURCE_NAMES: Final = {
     STEAM: "Steam",
     XBOX: "Xbox",

@@ -53,6 +53,9 @@ CREATE TABLE IF NOT EXISTS friend_games(
   PRIMARY KEY(platform, friend_id, game_id));
 CREATE INDEX IF NOT EXISTS friend_games_game ON friend_games(platform, game_id);
 CREATE TABLE IF NOT EXISTS cache(key TEXT PRIMARY KEY, value TEXT, fetched_at INTEGER);
+CREATE TABLE IF NOT EXISTS game_notes(
+  platform TEXT, game_id TEXT, status TEXT, rating INTEGER, notes TEXT, price REAL, updated INTEGER,
+  PRIMARY KEY(platform, game_id));
 """
 
 EST_DAY_CAP = 300  # minutes per game per day; overflow stays undated
@@ -818,11 +821,42 @@ class Store:
         }
 
     def games(self) -> list[dict[str, Any]]:
-        """Every game, most recently played first."""
+        """Every game, most recently played first, with the player's own status for it."""
+        status = {(r["platform"], r["game_id"]): r["status"] for r in self.q("SELECT * FROM game_notes")}
         return [
-            self.game_view(g)
+            {**self.game_view(g), "status": status.get((g["platform"], g["game_id"]))}
             for g in self.q("SELECT * FROM games ORDER BY COALESCE(last_played,0) DESC, minutes_total DESC")
         ]
+
+    # ---- the player's own notes ----------------------------------------------------
+    def notes(self, platform: str, game_id: str) -> dict[str, Any] | None:
+        """Status, rating, notes and price paid for one game, or None."""
+        return self.one(
+            "SELECT status, rating, notes, price, updated FROM game_notes WHERE platform=? AND game_id=?",
+            platform,
+            game_id,
+        )
+
+    def set_notes(
+        self, platform: str, game_id: str, status: str | None, rating: int | None, notes: str, price: float | None
+    ) -> dict[str, Any] | None:
+        """Replace one game's notes; with nothing left in them, remove them."""
+        if status is None and rating is None and not notes and price is None:
+            self.run("DELETE FROM game_notes WHERE platform=? AND game_id=?", platform, game_id)
+            return None
+        self.run(
+            "INSERT INTO game_notes(platform, game_id, status, rating, notes, price, updated) VALUES(?,?,?,?,?,?,?) "
+            "ON CONFLICT(platform, game_id) DO UPDATE SET status=excluded.status, rating=excluded.rating, "
+            "notes=excluded.notes, price=excluded.price, updated=excluded.updated",
+            platform,
+            game_id,
+            status,
+            rating,
+            notes,
+            price,
+            now(),
+        )
+        return self.notes(platform, game_id)
 
     def live(self) -> list[dict[str, Any]]:
         """Open sessions seen in the last few minutes."""
@@ -995,6 +1029,7 @@ class Store:
                 ),
             },
             "friends": self.game_friends(platform, game_id),
+            "notes": self.notes(platform, game_id),
         }
 
     # ---- friends and cached store facts ---------------------------------------------

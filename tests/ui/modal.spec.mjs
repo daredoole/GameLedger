@@ -77,7 +77,7 @@ test("a game on two platforms switches between them in the dialog", async ({ pag
   await badges.nth(1).click();
   await expect(dialog(page).locator(".m-stats")).toContainText("lifetime on Xbox");
   await expect(dialog(page).locator(".m-stats")).toContainText("no achievements");
-  await expect(dialog(page).locator("h4")).toHaveCount(0);
+  await expect(dialog(page).locator("h4").filter({ hasNotText: "Your notes" })).toHaveCount(0);
   await badges.nth(0).click();
   await expect(dialog(page).locator(".m-stats")).toContainText("lifetime on Steam");
 });

@@ -13,6 +13,7 @@ All notable changes to GameLedger are listed here. The format follows
 - Every game's details have their own address on the Games page (`/game-ledger/game/<platform>/<id>`): the back button closes them, forward reopens them, and a bookmarked or shared address opens the game.
 - **Play** and **Store** buttons at the top of a game's details: Play opens Steam (or GOG Galaxy) on the device you're using and starts or installs the game; Store opens its store page on Steam, Xbox, Epic or PlayStation.
 - Achievements by rarity in a game's details: the rarest one you have, the next three to chase (the locked ones most players have), filters for unlocked, locked and rare (10% or less), and a rarest-first sort.
+- Your notes on every game: a status (Playing, Backlog, Beaten, 100%, Dropped, Wishlist), a 1–5 star rating, the price you paid (with cost per hour played, in Home Assistant's currency) and free-text notes, saved as you change them. A player linked to a person can be annotated only by that person or an admin.
 - Sessions and streaks in a game's details: how many sessions were tracked, the average and the longest (with its date), and the longest and current runs of days played.
 
 ## [0.4.1] - 2026-12-10

@@ -27,6 +27,14 @@ const answer = (msg) => {
   if (kind === "friend") return data.friend[`${msg.platform}/${msg.friend_id}`];
   if (kind === "unlocks") return data.unlocks[`${msg.platform}/${msg.game_id}/${msg.friend_id}`] ?? { unlocks: {} };
   if (kind === "sync") return { ok: true };
+  // The player's notes: kept in the data, so reopening a game shows them.
+  if (kind === "set_notes") {
+    const empty = msg.status == null && msg.rating == null && !msg.notes && msg.price == null;
+    const notes = empty ? null : { status: msg.status, rating: msg.rating, notes: msg.notes, price: msg.price, updated: 1 };
+    const key = `${msg.platform}/${msg.game_id}`;
+    if (data.game[key]) data.game[key].notes = notes;
+    return { notes };
+  }
   // Backgrounds: data.backgrounds.steam, and data.backgrounds["wallhaven:<query>:<page>"].
   if (kind === "backgrounds") {
     const key = msg.source === "steam" ? "steam" : `wallhaven:${msg.query}:${msg.page}`;
@@ -37,11 +45,13 @@ const answer = (msg) => {
 window.hass = {
   user: cfg.user,
   themes: cfg.themes,
+  config: cfg.config ?? {},
   callWS: async (msg) => {
     window.calls.push(msg);
     const kind = msg.type.split("/")[1];
     if (cfg.delay && cfg.delay[kind]) await new Promise((r) => setTimeout(r, cfg.delay[kind]));
-    if (cfg.fail && cfg.fail[kind]) throw new Error(`${kind} failed`);
+    // fail: {kind: true} throws an Error; {kind: {code}} throws Home Assistant's error object.
+    if (cfg.fail && cfg.fail[kind]) throw cfg.fail[kind] === true ? new Error(`${kind} failed`) : cfg.fail[kind];
     return structuredClone(answer(msg));
   },
 };
