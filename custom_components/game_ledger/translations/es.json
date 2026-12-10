@@ -271,6 +271,11 @@
         "name": "Sincronizar ahora"
       }
     },
+    "calendar": {
+      "sessions": {
+        "name": "Sesiones de juego"
+      }
+    },
     "number": {
       "daily_limit": {
         "name": "Límite diario de juego"

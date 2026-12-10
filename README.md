@@ -113,6 +113,7 @@ Polling Epic more often would not make it more precise: Epic only reports a life
 | `sensor.playstation_trophy_level` | `214` | PlayStation only. |
 | `sensor.xbox_gamerscore` | `23,450` | |
 | `button.gameledger_sync_now` | | Syncs every account now. |
+| `calendar.gameledger_play_sessions` | `on` | On while a game is being played. Every tracked play session as an event (game, platform, length), for the calendar panel, the calendar card and automations. |
 | `sensor.gameledger_play_time_left_today` | `40 min` | Unknown while no daily limit is set. |
 | `binary_sensor.gameledger_over_daily_limit` | `off` | On once today's play reaches the limit. |
 | `binary_sensor.gameledger_curfew_active` | `off` | On during the curfew window while the curfew is switched on. |
