@@ -1,0 +1,40 @@
+# GameLedger sentences for Home Assistant's built-in Assist agent.
+# Copy this file to <config>/custom_sentences/en/game_ledger.yaml and restart Home Assistant.
+# Assistants that use an AI model (OpenAI, Anthropic, Google, Ollama) don't need it.
+language: en
+intents:
+  GameLedgerPlayTime:
+    data:
+      - sentences:
+          - "how (long|much) [have] I (played|gamed) [{period}] [on {platform}]"
+          - "how (long|much) did I (play|game) [{period}] [on {platform}]"
+          - "how much (game|gaming|play) time [have I had|did I have] [{period}] [on {platform}]"
+          - "(what's|what is) my (game|gaming|play) time [{period}] [on {platform}]"
+          - "how much (game|gaming|play) time [do I have] left [today]"
+  GameLedgerNowPlaying:
+    data:
+      - sentences:
+          - "what am I playing [right now]"
+          - "what (is|'s) {name} playing [right now]"
+          - "is {name} (online|playing)"
+lists:
+  period:
+    values:
+      - in: "today"
+        out: "today"
+      - in: "(this week|[in the] past week)"
+        out: "week"
+      - in: "(in total|ever|all time|altogether)"
+        out: "lifetime"
+  platform:
+    values:
+      - in: "steam"
+        out: "steam"
+      - in: "xbox"
+        out: "xbox"
+      - in: "(playstation|ps5|ps4|psn)"
+        out: "playstation"
+      - in: "(epic|epic games)"
+        out: "epic"
+  name:
+    wildcard: true

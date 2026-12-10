@@ -63,7 +63,7 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: "3.14"
-      - run: uv venv && uv pip install "pytest-homeassistant-custom-component==0.13.375" pytest-cov
+      - run: uv venv && uv pip install "pytest-homeassistant-custom-component==0.13.375" pytest-cov hassil
       - name: Tests on current Home Assistant, deprecations are errors
         run: uv run pytest -q -p no:cacheprovider --cov -W error::DeprecationWarning
 
