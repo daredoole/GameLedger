@@ -115,7 +115,7 @@ async def test_full_setup_in_four_screens(hass, sources):
     assert result["result"].unique_id == DOMAIN
 
     again = await start(hass)
-    assert again["type"] is FlowResultType.ABORT and again["reason"] == "single_instance_allowed"
+    assert again["type"] is FlowResultType.FORM and again["step_id"] == "player"  # a second player
 
 
 async def test_needs_a_source(hass, sources):

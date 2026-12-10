@@ -11,6 +11,8 @@ intents:
           - "how much (game|gaming|play) time [have I had|did I have] [{period}] [on {platform}]"
           - "(what's|what is) my (game|gaming|play) time [{period}] [on {platform}]"
           - "how much (game|gaming|play) time [do I have] left [today]"
+          - "how (long|much) has {player} (played|gamed) [{period}] [on {platform}]"
+          - "how much (game|gaming|play) time (has|does) {player} have left [today]"
   GameLedgerNowPlaying:
     data:
       - sentences:
@@ -37,4 +39,6 @@ lists:
       - in: "(epic|epic games)"
         out: "epic"
   name:
+    wildcard: true
+  player:
     wildcard: true

@@ -134,3 +134,18 @@ async def test_friend_data_never_reaches_diagnostics(hass, deps, clients):
     entry = await setup(hass)
     text = str(await async_get_config_entry_diagnostics(hass, entry))
     assert "Pal" not in text and "111" not in text and "2600" not in text
+
+
+async def test_a_player_id_only_reaches_game_ledger_entries(hass, deps, clients, hass_ws_client):
+    """entry_id picks a GameLedger player; another integration's entry, or a malformed id, is refused."""
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    await setup(hass)
+    other = MockConfigEntry(domain="sun")
+    other.add_to_hass(hass)
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "game_ledger/summary", "entry_id": other.entry_id})
+    assert (await client.receive_json())["error"]["code"] == "not_loaded"
+    for bad in ("", "x" * 65, 5):
+        await client.send_json_auto_id({"type": "game_ledger/games", "entry_id": bad})
+        assert (await client.receive_json())["error"]["code"] == "invalid_format"

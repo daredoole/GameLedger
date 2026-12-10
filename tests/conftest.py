@@ -300,11 +300,13 @@ def clients():
         yield ns
 
 
-async def setup(hass: HomeAssistant, data=None, options=None) -> MockConfigEntry:
+async def setup(
+    hass: HomeAssistant, data=None, options=None, title: str = "GameLedger", unique_id: str = DOMAIN
+) -> MockConfigEntry:
     entry = MockConfigEntry(
         domain=DOMAIN,
-        title="GameLedger",
-        unique_id=DOMAIN,
+        title=title,
+        unique_id=unique_id,
         data=data or DATA,
         options={CONF_SHOW_PANEL: True, CONF_IDLE_MINUTES: 10} if options is None else options,
     )

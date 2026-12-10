@@ -9,7 +9,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DOMAIN, NAME, SOURCE_NAMES, VERSION
+from .const import CONF_DB, DOMAIN, NAME, SOURCE_NAMES, VERSION
 from .coordinator import GameLedgerCoordinator
 
 
@@ -21,14 +21,17 @@ class GameLedgerEntity(CoordinatorEntity[GameLedgerCoordinator]):
     def __init__(self, coordinator: GameLedgerCoordinator, key: str, source: str | None = None) -> None:
         """Key names the value; source scopes it to Steam, Xbox or Epic Games."""
         super().__init__(coordinator)
-        entry_id = coordinator.config_entry.entry_id
+        entry = coordinator.config_entry
+        entry_id = entry.entry_id
+        # The first player keeps the plain names; every other player's devices carry their name.
+        player = entry.title if CONF_DB in entry.data else None
         self.source = source
         self._attr_translation_key = key
         self._attr_unique_id = f"{entry_id}_{source}_{key}" if source else f"{entry_id}_{key}"
         if source:
             self._attr_device_info = DeviceInfo(
                 identifiers={(DOMAIN, f"{entry_id}_{source}")},
-                name=SOURCE_NAMES[source],
+                name=f"{player} {SOURCE_NAMES[source]}" if player else SOURCE_NAMES[source],
                 manufacturer=NAME,
                 model=SOURCE_NAMES[source],
                 entry_type=DeviceEntryType.SERVICE,
@@ -36,7 +39,7 @@ class GameLedgerEntity(CoordinatorEntity[GameLedgerCoordinator]):
         else:
             self._attr_device_info = DeviceInfo(
                 identifiers={(DOMAIN, entry_id)},
-                name=NAME,
+                name=f"{NAME} {player}" if player else NAME,
                 manufacturer=NAME,
                 sw_version=VERSION,
                 entry_type=DeviceEntryType.SERVICE,

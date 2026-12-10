@@ -8,7 +8,7 @@ from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 import voluptuous as vol
 
-from .const import DOMAIN, SOURCES
+from .const import CONF_PERSON, DOMAIN, SOURCES
 
 if TYPE_CHECKING:
     from . import GameLedgerData
@@ -18,9 +18,32 @@ GAME_ID = vol.All(str, vol.Length(min=1, max=128))
 FRIEND_ID = vol.All(str, vol.Match(r"^\d{1,20}$"))
 
 
-def _data(hass: HomeAssistant) -> GameLedgerData | None:
+ENTRY = {vol.Optional("entry_id"): vol.All(str, vol.Length(min=1, max=64))}
+
+
+def _data(hass: HomeAssistant, entry_id: str | None = None) -> GameLedgerData | None:
+    """One player's runtime data: the given entry, or the first player's."""
     entries = hass.config_entries.async_loaded_entries(DOMAIN)
+    if entry_id is not None:
+        entries = [e for e in entries if e.entry_id == entry_id]
     return entries[0].runtime_data if entries else None
+
+
+def _players(hass: HomeAssistant) -> list[dict[str, Any]]:
+    """Every loaded player, with their linked person's picture and user for the panel's switcher."""
+    players = []
+    for entry in hass.config_entries.async_loaded_entries(DOMAIN):
+        person = hass.states.get(entry.options.get(CONF_PERSON) or "")
+        attrs = person.attributes if person else {}
+        players.append(
+            {
+                "entry_id": entry.entry_id,
+                "name": entry.title,
+                "picture": attrs.get("entity_picture"),
+                "user_id": attrs.get("user_id"),
+            }
+        )
+    return players
 
 
 def _guard(
@@ -29,7 +52,7 @@ def _guard(
     """Answer not_loaded when GameLedger is not set up; pass runtime data otherwise."""
 
     async def wrapper(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
-        data = _data(hass)
+        data = _data(hass, msg.get("entry_id"))
         if data is None:
             connection.send_error(msg["id"], "not_loaded", "GameLedger is not set up")
             return
@@ -58,7 +81,7 @@ def async_register_commands(hass: HomeAssistant) -> None:
         websocket_api.async_register_command(hass, command)
 
 
-@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/summary"})
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/summary", **ENTRY})
 @websocket_api.async_response
 @_guard
 async def ws_summary(hass: HomeAssistant, connection: Any, msg: dict[str, Any], data: GameLedgerData) -> None:
@@ -67,10 +90,12 @@ async def ws_summary(hass: HomeAssistant, connection: Any, msg: dict[str, Any], 
     ledger = data.ledger
     summary["configured"] = {source: getattr(ledger, source) is not None for source in SOURCES}
     summary["status"] = ledger.status
+    summary["players"] = _players(hass)
+    summary["player"] = data.coordinator.config_entry.entry_id
     connection.send_result(msg["id"], summary)
 
 
-@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/games"})
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/games", **ENTRY})
 @websocket_api.async_response
 @_guard
 async def ws_games(hass: HomeAssistant, connection: Any, msg: dict[str, Any], data: GameLedgerData) -> None:
@@ -81,6 +106,7 @@ async def ws_games(hass: HomeAssistant, connection: Any, msg: dict[str, Any], da
 @websocket_api.websocket_command(
     {
         vol.Required("type"): f"{DOMAIN}/daily",
+        **ENTRY,
         vol.Optional("days", default=365): vol.All(int, vol.Range(min=1, max=MAX_DAYS)),
     }
 )
@@ -91,7 +117,7 @@ async def ws_daily(hass: HomeAssistant, connection: Any, msg: dict[str, Any], da
     connection.send_result(msg["id"], await hass.async_add_executor_job(data.store.daily, msg["days"]))
 
 
-@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/timeline"})
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/timeline", **ENTRY})
 @websocket_api.async_response
 @_guard
 async def ws_timeline(hass: HomeAssistant, connection: Any, msg: dict[str, Any], data: GameLedgerData) -> None:
@@ -102,6 +128,7 @@ async def ws_timeline(hass: HomeAssistant, connection: Any, msg: dict[str, Any],
 @websocket_api.websocket_command(
     {
         vol.Required("type"): f"{DOMAIN}/recent",
+        **ENTRY,
         vol.Optional("limit", default=24): vol.All(int, vol.Range(min=1, max=200)),
     }
 )
@@ -115,6 +142,7 @@ async def ws_recent(hass: HomeAssistant, connection: Any, msg: dict[str, Any], d
 @websocket_api.websocket_command(
     {
         vol.Required("type"): f"{DOMAIN}/sessions",
+        **ENTRY,
         vol.Optional("days", default=365): vol.All(int, vol.Range(min=1, max=MAX_DAYS)),
     }
 )
@@ -128,6 +156,7 @@ async def ws_sessions(hass: HomeAssistant, connection: Any, msg: dict[str, Any],
 @websocket_api.websocket_command(
     {
         vol.Required("type"): f"{DOMAIN}/game",
+        **ENTRY,
         vol.Required("platform"): vol.In(SOURCES),
         vol.Required("game_id"): str,
     }
@@ -154,6 +183,7 @@ async def _known_game(hass: HomeAssistant, data: GameLedgerData, platform: str, 
 @websocket_api.websocket_command(
     {
         vol.Required("type"): f"{DOMAIN}/details",
+        **ENTRY,
         vol.Required("platform"): vol.In(SOURCES),
         vol.Required("game_id"): GAME_ID,
     }
@@ -168,7 +198,7 @@ async def ws_details(hass: HomeAssistant, connection: Any, msg: dict[str, Any], 
     connection.send_result(msg["id"], await data.ledger.details(msg["platform"], msg["game_id"]))
 
 
-@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/friends"})
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/friends", **ENTRY})
 @websocket_api.async_response
 @_guard
 async def ws_friends(hass: HomeAssistant, connection: Any, msg: dict[str, Any], data: GameLedgerData) -> None:
@@ -179,6 +209,7 @@ async def ws_friends(hass: HomeAssistant, connection: Any, msg: dict[str, Any], 
 @websocket_api.websocket_command(
     {
         vol.Required("type"): f"{DOMAIN}/friend",
+        **ENTRY,
         vol.Required("platform"): vol.In(SOURCES),
         vol.Required("friend_id"): FRIEND_ID,
     }
@@ -197,6 +228,7 @@ async def ws_friend(hass: HomeAssistant, connection: Any, msg: dict[str, Any], d
 @websocket_api.websocket_command(
     {
         vol.Required("type"): f"{DOMAIN}/unlocks",
+        **ENTRY,
         vol.Required("platform"): vol.In(SOURCES),
         vol.Required("game_id"): GAME_ID,
         vol.Required("friend_id"): FRIEND_ID,
@@ -216,7 +248,7 @@ async def ws_unlocks(hass: HomeAssistant, connection: Any, msg: dict[str, Any], 
     connection.send_result(msg["id"], {"unlocks": await data.ledger.unlocks(platform, game_id, friend_id)})
 
 
-@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/sync"})
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/sync", **ENTRY})
 @websocket_api.async_response
 @_guard
 async def ws_sync(hass: HomeAssistant, connection: Any, msg: dict[str, Any], data: GameLedgerData) -> None:

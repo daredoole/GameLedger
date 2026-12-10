@@ -33,6 +33,8 @@ PANEL_URL: Final = "game-ledger"
 PANEL_ELEMENT: Final = "game-ledger-panel"
 STATIC_URL: Final = "/game_ledger_static"
 DB_FILE: Final = "game_ledger.db"
+CONF_DB: Final = "db_file"  # set on every player after the first, who keeps DB_FILE
+CONF_PERSON: Final = "person"
 
 STEAM_KEY_URL: Final = "https://steamcommunity.com/dev/apikey"
 STEAM_PRIVACY_URL: Final = "https://steamcommunity.com/my/edit/settings"

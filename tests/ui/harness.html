@@ -11,7 +11,9 @@ addEventListener("error", (e) => window.errors.push(String(e.message)));
 addEventListener("unhandledrejection", (e) => window.errors.push(String(e.reason)));
 const answer = (msg) => {
   const kind = msg.type.split("/")[1];
-  const data = cfg.data;
+  // Households: cfg.players maps an entry_id to that player's data; an unknown one is not loaded.
+  const data = msg.entry_id && cfg.players ? cfg.players[msg.entry_id] : cfg.data;
+  if (!data) throw new Error("not_loaded");
   if (kind === "daily" || kind === "sessions") return data[kind][String(msg.days)] ?? data[kind]["371"];
   if (kind === "game") return data.game[`${msg.platform}/${msg.game_id}`];
   if (kind === "details") return data.details[`${msg.platform}/${msg.game_id}`] ?? { details: null, news: null };
@@ -21,6 +23,7 @@ const answer = (msg) => {
   return data[kind];
 };
 window.hass = {
+  user: cfg.user,
   callWS: async (msg) => {
     window.calls.push(msg);
     const kind = msg.type.split("/")[1];
