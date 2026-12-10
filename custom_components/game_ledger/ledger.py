@@ -14,7 +14,7 @@ from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import device_registry as dr, issue_registry as ir
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
 
 from .api import ApiError, AuthError, EpicClient, NeedsAction, PsnClient, SteamClient, XboxClient
@@ -31,6 +31,7 @@ from .const import (
     STEAM_PRIVACY_URL,
     XBOX,
 )
+from .entity import platform_device
 from .store import Store, now
 
 _LOGGER = logging.getLogger(__name__)
@@ -174,7 +175,7 @@ class Ledger:
     # ---- events -----------------------------------------------------------------------
     def _fire(self, kind: str, platform: str, data: dict[str, Any]) -> None:
         """Fire game_ledger_<kind> with the platform's device, so device triggers can match it."""
-        device = dr.async_get(self.hass).async_get_device(identifiers={(DOMAIN, f"{self.entry.entry_id}_{platform}")})
+        device = platform_device(self.hass, self.entry.entry_id, platform)
         payload = {"platform": platform, "platform_name": SOURCE_NAMES[platform], **data}
         if device:
             payload["device_id"] = device.id

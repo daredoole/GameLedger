@@ -19,6 +19,7 @@ from pytest_homeassistant_custom_component.common import (
 
 from custom_components.game_ledger import logbook
 from custom_components.game_ledger.const import DOMAIN, MAX_UNLOCK_EVENTS, PSN, STEAM, XBOX
+from custom_components.game_ledger.entity import platform_device
 from custom_components.game_ledger.ledger import Ledger
 from custom_components.game_ledger.store import Store
 
@@ -212,8 +213,8 @@ async def test_logbook_shows_events(hass: HomeAssistant):
 async def test_each_platform_device_offers_its_triggers(hass, deps, clients):
     entry = await setup(hass)
     registry = dr.async_get(hass)
-    steam = registry.async_get_device(identifiers={(DOMAIN, f"{entry.entry_id}_{STEAM}")})
-    overall = registry.async_get_device(identifiers={(DOMAIN, entry.entry_id)})
+    steam = platform_device(hass, entry.entry_id, STEAM)
+    (overall,) = [d for d in dr.async_entries_for_config_entry(registry, entry.entry_id) if not d.model]
     triggers = [
         t
         for t in await async_get_device_automations(hass, DeviceAutomationType.TRIGGER, steam.id)
@@ -238,9 +239,8 @@ async def test_each_platform_device_offers_its_triggers(hass, deps, clients):
 
 async def test_a_device_trigger_runs_an_automation(hass, deps, clients):
     entry = await setup(hass)
-    registry = dr.async_get(hass)
-    steam = registry.async_get_device(identifiers={(DOMAIN, f"{entry.entry_id}_{STEAM}")})
-    xbox = registry.async_get_device(identifiers={(DOMAIN, f"{entry.entry_id}_{XBOX}")})
+    steam = platform_device(hass, entry.entry_id, STEAM)
+    xbox = platform_device(hass, entry.entry_id, XBOX)
     runs = async_capture_events(hass, "test_ran")
     assert await async_setup_component(
         hass,
@@ -257,3 +257,16 @@ async def test_a_device_trigger_runs_an_automation(hass, deps, clients):
     hass.bus.async_fire(STARTED, {"device_id": steam.id, "game": "Alpha"})
     await hass.async_block_till_done()
     assert [r.data["game"] for r in runs] == ["Alpha"]
+
+
+def test_platform_device_works_with_either_registry():
+    from unittest.mock import patch
+
+    old = MagicMock(spec=["async_get_device"])
+    with patch("custom_components.game_ledger.entity.dr.async_get", return_value=old):
+        platform_device(MagicMock(), "e1", STEAM)
+    old.async_get_device.assert_called_once_with(identifiers={(DOMAIN, f"e1_{STEAM}")})
+    new = MagicMock(spec=["async_get_device_by_identifier"])
+    with patch("custom_components.game_ledger.entity.dr.async_get", return_value=new):
+        platform_device(MagicMock(), "e1", STEAM)
+    new.async_get_device_by_identifier.assert_called_once_with((DOMAIN, f"e1_{STEAM}"), "e1")
