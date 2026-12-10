@@ -19,6 +19,7 @@ hours per day and week, what you're playing now, achievements, friends and lifet
 <a href="https://github.com/daredoole/GameLedger/actions/workflows/validate.yml"><img src="https://github.com/daredoole/GameLedger/actions/workflows/validate.yml/badge.svg" alt="Validate"></a>
 <a href="https://github.com/daredoole/GameLedger/actions/workflows/security.yml"><img src="https://github.com/daredoole/GameLedger/actions/workflows/security.yml/badge.svg" alt="Security"></a>
 <a href="https://scorecard.dev/viewer/?uri=github.com/daredoole/GameLedger"><img src="https://api.scorecard.dev/projects/github.com/daredoole/GameLedger/badge" alt="OpenSSF Scorecard"></a>
+<a href="https://www.bestpractices.dev/projects/17955"><img src="https://www.bestpractices.dev/projects/17955/badge" alt="OpenSSF Best Practices"></a>
 <img src="https://img.shields.io/badge/coverage-100%25%20Python%20%2B%20panel-brightgreen" alt="100% test coverage of the integration and the panel">
 <a href="https://github.com/sponsors/daredoole"><img src="https://img.shields.io/badge/sponsor-%E2%9D%A4-db61a2" alt="Sponsor"></a>
 </p>
