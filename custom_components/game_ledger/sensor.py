@@ -46,6 +46,13 @@ DURATION = {
 }
 
 OVERALL: tuple[LedgerSensorDescription, ...] = (
+    LedgerSensorDescription(
+        key="play_time_remaining",
+        value=lambda v: (v.get("screen_time") or {}).get("remaining"),
+        device_class=SensorDeviceClass.DURATION,
+        native_unit_of_measurement=UnitOfTime.MINUTES,
+        suggested_display_precision=0,
+    ),
     LedgerSensorDescription(key="now_playing", value=lambda v: v.get("playing") or NOT_PLAYING),
     LedgerSensorDescription(
         key="play_time_today", value=_minutes("today"), state_class=SensorStateClass.TOTAL_INCREASING, **DURATION

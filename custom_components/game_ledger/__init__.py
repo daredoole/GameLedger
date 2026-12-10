@@ -42,7 +42,7 @@ from .panel import async_register_panel, async_unregister_panel
 from .store import Store
 from .websocket_api import async_register_commands
 
-PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.BUTTON]
+PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.BUTTON, Platform.NUMBER, Platform.SWITCH, Platform.TIME]
 TICK = timedelta(seconds=10)
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 

@@ -286,6 +286,7 @@ def build(path: Path) -> Store:
             ]
             store.put_achievements(platform, game_id, items)
     add_playstation(store, start, now)
+    store.set_screen_time(limit=480, curfew=True, curfew_start="22:00", curfew_end="07:00")
     store.presence("steam", "900001", "Starfall Tactics", now - 2400, 99999)
     store.presence("steam", "900001", "Starfall Tactics", now - 30, 99999)
     store.rebuild_estimates()

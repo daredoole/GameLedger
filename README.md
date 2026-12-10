@@ -34,6 +34,7 @@ hours per day and week, what you're playing now, achievements, friends and lifet
 - **History from before you installed it.** Lifetime totals are placed on the days you were probably playing, using achievement unlock dates, last-played dates, Steam's two-week total and Steam Replay. These estimates are hatched in the charts, and you can hide them.
 - **Everything about a game.** Release date, developer and publisher, genres, Metacritic score, store and official links, a screenshot viewer, and the latest patch notes and news (Steam), with store info for Xbox and Epic games too.
 - **Your friends.** Who is online and what they're playing, games you have in common, play time (Steam, PlayStation) or achievements and Gamerscore (Xbox) side by side, and the games they play that you don't own. On any game, see which friends play it and compare achievements or trophies one by one.
+- **Screen time.** A daily limit and a curfew, with time-left and over-limit sensors and a blueprint that warns, then acts.
 - **PlayStation trophies.** Bronze, silver, gold and platinum on every trophy, trophy points per game, and your trophy level.
 - **No idle time.** If a game is left open (or crashes and its launcher hangs) while Steam shows you as Away, that time is not counted.
 
@@ -98,6 +99,10 @@ Polling Epic more often would not make it more precise: Epic only reports a life
 | `sensor.playstation_trophy_level` | `214` | PlayStation only. |
 | `sensor.xbox_gamerscore` | `23,450` | |
 | `button.gameledger_sync_now` | | Syncs every account now. |
+| `sensor.gameledger_play_time_left_today` | `40 min` | Unknown while no daily limit is set. |
+| `binary_sensor.gameledger_over_daily_limit` | `off` | On once today's play reaches the limit. |
+| `binary_sensor.gameledger_curfew_active` | `off` | On during the curfew window while the curfew is switched on. |
+| `number.gameledger_daily_play_limit`, `switch.gameledger_curfew`, `time.gameledger_curfew_starts`, `time.gameledger_curfew_ends` | | Screen-time settings, on the GameLedger device. |
 
 Example: dim the lights when a game starts.
 
@@ -113,6 +118,14 @@ automation:
         target: { entity_id: light.living_room }
         data: { brightness_pct: 25 }
 ```
+
+## Screen time
+
+Set a **Daily play limit** (minutes, 0 for none) and a **Curfew** window on the GameLedger device. The Games page shows today's play against the limit, and the curfew when it applies.
+
+[![Import the screen-time blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fdaredoole%2FGameLedger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fgame_ledger%2Fscreen_time.yaml)
+
+The **GameLedger screen time** blueprint warns when time is running low. When the limit is reached or the curfew starts during play, it waits a grace period to save and quit. If a game is still running after that, it runs your actions: a notification, or pausing or turning off the console through its own integration or a smart plug. Today's play counts every connected account. For Xbox and PlayStation, time between syncs is counted from live presence.
 
 ## Events and automation triggers
 
