@@ -6,6 +6,8 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-11
+
 ### Added
 
 - Zoom, pan and expand play time, achievements, the calendar, hourly activity and individual game histories. Chart controls work with a keyboard and on touchscreens.
