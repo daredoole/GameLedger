@@ -6,6 +6,8 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-11
+
 ### Added
 
 - The **Games** page in German, Spanish and French, following the language in your profile, with dates, weekdays and numbers to match.
