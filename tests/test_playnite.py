@@ -156,7 +156,10 @@ def loaded(hass: HomeAssistant) -> None:
 
 
 async def test_setup_step(hass: HomeAssistant, loaded):
-    with patch("custom_components.game_ledger.async_setup_entry", return_value=True):
+    with (
+        patch("custom_components.game_ledger.async_setup_entry", return_value=True),
+        patch("custom_components.game_ledger.async_unload_entry", return_value=True),  # reloads on reconfigure
+    ):
         result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
         result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_SOURCES: [PC]})
         result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_PLAYNITE: False})
