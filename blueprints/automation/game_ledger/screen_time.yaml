@@ -91,6 +91,28 @@ blueprint:
           default: []
           selector:
             action: {}
+        consoles:
+          name: Consoles to pause
+          description: >-
+            When time is up or the curfew starts, after the grace period, these consoles are
+            paused or turned off through their own integration (such as Xbox or PlayStation),
+            which is kinder to the game than cutting their power. Leave empty to only run the
+            actions below.
+          default: []
+          selector:
+            entity:
+              domain: media_player
+              multiple: true
+        console_action:
+          name: What to do with them
+          default: pause
+          selector:
+            select:
+              options:
+                - label: Pause the game
+                  value: pause
+                - label: Turn the console off (standby)
+                  value: turn_off
         limit_actions:
           name: When time is up or the curfew starts
           description: "Runs after the grace period, only if a game is still running. Variables: `reason` (`limit` or `curfew`), `game`."
@@ -108,6 +130,8 @@ variables:
   curfew_entity: !input curfew
   warn_minutes: !input warn_minutes
   now_playing_entity: !input now_playing
+  consoles: !input consoles
+  console_action: !input console_action
   game: "{{ states(now_playing_entity) }}"
   minutes_left: "{{ states(remaining_entity) | int(0) }}"
   reason: "{{ 'curfew' if is_state(curfew_entity, 'on') else 'limit' }}"
@@ -148,6 +172,15 @@ actions:
           - condition: state
             entity_id: !input playing
             state: "on"
+          - if:
+              - condition: template
+                value_template: "{{ consoles | length > 0 }}"
+            then:
+              - action: "media_player.{{ 'turn_off' if console_action == 'turn_off' else 'media_pause' }}"
+                target:
+                  entity_id: "{{ consoles }}"
+                # A console that is off or asleep refuses; the actions below still run.
+                continue_on_error: true
           - sequence: !input limit_actions
       - conditions:
           - condition: template

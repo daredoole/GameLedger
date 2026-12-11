@@ -13,6 +13,7 @@ All notable changes to GameLedger are listed here. The format follows
 
 ### Added
 
+- Consoles to pause: the screen-time blueprint can pause the game, or put the console in standby, through the console's own integration when time is up, instead of cutting power.
 - Chores: tick items off a Home Assistant to-do list to earn bonus time for today (*Chore list* and *Minutes per chore* in the options). Each item counts once.
 - Asking for more time: an *Ask for more time* button on the Games page and the `game_ledger.request_more_time` action fire `game_ledger_time_requested`; the new **GameLedger more time** blueprint sends it to a parent's phone with Approve and Decline buttons, which call `game_ledger.answer_time_request`. Approved time becomes bonus time.
 - Weekend and holiday limits, and bonus time: a *Weekend and holiday play limit* (following the daily limit until set), an optional workday sensor so holidays count as days off, an *Add 15 minutes of play* button and the `game_ledger.add_bonus_time` action. Time left, over limit and the Games page use today's limit.
