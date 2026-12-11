@@ -79,3 +79,13 @@ answer_time_request:
           max: 720
           unit_of_measurement: min
           mode: box
+
+household_report:
+  fields:
+    weeks_ago:
+      default: 1
+      selector:
+        number:
+          min: 0
+          max: 52
+          mode: box

@@ -13,6 +13,7 @@ All notable changes to GameLedger are listed here. The format follows
 
 ### Added
 
+- Household report: with two or more players, every Monday's `game_ledger_household_report` sums up everyone's week, and the weekly report blueprint can send it (*Household report*). The `game_ledger.household_report` action returns any week.
 - Consoles to pause: the screen-time blueprint can pause the game, or put the console in standby, through the console's own integration when time is up, instead of cutting power.
 - Chores: tick items off a Home Assistant to-do list to earn bonus time for today (*Chore list* and *Minutes per chore* in the options). Each item counts once.
 - Asking for more time: an *Ask for more time* button on the Games page and the `game_ledger.request_more_time` action fire `game_ledger_time_requested`; the new **GameLedger more time** blueprint sends it to a parent's phone with Approve and Decline buttons, which call `game_ledger.answer_time_request`. Approved time becomes bonus time.

@@ -297,6 +297,16 @@
           "description": "Dar una cantidad distinta de la pedida."
         }
       }
+    },
+    "household_report": {
+      "name": "Informe del hogar",
+      "description": "La semana de todos los jugadores juntos: tiempo de juego de cada uno, la comparación con la semana anterior y el juego más jugado, con título y mensaje de notificación listos.",
+      "fields": {
+        "weeks_ago": {
+          "name": "Semanas atrás",
+          "description": "1 es la semana pasada (de lunes a domingo), 0 es lo que va de esta semana."
+        }
+      }
     }
   },
   "exceptions": {

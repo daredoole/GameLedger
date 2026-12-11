@@ -297,6 +297,16 @@
           "description": "Donner une autre durée que celle demandée."
         }
       }
+    },
+    "household_report": {
+      "name": "Rapport du foyer",
+      "description": "La semaine de tous les joueurs réunis : temps de jeu de chacun, comparaison avec la semaine précédente et jeu le plus joué, avec un titre et un message de notification prêts.",
+      "fields": {
+        "weeks_ago": {
+          "name": "Il y a combien de semaines",
+          "description": "1 correspond à la semaine dernière (du lundi au dimanche), 0 à la semaine en cours."
+        }
+      }
     }
   },
   "exceptions": {

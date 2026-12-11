@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
-from .const import CONF_DB, DOMAIN, MONTHLY_REPORT, SOURCE_NAMES, WEEKLY_REPORT
+from .const import CONF_DB, DOMAIN, HOUSEHOLD_REPORT, MONTHLY_REPORT, SOURCE_NAMES, WEEKLY_REPORT
 from .entity import platform_device
 from .logbook import duration
 
@@ -113,6 +113,64 @@ async def async_send_monthly(hass: HomeAssistant, entry: GameLedgerConfigEntry, 
     if device:
         report["device_id"] = device.id
     hass.bus.async_fire(f"{DOMAIN}_{MONTHLY_REPORT}", report)
+
+
+def compose_household(players: list[dict[str, Any]], weeks_ago: int) -> tuple[str, str]:
+    """A notification title and message for every player's week together, the most played first."""
+    period = "this week so far" if weeks_ago == 0 else "last week" if weeks_ago == 1 else "that week"
+    title = "Your household's gaming week"
+    if not any(p["minutes"] for p in players):
+        return title, f"No games played {period}."
+    lines = []
+    for p in sorted(players, key=lambda p: -p["minutes"]):
+        if not p["minutes"]:
+            lines.append(f"{p['player']}: no games.")
+            continue
+        line = f"{p['player']}: {duration(p['minutes'])}"
+        if p["previous_minutes"] and weeks_ago and p["change_minutes"]:
+            change = p["change_minutes"]
+            line += f" ({duration(abs(change))} {'more' if change > 0 else 'less'})"
+        if p["top_game"]:
+            line += f", mostly {p['top_game']}"
+        lines.append(line + ".")
+    total = sum(p["minutes"] for p in players)
+    return title, f"{duration(total)} of play {period}. " + " ".join(lines)
+
+
+def household_entries(hass: HomeAssistant) -> list[GameLedgerConfigEntry]:
+    """The loaded players, the first player first."""
+    entries = [e for e in hass.config_entries.async_loaded_entries(DOMAIN) if getattr(e, "runtime_data", None)]
+    return sorted(entries, key=lambda e: (CONF_DB in e.data, e.title))
+
+
+async def async_build_household(hass: HomeAssistant, weeks_ago: int = 1, at: datetime | None = None) -> dict[str, Any]:
+    """Every loaded player's week: a line each, and a title and message for them all."""
+    players = []
+    for entry in household_entries(hass):
+        report = await async_build(hass, entry, weeks_ago, at)
+        top = report["top_games"][0]["name"] if report["top_games"] else None
+        players.append(
+            {
+                "entry_id": entry.entry_id,
+                "player": player_name(entry) or "You",
+                "minutes": report["minutes"],
+                "previous_minutes": report["previous_minutes"],
+                "change_minutes": report["change_minutes"],
+                "days_played": report["days_played"],
+                "achievements": report["achievements"],
+                "top_game": top,
+            }
+        )
+    title, message = compose_household(players, weeks_ago)
+    return {"title": title, "message": message, "minutes": sum(p["minutes"] for p in players), "players": players}
+
+
+async def async_send_household(hass: HomeAssistant, entry: GameLedgerConfigEntry, now: datetime) -> None:
+    """Every Monday, from the first player only: fire game_ledger_household_report when there are two or more."""
+    entries = household_entries(hass)
+    if now.weekday() != 0 or len(entries) < 2 or entries[0].entry_id != entry.entry_id:
+        return
+    hass.bus.async_fire(f"{DOMAIN}_{HOUSEHOLD_REPORT}", await async_build_household(hass, at=now))
 
 
 async def async_send_weekly(hass: HomeAssistant, entry: GameLedgerConfigEntry, now: datetime) -> None:

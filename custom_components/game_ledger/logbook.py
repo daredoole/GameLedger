@@ -12,6 +12,7 @@ from .const import (
     ACHIEVEMENT_UNLOCKED,
     DOMAIN,
     GOAL_REACHED,
+    HOUSEHOLD_REPORT,
     MILESTONE_REACHED,
     MONTHLY_REPORT,
     NAME,
@@ -50,6 +51,11 @@ def describe(event: Event) -> dict[str, str]:
         return {
             LOGBOOK_ENTRY_NAME: data.get("player") or NAME,
             LOGBOOK_ENTRY_MESSAGE: f"{which} report: {duration(data.get('minutes'))} of play",
+        }
+    if kind == HOUSEHOLD_REPORT:
+        return {
+            LOGBOOK_ENTRY_NAME: NAME,
+            LOGBOOK_ENTRY_MESSAGE: f"household report: {duration(data.get('minutes'))} of play",
         }
     if kind == TIME_REQUESTED:
         return {
@@ -129,5 +135,6 @@ def async_describe_events(
         GOAL_REACHED,
         TIME_REQUESTED,
         TIME_ANSWERED,
+        HOUSEHOLD_REPORT,
     ):
         async_describe_event(DOMAIN, f"{DOMAIN}_{kind}", describe)

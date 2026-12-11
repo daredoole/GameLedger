@@ -180,6 +180,13 @@
         "weeks_ago": { "name": "Weeks ago", "description": "1 is last week (Monday to Sunday), 0 is this week so far." }
       }
     },
+    "household_report": {
+      "name": "Household report",
+      "description": "Every player's week together: each one's play time, how it compares with the week before and the most played game, with a ready-made notification title and message.",
+      "fields": {
+        "weeks_ago": { "name": "Weeks ago", "description": "1 is last week (Monday to Sunday), 0 is this week so far." }
+      }
+    },
     "request_more_time": {
       "name": "Ask for more play time",
       "description": "Asks a parent for more play time today. Fires game_ledger_time_requested, which the GameLedger more time blueprint sends to a parent's phone with Approve and Decline buttons. A request waits 10 minutes before another replaces it.",

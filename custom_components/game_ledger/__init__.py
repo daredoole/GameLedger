@@ -49,6 +49,7 @@ from .const import (
     DOMAIN,
     EPIC,
     GOG,
+    HOUSEHOLD_REPORT,
     MONTHLY_REPORT,
     NINTENDO,
     PC,
@@ -63,7 +64,14 @@ from .coordinator import GameLedgerCoordinator
 from .intents import async_remove_intents, async_setup_intents
 from .ledger import Ledger
 from .panel import async_register_cards, async_register_panel, async_unregister_cards, async_unregister_panel
-from .report import async_build, async_build_month, async_send_monthly, async_send_weekly
+from .report import (
+    async_build,
+    async_build_household,
+    async_build_month,
+    async_send_household,
+    async_send_monthly,
+    async_send_weekly,
+)
 from .statistics import STATISTICS_MINUTE, async_update_statistics
 from .store import Store
 from .websocket_api import async_register_commands
@@ -87,6 +95,9 @@ REPORT_SCHEMA = vol.Schema(
         vol.Optional("config_entry_id"): vol.All(str, vol.Length(min=1, max=64)),
         vol.Optional("weeks_ago", default=1): vol.All(vol.Coerce(int), vol.Range(min=0, max=52)),
     }
+)
+HOUSEHOLD_SCHEMA = vol.Schema(
+    {vol.Optional("weeks_ago", default=1): vol.All(vol.Coerce(int), vol.Range(min=0, max=52))}
 )
 BONUS_SCHEMA = vol.Schema(
     {
@@ -141,6 +152,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="not_loaded")
         return entry
 
+    async def household_report(call: ServiceCall) -> ServiceResponse:
+        return await async_build_household(hass, call.data["weeks_ago"])
+
     async def weekly_report(call: ServiceCall) -> ServiceResponse:
         return await async_build(hass, loaded(call), call.data["weeks_ago"])
 
@@ -149,6 +163,13 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
     hass.services.async_register(
         DOMAIN, WEEKLY_REPORT, weekly_report, schema=REPORT_SCHEMA, supports_response=SupportsResponse.ONLY
+    )
+    hass.services.async_register(
+        DOMAIN,
+        HOUSEHOLD_REPORT,
+        household_report,
+        schema=HOUSEHOLD_SCHEMA,
+        supports_response=SupportsResponse.ONLY,
     )
 
     async def parent(call: ServiceCall) -> None:
@@ -252,6 +273,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: GameLedgerConfigEntry) -
         async def weekly(now: datetime) -> None:
             await async_send_weekly(hass, entry, now)
             await async_send_monthly(hass, entry, now)
+            await async_send_household(hass, entry, now)
 
         entry.async_on_unload(async_track_time_change(hass, weekly, hour=REPORT_HOUR, minute=0, second=0))
     entry.async_create_background_task(hass, tick(), "GameLedger first sync")

@@ -20,6 +20,14 @@ blueprint:
       selector:
         config_entry:
           integration: game_ledger
+    household:
+      name: Household report
+      description: >-
+        With two or more players, also send everyone's week together in one notification.
+        It is sent regardless of the player picked above.
+      default: false
+      selector:
+        boolean:
     phone:
       name: Phone
       description: The Home Assistant app that gets the notification. Leave empty to only run the actions below.
@@ -43,16 +51,23 @@ max: 10
 triggers:
   - trigger: event
     event_type: game_ledger_weekly_report
+  - trigger: event
+    event_type: game_ledger_household_report
+    id: household
 
 variables:
   player: !input player
+  household: !input household
+  tag: "{{ 'game_ledger_household_report' if trigger.id == 'household' else 'game_ledger_weekly_report' }}"
   phone: !input phone
   title: "{{ trigger.event.data.title }}"
   message: "{{ trigger.event.data.message }}"
 
 conditions:
   - condition: template
-    value_template: "{{ not player or trigger.event.data.entry_id == player }}"
+    value_template: >-
+      {{ household if trigger.id == 'household'
+         else not player or trigger.event.data.entry_id == player }}
 
 actions:
   - if:
@@ -65,7 +80,7 @@ actions:
           title: "{{ title }}"
           message: "{{ message }}"
           data:
-            tag: game_ledger_weekly_report
+            tag: "{{ tag }}"
             group: GameLedger
   - choose: []
     default: !input actions

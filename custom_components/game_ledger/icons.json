@@ -45,6 +45,7 @@
     "monthly_report": { "service": "mdi:calendar-month" },
     "add_bonus_time": { "service": "mdi:timer-plus-outline" },
     "request_more_time": { "service": "mdi:hand-wave-outline" },
+    "household_report": { "service": "mdi:home-account" },
     "answer_time_request": { "service": "mdi:check-decagram-outline" }
   }
 }

@@ -228,6 +228,7 @@ Every Monday at 9:00, GameLedger sums up the week before for each player. The su
 [![Import the weekly report blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fdaredoole%2FGameLedger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fgame_ledger%2Fweekly_report.yaml)
 
 - **To your phone:** the **GameLedger weekly report** blueprint sends it through the Home Assistant app. You can limit it to one household player and add more actions.
+- **The whole household:** with two or more players, GameLedger also sums up everyone's week in one `game_ledger_household_report` event: each player's play time, the change from the week before and their most played game. Turn on **Household report** in the weekly report blueprint to get it on your phone, or call `game_ledger.household_report` for any week.
 - **In your own automations:** use the **The weekly report is ready** trigger on the GameLedger device, or the `game_ledger_weekly_report` event.
 - **Any week, on demand:** the **GameLedger: Weekly report** action (`game_ledger.weekly_report`) returns the report as a response. Pass `weeks_ago: 0` for this week so far, and `config_entry_id` for a household player. Assistants that use an AI model can call it from a script.
 
