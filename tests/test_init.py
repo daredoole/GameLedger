@@ -168,6 +168,7 @@ async def test_websocket_commands(hass, deps, clients, hass_ws_client):
         EPIC: True,
         "nintendo": False,
         "gog": False,
+        "retro": False,
         "pc": False,
     }
     assert summary["status"]["epic"]["ok"] is True

@@ -51,6 +51,12 @@
         "data": { "gog_code": "Address or code" },
         "data_description": { "gog_code": "Leave blank to keep the current sign-in." }
       },
+      "retro": {
+        "title": "RetroAchievements",
+        "description": "Your RetroAchievements username and Web API key. Find the key in your [RetroAchievements settings]({retro_key_url}), under **Authentication**.\n\nGameLedger reads your games, achievements and points, and counts play while an emulator reports what you are playing (rich presence, about every two minutes).",
+        "data": { "retro_user": "Username", "retro_key": "Web API key" },
+        "data_description": { "retro_key": "Leave blank to keep the current key." }
+      },
       "nintendo": {
         "title": "Nintendo Switch",
         "description": "GameLedger reads Switch play from Home Assistant's own [Nintendo Switch parental controls]({nintendo_url}) integration, so it needs no Nintendo sign-in of its own. Set that integration up first, then pick the Switch here.\n\nNintendo reports today's play per game; GameLedger turns it into daily history, lifetime totals and sessions from now on.",
@@ -88,6 +94,7 @@
       "nintendo_missing": "The Nintendo Switch parental controls integration is not set up or not loaded.",
       "nintendo_failed": "The Nintendo integration could not report this Switch's play. Check that the Switch is online, then try again.",
       "nintendo_no_players": "This Switch has no players with play reported yet. Play a game on it, then try again.",
+      "retro_auth": "RetroAchievements did not accept that username and Web API key. Copy the key again from your RetroAchievements settings.",
       "cannot_connect": "Could not reach the service. Try again in a moment."
     },
     "abort": {
@@ -116,7 +123,7 @@
   },
   "selector": {
     "sources": {
-      "options": { "steam": "Steam", "xbox": "Xbox", "psn": "PlayStation", "epic": "Epic Games", "nintendo": "Nintendo Switch", "gog": "GOG", "pc": "PC games" }
+      "options": { "steam": "Steam", "xbox": "Xbox", "psn": "PlayStation", "epic": "Epic Games", "nintendo": "Nintendo Switch", "gog": "GOG", "retro": "RetroAchievements", "pc": "PC games" }
     }
   },
   "issues": {
@@ -245,6 +252,7 @@
       "achievements": { "name": "Achievements" },
       "gamerscore": { "name": "Gamerscore" },
       "trophy_level": { "name": "Trophy level" },
+      "points": { "name": "Points" },
       "play_time_remaining": { "name": "Play time left today" }
     },
     "binary_sensor": {

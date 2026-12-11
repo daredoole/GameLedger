@@ -8,13 +8,13 @@ from homeassistant.components.binary_sensor import BinarySensorEntity
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import NINTENDO, PC, PSN, STEAM, XBOX
+from .const import NINTENDO, PC, PSN, RETRO, STEAM, XBOX
 from .entity import GameLedgerEntity
 
 if TYPE_CHECKING:
     from . import GameLedgerConfigEntry
 
-LIVE = (STEAM, XBOX, PSN, NINTENDO, PC)  # sources that report live play
+LIVE = (STEAM, XBOX, PSN, NINTENDO, RETRO, PC)  # sources that report live play
 
 
 PARALLEL_UPDATES = 0  # values come from the coordinator; controls write to the local store
@@ -28,9 +28,7 @@ async def async_setup_entry(
     ledger = entry.runtime_data.ledger
     entities: list[BinarySensorEntity] = [PlayingSensor(coordinator), ScreenTimeSensor(coordinator, "over_limit")]
     entities.append(ScreenTimeSensor(coordinator, "curfew_active"))
-    entities += [
-        PlayingSensor(coordinator, s) for s in (STEAM, XBOX, PSN, NINTENDO, PC) if getattr(ledger, s) is not None
-    ]
+    entities += [PlayingSensor(coordinator, s) for s in LIVE if getattr(ledger, s) is not None]
     async_add_entities(entities)
 
 

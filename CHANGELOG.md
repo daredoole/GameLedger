@@ -6,6 +6,10 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- RetroAchievements: games played on emulators with achievements, points and rarity, a Points sensor, and live sessions and play time from rich presence. Set up with your username and Web API key.
+
 ## [0.8.0] - 2026-12-10
 
 ### Changed

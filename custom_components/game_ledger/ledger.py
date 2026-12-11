@@ -29,6 +29,7 @@ from .api import (
     NintendoClient,
     PcClient,
     PsnClient,
+    RetroClient,
     SteamClient,
     WallhavenClient,
     XboxClient,
@@ -46,6 +47,7 @@ from .const import (
     PC,
     PSN,
     PSN_PRIVACY_URL,
+    RETRO,
     SESSION_ENDED,
     SOURCE_NAMES,
     STEAM,
@@ -77,6 +79,8 @@ ISSUE_URLS = {
     "nintendo_player": NINTENDO_URL,
 }
 PC_POLL = 60
+RETRO_POLL = 120  # rich presence updates about every two minutes while a game runs
+RETRO_LIVE = 300  # a presence update this recent means the game is still being played
 NINTENDO_POLL = 300
 RECORDS_EVERY = 600  # seconds between looks for new records and milestones
 RECORDS_WARM_UP = 86400  # at most this long after the first look, records wait for the first history
@@ -116,6 +120,7 @@ class Ledger:
         psn: PsnClient | None = None,
         nintendo: NintendoClient | None = None,
         gog: GogClient | None = None,
+        retro: RetroClient | None = None,
         pc: PcClient | None = None,
         idle_minutes: int = 10,
         friends: bool = True,
@@ -123,6 +128,7 @@ class Ledger:
         """Clients are None for sources that are not set up."""
         self.hass, self.entry, self.store = hass, entry, store
         self.steam, self.xbox, self.epic, self.psn, self.nintendo, self.gog = steam, xbox, epic, psn, nintendo, gog
+        self.retro = retro
         self.wallhaven: WallhavenClient | None = None  # made on the first wallpaper search
         self.pc = pc
         self.idle_after = idle_minutes * 60
@@ -165,6 +171,10 @@ class Ledger:
             self._add("nintendo", NINTENDO_POLL, self.nintendo_usage)
         if gog:
             self._add("gog", 1800, self.gog_sync)
+        if retro:
+            self._add("retro_games", 3600, self.retro_games)  # first, so the game being played has a name
+            self._add("retro_presence", RETRO_POLL, self.retro_presence)
+            self._add("retro_achievements", 900, self.retro_achievements)
         if pc:
             self._add("pc", PC_POLL, self.pc_running)
         self._add("estimates", 1800, self.estimates)
@@ -637,6 +647,40 @@ class Ledger:
         token = self.gog.token
         await self.db(self.store.set_profile, GOG, token.get("username") or "GOG", token.get("avatar"))
         return stored
+
+    # ---- RetroAchievements -------------------------------------------------------------
+    async def retro_presence(self) -> str | None:
+        """Profile and points; a rich presence update in the last few minutes means that game is being played."""
+        assert self.retro
+        profile = await self.retro.profile()
+        await self.db(self.store.set_profile, RETRO, profile["name"], profile["avatar"], profile["points"])
+        ts = now()
+        live = profile["game_id"] and profile["presence_at"] and ts - profile["presence_at"] < RETRO_LIVE
+        game_id = profile["game_id"] if live else None
+        name = (await self.db(self.store.game_name, RETRO, game_id) or f"Game {game_id}") if game_id else None
+        games = [{"id": game_id, "name": name}] if game_id else []
+        await self.db(self.store.apply_running, RETRO, games, ts, 3 * RETRO_POLL, None)
+        await self._presence(RETRO, game_id, name, ts, RETRO_LIVE)
+        return name
+
+    async def retro_games(self) -> int:
+        """Every game with achievements earned, then the recently played ones with when each was last played."""
+        assert self.retro
+        titles = await self.retro.games()
+        titles += await self.retro.recent()
+        return await self.db(self.store.apply_retro_titles, titles)
+
+    async def retro_achievements(self, limit: int = 10) -> int:
+        """Achievements for games played since their last check."""
+        assert self.retro
+        done = 0
+        for row in await self.db(self.store.psn_achievement_queue, limit, RETRO):
+            items = await self.retro.achievements(row["game_id"])
+            if items:
+                await self._put_achievements(RETRO, row["game_id"], items)
+            await self.db(self.store.upsert_game, RETRO, row["game_id"], ach_sig=row["sig"], ach_synced_at=now())
+            done += 1
+        return done
 
     # ---- Nintendo Switch ----------------------------------------------------------------
     async def nintendo_usage(self) -> str | None:

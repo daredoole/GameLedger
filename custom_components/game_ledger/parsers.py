@@ -991,3 +991,128 @@ def parse_wallhaven(data: Any) -> dict[str, Any]:
     meta = (data or {}).get("meta") or {}
     last = meta.get("last_page")
     return {"items": items, "pages": last if isinstance(last, int) and last > 0 else 1}
+
+
+# ---- RetroAchievements -------------------------------------------------------------------
+RETRO_SITE = "https://retroachievements.org"
+RETRO_MEDIA = "https://media.retroachievements.org"
+
+
+def _retro_media(path: Any) -> str | None:
+    """A site-relative image path (/Images/012345.png, /UserPic/name.png) on RetroAchievements' media host."""
+    if not isinstance(path, str) or not re.fullmatch(r"/(?:Images|UserPic|Badge)/[\w.-]{1,80}\.png", path):
+        return None
+    return RETRO_MEDIA + path
+
+
+def _retro_id(value: Any) -> str | None:
+    text = str(value) if isinstance(value, int | str) and not isinstance(value, bool) else ""
+    return text if re.fullmatch(r"\d{1,10}", text) else None
+
+
+def _count(value: Any) -> int | None:
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return max(value, 0)
+    if isinstance(value, str) and value.isdigit():
+        return int(value)
+    return None
+
+
+def parse_retro_profile(data: Any) -> dict[str, Any] | None:
+    """A RetroAchievements user profile: name, stable id, avatar, points and rich presence."""
+    if not isinstance(data, dict) or not isinstance(data.get("User"), str) or not data["User"].strip():
+        return None
+    ulid = data.get("ULID")
+    message = clean_text(data.get("RichPresenceMsg"), 200) or None
+    return {
+        "name": clean_text(data["User"], 40),
+        "ulid": ulid if isinstance(ulid, str) and re.fullmatch(r"[0-9A-HJKMNP-TV-Z]{26}", ulid) else None,
+        "avatar": _retro_media(data.get("UserPic")),
+        "points": _count(data.get("TotalPoints")),
+        "presence": message,
+        "presence_at": parse_iso(data.get("RichPresenceMsgDate")),
+        "game_id": _retro_id(data.get("LastGameID")),
+    }
+
+
+def _retro_title(item: dict[str, Any], game_id: str) -> dict[str, Any]:
+    icon = _retro_media(item.get("ImageIcon"))
+    console = clean_text(item.get("ConsoleName"), 40)
+    return {
+        "game_id": game_id,
+        "name": clean_text(item.get("Title"), 120) or None,
+        "cover": [icon] if icon else [],
+        "hero": [],
+        "devices": [console] if console else [],
+    }
+
+
+def parse_retro_progress(data: Any) -> tuple[list[dict[str, Any]], int]:
+    """One page of a player's games with achievements earned and possible; plus the total game count."""
+    if not isinstance(data, dict) or not isinstance(data.get("Results"), list):
+        return [], 0
+    titles = []
+    for item in data["Results"]:
+        game_id = _retro_id(item.get("GameID")) if isinstance(item, dict) else None
+        if game_id is None:
+            continue
+        titles.append(
+            {
+                **_retro_title(item, game_id),
+                "achievements": _count(item.get("NumAwarded")),
+                "total": _count(item.get("MaxPossible")),
+                "last_played": parse_iso(item.get("MostRecentAwardedDate")),
+            }
+        )
+    total = _count(data.get("Total"))
+    return titles, total if total is not None else len(titles)
+
+
+def parse_retro_recent(data: Any) -> list[dict[str, Any]]:
+    """Recently played games, most recent first, with when each was last played."""
+    titles = []
+    for item in data if isinstance(data, list) else []:
+        game_id = _retro_id(item.get("GameID")) if isinstance(item, dict) else None
+        if game_id is None:
+            continue
+        titles.append(
+            {
+                **_retro_title(item, game_id),
+                "achievements": _count(item.get("NumAchieved")),
+                "total": _count(item.get("NumPossibleAchievements")),
+                "last_played": parse_iso(item.get("LastPlayed")),
+            }
+        )
+    return titles
+
+
+def parse_retro_achievements(data: Any) -> list[dict[str, Any]]:
+    """A game's achievements for the player: unlocked (hardcore or softcore), points and rarity among its players."""
+    if not isinstance(data, dict) or not isinstance(data.get("Achievements"), dict):
+        return []
+    players = _count(data.get("NumDistinctPlayers")) or 0
+    items = []
+    for raw in data["Achievements"].values():
+        ach_id = _retro_id(raw.get("ID")) if isinstance(raw, dict) else None
+        if ach_id is None:
+            continue
+        earned = parse_iso(raw.get("DateEarnedHardcore")) or parse_iso(raw.get("DateEarned"))
+        awarded = _count(raw.get("NumAwarded"))
+        badge = raw.get("BadgeName")
+        items.append(
+            {
+                "id": ach_id,
+                "name": clean_text(raw.get("Title"), 120) or None,
+                "description": clean_text(raw.get("Description"), 300) or None,
+                "icon": _retro_media(f"/Badge/{badge}.png") if isinstance(badge, str) else None,
+                "unlocked": earned is not None,
+                "unlocked_at": earned,
+                "rarity": round(min(awarded / players, 1) * 100, 1) if players and awarded is not None else None,
+                "score": _count(raw.get("Points")),
+                "order": _count(raw.get("DisplayOrder")) or 0,
+            }
+        )
+    items.sort(key=lambda i: (i.pop("order"), int(str(i["id"]))))
+    return items

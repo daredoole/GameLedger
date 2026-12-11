@@ -15,7 +15,7 @@ import time
 from typing import Any
 
 from . import records
-from .const import BONUS_MAX, CHORES_KEPT, EPIC, GOG, MIN_VALID_TS, NINTENDO, PC, PSN, REQUEST_WAIT, STEAM, XBOX
+from .const import BONUS_MAX, CHORES_KEPT, EPIC, GOG, MIN_VALID_TS, NINTENDO, PC, PSN, REQUEST_WAIT, RETRO, STEAM, XBOX
 from .parsers import steam_art
 
 SCHEMA = """
@@ -537,7 +537,9 @@ class Store:
                 self.run("INSERT INTO samples(platform,game_id,ts,minutes_total) VALUES(?,?,?,?)", *key, since, total)
             self.record_total(*key, total + minutes, ts)
 
-    def apply_running(self, platform: str, games: list[dict[str, Any]], ts: int, max_gap: int) -> int:
+    def apply_running(
+        self, platform: str, games: list[dict[str, Any]], ts: int, max_gap: int, device: str | None = "PC"
+    ) -> int:
         """Count the time since the last look towards every game running now; returns whole minutes added.
 
         Seconds carry over between looks, and a gap longer than `max_gap` (Home Assistant was
@@ -550,7 +552,7 @@ class Store:
             added = 0
             for game in games:
                 key = (platform, game["id"])
-                self.upsert_game(*key, name=game["name"], devices=["PC"], last_played=ts)
+                self.upsert_game(*key, name=game["name"], devices=[device] if device else None, last_played=ts)
                 seconds = carry.get(game["id"], 0) + elapsed
                 whole, carry[game["id"]] = divmod(seconds, 60)
                 if not whole:
@@ -643,13 +645,40 @@ class Store:
                 added_total += added
             return added_total
 
-    def psn_achievement_queue(self, limit: int) -> list[dict[str, Any]]:
-        """PlayStation games whose trophies are missing or older than their last play, most recent first."""
+    def apply_retro_titles(self, titles: list[dict[str, Any]]) -> int:
+        """RetroAchievements games: names, icons, consoles, achievements earned and possible, and last played."""
+        with self.lock:
+            for title in titles:
+                self.upsert_game(
+                    RETRO,
+                    title["game_id"],
+                    name=title["name"],
+                    cover_urls=title["cover"] or None,
+                    devices=title["devices"] or None,
+                    ach_unlocked=title["achievements"],
+                    ach_total=title["total"],
+                )
+                if title["last_played"]:
+                    self.run(
+                        "UPDATE games SET last_played=MAX(COALESCE(last_played,0),?) WHERE platform=? AND game_id=?",
+                        title["last_played"],
+                        RETRO,
+                        title["game_id"],
+                    )
+        return len(titles)
+
+    def game_name(self, platform: str, game_id: str) -> str | None:
+        """A known game's name."""
+        row = self.one("SELECT name FROM games WHERE platform=? AND game_id=?", platform, game_id)
+        return row["name"] if row else None
+
+    def psn_achievement_queue(self, limit: int, platform: str = PSN) -> list[dict[str, Any]]:
+        """Games whose trophies or achievements are missing or older than their last play, most recent first."""
         return self.q(
             "SELECT game_id, CAST(COALESCE(last_played,0) AS TEXT) AS sig FROM games WHERE platform=? "
             "AND (ach_sig IS NULL OR ach_sig != CAST(COALESCE(last_played,0) AS TEXT)) "
             "ORDER BY last_played DESC LIMIT ?",
-            PSN,
+            platform,
             limit,
         )
 
@@ -1666,7 +1695,7 @@ class Store:
         }
         profiles = {p["platform"]: p for p in self.q("SELECT * FROM profile")}
         out: dict[str, Any] = {"platforms": {}}
-        for platform in (STEAM, XBOX, PSN, EPIC, NINTENDO, GOG, PC):
+        for platform in (STEAM, XBOX, PSN, EPIC, NINTENDO, GOG, RETRO, PC):
             session = live.get(platform)
             stats = (
                 self.one(

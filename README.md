@@ -6,7 +6,7 @@
 </h1>
 
 <p align="center">
-Your Steam, Xbox, PlayStation, Epic Games, Nintendo Switch, GOG and PC play history in Home Assistant:<br>
+Your Steam, Xbox, PlayStation, Epic Games, Nintendo Switch, GOG, RetroAchievements and PC play history in Home Assistant:<br>
 hours per day and week, what you're playing now, achievements, friends and lifetime totals, on one page.
 </p>
 
@@ -45,6 +45,7 @@ hours per day and week, what you're playing now, achievements, friends and lifet
 - **Screen time.** A daily limit, a separate one for weekends and holidays, and a curfew, with time-left and over-limit sensors and a blueprint that warns, then pauses the console through its own integration. Bonus time at the press of a button, earned by ticking off chores, or asked for from the Games page and approved from a parent's phone.
 - **Nintendo Switch.** Play per game from Home Assistant's own Nintendo Switch parental controls integration: daily history, lifetime totals and what is being played now. No extra sign-in.
 - **Any PC game.** Point GameLedger at a process sensor per game (System Monitor, HASS.Agent, IoTLink or any on/off entity) and it times every session, whatever the launcher.
+- **Retro games.** RetroAchievements: your emulator games with achievements, points and rarity, and live sessions from rich presence.
 - **GOG** (preview). Your GOG library with lifetime play time, last session and unlocked achievements per game, from your GOG profile.
 - **PlayStation trophies** (preview). Bronze, silver, gold and platinum on every trophy, trophy points per game, and your trophy level.
 - **No idle time.** If a game is left open (or crashes and its launcher hangs) while Steam shows you as Away, that time is not counted.
@@ -85,7 +86,7 @@ hours per day and week, what you're playing now, achievements, friends and lifet
 1. **Install.** Click **Open in HACS** above, then **Download**, and restart Home Assistant.
    Without HACS: copy `custom_components/game_ledger` into your `config/custom_components` folder and restart.
 2. **Add it.** Go to **Settings → Devices & services → Add integration** and pick **GameLedger**.
-3. **Pick your accounts.** Choose any of Steam, Xbox, PlayStation, Epic Games, Nintendo Switch, GOG and PC games. Each one is a single short screen:
+3. **Pick your accounts.** Choose any of Steam, Xbox, PlayStation, Epic Games, Nintendo Switch, GOG, RetroAchievements and PC games. Each one is a single short screen:
 
    | Account | You paste | Where it comes from |
    |---|---|---|
@@ -94,6 +95,7 @@ hours per day and week, what you're playing now, achievements, friends and lifet
    | PlayStation | Your NPSSO value | Sign in at [playstation.com](https://www.playstation.com/), then open [this page](https://ca.account.sony.com/api/v1/ssocookie) and copy the `npsso` value. It is the same sign-in Home Assistant's built-in PlayStation Network integration uses. |
    | Epic Games | A one-time code | The setup screen links to Epic's sign-in page. Copy the `authorizationCode` value, or paste the whole page. |
    | GOG (preview) | The address GOG shows after you sign in | The setup screen links to GOG's sign-in page. After signing in GOG shows a blank page: copy its whole address (it contains `code=`). |
+   | RetroAchievements | Your username and Web API key | Your [RetroAchievements settings](https://retroachievements.org/settings), under **Authentication**. |
    | PC games | Nothing | Pick one entity per game that is on while it runs, such as System Monitor's `binary_sensor.system_monitor_process_eldenring_exe`. The game takes the entity's name. |
    | Nintendo Switch | Nothing | Set up Home Assistant's [Nintendo Switch parental controls](https://www.home-assistant.io/integrations/nintendo_parental_controls/) integration first (Home Assistant 2025.11 or later), then pick the Switch and the player. |
 
@@ -113,6 +115,7 @@ GameLedger keeps every reading and works out the change since the last one, so d
 | PlayStation | Presence every 2 minutes, play time every 30 minutes | Daily and weekly totals for PS4 and PS5 games. Sessions follow presence while you are online. |
 | Nintendo Switch | Every 5 minutes | Daily and weekly totals per game. Nintendo reports play a few minutes late, so a session ends 15 minutes after the count stops growing. When you add it, the last month of daily play per game that Nintendo keeps is added too. |
 | GOG (preview) | Every 30 minutes | Daily and weekly totals from GOG's lifetime play time per game, which GOG Galaxy counts. Your GOG profile's game stats must be visible. |
+| RetroAchievements | Presence every 2 minutes, games hourly, achievements every 15 minutes | Sessions and totals while an emulator reports rich presence (RetroArch and other RetroAchievements emulators send it about every 2 minutes, so a session ends about 5 minutes after the last update). Play from before you add it is not known. |
 | PC games | Every minute | Sessions and totals to the minute while the entity is on. |
 | Epic Games | Hourly | Daily and weekly totals. Epic uploads play time when you quit a game, so a long evening appears in one go at the end. |
 
@@ -127,15 +130,16 @@ Polling Epic more often would not make it more precise: Epic only reports a life
 | Entity | Example | Notes |
 |---|---|---|
 | `sensor.gameledger_now_playing` | `Starfall Tactics` | Cover art as the entity picture; `source` and `since` attributes. |
-| `binary_sensor.gameledger_playing` | `on` | Also one per account that reports live play (Steam, Xbox, PlayStation, Nintendo Switch, PC games). |
+| `binary_sensor.gameledger_playing` | `on` | Also one per account that reports live play (Steam, Xbox, PlayStation, Nintendo Switch, RetroAchievements, PC games). |
 | `sensor.gameledger_play_time_today` | `1.5 h` | Also per account. Resets at midnight. |
 | `sensor.gameledger_play_time_this_week` | `9.2 h` | Week starts on Monday. |
 | `sensor.gameledger_play_streak` | `4 d` | Days in a row with at least 5 tracked minutes, up to today (or yesterday, until you play today), as on the Games page. |
 | `sensor.gameledger_achievements_this_week` | `7` | Unlocks since Monday. |
 | `sensor.gameledger_most_played_this_week` | `Starfall Tactics` | `platform`, `game_id` and `minutes` attributes. Unknown until something is played this week. |
 | `sensor.steam_lifetime_play_time` | `1,204 h` | One per account. |
-| `sensor.steam_achievements` | `412` | Steam, Xbox and PlayStation (trophies). |
+| `sensor.steam_achievements` | `412` | Steam, Xbox, PlayStation (trophies), GOG and RetroAchievements. |
 | `sensor.playstation_trophy_level` | `214` | PlayStation only. |
+| `sensor.retroachievements_points` | `1,234` | RetroAchievements only. |
 | `sensor.xbox_gamerscore` | `23,450` | |
 | `button.gameledger_sync_now` | | Syncs every account now. |
 | `calendar.gameledger_play_sessions` | `on` | On while a game is being played. Every tracked play session as an event (game, platform, length), for the calendar panel, the calendar card and automations. |

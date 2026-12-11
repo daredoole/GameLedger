@@ -14,8 +14,9 @@ EPIC: Final = "epic"
 PSN: Final = "psn"
 NINTENDO: Final = "nintendo"
 GOG: Final = "gog"
+RETRO: Final = "retro"
 PC: Final = "pc"
-SOURCES: Final = (STEAM, XBOX, PSN, EPIC, NINTENDO, GOG, PC)
+SOURCES: Final = (STEAM, XBOX, PSN, EPIC, NINTENDO, GOG, RETRO, PC)
 # A player's own status for a game, in the order the panel offers them.
 STATUSES: Final = ("playing", "backlog", "beaten", "completed", "dropped", "wishlist")
 NOTES_MAX: Final = 2000
@@ -27,6 +28,7 @@ SOURCE_NAMES: Final = {
     EPIC: "Epic Games",
     NINTENDO: "Nintendo Switch",
     GOG: "GOG",
+    RETRO: "RetroAchievements",
     PC: "PC games",
 }
 
@@ -42,6 +44,8 @@ CONF_PSN_TOKEN: Final = "psn_token"  # noqa: S105 - a config key, not a secret
 CONF_PC_GAMES: Final = "pc_games"  # entities that are on while a game runs
 CONF_GOG_CODE: Final = "gog_code"
 CONF_GOG_TOKEN: Final = "gog_token"  # noqa: S105 - a config key, not a secret
+CONF_RETRO_USER: Final = "retro_user"
+CONF_RETRO_KEY: Final = "retro_key"
 CONF_NINTENDO_DEVICE: Final = "nintendo_device"
 CONF_NINTENDO_PLAYER: Final = "nintendo_player"
 CONF_SHOW_PANEL: Final = "show_panel"
