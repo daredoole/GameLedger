@@ -488,6 +488,17 @@ h4{margin:18px 0 10px;font-size:14px;font-weight:650}
 .swatch span{flex:1;font-weight:600}
 .look-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
 .accounts{display:grid;gap:10px}
+.opts{display:grid;gap:14px}
+.opt{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}
+.opt>span:not(.num){display:flex;flex-direction:column;gap:2px;flex:1 1 260px;min-width:0}
+.opt.check{justify-content:flex-start;flex-wrap:nowrap;align-items:flex-start}
+.opt.check input{margin-top:3px}
+.opt select,.opt input[type=number]{background:var(--surface);color:var(--text);border:1px solid var(--ring);border-radius:8px;padding:6px 8px;font:inherit;max-width:100%}
+.opt input[type=number]{width:5.5em}
+.devs{display:flex;flex-direction:column;gap:8px;align-items:flex-end;max-width:100%}
+.chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:2px 4px 2px 10px;border-radius:999px;background:var(--surface-2);border:1px solid var(--ring)}
+.chip .icon-btn{width:24px;height:24px;min-width:0;padding:0;font-size:12px}
 .account{display:grid;grid-template-columns:48px 1fr auto;gap:12px;align-items:center;padding:10px;border-radius:12px;background:var(--surface-2)}
 .account-pic img,.account-pic .ph{width:48px;height:48px;border-radius:50%;object-fit:cover;display:block;background:var(--surface-3)}
 .account-main{display:flex;flex-direction:column;gap:4px;min-width:0}
@@ -1654,6 +1665,71 @@ function platformSync(p){
   const last=Math.max(0,...jobs.map(([,v])=>v.last_ok||0));
   return {bad:false,text:last?'Synced '+ago(last):'Waiting for first sync'};
 }
+// Options, as Home Assistant's options form has them; admins only. Saving reloads GameLedger.
+const OPTION_HELP={
+  idle_minutes:'When Steam reports you Away while a game is open for this long, that time is not counted.',
+  track_friends:'Turning this off deletes every stored friend.',
+  weekly_report:'Every Monday, sum up last week; on the first of each month, the month before. Each fires an event for automations.',
+  person:'When they sign in, the Games page opens on their stats, and Assist answers for them.',
+  workday:'Off on days off, such as one from the Workday integration. Without one, Saturday and Sunday count as days off.',
+  chores:'Each item ticked off adds bonus time for today, once per item.',
+  devices:'On while a Steam Deck or a streaming client is in use. Sessions played then are named after it.'};
+const DEVICE_DOMAINS=['binary_sensor','switch','input_boolean','media_player'];
+const entityName=id=>{const st=HASS.states&&HASS.states[id];return (st&&st.attributes&&st.attributes.friendly_name)||id;};
+const entitiesIn=domains=>Object.keys(HASS.states).filter(id=>domains.includes(id.split('.')[0]))
+  .sort((a,b)=>entityName(a).localeCompare(entityName(b)));
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+// After saving, GameLedger reloads: wait until it answers again, then load the page anew.
+async function whenReloaded(){
+  for(let i=0;i<20;i++){await wait(1000);try{await api('api/summary');break;}catch(e){}}
+  load();
+}
+function optionsSection(){
+  if(!(HASS.user&&HASS.user.is_admin))return null;
+  const box=h('div',{class:'opts'},h('p',{class:'muted',text:'Loading options…'}));
+  const status=h('p',{class:'muted look-note',role:'status','aria-live':'polite'});
+  const help=k=>OPTION_HELP[k]?h('small',{class:'muted',text:OPTION_HELP[k]}):null;
+  const draw=o=>{
+    const check=(k,label)=>h('label',{class:'opt check'},h('input',{type:'checkbox',checked:o[k],onchange:e=>{o[k]=e.target.checked;}}),
+      h('span',{},h('b',{text:label}),help(k)));
+    const minutes=(k,label,min,max)=>h('label',{class:'opt'},h('span',{},h('b',{text:label}),help(k)),
+      h('span',{class:'num'},h('input',{type:'number',min,max,step:5,value:o[k],'aria-label':label,
+        onchange:e=>{o[k]=Math.min(max,Math.max(min,Math.round((+e.target.value||min)/5)*5));e.target.value=o[k];}}),' min'));
+    const pick=(k,label,domains)=>{
+      const sel=h('select',{'aria-label':label,onchange:e=>{o[k]=e.target.value||null;}},h('option',{value:'',text:'None'}),
+        ...entitiesIn(domains).map(id=>h('option',{value:id,text:entityName(id)})));
+      if(o[k]&&!sel.querySelector(`option[value="${CSS.escape(o[k])}"]`))sel.append(h('option',{value:o[k],text:o[k]+' (missing)'}));
+      sel.value=o[k]||'';
+      return h('label',{class:'opt'},h('span',{},h('b',{text:label}),help(k)),sel);
+    };
+    const chips=h('div',{class:'chips'});
+    const add=h('select',{'aria-label':'Add a handheld or streaming device',onchange:e=>{
+      if(e.target.value&&o.devices.length<20&&!o.devices.includes(e.target.value))o.devices.push(e.target.value);drawDevices();}});
+    const drawDevices=()=>{
+      chips.replaceChildren(...o.devices.map(id=>h('span',{class:'chip'},entityName(id),
+        h('button',{class:'btn icon-btn','aria-label':'Remove '+entityName(id),text:'✕',onclick:()=>{o.devices=o.devices.filter(x=>x!==id);drawDevices();}}))));
+      add.replaceChildren(h('option',{value:'',text:'Add…'}),...entitiesIn(DEVICE_DOMAINS).filter(id=>!o.devices.includes(id)).map(id=>h('option',{value:id,text:entityName(id)})));
+    };
+    drawDevices();
+    box.replaceChildren(
+      check('show_panel','Show Games in the sidebar'),
+      check('track_friends','Track friends'),
+      check('weekly_report','Weekly and monthly reports'),
+      minutes('idle_minutes','Idle after',5,60),
+      pick('person','Person',['person']),
+      pick('workday','Workday sensor',['binary_sensor']),
+      pick('chores','Chore list',['todo']),
+      minutes('chore_minutes','Minutes per chore',5,120),
+      h('div',{class:'opt'},h('span',{},h('b',{text:'Handhelds and streaming'}),help('devices')),h('div',{class:'devs'},chips,add)),
+      h('div',{class:'look-row'},h('button',{class:'btn primary',text:'Save options',onclick:async()=>{
+        status.textContent='Saving…';
+        try{await ws('set_options',o);status.textContent='Saved. GameLedger is restarting with the new options.';whenReloaded();}
+        catch(e){status.textContent='Not saved: '+e.message;}}}),status));
+  };
+  ws('options').then(r=>draw(r.options),e=>box.replaceChildren(h('p',{class:'err',text:'Could not read the options: '+e.message})));
+  return h('section',{},h('h4',{text:'Options'}),box);
+}
+
 function openSettings(){
   const dlg=$('#settings');const close=()=>dlg.close();
   const status=h('p',{class:'muted look-note',role:'status','aria-live':'polite'});
@@ -1694,7 +1770,8 @@ function openSettings(){
       h('section',{},h('h4',{text:'Accounts'}),accounts,status,
         h('p',{class:'muted look-note',text:"Pictures show on this page and the dashboard cards. Epic Games has no picture of its own: use another account's or upload one."})),
       historyImport(),
-      h('section',{},h('h4',{text:'Sign-ins and options'}),
+      optionsSection(),
+      h('section',{},h('h4',{text:'Accounts and sign-ins'}),
         h('p',{class:'muted look-note'},'Add or remove accounts and sign in again from ',
           h('a',{href:'/config/integrations/integration/game_ledger',text:'Settings → Devices & services → GameLedger'}),'.'))),
     h('div',{class:'look-foot'},h('span',{class:'grow'}),h('button',{class:'btn primary',text:'Done',onclick:close}))));

@@ -8,6 +8,7 @@ All notable changes to GameLedger are listed here. The format follows
 
 ### Added
 
+- Admins can change every option from **Settings** on the Games page (sidebar, idle time, friends, reports, person, workday sensor, chore list, handhelds and streaming), checked the same way as Home Assistant's options form; GameLedger restarts with them and the page reloads.
 - A **Settings** button on the Games page: every account with its picture, name and sync state in one place, the Steam play history import (moved here from Look and feel, where it was hard to find), and a link to change accounts and sign-ins.
 - Profile pictures: give any account another account's picture (Epic Games has none of its own) or upload one; uploads are shrunk to 256 px in the browser and only real PNG, JPEG or WebP images are kept.
 

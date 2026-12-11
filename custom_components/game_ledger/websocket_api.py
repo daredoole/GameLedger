@@ -14,7 +14,24 @@ from homeassistant.util import dt as dt_util
 import voluptuous as vol
 
 from .access import may_change_notes
-from .const import CONF_PERSON, DOMAIN, NOTES_MAX, PRICE_MAX, SOURCES, STATUSES, STEAM
+from .config_flow import clean_options, current_options
+from .const import (
+    CONF_CHORE_MINUTES,
+    CONF_CHORES,
+    CONF_DEVICES,
+    CONF_IDLE_MINUTES,
+    CONF_PERSON,
+    CONF_SHOW_PANEL,
+    CONF_TRACK_FRIENDS,
+    CONF_WEEKLY_REPORT,
+    CONF_WORKDAY,
+    DOMAIN,
+    NOTES_MAX,
+    PRICE_MAX,
+    SOURCES,
+    STATUSES,
+    STEAM,
+)
 from .importers import IMPORT_MAX_BYTES, STEAM_LOG, parse_steam_process_log
 from .statistics import async_update_statistics
 
@@ -111,6 +128,8 @@ def async_register_commands(hass: HomeAssistant) -> None:
         ws_wrapped,
         ws_request_time,
         ws_set_avatar,
+        ws_options,
+        ws_set_options,
     ):
         websocket_api.async_register_command(hass, command)
 
@@ -440,3 +459,45 @@ async def ws_set_avatar(hass: HomeAssistant, connection: Any, msg: dict[str, Any
     )
     await data.coordinator.async_request_refresh()  # the cards follow
     connection.send_result(msg["id"], {"profiles": profiles})
+
+
+def _entity(*domains: str) -> Any:
+    """An entity id in one of these domains, or nothing."""
+    return vol.Any(None, vol.All(cv.entity_id, cv.entity_domain(list(domains))))
+
+
+DEVICE_DOMAINS = ("binary_sensor", "switch", "input_boolean", "media_player")
+OPTIONS: dict[Any, Any] = {
+    vol.Required(CONF_SHOW_PANEL): bool,
+    vol.Required(CONF_IDLE_MINUTES): vol.All(int, vol.Range(min=5, max=60)),
+    vol.Required(CONF_TRACK_FRIENDS): bool,
+    vol.Required(CONF_WEEKLY_REPORT): bool,
+    vol.Optional(CONF_PERSON): _entity("person"),
+    vol.Optional(CONF_WORKDAY): _entity("binary_sensor"),
+    vol.Optional(CONF_CHORES): _entity("todo"),
+    vol.Required(CONF_CHORE_MINUTES): vol.All(int, vol.Range(min=5, max=120)),
+    vol.Optional(CONF_DEVICES, default=list): vol.All(
+        [vol.All(cv.entity_id, cv.entity_domain(list(DEVICE_DOMAINS)))], vol.Length(max=20)
+    ),
+}
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/options", **ENTRY})
+@websocket_api.require_admin
+@websocket_api.async_response
+@_guard
+async def ws_options(hass: HomeAssistant, connection: Any, msg: dict[str, Any], data: GameLedgerData) -> None:
+    """The player's options, as the options form shows them."""
+    connection.send_result(msg["id"], {"options": current_options(data.ledger.entry.options)})
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/set_options", **ENTRY, **OPTIONS})
+@websocket_api.require_admin
+@websocket_api.async_response
+@_guard
+async def ws_set_options(hass: HomeAssistant, connection: Any, msg: dict[str, Any], data: GameLedgerData) -> None:
+    """Save the player's options, as the options form does; GameLedger reloads to use them."""
+    options = clean_options(msg)
+    entry = data.ledger.entry
+    hass.config_entries.async_update_entry(entry, options=options)
+    connection.send_result(msg["id"], {"options": current_options(entry.options)})

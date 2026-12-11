@@ -71,6 +71,7 @@ export async function open(page, opts = {}) {
     themes: opts.themes,
     route: opts.route,
     config: opts.config,
+    states: opts.states,
   };
   await page.addInitScript(
     ([c, storage]) => {

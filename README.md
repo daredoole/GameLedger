@@ -198,7 +198,7 @@ days: 14
 
 ## Settings and profile pictures
 
-The gear button on the **Games** page opens **Settings**: every account with its picture, name and when it last synced (or what went wrong), the Steam play history import for admins, and a link to change accounts and sign-ins.
+The gear button on the **Games** page opens **Settings**: every account with its picture, name and when it last synced (or what went wrong), the Steam play history import and every option for admins (the same ones as in Home Assistant's **Configure**; saving restarts GameLedger), and a link to change accounts and sign-ins.
 
 Each account can show its own picture, another account's (Epic Games has no picture of its own, so it can borrow your Steam or Xbox one), or one you upload. Uploads are cropped to a square and shrunk to 256 px in your browser, and only PNG, JPEG or WebP pictures up to 200 kB are kept, in GameLedger's database. Pictures show on the Games page and the dashboard cards. A player linked to a person can change only their own pictures, unless they are an admin.
 
