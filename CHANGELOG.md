@@ -8,6 +8,7 @@ All notable changes to GameLedger are listed here. The format follows
 
 ### Changed
 
+- The README covers every action, event, entity and option, with new screenshots of records and goals, year on year, Wrapped and screen time. A test keeps it that way.
 - Adding bonus time and answering requests need an administrator or an automation.
 - Steam Replay months are placed on about as many days as the month had sessions (unlock days first, the rest spaced evenly), not spread thinly across the whole month.
 

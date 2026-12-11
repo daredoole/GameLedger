@@ -22,6 +22,7 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from custom_components.game_ledger import records  # noqa: E402
 from custom_components.game_ledger.store import Store  # noqa: E402
 
 OUT = ROOT / "tools" / "preview" / "demo.json"
@@ -380,6 +381,13 @@ def main() -> None:
         time.time = lambda: fixed  # type: ignore[assignment]
     with tempfile.TemporaryDirectory() as tmp:
         store = build(Path(tmp) / "demo.db")
+        for key, details in DETAILS.items():  # as if their details had been opened: genres for the mix
+            store.cache("details:" + key.replace("/", ":", 1), details)
+        store.set_meta("records", records.merge({}, records.compute(store)))
+        store.set_goal("weekly_hours", 12)
+        store.set_goal("yearly_finished", 6)
+        for game in store.games()[1:3]:  # two finished this year
+            store.set_notes(game["platform"], game["id"], "beaten", 5, "", None)
         summary = store.summary()
         ok = {"ok": True, "last_ok": int(time.time()) - 120, "error": None, "action": None}
         summary["configured"] = {"steam": True, "xbox": True, "psn": True, "epic": True}
@@ -408,6 +416,7 @@ def main() -> None:
                 "xbox/1A2B3C4D/2533000000000001": {"unlocks": unlocks(store, "xbox", "1A2B3C4D", 3)},
                 f"psn/PPSA10001/{PSN_FRIEND[0]}": {"unlocks": unlocks(store, "psn", "PPSA10001", 2)},
             },
+            "wrapped": {str(year): store.year_review(year) for year in (2025, 2026)},
             "generated_at": int(time.time()),
         }
         store.close()
