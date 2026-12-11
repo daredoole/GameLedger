@@ -6,7 +6,7 @@ from typing import Final
 
 DOMAIN: Final = "game_ledger"
 NAME: Final = "GameLedger"
-VERSION: Final = "0.13.0"
+VERSION: Final = "0.14.0"
 
 STEAM: Final = "steam"
 XBOX: Final = "xbox"
