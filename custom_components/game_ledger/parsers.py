@@ -628,8 +628,21 @@ def parse_xbox_unlocks(data: Any, title_id: str) -> dict[str, int]:
     return {a["id"]: (a["unlocked_at"] or 1) if a["unlocked"] else 0 for a in parse_xbox_achievements(data, title_id)}
 
 
-def parse_xbox_presence(data: Any) -> tuple[str | None, str | None]:
-    """(title_id, name) of the game in the foreground, or (None, None)."""
+# Xbox presence device types; others (unknown or new) are left unnamed.
+XBOX_DEVICES = {
+    "scarlett": "Xbox Series X|S",
+    "xboxone": "Xbox One",
+    "xbox360": "Xbox 360",
+    "windowsonecore": "PC",
+    "win32": "PC",
+    "android": "Phone or tablet",
+    "ios": "Phone or tablet",
+    "web": "Browser",
+}
+
+
+def parse_xbox_presence(data: Any) -> tuple[str | None, str | None, str | None]:
+    """(title_id, name, device) of the game in the foreground, or (None, None, None)."""
     for item in walk(data):
         titles = item.get("titles")
         for title in titles if isinstance(titles, list) else []:
@@ -637,8 +650,27 @@ def parse_xbox_presence(data: Any) -> tuple[str | None, str | None]:
             title_id = title.get("id") or title.get("titleId")
             name = title.get("name") or ""
             if title_id and place in ("full", "fill") and name.lower() not in XBOX_SHELL_TITLES:
-                return str(title_id), name
-    return None, None
+                return str(title_id), name, XBOX_DEVICES.get(str(item.get("type") or "").lower())
+    return None, None, None
+
+
+# Steam persona state flags (EPersonaStateFlag) that say how the client is running.
+STEAM_FLAG_VR = 2048
+STEAM_FLAG_TENFOOT = 1024  # Big Picture, which is also the Steam Deck's interface
+STEAM_FLAG_REMOTE_PLAY_TOGETHER = 8
+
+
+def steam_device(flags: Any) -> str | None:
+    """A device name from Steam's persona state flags, when they say something."""
+    if not isinstance(flags, int) or isinstance(flags, bool):
+        return None
+    if flags & STEAM_FLAG_VR:
+        return "VR"
+    if flags & STEAM_FLAG_TENFOOT:
+        return "Steam Deck or Big Picture"
+    if flags & STEAM_FLAG_REMOTE_PLAY_TOGETHER:
+        return "Remote Play Together"
+    return None
 
 
 # ---- Epic Games -----------------------------------------------------------------
@@ -706,6 +738,7 @@ def parse_epic_playtime(data: Any) -> dict[str, int]:
 
 # ---- PlayStation ------------------------------------------------------------------
 PSN_DEVICES = {"ps5_native_game": "PS5", "ps4_game": "PS4", "pspc_game": "PC"}
+PSN_PLATFORMS = {"ps5": "PS5", "ps4": "PS4"}  # presence formats and platforms
 PSN_TROPHY_POINTS = {"bronze": 15, "silver": 30, "gold": 90, "platinum": 300}
 _PSN_DURATION = re.compile(r"^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?)?$")
 
@@ -772,13 +805,15 @@ def parse_psn_profile(data: Any) -> dict[str, Any]:
     return {"name": data.get("onlineId"), "avatar": avatar}
 
 
-def parse_psn_presence(data: Any) -> tuple[str | None, str | None, bool]:
-    """(title id, title name, online) from a basic presence."""
+def parse_psn_presence(data: Any) -> tuple[str | None, str | None, bool, str | None]:
+    """(title id, title name, online, console) from a basic presence."""
     presence = (data or {}).get("basicPresence") or data or {}
-    online = str((presence.get("primaryPlatformInfo") or {}).get("onlineStatus")).lower() == "online"
+    primary = presence.get("primaryPlatformInfo") or {}
+    online = str(primary.get("onlineStatus")).lower() == "online"
     game = next(iter(presence.get("gameTitleInfoList") or []), None) or {}
     title_id = psn_title_id(game.get("npTitleId"))
-    return (title_id, game.get("titleName"), online) if title_id and online else (None, None, online)
+    console = PSN_PLATFORMS.get(str(game.get("format") or primary.get("platform") or "").lower())
+    return (title_id, game.get("titleName"), online, console) if title_id and online else (None, None, online, None)
 
 
 def parse_psn_trophy_level(data: Any) -> int | None:
@@ -856,7 +891,7 @@ def parse_psn_friends(account_ids: list[str], profiles: Any, presences: Any) -> 
         if not re.fullmatch(r"\d{1,20}", str(account_id)) or not isinstance(profile, dict):
             continue
         presence = by_id.get(str(account_id)) or {}
-        game_id, game_name, online = parse_psn_presence(presence)
+        game_id, game_name, online, _device = parse_psn_presence(presence)
         info = parse_psn_profile(profile)
         status = f"Playing {game_name}" if game_name else ("Online" if online else "Offline")
         out.append(

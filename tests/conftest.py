@@ -181,7 +181,7 @@ def stub_xbox() -> MagicMock:
         ]
     )
     client.minutes = AsyncMock(return_value={"1234": 90})
-    client.presence = AsyncMock(return_value=(None, None))
+    client.presence = AsyncMock(return_value=(None, None, None))
     client.achievements = AsyncMock(return_value=[])
     client.budget_left = MagicMock(return_value=100)
     client.friends = AsyncMock(return_value=[friend("2600", "XPal", score=5000)])
@@ -246,7 +246,7 @@ def stub_psn() -> MagicMock:
     client.budget_left = MagicMock(return_value=200)
     client.profile = AsyncMock(return_value={"name": "StarPilot", "avatar": "https://p.test/a.png", "level": 12})
     client.titles = AsyncMock(return_value=[dict(PSN_TITLE)])
-    client.presence = AsyncMock(return_value=("PPSA00001", "Astro Trail", True))
+    client.presence = AsyncMock(return_value=("PPSA00001", "Astro Trail", True, None))
     client.trophy_sets = AsyncMock(return_value={"PPSA00001": ("NPWR00001_00", "trophy2")})
     client.trophies = AsyncMock(return_value=[dict(t) for t in PSN_TROPHIES])
     client.friends = AsyncMock(return_value=[friend("5555", "Comet", game_id="PPSA00001", game_name="Astro Trail")])

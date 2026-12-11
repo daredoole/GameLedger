@@ -60,7 +60,7 @@ async def test_setup_syncs_and_creates_entities(hass, deps, clients):
 
 async def test_now_playing_and_periodic_sync(hass, deps, clients):
     entry = await setup(hass)
-    clients.xbox.presence.return_value = ("1234", "Forza")
+    clients.xbox.presence.return_value = ("1234", "Forza", None)
     entry.runtime_data.ledger.jobs["xbox_presence"].due = 0
     async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=11))
     await hass.async_block_till_done(wait_background_tasks=True)

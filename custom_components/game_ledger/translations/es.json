@@ -152,7 +152,8 @@
           "person": "Persona",
           "workday": "Sensor de día laborable",
           "chores": "Lista de tareas",
-          "chore_minutes": "Minutos por tarea"
+          "chore_minutes": "Minutos por tarea",
+          "devices": "Portátiles y streaming"
         },
         "data_description": {
           "idle_minutes": "Si Steam te muestra como Ausente durante este tiempo con un juego abierto, ese tiempo no cuenta (por ejemplo, un juego que se colgó y dejó abierto su lanzador).",
@@ -161,7 +162,8 @@
           "person": "La persona a la que pertenecen estos juegos. Cuando inicia sesión, la página Games se abre con sus estadísticas y Assist responde por ella a «cuánto he jugado».",
           "workday": "Un sensor binario que está apagado los días libres, como uno de la integración Workday con tus festivos. Esos días se aplica el límite de fines de semana y festivos. Sin él, sábado y domingo cuentan como días libres.",
           "chores": "Una lista de tareas pendientes. Cada elemento marcado añade tiempo extra para hoy, una vez por elemento. Los que ya estaban hechos al elegir la lista no cuentan.",
-          "chore_minutes": "Tiempo extra por cada tarea terminada."
+          "chore_minutes": "Tiempo extra por cada tarea terminada.",
+          "devices": "Entidades que están encendidas mientras se usa una Steam Deck o un cliente de streaming (Moonlight, GeForce NOW, Steam Link). Una sesión jugada mientras una está encendida lleva su nombre."
         }
       }
     }

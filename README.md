@@ -129,7 +129,7 @@ Polling Epic more often would not make it more precise: Epic only reports a life
 
 | Entity | Example | Notes |
 |---|---|---|
-| `sensor.gameledger_now_playing` | `Starfall Tactics` | Cover art as the entity picture; `source` and `since` attributes. |
+| `sensor.gameledger_now_playing` | `Starfall Tactics` | Cover art as the entity picture; `source`, `since` and `played_on` attributes. |
 | `binary_sensor.gameledger_playing` | `on` | Also one per account that reports live play (Steam, Xbox, PlayStation, Nintendo Switch, RetroAchievements, PC games). |
 | `sensor.gameledger_play_time_today` | `1.5 h` | Also per account. Resets at midnight. |
 | `sensor.gameledger_play_time_this_week` | `9.2 h` | Week starts on Monday. |
@@ -278,7 +278,7 @@ GameLedger fires these events. Each Steam, Xbox and PlayStation device offers th
 
 | Event | Data |
 |---|---|
-| `game_ledger_session_started` | `entry_id`, `platform`, `platform_name`, `game_id`, `game`, `started_at`, `device_id` |
+| `game_ledger_session_started` | `entry_id`, `platform`, `platform_name`, `game_id`, `game`, `started_at`, `played_on` (see [Where you play](#where-you-play)), `device_id` |
 | `game_ledger_session_ended` | The same, plus `ended_at` and `minutes` |
 | `game_ledger_weekly_report` | `entry_id`, `player`, `title`, `message`, `week_start`, `week_end`, `minutes`, `previous_minutes`, `change_minutes`, `days_played`, `platforms`, `top_games`, `busiest_day`, `achievements`, `longest_session`, `device_id` (the GameLedger device) |
 | `game_ledger_achievement_unlocked` | `entry_id`, `platform`, `platform_name`, `game_id`, `game`, `achievement`, `description`, `icon`, `rarity`, `score`, `tier` (PlayStation), `unlocked_at`, `device_id` |
@@ -338,6 +338,15 @@ automation:
 
 **GameLedger backlog nudge** suggests a random game from your **Backlog** list at a time and on days you choose (Friday to Sunday at 19:00 by default), unless a game is already being played.
 
+## Where you play
+
+Each session records the device it was played on when that is known, shown in the game's sessions, the session calendar, the `played_on` attribute and event data, and as hours per device on the Games page:
+
+- **Xbox** reports the device: Xbox Series X|S, Xbox One, PC, a phone or tablet (Xbox Cloud Gaming or Remote Play), or a browser.
+- **PlayStation** reports PS5 or PS4.
+- **Steam** reports when it runs in Big Picture, which is also how a Steam Deck runs (`Steam Deck or Big Picture`), in VR, or with Remote Play Together.
+- **Your own entities**: pick **Handhelds and streaming** in the options. While one of them is on (or playing), sessions on any account are named after it. Use anything that is on only while that device is played: a Steam Deck's own entity, a template binary sensor for a Moonlight or Sunshine stream, a Steam Link or a TV's GeForce NOW app as a media player. The first one on, in the order chosen, wins over what the platform reports.
+
 ## Options
 
 **Settings → Devices & services → GameLedger → Configure**
@@ -347,6 +356,7 @@ automation:
 - **Weekly and monthly reports**: sum up last week every Monday at 9:00, and last month on the first (on by default).
 - **Person**: the Home Assistant person this player is, so the Games page opens on their own stats.
 - **Workday sensor**: a binary sensor that is off on days off, such as one from the Workday integration, so holidays get the weekend and holiday limit.
+- **Handhelds and streaming**: entities that are on while a Steam Deck or a streaming client is in use (see [Where you play](#where-you-play)).
 - **Chore list** and **Minutes per chore**: a to-do list whose ticked-off items earn bonus time (see [Screen time](#screen-time)).
 - **Track friends**: show your Steam, Xbox and PlayStation friends and compare games with them (on by default). Turning it off deletes the friend data GameLedger has stored.
 

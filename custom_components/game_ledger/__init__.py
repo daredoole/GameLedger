@@ -38,6 +38,7 @@ from .const import (
     CONF_CHORE_MINUTES,
     CONF_CHORES,
     CONF_DB,
+    CONF_DEVICES,
     CONF_EPIC_TOKEN,
     CONF_GOG_TOKEN,
     CONF_IDLE_MINUTES,
@@ -268,6 +269,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: GameLedgerConfigEntry) -
         retro=RetroClient(session, data[CONF_RETRO_USER], data[CONF_RETRO_KEY]) if RETRO in sources else None,
         idle_minutes=entry.options.get(CONF_IDLE_MINUTES, DEFAULT_IDLE_MINUTES),
         friends=entry.options.get(CONF_TRACK_FRIENDS, True),
+        devices=entry.options.get(CONF_DEVICES) or [],
     )
     if not entry.options.get(CONF_TRACK_FRIENDS, True):  # turned off: keep nothing about other players
         await hass.async_add_executor_job(store.clear_friends)

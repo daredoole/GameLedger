@@ -70,7 +70,7 @@ Records and recaps first, since the yearly recap builds on them.
 
 - [ ] A Playnite add-on that reports to Home Assistant, covering EA, Ubisoft, Battle.net, Amazon, itch.io and emulators at once.
 - [x] RetroAchievements.
-- [ ] Steam Deck and game-streaming sessions.
+- [x] Steam Deck and game-streaming sessions.
 - [ ] PlayStation and GOG out of preview once checked on live accounts.
 
 ## 1.0: polish and reach

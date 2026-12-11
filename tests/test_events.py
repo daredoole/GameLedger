@@ -37,7 +37,10 @@ def capture(hass: HomeAssistant) -> dict[str, list[Any]]:
 
 def test_presence_reports_sessions_that_start_and_end(store: Store):
     assert store.presence(STEAM, "10", "Alpha", 1000, 300) == [
-        ("session_started", {"platform": STEAM, "game_id": "10", "name": "Alpha", "start": 1000, "end": 1000})
+        (
+            "session_started",
+            {"platform": STEAM, "game_id": "10", "name": "Alpha", "start": 1000, "end": 1000, "device": None},
+        )
     ]
     assert store.presence(STEAM, "10", "Alpha", 1060, 300) == []  # still playing
     (ended, started) = store.presence(STEAM, "20", "Beta", 1120, 300)  # switched game
@@ -104,21 +107,23 @@ async def test_sessions_fire_with_the_platform_device(hass, entry, store: Store,
         "game_id": "PPSA00001",
         "game": "Astro Trail",
         "started_at": started.data["started_at"],
+        "played_on": None,
         "device_id": psn_device.id,
     }
     assert started.data["started_at"].endswith("+00:00")
     clock.tick(4000)
-    psn.presence.return_value = (None, None, True)
+    psn.presence.return_value = (None, None, True, None)
     await ledger.psn_presence()
     await hass.async_block_till_done()
     (ended,) = events[ENDED]
     assert ended.data["minutes"] == 0 and ended.data["game"] == "Astro Trail" and "ended_at" in ended.data
 
     xbox = stub_xbox()
-    xbox.presence.return_value = ("1A2B3C4D", "Gamma")
+    xbox.presence.return_value = ("1A2B3C4D", "Gamma", "Xbox Series X|S")
     await Ledger(hass, entry, store, xbox=xbox, idle_minutes=10).xbox_presence()
     await hass.async_block_till_done()
     assert events[STARTED][-1].data["game"] == "Gamma"
+    assert events[STARTED][-1].data["played_on"] == "Xbox Series X|S"
     assert "device_id" not in events[STARTED][-1].data  # no Xbox device: still fired, just unmatched
 
 

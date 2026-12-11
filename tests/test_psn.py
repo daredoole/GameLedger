@@ -138,17 +138,22 @@ def test_parse_psn_profile_presence_and_level():
     playing = {
         "basicPresence": {
             "primaryPlatformInfo": {"onlineStatus": "online"},
-            "gameTitleInfoList": [{"npTitleId": "PPSA00001_00", "titleName": "Astro Trail"}],
+            "gameTitleInfoList": [{"npTitleId": "PPSA00001_00", "titleName": "Astro Trail", "format": "PS5"}],
         }
     }
-    assert parse_psn_presence(playing) == ("PPSA00001", "Astro Trail", True)
+    assert parse_psn_presence(playing) == ("PPSA00001", "Astro Trail", True, "PS5")
+    on_ps4 = {
+        "primaryPlatformInfo": {"onlineStatus": "online", "platform": "ps4"},
+        "gameTitleInfoList": [{"npTitleId": "CUSA00001_00", "titleName": "Old Trail"}],
+    }
+    assert parse_psn_presence(on_ps4) == ("CUSA00001", "Old Trail", True, "PS4")
     online = {"primaryPlatformInfo": {"onlineStatus": "online"}, "gameTitleInfoList": []}
-    assert parse_psn_presence(online) == (None, None, True)
+    assert parse_psn_presence(online) == (None, None, True, None)
     stale = {"primaryPlatformInfo": {"onlineStatus": "offline"}, "gameTitleInfoList": [{"npTitleId": "PPSA00001_00"}]}
-    assert parse_psn_presence(stale) == (None, None, False)
+    assert parse_psn_presence(stale) == (None, None, False, None)
     odd = {"primaryPlatformInfo": {"onlineStatus": "online"}, "gameTitleInfoList": [{"npTitleId": "bad"}]}
-    assert parse_psn_presence(odd) == (None, None, True)
-    assert parse_psn_presence(None) == (None, None, False)
+    assert parse_psn_presence(odd) == (None, None, True, None)
+    assert parse_psn_presence(None) == (None, None, False, None)
 
     assert parse_psn_trophy_level({"trophyLevel": 312}) == 312
     assert parse_psn_trophy_level({"trophyLevel": "45"}) == 45
@@ -500,7 +505,7 @@ async def test_psn_presence_trophies_friends_unlocks_details():
             "/catalog/v2/titles/PPSA00009_00/concepts": FakeResponse(404, None),
         }
     )
-    assert await client.presence() == ("PPSA00001", "Astro Trail", True)
+    assert await client.presence() == ("PPSA00001", "Astro Trail", True, None)
     ids = [f"PPSA0000{i}" for i in range(1, 8)]
     assert await client.trophy_sets(ids) == {"PPSA00001": ("NPWR00001_00", "trophy2")}
     batches = [c[2]["params"]["npTitleIds"] for c in session.calls if "titles/trophyTitles" in c[1]]
@@ -637,7 +642,7 @@ def test_older_databases_gain_the_tier_column(tmp_path):
     db.close()
     store = Store(path, ZoneInfo("UTC"))
     assert "tier" in {r["name"] for r in store.q("PRAGMA table_info(achievements)")}
-    assert store.one("PRAGMA user_version")["user_version"] == 4
+    assert store.one("PRAGMA user_version")["user_version"] == 5
     store.close()
     Store(path, ZoneInfo("UTC")).close()  # already current: nothing to do
 

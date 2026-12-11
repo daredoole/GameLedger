@@ -218,7 +218,7 @@ async def test_xbox_sync(hass, entry, store, clock):
     assert await ledger.xbox_minutes() == 0  # only titles played in the last 45 days now
     xbox.minutes.assert_not_awaited()
 
-    xbox.presence.return_value = ("1234", "Forza")
+    xbox.presence.return_value = ("1234", "Forza", None)
     assert await ledger.xbox_presence() == "Forza"
     assert store.live()[0]["game_id"] == "1234"
 

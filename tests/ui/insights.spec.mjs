@@ -105,3 +105,48 @@ test("partial years and nothing to compare", async ({ page }) => {
   }
   await noErrors(page);
 });
+
+test("where you play: hours per device, and the device in a game's sessions", async ({ page }) => {
+  await open(page, {
+    data: data((d) => {
+      d.summary.mix = MIX;
+      d.summary.devices = [
+        { device: "Steam Deck", sessions: 12, hours: 20 },
+        { device: "Moonlight", sessions: 1, hours: 5 },
+        { device: "Nothing yet", sessions: 1, hours: 0 },
+      ];
+      const g = d.game["xbox/1A2B3C4D"];
+      g.sessions = [
+        {
+          start: g.sessions[0]?.start ?? 1796860000,
+          end: (g.sessions[0]?.start ?? 1796860000) + 3600,
+          source: null,
+          device: "Steam Deck",
+        },
+      ];
+    }),
+  });
+  const devices = rows(page, "Where you play");
+  await expect(devices).toHaveCount(2);
+  await expect(devices.nth(0)).toContainText("Steam Deck12 sessions20h");
+  await expect(devices.nth(1)).toContainText("Moonlight1 session5h");
+  await expect(devices.nth(1).locator(".bar i")).toHaveAttribute("style", /width: 25%/);
+  await devices.nth(0).focus();
+  await expect(page.locator("#tip")).toContainText("last 12 months");
+  await devices.nth(0).blur();
+  await devices.nth(1).hover();
+  await expect(page.locator("#tip")).toContainText("Moonlight");
+  await page.mouse.move(0, 0);
+  await expect(section(page).locator(".mix-note").last()).toHaveText(
+    "Last 12 months, every account, where the device is known.",
+  );
+  await page.locator("#library .tile", { hasText: "Velocity Circuit" }).click();
+  await expect(page.locator("#modal .sessions span").first()).toContainText("1h 0m · Steam Deck");
+  await noErrors(page);
+});
+
+test("no devices known: no Where you play", async ({ page }) => {
+  await open(page, { data: data((d) => ((d.summary.mix = MIX), (d.summary.devices = []))) });
+  await expect(section(page).locator(".mix-block", { hasText: "Where you play" })).toHaveCount(0);
+  await noErrors(page);
+});

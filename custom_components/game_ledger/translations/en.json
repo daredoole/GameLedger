@@ -108,7 +108,7 @@
     "step": {
       "init": {
         "title": "GameLedger options",
-        "data": { "show_panel": "Show Games in the sidebar", "idle_minutes": "Idle after", "track_friends": "Track friends", "weekly_report": "Weekly and monthly reports", "person": "Person", "workday": "Workday sensor", "chores": "Chore list", "chore_minutes": "Minutes per chore" },
+        "data": { "show_panel": "Show Games in the sidebar", "idle_minutes": "Idle after", "track_friends": "Track friends", "weekly_report": "Weekly and monthly reports", "person": "Person", "workday": "Workday sensor", "chores": "Chore list", "chore_minutes": "Minutes per chore", "devices": "Handhelds and streaming" },
         "data_description": {
           "idle_minutes": "When Steam reports you Away while a game is open for this long, that time is not counted (for example a crashed game whose launcher stayed open).",
           "track_friends": "Show your Steam, Xbox and PlayStation friends, what they are playing and how your play time and achievements compare. Turning this off deletes every stored friend.",
@@ -116,7 +116,8 @@
           "person": "The person these games belong to. When they sign in, the Games page opens on their stats, and Assist answers \"how long have I played\" for them.",
           "workday": "A binary sensor that is off on days off, such as one from the Workday integration with your holidays. On those days the weekend and holiday limit applies. Without one, Saturday and Sunday count as days off.",
           "chores": "A to-do list of chores. Each item ticked off adds bonus time for today, once per item. Items already done when you pick the list do not count.",
-          "chore_minutes": "Bonus time for each chore finished."
+          "chore_minutes": "Bonus time for each chore finished.",
+          "devices": "Entities that are on while a Steam Deck or a streaming client (Moonlight, GeForce NOW, Steam Link) is in use. A session played while one is on is named after it."
         }
       }
     }

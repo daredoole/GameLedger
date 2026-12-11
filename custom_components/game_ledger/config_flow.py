@@ -47,6 +47,7 @@ from .const import (
     CONF_CHORE_MINUTES,
     CONF_CHORES,
     CONF_DB,
+    CONF_DEVICES,
     CONF_EPIC_CODE,
     CONF_EPIC_TOKEN,
     CONF_GOG_CODE,
@@ -559,6 +560,7 @@ class GameLedgerOptionsFlow(OptionsFlow):
                     **({CONF_WORKDAY: user_input[CONF_WORKDAY]} if user_input.get(CONF_WORKDAY) else {}),
                     **({CONF_CHORES: user_input[CONF_CHORES]} if user_input.get(CONF_CHORES) else {}),
                     CONF_CHORE_MINUTES: int(user_input[CONF_CHORE_MINUTES]),
+                    **({CONF_DEVICES: user_input[CONF_DEVICES]} if user_input.get(CONF_DEVICES) else {}),
                 }
             )
         options = self.config_entry.options
@@ -587,6 +589,11 @@ class GameLedgerOptionsFlow(OptionsFlow):
                     CONF_CHORE_MINUTES, default=options.get(CONF_CHORE_MINUTES, DEFAULT_CHORE_MINUTES)
                 ): NumberSelector(
                     NumberSelectorConfig(min=5, max=120, step=5, unit_of_measurement="min", mode=NumberSelectorMode.BOX)
+                ),
+                vol.Optional(CONF_DEVICES, description={"suggested_value": options.get(CONF_DEVICES)}): EntitySelector(
+                    EntitySelectorConfig(
+                        domain=["binary_sensor", "switch", "input_boolean", "media_player"], multiple=True
+                    )
                 ),
             }
         )

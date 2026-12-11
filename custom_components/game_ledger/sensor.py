@@ -158,7 +158,7 @@ class LedgerSensor(GameLedgerEntity, SensorEntity):
 
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:
-        """Game, source and start of the current session; platform and minutes of the week's top game."""
+        """Game, source, device and start of the current session; platform and minutes of the week's top game."""
         if self.entity_description.key.startswith("goal_"):
             goal = (self.values.get("goals") or {}).get(self.entity_description.key.removeprefix("goal_"))
             return {k: goal[k] for k in ("target", "current", "period")} if goal else None
@@ -171,4 +171,5 @@ class LedgerSensor(GameLedgerEntity, SensorEntity):
         return {
             "source": self.source or self.values.get("playing_platform"),
             "since": datetime.fromtimestamp(since, UTC).isoformat() if since else None,
+            "played_on": self.values.get("device"),
         }

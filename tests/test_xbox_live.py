@@ -92,7 +92,7 @@ async def test_signs_in_through_the_xbox_integration_and_routes_every_call(hass:
         assert (await client.titles())[0]["name"] == "Halo"
         assert await client.titles_of("99") == []
         assert await client.minutes(XUID, ["1"]) == {"1": 9}
-        assert await client.presence(XUID) == ("1", "Halo")
+        assert await client.presence(XUID) == ("1", "Halo", None)
         assert (await client.achievements(XUID, "1", False))[0]["id"] == "2"
         assert (await client.achievements(XUID, "1", True))[0]["id"] == "2"
         assert (await client.friends())[0]["name"] == "Pal"
