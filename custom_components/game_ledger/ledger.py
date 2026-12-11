@@ -166,6 +166,8 @@ class Ledger:
         if pc:
             self._add("pc", PC_POLL, self.pc_running)
         self._add("estimates", 1800, self.estimates)
+        if steam or xbox or psn or epic:
+            self._add("genres", 3600, self.fill_genres)
 
     def _add(self, name: str, interval: int, run: Callable[[], Awaitable[Any]]) -> None:
         self.jobs[name] = Job(name, interval, run)
@@ -708,12 +710,20 @@ class Ledger:
 
     async def details(self, platform: str, game_id: str) -> dict[str, Any]:
         """Store facts (release date, studios, genres, screenshots) and news; None where a source has none."""
-        details = news = None
+        news = None
+        details = await self.store_details(platform, game_id)
+        if platform == STEAM and self.steam:
+            steam = self.steam
+            news = await self._cached(f"news:{platform}:{game_id}", NEWS_TTL, lambda: steam.news(game_id))
+        return {"details": details, "news": news}
+
+    async def store_details(self, platform: str, game_id: str) -> dict[str, Any] | None:
+        """Store facts for one game, cached; None where its source has none."""
+        details = None
         key = f"{platform}:{game_id}"
         if platform == STEAM and self.steam:
             steam = self.steam
             details = await self._cached("details:" + key, DETAILS_TTL, lambda: steam.details(game_id))
-            news = await self._cached("news:" + key, NEWS_TTL, lambda: steam.news(game_id))
         elif platform == XBOX and self.xbox:
             xbox = self.xbox
             details = await self._cached("details:" + key, DETAILS_TTL, lambda: xbox.details(game_id))
@@ -725,7 +735,17 @@ class Ledger:
             ids = (await self.db(self.store.meta, "epic_catalog_ids", {})).get(game_id)
             if ids:
                 details = await self._cached("details:" + key, DETAILS_TTL, lambda: epic.details(*ids))
-        return {"details": details, "news": news}
+        return details
+
+    async def fill_genres(self, limit: int = 5) -> int:
+        """Store details (for their genres) of the most played games not looked up yet, a few each hour."""
+        platforms = tuple(p for p in (STEAM, XBOX, PSN, EPIC) if getattr(self, p))
+        done = 0
+        for row in await self.db(self.store.genre_queue, platforms, limit, now() - DETAILS_TTL):
+            await self.store_details(row["platform"], row["game_id"])
+            await self.db(self.store.cache, f"tried:{row['platform']}:{row['game_id']}", True)
+            done += 1
+        return done
 
     async def backgrounds(self, source: str, query: str = "", page: int = 1) -> dict[str, Any]:
         """Backgrounds for the panel: the Steam profile's and its games' Points Shop, or a wallpaper search."""
