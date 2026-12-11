@@ -110,10 +110,11 @@ await import("./game-ledger-panel.js");
 const panel = document.createElement("game-ledger-panel");
 document.body.append(panel);
 // The panel loads after the browser's initial jump to the fragment.
-if (location.hash === "#collection") {
+if (location.hash === "#collection" || location.hash === "#wrapped") {
   const ready = new MutationObserver(() => {
     ready.disconnect();
-    panel.querySelector('button[aria-controls="collection"]').click();
+    const target = location.hash === "#wrapped" ? "#wrapped-open" : 'button[aria-controls="collection"]';
+    panel.querySelector(target).click();
   });
   ready.observe(panel.querySelector("#library"), { childList: true });
 }

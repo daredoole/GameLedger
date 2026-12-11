@@ -42,7 +42,7 @@ hours per day and week, what you're playing now, achievements, friends and lifet
 - **The whole household.** Add a player for each person, each with their own accounts, history, devices, daily limit and curfew. The Games page switches between them and opens on your own stats.
 - **Records, milestones and goals.** Your longest session, best day and longest streak, milestones such as 500 hours played, and weekly and yearly goals with progress, on the Games page and as events.
 - **Year on year.** Genres and time of day this year against last.
-- **Wrapped.** Your year in games to scroll through: hours and days played, top games, your busiest month and day, streak and longest session, genres and time of day, achievements and the rarest one, and a card to save or share as an image (numbers and game names only).
+- **Wrapped.** Watch your year in games unfold as an illustrated slideshow. See how close your top two games were, which platform got the most time, your busiest month, your longest streak and session, and your rarest unlock. Your play style comes with the numbers behind it.
 - **Weekly and monthly reports.** Every Monday morning: last week's play time and how it compares, the most played game, the busiest day and achievements, sent to your phone by a blueprint; on the first of the month, the same for last month. With several players, one household summary too.
 - **Voice.** Ask Assist how long you've played today or what a friend is playing.
 - **Screen time.** A daily limit, a separate one for weekends and holidays, and a curfew, with time-left and over-limit sensors and a blueprint that warns, then pauses the console through its own integration. Bonus time at the press of a button, earned by ticking off chores, or asked for from the Games page and approved from a parent's phone.
@@ -71,7 +71,9 @@ hours per day and week, what you're playing now, achievements, friends and lifet
 <td width="40%"><img src="docs/images/wrapped.webp" alt="A Wrapped share image: hours of play, top game, longest streak, achievements, top genre and play per month"></td>
 <td>
 
-**Wrapped** opens from the Year on year section. Scroll through your year, then save or share it as an image like this one. The image has your numbers and game names, nothing else.
+Open **Wrapped** under **Year on year** and pick this year or last year. Press Play to watch, or use the arrows, swipe or scroll to move at your own pace. Select a month to see its total. Save the final poster or share it on supported devices. GameLedger draws the image locally without your account name, avatar or notes.
+
+[Try Wrapped with fictional games](https://daredoole.github.io/GameLedger/demo/#wrapped)
 
 </td>
 </tr>

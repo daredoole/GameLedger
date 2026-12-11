@@ -32,6 +32,7 @@ test("year on year", async ({ page }) => {
 test("wrapped", async ({ page }) => {
   await open(page, { data: demo(), now });
   await page.locator("#wrapped-open").click();
+  await page.locator("#wrapped .wr-track button").last().click();
   const save = page.locator("#wrapped").getByRole("link", { name: "Save image" });
   await expect(save).toHaveAttribute("href", /^blob:/);
   // The share image itself, as people would post it.

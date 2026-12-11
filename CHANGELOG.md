@@ -6,6 +6,10 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Wrapped tells your year in games through illustrated slides. Watch at your own pace, compare your top games and platforms, explore monthly totals and save a new share poster.
+
 ## [0.13.0] - 2026-12-11
 
 ### Added

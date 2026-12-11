@@ -99,3 +99,15 @@ test("a link to the library lands on the collection after the demo loads", async
   await expect(page.locator("#library button").first()).toBeInViewport();
   await expect(page.locator("#collection")).toBeFocused();
 });
+
+test("the Wrapped link opens the year picker even if the demo has no review yet", async ({ page }) => {
+  const { missing, errors } = await serve(page);
+  await page.goto("http://site.test/");
+  await page.getByRole("link", { name: "Try Wrapped" }).click();
+  await expect(page.locator("#wrapped")).toBeVisible();
+  await expect(page.locator("#wrapped .years button")).toHaveCount(2);
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#wrapped")).toBeHidden();
+  expect(errors).toEqual([]);
+  expect(missing).toEqual([]);
+});
