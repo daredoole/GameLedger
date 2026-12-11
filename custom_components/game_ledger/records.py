@@ -100,6 +100,26 @@ def _game(platform: str) -> dict[str, str]:
     return {"platform": platform, "platform_name": SOURCE_NAMES[platform]}
 
 
+def merge(seen: dict[str, Any], found: dict[str, Any]) -> dict[str, Any]:
+    """`found`, never below what was seen: a source failing for a while must not lower a record or a level."""
+    old_records = seen.get("records", {})
+    kept = {
+        key: record if record["value"] >= old_records.get(key, {}).get("value", 0) else old_records[key]
+        for key, record in found["records"].items()
+    }
+    old = seen.get("milestones", {})
+    milestones = {
+        key: max(found["milestones"][key], old.get(key, 0))
+        for key in ("total_hours", "achievements", "completed_games")
+    }
+    old_games = old.get("game_hours", {})
+    milestones["game_hours"] = {
+        ref: game | {"level": max(game["level"], (old_games.get(ref) or {}).get("level", 0))}
+        for ref, game in found["milestones"]["game_hours"].items()
+    }
+    return {"records": {**old_records, **kept}, "milestones": {**old, **milestones}}
+
+
 def changes(seen: dict[str, Any], found: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
     """Events for records beaten and milestones reached since `seen`: (event, data)."""
     out: list[tuple[str, dict[str, Any]]] = []

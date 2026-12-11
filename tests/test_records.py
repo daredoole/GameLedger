@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 from datetime import datetime
+import time
 from typing import Any
+from unittest.mock import patch
 
 from homeassistant.core import HomeAssistant
 
 from custom_components.game_ledger.const import DOMAIN, MILESTONE_REACHED, RECORD_BROKEN, STEAM, XBOX
-from custom_components.game_ledger.records import changes, compute, level, longest_streak
+from custom_components.game_ledger.records import changes, compute, level, longest_streak, merge
 from custom_components.game_ledger.store import Store
 
 from .conftest import TZ, setup
@@ -165,3 +167,75 @@ async def test_the_ledger_fires_new_records_once(hass: HomeAssistant, deps, clie
     assert state is not None and state.attributes["event_type"] in (RECORD_BROKEN, MILESTONE_REACHED)
     clock.tick(600)
     assert await ledger.check_records() == 0  # nothing new since
+
+
+def test_merge_keeps_high_water_marks():
+    seen = {
+        "records": {"best_day": {"value": 300, "unit": "min"}, "longest_streak": {"value": 9, "unit": "days"}},
+        "milestones": {
+            "total_hours": 100,
+            "achievements": 50,
+            "completed_games": 2,
+            "game_hours": {"steam/10": {"level": 25}},
+        },
+        "since": 1,
+    }
+    found = {
+        "records": {"best_day": {"value": 200, "unit": "min"}, "longest_session": {"value": 90, "unit": "min"}},
+        "milestones": {
+            "total_hours": 250,
+            "achievements": 0,  # a source failed for a while
+            "completed_games": 2,
+            "game_hours": {
+                "steam/10": {"level": 10, "game": "Ember Vale"},
+                "xbox/20": {"level": 10, "game": "Quiet Harbor"},
+            },
+        },
+    }
+    merged = merge(seen, found)
+    assert merged["records"] == {
+        "best_day": {"value": 300, "unit": "min"},
+        "longest_streak": {"value": 9, "unit": "days"},  # no longer found: kept
+        "longest_session": {"value": 90, "unit": "min"},
+    }
+    assert merged["milestones"] == {
+        "total_hours": 250,
+        "achievements": 50,
+        "completed_games": 2,
+        "game_hours": {
+            "steam/10": {"level": 25, "game": "Ember Vale"},
+            "xbox/20": {"level": 10, "game": "Quiet Harbor"},
+        },
+    }
+    # Recovering to the old level fires nothing.
+    again = {**found, "milestones": {**found["milestones"], "achievements": 50}}
+    assert not [e for e in changes(merged, again) if e[1].get("milestone") == "achievements"]
+
+
+async def test_records_wait_for_the_first_history(hass: HomeAssistant, deps, clients, clock):
+    entry = await setup(hass)
+    ledger, store = entry.runtime_data.ledger, entry.runtime_data.store
+    ts = int(time.time())
+    seen = {"since": ts}
+    for job in ledger.jobs.values():
+        job.status.update(last_ok=ts, action=None)
+    assert await ledger._settled(seen, ts)
+    job = next(iter(ledger.jobs.values()))
+    job.status.update(last_ok=None, action=None)  # one source has not succeeded yet
+    assert not await ledger._settled(seen, ts)
+    job.status["action"] = "steam_private"  # waiting on the user counts as done
+    assert await ledger._settled(seen, ts)
+    await hass.async_add_executor_job(
+        store.run,
+        "INSERT OR REPLACE INTO games(platform, game_id, name, minutes_total) VALUES('steam','10','Ember Vale',60)",
+    )
+    assert not await ledger._settled(seen, ts)  # a played game awaits its first achievements
+    assert await ledger._settled(seen, ts + 86400)  # a day on, nothing holds events back
+
+    # Unsettled: a look only moves the baseline.
+    await hass.async_add_executor_job(store.set_meta, "records", {"records": {}, "milestones": {}, "since": ts})
+    ledger._records_at = 0
+    with patch.object(type(ledger), "_settled", return_value=False):
+        assert await ledger.check_records() == 0
+    saved = await hass.async_add_executor_job(store.meta, "records")
+    assert saved["since"] == ts and saved["milestones"]["total_hours"] >= 0

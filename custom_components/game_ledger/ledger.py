@@ -76,6 +76,7 @@ ISSUE_URLS = {
 PC_POLL = 60
 NINTENDO_POLL = 300
 RECORDS_EVERY = 600  # seconds between looks for new records and milestones
+RECORDS_WARM_UP = 86400  # at most this long after the first look, records wait for the first history
 NINTENDO_GAP = 900  # no growth for this long ends the session; Nintendo's count can lag a report
 DETAILS_TTL = 7 * 86400  # store pages rarely change
 NEWS_TTL = 6 * 3600
@@ -268,11 +269,24 @@ class Ledger:
         self._records_at = ts
         found = await self.db(records.compute, self.store)
         seen = await self.db(self.store.meta, "records")
-        events = records.changes(seen, found) if seen else []
+        events = records.changes(seen, found) if seen and await self._settled(seen, ts) else []
         for kind, data in events:
             self._fire(kind, None, data)
-        await self.db(self.store.set_meta, "records", found)
+        merged = records.merge(seen, found) if seen else found
+        await self.db(self.store.set_meta, "records", {**merged, "since": (seen or {}).get("since", ts)})
         return len(events)
+
+    async def _settled(self, seen: dict[str, Any], ts: int) -> bool:
+        """Whether the first history has arrived: until then, records and levels only move the baseline.
+
+        Every job has succeeded once (or waits on the user) and no played game awaits its first
+        achievement load; after RECORDS_WARM_UP, a source that keeps failing no longer holds events back.
+        """
+        if ts - seen.get("since", ts) >= RECORDS_WARM_UP:
+            return True
+        if any(not (job.status.get("last_ok") or job.status.get("action")) for job in self.jobs.values()):
+            return False
+        return not await self.db(self.store.pending_achievement_loads)
 
     def _fire_sessions(self, changes: list[tuple[str, dict[str, Any]]]) -> None:
         for kind, row in changes:
