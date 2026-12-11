@@ -50,6 +50,8 @@ from .const import (
     SOURCE_NAMES,
     STEAM,
     STEAM_PRIVACY_URL,
+    TIME_ANSWERED,
+    TIME_REQUESTED,
     XBOX,
     XBOX_URL,
     event_signal,
@@ -261,6 +263,35 @@ class Ledger:
             payload["device_id"] = device.id
         self.hass.bus.async_fire(f"{DOMAIN}_{kind}", payload)
         async_dispatcher_send(self.hass, event_signal(self.entry.entry_id), kind, payload)
+
+    async def request_time(self, minutes: int) -> dict[str, Any]:
+        """Ask for more time today; fires time_requested for a new request. The answer has no id in it."""
+        request = await self.db(self.store.request_time, minutes)
+        if request.pop("new"):
+            status = await self.db(self.store.screen_time_status)
+            self._fire(
+                TIME_REQUESTED,
+                None,
+                {
+                    "request_id": request["id"],
+                    "player": self.entry.title,
+                    "minutes": minutes,
+                    "today": status["today"],
+                    "today_limit": status["today_limit"],
+                },
+            )
+        return {k: request[k] for k in ("minutes", "at", "status")}
+
+    async def answer_time(self, request_id: str, approve: bool, minutes: int | None = None) -> dict[str, Any] | None:
+        """Approve or decline the pending request; fires time_answered."""
+        answer = await self.db(self.store.answer_time, request_id, approve, minutes)
+        if answer:
+            self._fire(
+                TIME_ANSWERED,
+                None,
+                {"player": self.entry.title, "approved": approve, "minutes": answer["minutes"] if approve else 0},
+            )
+        return answer
 
     async def check_records(self) -> int:
         """Fire record_broken and milestone_reached for what changed since the last check; returns events fired.

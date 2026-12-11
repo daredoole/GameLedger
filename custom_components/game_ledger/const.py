@@ -100,6 +100,11 @@ def event_signal(entry_id: str) -> str:
 WEEKLY_REPORT: Final = "weekly_report"
 MONTHLY_REPORT: Final = "monthly_report"
 ADD_BONUS_TIME: Final = "add_bonus_time"
+REQUEST_MORE_TIME: Final = "request_more_time"
+ANSWER_TIME_REQUEST: Final = "answer_time_request"
+TIME_REQUESTED: Final = "time_requested"
+TIME_ANSWERED: Final = "time_answered"
+REQUEST_WAIT: Final = 600  # seconds before an unanswered request can be replaced by a new one
 BONUS_MAX: Final = 720  # minutes of bonus time in one day
 RECORD_BROKEN: Final = "record_broken"
 MILESTONE_REACHED: Final = "milestone_reached"
@@ -110,6 +115,8 @@ OVERALL_EVENTS: Final = (
     RECORD_BROKEN,
     MILESTONE_REACHED,
     GOAL_REACHED,
+    TIME_REQUESTED,
+    TIME_ANSWERED,
 )  # on the overall device
 REPORT_HOUR: Final = 9
 MAX_UNLOCK_EVENTS: Final = 25  # per game and sync; a long offline streak should not flood automations

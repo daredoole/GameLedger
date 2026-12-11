@@ -210,7 +210,9 @@
       "record_broken": "Ein persönlicher Rekord wird gebrochen",
       "milestone_reached": "Ein Meilenstein wird erreicht",
       "monthly_report": "Der Monatsbericht ist fertig",
-      "goal_reached": "Ein Ziel ist erreicht"
+      "goal_reached": "Ein Ziel ist erreicht",
+      "time_requested": "Mehr Spielzeit wird erbeten",
+      "time_answered": "Eine Bitte um mehr Zeit wird beantwortet"
     }
   },
   "services": {
@@ -255,6 +257,42 @@
           "description": "Wie viele Minuten hinzugefügt werden (bis zu 720 an einem Tag)."
         }
       }
+    },
+    "request_more_time": {
+      "name": "Um mehr Spielzeit bitten",
+      "description": "Bittet einen Elternteil heute um mehr Spielzeit. Löst game_ledger_time_requested aus; der Blueprint „GameLedger more time“ sendet die Bitte mit Annehmen- und Ablehnen-Knöpfen an ein Elterntelefon. Eine Bitte wartet 10 Minuten, bevor eine neue sie ersetzt.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Spieler",
+          "description": "Der Spieler im Haushalt. Leer lassen für den ersten."
+        },
+        "minutes": {
+          "name": "Minuten",
+          "description": "Wie viele Minuten mehr erbeten werden."
+        }
+      }
+    },
+    "answer_time_request": {
+      "name": "Eine Bitte um mehr Zeit beantworten",
+      "description": "Nimmt die heutige Bitte an und gibt die Zeit als Bonus, oder lehnt sie ab. Nur ein Administrator oder eine Automatisierung kann antworten.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Spieler",
+          "description": "Der Spieler im Haushalt. Leer lassen für den ersten."
+        },
+        "request_id": {
+          "name": "Bitte",
+          "description": "Die request_id aus dem Ereignis game_ledger_time_requested."
+        },
+        "approve": {
+          "name": "Annehmen",
+          "description": "An, um die Zeit zu geben; aus, um abzulehnen."
+        },
+        "minutes": {
+          "name": "Minuten",
+          "description": "Eine andere Zeit geben als erbeten."
+        }
+      }
     }
   },
   "exceptions": {
@@ -275,6 +313,9 @@
     },
     "not_allowed": {
       "message": "Nur dieser Spieler oder ein Admin kann seine Spiele ändern."
+    },
+    "no_request": {
+      "message": "Heute wartet keine Bitte um mehr Zeit mit dieser ID."
     }
   },
   "entity": {

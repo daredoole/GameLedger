@@ -210,7 +210,9 @@
       "record_broken": "Un record personnel est battu",
       "milestone_reached": "Un palier est atteint",
       "monthly_report": "Le rapport mensuel est prêt",
-      "goal_reached": "Un objectif est atteint"
+      "goal_reached": "Un objectif est atteint",
+      "time_requested": "Plus de temps de jeu est demandé",
+      "time_answered": "Une demande de temps en plus reçoit une réponse"
     }
   },
   "services": {
@@ -255,6 +257,42 @@
           "description": "Combien de minutes ajouter (jusqu'à 720 par jour)."
         }
       }
+    },
+    "request_more_time": {
+      "name": "Demander plus de temps de jeu",
+      "description": "Demande aujourd'hui plus de temps de jeu à un parent. Déclenche game_ledger_time_requested, que le blueprint GameLedger more time envoie sur le téléphone d'un parent avec des boutons Accepter et Refuser. Une demande attend 10 minutes avant qu'une autre la remplace.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Joueur",
+          "description": "Le joueur du foyer. Laisser vide pour le premier."
+        },
+        "minutes": {
+          "name": "Minutes",
+          "description": "Combien de minutes demander en plus."
+        }
+      }
+    },
+    "answer_time_request": {
+      "name": "Répondre à une demande de temps en plus",
+      "description": "Accepte la demande du jour, en ajoutant le temps en bonus, ou la refuse. Seul un administrateur ou une automatisation peut répondre.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Joueur",
+          "description": "Le joueur du foyer. Laisser vide pour le premier."
+        },
+        "request_id": {
+          "name": "Demande",
+          "description": "Le request_id de l'événement game_ledger_time_requested."
+        },
+        "approve": {
+          "name": "Accepter",
+          "description": "Activé pour donner le temps, désactivé pour refuser."
+        },
+        "minutes": {
+          "name": "Minutes",
+          "description": "Donner une autre durée que celle demandée."
+        }
+      }
     }
   },
   "exceptions": {
@@ -275,6 +313,9 @@
     },
     "not_allowed": {
       "message": "Seul ce joueur ou un administrateur peut modifier ses jeux."
+    },
+    "no_request": {
+      "message": "Aucune demande de temps en plus n'attend avec cet identifiant aujourd'hui."
     }
   },
   "entity": {

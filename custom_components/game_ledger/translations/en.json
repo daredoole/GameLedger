@@ -164,7 +164,9 @@
       "monthly_report": "The monthly report is ready",
       "record_broken": "A personal record is broken",
       "milestone_reached": "A milestone is reached",
-      "goal_reached": "A goal is reached"
+      "goal_reached": "A goal is reached",
+      "time_requested": "More play time is asked for",
+      "time_answered": "A request for more time is answered"
     }
   },
   "services": {
@@ -174,6 +176,24 @@
       "fields": {
         "config_entry_id": { "name": "Player", "description": "The household player. Leave empty for the first." },
         "weeks_ago": { "name": "Weeks ago", "description": "1 is last week (Monday to Sunday), 0 is this week so far." }
+      }
+    },
+    "request_more_time": {
+      "name": "Ask for more play time",
+      "description": "Asks a parent for more play time today. Fires game_ledger_time_requested, which the GameLedger more time blueprint sends to a parent's phone with Approve and Decline buttons. A request waits 10 minutes before another replaces it.",
+      "fields": {
+        "config_entry_id": { "name": "Player", "description": "The household player. Leave empty for the first." },
+        "minutes": { "name": "Minutes", "description": "How many more minutes to ask for." }
+      }
+    },
+    "answer_time_request": {
+      "name": "Answer a request for more time",
+      "description": "Approves today's request, adding the time as bonus time, or declines it. Only an administrator or an automation can answer.",
+      "fields": {
+        "config_entry_id": { "name": "Player", "description": "The household player. Leave empty for the first." },
+        "request_id": { "name": "Request", "description": "The request_id from the game_ledger_time_requested event." },
+        "approve": { "name": "Approve", "description": "On to give the time, off to decline." },
+        "minutes": { "name": "Minutes", "description": "Give a different amount than was asked for." }
       }
     },
     "add_bonus_time": {
@@ -195,6 +215,7 @@
   },
   "exceptions": {
     "not_loaded": { "message": "That GameLedger player is not set up or not loaded." },
+    "no_request": { "message": "There is no request for more time waiting with that id today." },
     "game_not_found": { "message": "No game called \"{name}\" is in this library." },
     "game_ambiguous": { "message": "More than one game matches \"{name}\": {games}. Use its full name." },
     "item_not_found": { "message": "That game is not on the backlog list." },

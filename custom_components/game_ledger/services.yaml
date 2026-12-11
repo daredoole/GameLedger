@@ -40,3 +40,42 @@ add_bonus_time:
           max: 720
           unit_of_measurement: min
           mode: box
+
+request_more_time:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: game_ledger
+    minutes:
+      default: 30
+      selector:
+        number:
+          min: 5
+          max: 240
+          step: 5
+          unit_of_measurement: min
+          mode: box
+
+answer_time_request:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: game_ledger
+    request_id:
+      required: true
+      selector:
+        text:
+    approve:
+      required: true
+      default: true
+      selector:
+        boolean:
+    minutes:
+      selector:
+        number:
+          min: 1
+          max: 720
+          unit_of_measurement: min
+          mode: box

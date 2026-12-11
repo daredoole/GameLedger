@@ -8,10 +8,12 @@ All notable changes to GameLedger are listed here. The format follows
 
 ### Changed
 
+- Adding bonus time and answering requests need an administrator or an automation.
 - Steam Replay months are placed on about as many days as the month had sessions (unlock days first, the rest spaced evenly), not spread thinly across the whole month.
 
 ### Added
 
+- Asking for more time: an *Ask for more time* button on the Games page and the `game_ledger.request_more_time` action fire `game_ledger_time_requested`; the new **GameLedger more time** blueprint sends it to a parent's phone with Approve and Decline buttons, which call `game_ledger.answer_time_request`. Approved time becomes bonus time.
 - Weekend and holiday limits, and bonus time: a *Weekend and holiday play limit* (following the daily limit until set), an optional workday sensor so holidays count as days off, an *Add 15 minutes of play* button and the `game_ledger.add_bonus_time` action. Time left, over limit and the Games page use today's limit.
 - Wrapped: a year in review (this year so far, or last year) to scroll through from the Year on year section, with top games, months, streak and longest session, genres and time of day, achievements and the rarest unlock, and a 1080×1350 card to save or share as an image. Estimates count, and the first slide says how much of the year they make up. Also as the `game_ledger/wrapped` websocket command.
 - Year on year on the Games page: the share of play per genre and per time of day (morning, afternoon, evening, night) this year so far against last year, following the platform filter. A background job looks up store details for the most played games a few each hour, so genres are known for more of the library; a game without a store page is tried again a week later.

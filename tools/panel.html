@@ -110,6 +110,7 @@ button,select,input{font:inherit;color:inherit}
 .limit.warn .meter i{background:var(--gold)}.limit.over .meter i{background:var(--bad)}
 .limit b{color:var(--text);font-weight:650}
 .limit .chip{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:999px;border:1px solid var(--ring)}
+.limit .ask-btn{padding:3px 10px;font-size:12.5px}
 .limit .chip.on{color:#0b0b0b;background:var(--gold);border-color:transparent;font-weight:650}
 .profiles{display:flex;flex-direction:column;gap:10px;align-self:flex-start}
 .prof{display:flex;align-items:center;gap:10px;background:rgba(var(--shade),.55);border:1px solid var(--ring);border-radius:999px;padding:5px 14px 5px 5px}
@@ -944,8 +945,21 @@ function limitRow(st){
     row.classList.add(st.over_limit?'over':pct>=.8?'warn':'ok');
     row.append(h('div',{class:'meter',role:'progressbar','aria-label':'Play time today against the daily limit','aria-valuemin':'0','aria-valuemax':String(lim),'aria-valuenow':String(Math.min(st.today,lim))},h('i',{style:{width:(pct*100).toFixed(1)+'%'}})),
       h('span',{},h('b',{text:fmtDur(st.today)}),` of ${fmtDur(lim).replace(/ 0m$/,'')} today${extra} · `,st.over_limit?h('b',{text:'limit reached'}):`${fmtDur(st.remaining)} left`));}
+  if(lim>0)row.append(...askRow(st));
   if(st.curfew)row.append(h('span',{class:'chip'+(st.curfew_active?' on':''),title:'Set on the GameLedger device in Home Assistant',text:(st.curfew_active?'Curfew now · ':'Curfew ')+`${st.curfew_start}–${st.curfew_end}`}));
   return row;
+}
+/* Asking a parent for more time: the request goes to their phone (the more time blueprint); the answer shows here. */
+const ASK_MINUTES=30;
+function askRow(st){
+  const r=st.request;
+  if(r&&r.status==='pending')return [h('span',{class:'chip ask',role:'status',text:`Asked for ${fmtDur(r.minutes).replace(/ 0m$/,'')} more · waiting`})];
+  const said=r?h('span',{class:'chip ask',role:'status',text:r.status==='approved'?`${fmtDur(r.minutes).replace(/ 0m$/,'')} more given`:'Not this time'}):null;
+  const btn=h('button',{class:'btn ask-btn',type:'button',text:'Ask for more time',
+    title:`Asks a parent for ${ASK_MINUTES} more minutes today`,onclick:async e=>{e.stopPropagation();btn.disabled=true; // not the hero's own click
+      try{await send({type:'game_ledger/request_time',minutes:ASK_MINUTES});await refreshLive();}
+      catch(e){btn.disabled=false;btn.textContent='Could not ask · try again';}}});
+  return [said,st.over_limit||st.remaining<=15?btn:null].filter(Boolean); // the button once time is short
 }
 function renderHero(){
   const s=D.summary,el=$('#hero');el.replaceChildren();

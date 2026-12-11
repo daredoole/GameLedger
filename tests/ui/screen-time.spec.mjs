@@ -78,3 +78,34 @@ test("today's limit counts days off and bonus time", async ({ page }) => {
   await expect(row(page)).toHaveCount(0);
   await noErrors(page);
 });
+
+test("asking a parent for more time, and the answer", async ({ page }) => {
+  const short = { limit: 90, today_limit: 90, today: 80, remaining: 10, over_limit: false, request: null };
+  await open(page, { data: withScreenTime({ ...short, remaining: 60, today: 30 }) });
+  await expect(row(page).getByRole("button", { name: "Ask for more time" })).toHaveCount(0); // plenty left
+  await open(page, { data: withScreenTime(short) });
+  const ask = row(page).getByRole("button", { name: "Ask for more time" });
+  await expect(ask).toHaveAttribute("title", "Asks a parent for 30 more minutes today");
+  await page.evaluate(() => {
+    window.__GL__.data.summary.screen_time.request = { minutes: 30, at: 1, status: "pending" };
+  });
+  await ask.click();
+  await expect
+    .poll(() => page.evaluate(() => window.calls.filter((c) => c.type === "game_ledger/request_time")))
+    .toEqual([{ type: "game_ledger/request_time", minutes: 30 }]);
+  await expect(row(page).getByRole("status")).toHaveText("Asked for 30m more · waiting");
+  await expect(row(page).getByRole("button", { name: "Ask for more time" })).toHaveCount(0);
+  await expect(page.locator("#modal")).not.toBeVisible(); // the hero's own click did not open the game
+
+  const over = { ...short, today: 95, remaining: 0, over_limit: true };
+  await open(page, { data: withScreenTime({ ...over, request: { minutes: 60, at: 1, status: "approved" } }) });
+  await expect(row(page).getByRole("status")).toHaveText("1h more given");
+  await open(page, { data: withScreenTime({ ...over, request: { minutes: 30, at: 1, status: "declined" } }) });
+  await expect(row(page).getByRole("status")).toHaveText("Not this time");
+  await expect(row(page).getByRole("button", { name: "Ask for more time" })).toBeVisible(); // may ask again
+
+  await open(page, { data: withScreenTime(over), fail: { request_time: true } });
+  await row(page).getByRole("button", { name: "Ask for more time" }).click();
+  await expect(row(page).getByRole("button", { name: "Could not ask · try again" })).toBeEnabled();
+  await noErrors(page);
+});
