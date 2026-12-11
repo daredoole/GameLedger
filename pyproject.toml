@@ -1,6 +1,6 @@
 [project]
 name = "game-ledger"
-version = "0.9.0"
+version = "0.10.0"
 description = "Steam, Xbox, PlayStation and Epic Games play history for Home Assistant."
 readme = "README.md"
 license = "MIT"
