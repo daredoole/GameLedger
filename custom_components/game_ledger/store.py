@@ -13,6 +13,7 @@ import threading
 import time
 from typing import Any
 
+from . import records
 from .const import EPIC, GOG, MIN_VALID_TS, NINTENDO, PC, PSN, STEAM, XBOX
 from .parsers import steam_art
 
@@ -1169,10 +1170,66 @@ class Store:
             "new_games_count": len(new_games),
         }
 
-    def period_report(self, start: date, end: date, before: date, at: float) -> dict[str, Any]:
-        """Tracked play from `start` to `end` (inclusive), compared with `before` up to `start`."""
+    def year_review(self, year: int, at: float | None = None) -> dict[str, Any]:
+        """A year in review (this year so far or last year), estimates included, for the panel's Wrapped."""
+        at = at or now()
         today = datetime.fromtimestamp(at, self.tz).date()
-        rows = self.daily((today - before).days + 1, estimates=False, at=at)
+        start, end = date(year, 1, 1), min(date(year, 12, 31), today)
+        report = self.period_report(start, end, date(year - 1, 1, 1), at, estimates=True, top=5)
+        rows = [
+            r
+            for r in self.daily((today - start).days + 1, at=at)
+            if start.isoformat() <= r["day"] <= end.isoformat() and r["minutes"] >= 0.5
+        ]
+        months = [0.0] * 12
+        for r in rows:
+            months[int(r["day"][5:7]) - 1] += r["minutes"]
+        streak = records.longest_streak({r["day"] for r in rows})
+        mix: dict[str, Any] = next((m for m in self.year_mix(at) if m["year"] == year), {"genres": {}, "tod": {}})
+        genres: dict[str, float] = {}
+        tod: dict[str, float] = {}
+        for by_genre in mix["genres"].values():
+            for name, minutes in by_genre.items():
+                genres[name] = genres.get(name, 0) + minutes
+        for by_part in mix["tod"].values():
+            for part, minutes in by_part.items():
+                tod[part] = tod.get(part, 0) + minutes
+        lo, hi = self.day_start(start.isoformat()), self.day_start((end + timedelta(days=1)).isoformat())
+        rarest = self.one(
+            "SELECT a.platform, a.game_id, a.name, a.rarity, g.name AS game FROM achievements a "
+            "LEFT JOIN games g ON g.platform=a.platform AND g.game_id=a.game_id "
+            "WHERE a.unlocked=1 AND a.unlocked_at>=? AND a.unlocked_at<? AND a.rarity IS NOT NULL "
+            "ORDER BY a.rarity, a.unlocked_at LIMIT 1",
+            lo,
+            hi,
+        )
+        new_games = self.one(
+            "SELECT COUNT(*) n FROM (SELECT MIN(day) AS first FROM daily WHERE minutes>=0.5 "
+            "GROUP BY platform, game_id HAVING first BETWEEN ? AND ?)",
+            start.isoformat(),
+            end.isoformat(),
+        )
+        return {
+            "year": year,
+            "partial": end < date(year, 12, 31),
+            **report,
+            "estimated_minutes": round(sum(r["minutes"] for r in rows if r.get("est"))),
+            "months": [round(m) for m in months],
+            "longest_streak": {"days": streak[0], "ended": streak[1]} if streak else None,
+            "genres": [
+                {"name": n, "minutes": round(m)} for n, m in sorted(genres.items(), key=lambda kv: (-kv[1], kv[0]))[:3]
+            ],
+            "time_of_day": max(tod, key=lambda k: tod[k]) if tod else None,
+            "rarest": dict(rarest) if rarest else None,
+            "new_games": int((new_games or {}).get("n") or 0),
+        }
+
+    def period_report(
+        self, start: date, end: date, before: date, at: float, estimates: bool = False, top: int = 3
+    ) -> dict[str, Any]:
+        """Tracked play (and estimates if asked) from `start` to `end` (inclusive), against `before` up to `start`."""
+        today = datetime.fromtimestamp(at, self.tz).date()
+        rows = self.daily((today - before).days + 1, estimates=estimates, at=at)
         previous = sum(r["minutes"] for r in rows if before.isoformat() <= r["day"] < start.isoformat())
         platforms: dict[str, float] = {}
         games: dict[tuple[str, str], dict[str, Any]] = {}
@@ -1208,7 +1265,7 @@ class Store:
                 {"platform": p, "minutes": round(m)} for p, m in sorted(platforms.items(), key=lambda kv: -kv[1])
             ],
             "top_games": [
-                {**g, "minutes": round(g["minutes"])} for g in sorted(games.values(), key=lambda g: -g["minutes"])[:3]
+                {**g, "minutes": round(g["minutes"])} for g in sorted(games.values(), key=lambda g: -g["minutes"])[:top]
             ],
             "busiest_day": {
                 "day": busiest[0],
