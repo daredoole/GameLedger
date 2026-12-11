@@ -47,7 +47,7 @@
       },
       "playnite": {
         "title": "Playnite",
-        "description": "1. Install the [GameLedger add-on for Playnite]({addon_url}).\n2. In Playnite, open **Add-ons → Extension settings → GameLedger** and paste this address:\n\n`{playnite_url}`\n\nThe address works only from your home network and is a secret: anyone with it can add play to your history. Playnite reports games as they start and stop, and every game's play time when it opens. To get a new address, turn Playnite off and on again here."
+        "description": "1. See [how to report from Playnite]({addon_url}): the GameLedger add-on for Playnite is on its way, and anything that can send a web request can report in the meantime.\n2. Use this address:\n\n`{playnite_url}`\n\nThe address works only from your home network and is a secret: anyone with it can add play to your history. Playnite reports games as they start and stop, and every game's play time when it opens. To get a new address, turn Playnite off and on again here."
       },
       "gog": {
         "title": "GOG (preview)",

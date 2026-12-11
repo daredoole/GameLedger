@@ -67,7 +67,7 @@
       },
       "playnite": {
         "title": "Playnite",
-        "description": "1. Installiere die [GameLedger-Erweiterung für Playnite]({addon_url}).\n2. Öffne in Playnite **Add-ons → Erweiterungseinstellungen → GameLedger** und füge diese Adresse ein:\n\n`{playnite_url}`\n\nDie Adresse funktioniert nur in deinem Heimnetz und ist geheim: Wer sie kennt, kann Spielzeit zu deinem Verlauf hinzufügen. Playnite meldet Spiele beim Starten und Beenden und beim Öffnen die Spielzeit jedes Spiels. Für eine neue Adresse schalte Playnite hier aus und wieder ein."
+        "description": "1. Lies, [wie Playnite hierher meldet]({addon_url}): Die GameLedger-Erweiterung für Playnite ist in Arbeit, und bis dahin kann alles melden, was eine Webanfrage senden kann.\n2. Verwende diese Adresse:\n\n`{playnite_url}`\n\nDie Adresse funktioniert nur in deinem Heimnetz und ist geheim: Wer sie kennt, kann Spielzeit zu deinem Verlauf hinzufügen. Playnite meldet Spiele beim Starten und Beenden und beim Öffnen die Spielzeit jedes Spiels. Für eine neue Adresse schalte Playnite hier aus und wieder ein."
       },
       "gog": {
         "title": "GOG (Vorschau)",
