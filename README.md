@@ -26,7 +26,8 @@ hours per day and week, what you're playing now, achievements, friends and lifet
 
 ![The Games page: last played, hours per week by platform, achievements over time and a play calendar](docs/images/overview.webp)
 
-<p align="center"><sub>Screenshots are from a real library. Names, avatars and play times are changed.</sub></p>
+<p align="center"><sub>Screenshots are from a real library. Names, avatars and play times are changed.</sub><br>
+<b><a href="https://daredoole.github.io/GameLedger/demo/">Try the Games page in your browser</a></b>, on made-up play history.</p>
 
 ## What you get
 
