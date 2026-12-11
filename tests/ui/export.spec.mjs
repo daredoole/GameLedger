@@ -107,6 +107,7 @@ test("everything as JSON, and each table as CSV", async ({ page }) => {
       "mystery,zz,,Locked,,no,,,,\r\n",
   );
   await expect(status).toHaveText("Downloaded Achievements CSV.");
+  await page.clock.runFor(1000); // the download links are let go after a second
   await noErrors(page);
 });
 
