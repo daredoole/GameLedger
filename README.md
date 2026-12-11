@@ -24,7 +24,7 @@ hours per day and week, what you're playing now, achievements, friends and lifet
 <a href="https://github.com/sponsors/daredoole"><img src="https://img.shields.io/badge/sponsor-%E2%9D%A4-db61a2" alt="Sponsor"></a>
 </p>
 
-![Games overview with recent play, totals and interactive charts](docs/images/overview.webp)
+![Gaming Home with recent games, unlocks and personalized picks](docs/images/overview.webp)
 
 <p align="center"><sub>Screenshots use fictional games or anonymized library data.</sub><br>
 <b><a href="https://daredoole.github.io/GameLedger/demo/">Try the Games page in your browser</a></b>, on made-up play history.</p>
@@ -356,10 +356,12 @@ automation:
 
 ## Playnite
 
-[Playnite](https://playnite.link/) is a free Windows launcher that brings EA, Ubisoft, Battle.net, Amazon, itch.io, emulators and other libraries into one place. It reports to Home Assistant (a GameLedger add-on for it is planned), and the games join the PC games account.
+[Playnite](https://playnite.link/) is a free Windows launcher that brings EA, Ubisoft, Battle.net, Amazon, itch.io, emulators and other libraries into one place. The [GameLedger script extension](playnite/GameLedger) reports games to your PC games account in Home Assistant. This preview has been tested with a simulated receiver and still needs verification on Windows.
 
 1. In GameLedger, reconfigure (or add) **PC games** and turn on **Playnite reports here**. The next screen shows an address. If it starts with `/api/webhook/`, Home Assistant does not know its own local address: put it in front, such as `https://homeassistant.local:8123/api/webhook/…`. Use your HTTPS address if Home Assistant has one: over plain HTTP, anyone watching your home network could read the secret id.
-2. Report to that address. The GameLedger add-on for Playnite is on the [roadmap](docs/ROADMAP.md); until it is out, anything that can send a web request (a Playnite script extension, a scheduled task) can report with the format below.
+2. Close Playnite. Copy the [GameLedger folder](playnite/GameLedger) with its two files into the Playnite data folder under `Extensions`. For a standard Windows install the manifest should be at `%AppData%\Playnite\Extensions\GameLedger\extension.yaml`. Portable installations use the Playnite folder. Restart Playnite.
+3. Choose **Extensions → Connect GameLedger** and paste the full address. Playnite sends the library at startup and after updates, then reports starts, a heartbeat every three minutes and stops for the current game. Check the PC games library in Home Assistant. To disconnect, submit an empty address. Windows protects the saved address for your user.
+4. For past sessions, sync the library first. As a Home Assistant admin, open **Games → Settings → Playnite history**. Choose per-game JSON files from `ExtensionsData\playnite-gameactivity-plugin\GameActivity` in your Playnite data folder. The importer targets [GameActivity 3.7](https://github.com/Lacro59/playnite-gameactivity-plugin/tree/v3.7). It reads the files locally and sends only game IDs, dated starts and durations. Choose up to 5,000 sessions per batch and 32 MB per file. An invalid date or missing offset rejects the batch. Sessions under a minute, over a day, outside the synced library or overlapping PC history are skipped. Reimporting the same records is safe.
 
 The address works only from your home network and is a secret: anyone with it can add play to your history. To get a new one, turn Playnite off and on again in the PC games step.
 

@@ -24,6 +24,7 @@ from custom_components.game_ledger.const import (
     PLAYNITE_ADDON_URL,
 )
 from custom_components.game_ledger.diagnostics import async_get_config_entry_diagnostics
+from custom_components.game_ledger.importers import game_activity_sessions
 from custom_components.game_ledger.store import now
 
 from .conftest import setup
@@ -194,3 +195,53 @@ async def test_setup_step(hass: HomeAssistant, loaded):
         assert result["reason"] == "reconfigure_successful"
         assert CONF_PLAYNITE_WEBHOOK not in entry.data
         await hass.async_block_till_done()
+
+
+async def test_import_game_activity(hass, hook, hass_ws_client, hass_read_only_access_token):
+    entry = await setup(hass, data=DATA)
+    store = entry.runtime_data.store
+    await hass.async_add_executor_job(
+        store.apply_playnite, [{"id": GUID, "name": "Starfield Run", "minutes": 75}], now()
+    )
+    admin = await hass_ws_client(hass)
+    member = await hass_ws_client(hass, hass_read_only_access_token)
+
+    async def upload(ws, rows):
+        await ws.send_json_auto_id({"type": "game_ledger/import_game_activity", "rows": rows})
+        return await ws.receive_json()
+
+    await admin.send_json_auto_id({"type": "game_ledger/summary"})
+    assert (await admin.receive_json())["result"]["playnite"] is True
+    row = [GUID, "2025-02-04T18:15:00.0000000Z", 1800]
+    assert (await upload(member, [row]))["error"]["code"] == "unauthorized"
+    for invalid in [
+        [],
+        [row] * 5001,
+        [[GUID, "2025-02-04T18:15:00", 60]],
+        [["not-guid", row[1], 60]],
+        [[GUID, row[1], True]],
+        [[GUID, row[1], 999999]],
+        [[GUID, row[1]]],
+    ]:
+        assert (await upload(admin, invalid))["error"]["code"] == "invalid_format"
+    for stamp in ["2025-02-30T18:15:00Z", "2099-01-01T18:15:00Z", "2000-01-01T00:00:00Z"]:
+        assert (await upload(admin, [row, [GUID, stamp, 60]]))["error"]["code"] == "invalid_session"
+    assert game_activity_sessions([[GUID, "2025-02-04T18:15:00", 60]], now()) == []
+    rows = [row, [GUID.lower(), "2025-02-04T19:20:00+01:00", 600], ["0" + GUID[1:], row[1], 60]]
+    with patch("custom_components.game_ledger.websocket_api.async_update_statistics") as stats:
+        first = (await upload(admin, rows))["result"]
+        assert first["added"] == first["overlapping"] == first["not_in_library"] == 1
+        assert (await upload(admin, rows))["result"]["added"] == 0
+        assert stats.call_count == 1
+    saved = await hass.async_add_executor_job(store.game_detail, PC, GAME_ID)
+    assert saved["sessions"][0]["source"] == "game_activity"
+    assert saved["sessions"][0]["end"] - saved["sessions"][0]["start"] == 1800
+
+
+async def test_history_requires_playnite(hass, hook, hass_ws_client):
+    await setup(hass, data={CONF_SOURCES: [PC], CONF_PC_GAMES: ["binary_sensor.game"]})
+    ws = await hass_ws_client(hass)
+    await ws.send_json_auto_id(
+        {"type": "game_ledger/import_game_activity", "rows": [[GUID, "2025-02-04T18:15:00Z", 60]]}
+    )
+    assert (await ws.receive_json())["error"]["code"] == "not_configured"

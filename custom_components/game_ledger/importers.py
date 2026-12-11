@@ -5,6 +5,11 @@ from __future__ import annotations
 from datetime import datetime, tzinfo
 import re
 
+from .const import MIN_VALID_TS
+from .playnite import game_id as playnite_game_id
+
+GAME_ACTIVITY = "game_activity"
+
 NINTENDO_HISTORY = "nintendo_history"  # daily.source of days from Nintendo's daily summaries
 STEAM_LOG = "steam_log"  # sessions.source of sessions read from gameprocess_log.txt
 IMPORT_MAX_BYTES = 3_000_000  # Home Assistant's websocket takes messages up to 4 MiB
@@ -73,3 +78,24 @@ def _tidy(sessions: list[tuple[str, int, int]]) -> list[tuple[str, int, int]]:
         (s for s in merged if MIN_SESSION <= s[2] - s[1] <= MAX_SESSION and s[0] != "0"),
         key=lambda s: s[1],
     )
+
+
+def game_activity_sessions(rows: list[list[str | int]], now: int) -> list[tuple[str, int, int]]:
+    """Convert GameActivity's Id, DateSession and ElapsedSeconds to recorded PC sessions.
+
+    Playnite saves the game start in UTC. A date without an offset is ambiguous, so
+    do not substitute the Home Assistant server's time zone or a lifetime estimate.
+    """
+    sessions = []
+    for identifier, date, seconds in rows:
+        try:
+            started = datetime.fromisoformat(str(date))
+        except ValueError:
+            continue
+        if started.tzinfo is None:
+            continue
+        start = int(started.timestamp())
+        end = start + int(seconds)
+        if start >= MIN_VALID_TS and end <= now:
+            sessions.append((playnite_game_id(str(identifier)), start, end))
+    return sorted(sessions, key=lambda session: session[1])

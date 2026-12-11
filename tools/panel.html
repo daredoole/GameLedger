@@ -1298,7 +1298,9 @@ body:has(#modal[open] .game-detail){overflow:hidden}
   .home-head{gap:7px}
   .home-strip{gap:12px}
   .home-signal{gap:7px;max-width:100%}
+  .home-strip{display:grid;grid-template-columns:1fr}
   .home-signal:nth-child(3){display:none}
+  .home-signal .home-copy{width:100%}
   .pick-controls{display:grid;grid-template-columns:1fr 1fr;width:100%}
   .pick-controls select{width:100%;min-width:0;max-width:none}
   #pick-genre{grid-column:1/-1}
@@ -3007,9 +3009,42 @@ function achRow(a){
     sub:[a.game,PL[a.platform],a.unlocked?tx('unlocked'):tx('locked'),a.rarity!=null?tx('{pct}% of players',{pct:a.rarity<10?a.rarity.toFixed(1):a.rarity.toFixed(0)}):''].filter(Boolean).join(' · '),
     go:()=>openGame([D.games.find(g=>g.platform===a.platform&&g.id===a.game_id)||{platform:a.platform,id:a.game_id,name:a.game}])};
 }
-/* ---------- Play history import (admins, Steam) ---------- */
+/* ---------- Play history import (admins, Steam and Playnite) ---------- */
 const IMPORT_MAX=3000000; // the server's limit; Home Assistant's websocket takes 4 MiB
-const SOURCES={steam_log:N("Steam's log")}; // where an imported session came from
+const SOURCES={game_activity:N('GameActivity'),steam_log:N("Steam's log")}; // where an imported session came from
+// Read GameActivity locally. Only send dated session fields, never hardware details or paths.
+function activityImport(){
+  const out=h('p',{class:'muted look-note',role:'status'});
+  const input=h('input',{type:'file',multiple:true,accept:'.json,application/json','aria-label':tx('GameActivity files'),onchange:async()=>{
+    const files=Array.from(input.files);
+    if(!files.length)return;
+    input.value='';
+    input.disabled=true;
+    const rows=[];
+    try{
+      for(const file of files){
+        out.textContent=tx('Reading {file}…',{file:file.name});
+        if(file.size>32000000)throw new Error(tx('Choose files smaller than 32 MB each.'));
+        const game=JSON.parse(await file.text());
+        if(typeof game?.Id!=='string'||!Array.isArray(game.Items))throw new Error(tx('Choose per-game JSON files from GameActivity.'));
+        for(const item of game.Items){
+          if(typeof item?.DateSession!=='string'||!Number.isInteger(item.ElapsedSeconds)||item.ElapsedSeconds<60||item.ElapsedSeconds>86400)continue;
+          rows.push([game.Id,item.DateSession,item.ElapsedSeconds]);
+          if(rows.length>5000)throw new Error(tx('Choose fewer files. Import up to 5,000 sessions at a time.'));
+        }
+      }
+      if(!rows.length){out.textContent=tx('No finished game sessions in that file');return;}
+      const r=await ws('import_game_activity',{rows});
+      out.textContent=tx('Added {added} · Already tracked {tracked} · Outside library {unknown}',{added:r.added,tracked:r.overlapping,unknown:r.not_in_library});
+      if(r.added)load();
+    }catch(e){out.textContent=tx('Import failed: {error}',{error:e.message});}
+    finally{input.disabled=false;}
+  }});
+  return h('section',{},h('h4',{text:tx('Playnite history')}),
+    h('p',{class:'muted look-note',text:tx('Sync your Playnite library first. Choose GameActivity JSON files for one or more games. Only dated sessions of 1 minute to 24 hours are sent. Existing play is skipped.')}),
+    h('div',{class:'look-row'},input),out);
+}
+
 function historyImport(){
   if(!(HASS.user&&HASS.user.is_admin)||!(D.summary&&D.summary.configured&&D.summary.configured.steam))return null;
   const out=h('p',{class:'muted look-note',role:'status','aria-live':'polite'});
@@ -3249,6 +3284,7 @@ function openSettings(){
       h('section',{},h('h4',{text:tx('Accounts')}),accounts,status,
         h('p',{class:'muted look-note',text:tx("Pictures show on this page and the dashboard cards. Epic Games has no picture of its own: use another account's or upload one.")})),
       historyImport(),
+      HASS.user?.is_admin&&D.summary?.playnite?activityImport():null,
       exportSection(),
       restoreSection(),
       optionsSection(),

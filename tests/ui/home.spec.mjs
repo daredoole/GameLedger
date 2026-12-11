@@ -67,7 +67,7 @@ test("suggestions use median length, mood, genre, history and saved status", asy
   await noErrors(page);
 });
 
-test("Home fits a phone and respects hidden sections", async ({page}) => {
+test("Home fits a phone with no genre, recent games or friends", async ({page}) => {
   await page.setViewportSize({width:360,height:780});
   await open(page, {data: data(d => {
     d.games.forEach(g => {g.last_played=0;g.genres=[];});
@@ -78,4 +78,10 @@ test("Home fits a phone and respects hidden sections", async ({page}) => {
   await expect(page.locator(".pick-game").first()).toBeVisible();
   expect(await page.evaluate(()=>document.body.scrollWidth)).toBeLessThanOrEqual(360);
   await noErrors(page);
+});
+
+test("hiding the hero hides Gaming Home and preserves the library", async ({page}) => {
+  await open(page, {storage:{glLook:JSON.stringify({off:["hero"]})}});
+  await expect(page.locator("#home")).toBeHidden();
+  await expect(page.locator("#library")).toBeVisible();
 });

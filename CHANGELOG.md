@@ -10,6 +10,7 @@ All notable changes to GameLedger are listed here. The format follows
 
 - Continue playing from a row of recent games and open online friends and recent unlocks from the top of Games.
 - Pick a game by time, mood and genre. Suggestions explain why a game fits and use recorded session lengths.
+- Connect Playnite with the optional Windows script extension (preview). Admins can import past PC sessions from GameActivity JSON files in Games settings.
 
 ## [0.14.0] - 2026-12-11
 

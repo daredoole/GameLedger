@@ -21,18 +21,28 @@ from .const import (
     CONF_DEVICES,
     CONF_IDLE_MINUTES,
     CONF_PERSON,
+    CONF_PLAYNITE_WEBHOOK,
     CONF_SHOW_PANEL,
     CONF_TRACK_FRIENDS,
     CONF_WEEKLY_REPORT,
     CONF_WORKDAY,
     DOMAIN,
     NOTES_MAX,
+    PC,
     PRICE_MAX,
     SOURCES,
     STATUSES,
     STEAM,
 )
-from .importers import IMPORT_MAX_BYTES, STEAM_LOG, parse_steam_process_log
+from .importers import (
+    GAME_ACTIVITY,
+    IMPORT_MAX_BYTES,
+    MAX_SESSION,
+    MIN_SESSION,
+    STEAM_LOG,
+    game_activity_sessions,
+    parse_steam_process_log,
+)
 from .statistics import async_update_statistics
 
 if TYPE_CHECKING:
@@ -124,6 +134,7 @@ def async_register_commands(hass: HomeAssistant) -> None:
         ws_set_notes,
         ws_search,
         ws_import_steam_log,
+        ws_import_game_activity,
         ws_sync,
         ws_wrapped,
         ws_request_time,
@@ -144,6 +155,7 @@ async def ws_summary(hass: HomeAssistant, connection: Any, msg: dict[str, Any], 
     summary = await hass.async_add_executor_job(data.store.summary)
     ledger = data.ledger
     summary["configured"] = {source: getattr(ledger, source) is not None for source in SOURCES}
+    summary["playnite"] = bool(ledger.entry.data.get(CONF_PLAYNITE_WEBHOOK))
     summary["status"] = ledger.status
     summary["players"] = _players(hass)
     summary["player"] = data.ledger.entry.entry_id
@@ -423,7 +435,60 @@ async def ws_import_steam_log(hass: HomeAssistant, connection: Any, msg: dict[st
         return
     tz = dt_util.get_time_zone(msg["time_zone"]) or dt_util.get_default_time_zone()
     sessions = await hass.async_add_executor_job(parse_steam_process_log, msg["text"], tz)
-    result = await hass.async_add_executor_job(data.store.import_sessions, STEAM, sessions, STEAM_LOG)
+    await _import_sessions(hass, connection, msg, data, STEAM, sessions, STEAM_LOG)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/import_game_activity",
+        **ENTRY,
+        vol.Required("rows"): vol.All(
+            list,
+            vol.Length(min=1, max=5000),
+            [
+                vol.ExactSequence(
+                    [
+                        vol.All(str, vol.Match(r"(?i)^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\Z")),
+                        vol.All(
+                            str,
+                            vol.Length(max=40),
+                            vol.Match(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)\Z"),
+                        ),
+                        vol.All(int, vol.Range(min=MIN_SESSION, max=MAX_SESSION)),
+                    ]
+                )
+            ],
+        ),
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+@_guard
+async def ws_import_game_activity(
+    hass: HomeAssistant, connection: Any, msg: dict[str, Any], data: GameLedgerData
+) -> None:
+    """Import only session fields, without receiving hardware logs or Playnite paths."""
+    if not data.ledger.entry.data.get(CONF_PLAYNITE_WEBHOOK):
+        connection.send_error(msg["id"], "not_configured", "Playnite is not set up for this player")
+        return
+    rows = msg["rows"]
+    sessions = await hass.async_add_executor_job(game_activity_sessions, rows, int(dt_util.utcnow().timestamp()))
+    if len(sessions) != len(rows):
+        connection.send_error(msg["id"], "invalid_session", "Invalid or unfinished GameActivity session")
+        return
+    await _import_sessions(hass, connection, msg, data, PC, sessions, GAME_ACTIVITY)
+
+
+async def _import_sessions(
+    hass: HomeAssistant,
+    connection: Any,
+    msg: dict[str, Any],
+    data: GameLedgerData,
+    platform: str,
+    sessions: list[tuple[str, int, int]],
+    source: str,
+) -> None:
+    result = await hass.async_add_executor_job(data.store.import_sessions, platform, sessions, source)
     result["found"] = len(sessions)
     if result["added"]:
         await data.coordinator.async_request_refresh()

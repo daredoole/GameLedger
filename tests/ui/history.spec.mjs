@@ -216,3 +216,39 @@ test("goals hide without a target", async ({ page }) => {
   await expect(goalsCard(page)).toHaveCount(0);
   await noErrors(page);
 });
+
+test("GameActivity imports send only dated session fields and handle invalid files", async ({ page }) => {
+  const fixture = data(d => {
+    d.summary.playnite=true;
+    d.summary.configured.steam=false;
+    d.import_game_activity={added:1,overlapping:1,not_in_library:0};
+  });
+  await open(page,{user:ADMIN,data:fixture});
+  await openLook(page);
+  const input=page.getByLabel("GameActivity files");
+  const result=page.locator("#settings section").filter({has:input}).getByRole("status");
+  const Id="12345678-0000-0000-0000-000000000001";
+  const item={DateSession:"2025-02-04T18:15:00Z",ElapsedSeconds:1800,Details:["private hardware data"]};
+  const file=(Items,name="a.json")=>({name,mimeType:"application/json",buffer:Buffer.from(JSON.stringify({Id,Items}))});
+  await input.setInputFiles([]);
+  await input.setInputFiles([file([item,null,{...item,ElapsedSeconds:0}]),file([item],"b.json")]);
+  await expect(result).toContainText("Added 1 · Already tracked 1");
+  const sent=await calls(page,"import_game_activity");
+  expect(sent[0].rows).toEqual([[Id,item.DateSession,1800],[Id,item.DateSession,1800]]);
+  await page.evaluate(()=>window.__GL__.data.import_game_activity.added=0);
+  await input.setInputFiles(file([item]));
+  await expect(result).toContainText("Added 0");
+  await input.setInputFiles(file([{}, {...item,ElapsedSeconds:1.5},{...item,ElapsedSeconds:86401}]));
+  await expect(result).toContainText("No finished");
+  await input.setInputFiles(file(null));
+  await expect(result).toContainText("per-game JSON");
+  await input.setInputFiles(file(Array(5001).fill(item)));
+  await expect(result).toContainText("5,000 sessions");
+  await input.setInputFiles({...file([]),buffer:Buffer.alloc(32000001)});
+  await expect(result).toContainText("32 MB");
+  expect(await calls(page,"import_game_activity")).toHaveLength(2);
+  await noErrors(page);
+  await open(page,{user:{id:"u-1",is_admin:false},data:fixture});
+  await openLook(page);
+  await expect(input).toHaveCount(0);
+});

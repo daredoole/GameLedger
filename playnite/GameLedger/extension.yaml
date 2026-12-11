@@ -1,0 +1,6 @@
+Id: GameLedger_799e3556-6878-4569-9c22-e07d11e0b31a
+Name: GameLedger
+Author: GameLedger contributors
+Version: 0.1.0
+Module: GameLedger.psm1
+Type: Script
