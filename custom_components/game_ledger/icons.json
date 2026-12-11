@@ -7,6 +7,8 @@
       "play_streak": { "default": "mdi:fire" },
       "achievements_week": { "default": "mdi:trophy-award" },
       "most_played_week": { "default": "mdi:podium-gold" },
+      "goal_weekly_hours": { "default": "mdi:target" },
+      "goal_yearly_finished": { "default": "mdi:flag-checkered" },
       "lifetime_play_time": { "default": "mdi:history" },
       "achievements": { "default": "mdi:trophy" },
       "gamerscore": { "default": "mdi:star-circle" }
@@ -30,6 +32,10 @@
     },
     "todo": {
       "backlog": { "default": "mdi:format-list-checks" }
+    },
+    "number": {
+      "goal_weekly_hours": { "default": "mdi:target" },
+      "goal_yearly_finished": { "default": "mdi:flag-checkered" }
     }
   },
   "services": {

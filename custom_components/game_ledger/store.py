@@ -1073,6 +1073,7 @@ class Store:
             "tracking_since": tracking.get("t"),
             "estimates": self.meta("estimate_info"),
             "records": self.records_summary(),
+            "goals": self.current_goals(),
             "totals": {
                 "minutes": totals.get("m") or 0,
                 "games": totals.get("n") or 0,
@@ -1586,6 +1587,7 @@ class Store:
         out["today"] = sum(p["today"] for p in out["platforms"].values())
         out["week"] = sum(p["week"] for p in out["platforms"].values())
         out["screen_time"] = self.screen_time_status(out["today"], today)
+        out["goals"] = self.goal_status(out["week"], today)
         out["backlog"] = self.backlog()
         out["streak"] = self.play_streak(tracked, today)
         out["achievements_week"] = (
@@ -1657,6 +1659,46 @@ class Store:
             "curfew_active": settings["curfew"] and in_window(at, settings["curfew_start"], settings["curfew_end"]),
         }
 
+    # ---- goals ------------------------------------------------------------------------
+    def goals(self) -> dict[str, int]:
+        """Targets: hours of play per week and games finished per year (0 for none)."""
+        return {**GOAL_DEFAULTS, **(self.meta("goals", {}) or {})}
+
+    def set_goal(self, key: str, target: int) -> dict[str, int]:
+        """Change one target; returns them all."""
+        with self.lock:
+            goals = {**self.goals(), key: int(target)}
+            self.set_meta("goals", goals)
+        return goals
+
+    def current_goals(self) -> dict[str, Any]:
+        """Goal status now, from this week's tracked play."""
+        at = datetime.fromtimestamp(now(), self.tz)
+        week_key = (at - timedelta(days=at.weekday())).strftime("%Y-%m-%d")
+        week = sum(r["minutes"] for r in self.daily(8, estimates=False) if r["day"] >= week_key)
+        return self.goal_status(week, at)
+
+    def goal_status(self, week_minutes: float, at: datetime) -> dict[str, Any]:
+        """Each goal's target, progress so far and period (ISO week or year); progress is None without a target."""
+        year_start = self.day_start(f"{at.year}-01-01")
+        finished = self.one(
+            "SELECT COUNT(*) n FROM game_notes WHERE status IN ('beaten','completed') AND status_since>=?",
+            year_start,
+        )
+        targets = self.goals()
+        iso = at.isocalendar()
+        current = {"weekly_hours": round(week_minutes / 60, 1), "yearly_finished": int((finished or {}).get("n") or 0)}
+        periods = {"weekly_hours": f"{iso[0]}-W{iso[1]:02d}", "yearly_finished": str(at.year)}
+        return {
+            key: {
+                "target": targets[key],
+                "current": current[key],
+                "progress": min(100, round(current[key] / targets[key] * 100)) if targets[key] else None,
+                "period": periods[key],
+            }
+            for key in GOAL_DEFAULTS
+        }
+
     def set_screen_time(self, **changes: Any) -> dict[str, Any]:
         """Change some screen-time settings; returns them all."""
         with self.lock:
@@ -1664,6 +1706,8 @@ class Store:
             self.set_meta("screen_time", settings)
         return settings
 
+
+GOAL_DEFAULTS: dict[str, int] = {"weekly_hours": 0, "yearly_finished": 0}  # 0: no goal
 
 SCREEN_TIME_DEFAULTS: dict[str, Any] = {"limit": 0, "curfew": False, "curfew_start": "21:00", "curfew_end": "07:00"}
 

@@ -176,3 +176,43 @@ test("partial records, milestones only, and nothing yet", async ({ page }) => {
   await expect(card(page).locator(".rec .sub")).toHaveText([""]);
   await expect(card(page).locator(".chips")).toHaveCount(0);
 });
+
+const goalsCard = (page) => page.getByRole("region", { name: "Goals" });
+
+test("goals show progress with every platform", async ({ page }) => {
+  const goals = {
+    weekly_hours: { target: 10, current: 4.5, progress: 45, period: "2026-W50" },
+    yearly_finished: { target: 12, current: 12, progress: 100, period: "2026" },
+  };
+  await open(page, { data: data((d) => (d.summary.goals = goals)) });
+  const rows = goalsCard(page).locator(".goal");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(0)).toContainText("Play this week4.5 of 10 h45%");
+  await expect(rows.nth(0)).not.toHaveClass(/done/);
+  await expect(goalsCard(page).getByRole("progressbar", { name: "Play this week" })).toHaveAttribute(
+    "aria-valuenow",
+    "45",
+  );
+  await expect(rows.nth(1)).toContainText("Games finished in 202612 of 12Goal reached");
+  await expect(rows.nth(1)).toHaveClass(/done/);
+  await page.click('#f-platform button:text-is("Steam")');
+  await expect(goalsCard(page)).toHaveCount(0);
+  await noErrors(page);
+});
+
+test("goals hide without a target", async ({ page }) => {
+  const only = {
+    weekly_hours: { target: 0, current: 3, progress: null, period: "2026-W50" },
+    yearly_finished: { target: 2, current: 1, progress: 50, period: "2026" },
+  };
+  await open(page, { data: data((d) => (d.summary.goals = only)) });
+  await expect(goalsCard(page).locator(".goal")).toHaveText(["Games finished in 20261 of 250%"]);
+  const none = { weekly_hours: { target: 0 }, yearly_finished: { target: 0 } };
+  await open(page, { data: data((d) => (d.summary.goals = none)) });
+  await expect(goalsCard(page)).toHaveCount(0);
+  await open(page, { data: data((d) => (d.summary.goals = { weekly_hours: { target: 0 } })) });
+  await expect(goalsCard(page)).toHaveCount(0);
+  await open(page, { data: data((d) => delete d.summary.goals) });
+  await expect(goalsCard(page)).toHaveCount(0);
+  await noErrors(page);
+});

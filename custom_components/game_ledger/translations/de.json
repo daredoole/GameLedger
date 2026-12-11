@@ -207,7 +207,8 @@
       "weekly_report": "Der Wochenbericht ist fertig",
       "record_broken": "Ein persönlicher Rekord wird gebrochen",
       "milestone_reached": "Ein Meilenstein wird erreicht",
-      "monthly_report": "Der Monatsbericht ist fertig"
+      "monthly_report": "Der Monatsbericht ist fertig",
+      "goal_reached": "Ein Ziel ist erreicht"
     }
   },
   "services": {
@@ -294,6 +295,12 @@
       },
       "play_time_remaining": {
         "name": "Verbleibende Spielzeit heute"
+      },
+      "goal_weekly_hours": {
+        "name": "Wöchentliches Spielziel"
+      },
+      "goal_yearly_finished": {
+        "name": "Jahresziel abgeschlossene Spiele"
       }
     },
     "binary_sensor": {
@@ -345,7 +352,8 @@
           "event_type": {
             "state": {
               "record_broken": "Rekord gebrochen",
-              "milestone_reached": "Meilenstein erreicht"
+              "milestone_reached": "Meilenstein erreicht",
+              "goal_reached": "Ziel erreicht"
             }
           }
         }
@@ -364,6 +372,12 @@
     "number": {
       "daily_limit": {
         "name": "Tägliches Spiellimit"
+      },
+      "goal_weekly_hours": {
+        "name": "Wöchentliches Spielziel"
+      },
+      "goal_yearly_finished": {
+        "name": "Spiele, die dieses Jahr abgeschlossen werden sollen"
       }
     },
     "switch": {

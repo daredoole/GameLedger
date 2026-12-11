@@ -13,7 +13,7 @@ from homeassistant.components.sensor import (
     SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.const import UnitOfTime
+from homeassistant.const import PERCENTAGE, UnitOfTime
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
@@ -72,6 +72,18 @@ OVERALL: tuple[LedgerSensorDescription, ...] = (
         state_class=SensorStateClass.TOTAL_INCREASING,
     ),
     LedgerSensorDescription(key="most_played_week", value=lambda v: (v.get("top_week") or {}).get("name")),
+    LedgerSensorDescription(
+        key="goal_weekly_hours",
+        value=lambda v: ((v.get("goals") or {}).get("weekly_hours") or {}).get("progress"),
+        native_unit_of_measurement=PERCENTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+    ),
+    LedgerSensorDescription(
+        key="goal_yearly_finished",
+        value=lambda v: ((v.get("goals") or {}).get("yearly_finished") or {}).get("progress"),
+        native_unit_of_measurement=PERCENTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+    ),
 )
 
 PER_SOURCE: tuple[LedgerSensorDescription, ...] = (
@@ -142,6 +154,9 @@ class LedgerSensor(GameLedgerEntity, SensorEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:
         """Game, source and start of the current session; platform and minutes of the week's top game."""
+        if self.entity_description.key.startswith("goal_"):
+            goal = (self.values.get("goals") or {}).get(self.entity_description.key.removeprefix("goal_"))
+            return {k: goal[k] for k in ("target", "current", "period")} if goal else None
         if self.entity_description.key == "most_played_week":
             top = self.values.get("top_week")
             return {k: top[k] for k in ("platform", "game_id", "minutes")} if top else None

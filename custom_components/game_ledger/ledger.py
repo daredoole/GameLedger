@@ -37,6 +37,7 @@ from .const import (
     ACHIEVEMENT_UNLOCKED,
     DOMAIN,
     EPIC,
+    GOAL_REACHED,
     GOG,
     GOG_PRIVACY_URL,
     MAX_UNLOCK_EVENTS,
@@ -195,6 +196,7 @@ class Ledger:
                 if after:
                     await after()
                 await self.check_records()
+                await self.check_goals()
             return ran
 
     def is_closed(self) -> bool:
@@ -275,6 +277,21 @@ class Ledger:
         merged = records.merge(seen, found) if seen else found
         await self.db(self.store.set_meta, "records", {**merged, "since": (seen or {}).get("since", ts)})
         return len(events)
+
+    async def check_goals(self) -> int:
+        """Fire goal_reached once per goal and period (week or year) when its target is met."""
+        status = await self.db(self.store.current_goals)
+        reached: dict[str, str] = await self.db(self.store.meta, "goals_reached", {}) or {}
+        fired = 0
+        for key, goal in status.items():
+            if goal["progress"] != 100 or reached.get(key) == goal["period"]:
+                continue
+            reached[key] = goal["period"]
+            self._fire(GOAL_REACHED, None, {"goal": key, **{k: goal[k] for k in ("target", "current", "period")}})
+            fired += 1
+        if fired:
+            await self.db(self.store.set_meta, "goals_reached", reached)
+        return fired
 
     async def _settled(self, seen: dict[str, Any], ts: int) -> bool:
         """Whether the first history has arrived: until then, records and levels only move the baseline.

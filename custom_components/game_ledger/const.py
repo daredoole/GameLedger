@@ -100,6 +100,13 @@ WEEKLY_REPORT: Final = "weekly_report"
 MONTHLY_REPORT: Final = "monthly_report"
 RECORD_BROKEN: Final = "record_broken"
 MILESTONE_REACHED: Final = "milestone_reached"
-OVERALL_EVENTS: Final = (WEEKLY_REPORT, MONTHLY_REPORT, RECORD_BROKEN, MILESTONE_REACHED)  # on the overall device
+GOAL_REACHED: Final = "goal_reached"
+OVERALL_EVENTS: Final = (
+    WEEKLY_REPORT,
+    MONTHLY_REPORT,
+    RECORD_BROKEN,
+    MILESTONE_REACHED,
+    GOAL_REACHED,
+)  # on the overall device
 REPORT_HOUR: Final = 9
 MAX_UNLOCK_EVENTS: Final = 25  # per game and sync; a long offline streak should not flood automations

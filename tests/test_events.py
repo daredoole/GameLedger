@@ -218,6 +218,9 @@ async def test_unlocks_fire_once_each_and_are_capped(hass, entry, store: Store):
         ("milestone_reached", {"milestone": "achievements", "value": 500}, "reached 500 achievements unlocked"),
         ("milestone_reached", {"milestone": "completed_games", "value": 1}, "completed 1 game"),
         ("milestone_reached", {"milestone": "completed_games", "value": 5}, "completed 5 games"),
+        ("goal_reached", {"goal": "weekly_hours", "target": 10}, "weekly goal reached: 10 h of play"),
+        ("goal_reached", {"goal": "yearly_finished", "target": 1}, "yearly goal reached: 1 game finished"),
+        ("goal_reached", {"goal": "yearly_finished", "target": 12}, "yearly goal reached: 12 games finished"),
     ],
 )
 def test_logbook_lines(kind, data, message):
@@ -238,6 +241,7 @@ async def test_logbook_shows_events(hass: HomeAssistant):
         f"{DOMAIN}_monthly_report",
         f"{DOMAIN}_record_broken",
         f"{DOMAIN}_milestone_reached",
+        f"{DOMAIN}_goal_reached",
     }
     assert all(domain == DOMAIN and fn is logbook.describe for domain, fn in described.values())
 
@@ -261,7 +265,7 @@ async def test_each_platform_device_offers_its_triggers(hass, deps, clients):
         t["type"]
         for t in await async_get_device_automations(hass, DeviceAutomationType.TRIGGER, overall.id)
         if t["domain"] == DOMAIN
-    ] == ["weekly_report", "monthly_report", "record_broken", "milestone_reached"]
+    ] == ["weekly_report", "monthly_report", "record_broken", "milestone_reached", "goal_reached"]
 
     from custom_components.game_ledger.device_trigger import async_get_triggers
 

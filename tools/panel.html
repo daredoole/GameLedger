@@ -157,6 +157,14 @@ button,select,input{font:inherit;color:inherit}
 .rec .rv{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:2px}
 .rec .sub{color:var(--text-3);font-size:12px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .records .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.goals{grid-column:1/-1;padding:16px 18px}
+.goal-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:10px}
+.goal .gl{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--text-2)}
+.goal .gl b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+.goal .bar{height:8px;border-radius:999px;background:var(--surface-2);margin-top:6px;overflow:hidden}
+.goal .bar i{display:block;height:100%;border-radius:999px;background:var(--accent);transition:width .4s ease}
+.goal.done .bar i{background:var(--good)}
+.goal .sub{color:var(--text-3);font-size:12px;margin-top:4px}
 .records .chips span{background:var(--surface-2);border:1px solid var(--ring);border-radius:999px;padding:4px 10px;font-size:12.5px;color:var(--text-2)}
 
 .panel{padding:18px 18px 14px;min-width:0}
@@ -963,7 +971,7 @@ function renderKpis(){
       :state.platform==='psn'||(!xp&&ps)?['Trophy level',ps&&ps.score?fmtInt(ps.score):'—',ps?ps.name||'PlayStation':'PlayStation not connected']
       :['Gamerscore',xp&&xp.score?fmtInt(xp.score):'—',xp?xp.name||'Xbox':'Xbox not connected'],
   ];
-  $('#kpis').replaceChildren(...tiles.map(([l,v,s])=>h('div',{class:'card kpi'},h('div',{class:'label',text:l}),h('div',{class:'value',text:v}),h('div',{class:'sub',text:s}))),...recordsCard());
+  $('#kpis').replaceChildren(...tiles.map(([l,v,s])=>h('div',{class:'card kpi'},h('div',{class:'label',text:l}),h('div',{class:'value',text:v}),h('div',{class:'sub',text:s}))),...recordsCard(),...goalsCard());
 }
 
 /* Personal records and milestones: across every platform, so shown with All only. */
@@ -981,6 +989,20 @@ function recordsCard(){
   if(!items.length&&!chips.length)return [];
   return [h('section',{class:'card records','aria-label':'Records and milestones'},h('div',{class:'label',text:'Records and milestones'}),
     items.length?h('div',{class:'rec-grid'},...items):null,chips.length?h('div',{class:'chips'},...chips.map(c=>h('span',{text:c}))):null)];
+}
+
+/* Goals set on the GameLedger device: this week's play and this year's finished games. */
+function goalsCard(){
+  const g=D.summary.goals;if(state.platform!=='all'||!g)return [];
+  const rows=[['weekly_hours','Play this week',x=>`${x.current} of ${x.target} h`],
+    ['yearly_finished',`Games finished in ${g.yearly_finished&&g.yearly_finished.period}`,x=>`${x.current} of ${x.target}`]]
+    .filter(([k])=>g[k]&&g[k].target>0).map(([k,label,amount])=>{const x=g[k],done=x.progress>=100;
+      return h('div',{class:'goal'+(done?' done':'')},h('div',{class:'gl'},h('span',{text:label}),h('b',{text:amount(x)})),
+        h('div',{class:'bar',role:'progressbar','aria-label':label,'aria-valuemin':'0','aria-valuemax':'100','aria-valuenow':String(x.progress)},
+          h('i',{style:`width:${x.progress}%`})),
+        h('div',{class:'sub',text:done?'Goal reached':`${x.progress}%`}));});
+  if(!rows.length)return [];
+  return [h('section',{class:'card goals','aria-label':'Goals'},h('div',{class:'label',text:'Goals'}),h('div',{class:'goal-grid'},...rows))];
 }
 
 function mostPlayed(){ // platforms without a score: the game played longest

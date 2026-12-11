@@ -11,6 +11,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import (
     ACHIEVEMENT_UNLOCKED,
+    GOAL_REACHED,
     MILESTONE_REACHED,
     RECORD_BROKEN,
     SESSION_ENDED,
@@ -27,7 +28,7 @@ PARALLEL_UPDATES = 0  # pushed by the ledger
 KINDS = {
     "session": [SESSION_STARTED, SESSION_ENDED],
     "achievement": [ACHIEVEMENT_UNLOCKED],
-    "records": [RECORD_BROKEN, MILESTONE_REACHED],
+    "records": [RECORD_BROKEN, MILESTONE_REACHED, GOAL_REACHED],
 }
 
 

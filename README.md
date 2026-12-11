@@ -207,6 +207,10 @@ Set a **Daily play limit** (minutes, 0 for none) and a **Curfew** window on the 
 
 The **GameLedger screen time** blueprint warns when time is running low. When the limit is reached or the curfew starts during play, it waits a grace period to save and quit. If a game is still running after that, it runs your actions: a notification, or pausing or turning off the console through its own integration or a smart plug. Today's play counts every connected account. For Xbox and PlayStation, time between syncs is counted from live presence.
 
+## Goals
+
+Set a **Weekly play goal** (hours) and **Games to finish this year** on the GameLedger device; 0 means no goal. The Games page shows each goal's progress, and the **Weekly play goal** and **Yearly finished games goal** sensors give it as a percentage, with the target, the amount so far and the period as attributes. A game counts as finished when its status becomes *Beaten* or *Completed* during the year. Each goal fires `game_ledger_goal_reached` once per week or year when it is met, also as a device trigger and on the *Records and milestones* event entity.
+
 ## Weekly and monthly reports
 
 Every Monday at 9:00, GameLedger sums up the week before for each player. The summary covers play time and how it compares with the week before, play time per platform, the top three games, the busiest day, the longest session, and achievements unlocked. It comes with a ready-made title and message, such as *Your gaming week: 12 h 30 min of play last week, 2 h more than the week before. Most played: Starfall Tactics (5 h 10 min). Busiest day: Saturday (3 h). 14 achievements unlocked.*

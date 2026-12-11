@@ -162,7 +162,8 @@
       "weekly_report": "The weekly report is ready",
       "monthly_report": "The monthly report is ready",
       "record_broken": "A personal record is broken",
-      "milestone_reached": "A milestone is reached"
+      "milestone_reached": "A milestone is reached",
+      "goal_reached": "A goal is reached"
     }
   },
   "services": {
@@ -199,6 +200,8 @@
       "play_streak": { "name": "Play streak" },
       "achievements_week": { "name": "Achievements this week" },
       "most_played_week": { "name": "Most played this week" },
+      "goal_weekly_hours": { "name": "Weekly play goal" },
+      "goal_yearly_finished": { "name": "Yearly finished games goal" },
       "lifetime_play_time": { "name": "Lifetime play time" },
       "achievements": { "name": "Achievements" },
       "gamerscore": { "name": "Gamerscore" },
@@ -244,7 +247,8 @@
           "event_type": {
             "state": {
               "record_broken": "Record broken",
-              "milestone_reached": "Milestone reached"
+              "milestone_reached": "Milestone reached",
+              "goal_reached": "Goal reached"
             }
           }
         }
@@ -257,7 +261,9 @@
       "backlog": { "name": "Backlog" }
     },
     "number": {
-      "daily_limit": { "name": "Daily play limit" }
+      "daily_limit": { "name": "Daily play limit" },
+      "goal_weekly_hours": { "name": "Weekly play goal" },
+      "goal_yearly_finished": { "name": "Games to finish this year" }
     },
     "switch": {
       "curfew": { "name": "Curfew" }
