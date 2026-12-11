@@ -17,7 +17,8 @@
       "playing": { "default": "mdi:controller-off", "state": { "on": "mdi:controller" } }
     },
     "button": {
-      "sync": { "default": "mdi:sync" }
+      "sync": { "default": "mdi:sync" },
+      "bonus_time": { "default": "mdi:timer-plus-outline" }
     },
     "calendar": {
       "sessions": { "default": "mdi:calendar-clock" }
@@ -34,11 +35,14 @@
       "backlog": { "default": "mdi:format-list-checks" }
     },
     "number": {
+      "weekend_limit": { "default": "mdi:calendar-weekend" },
       "goal_weekly_hours": { "default": "mdi:target" },
       "goal_yearly_finished": { "default": "mdi:flag-checkered" }
     }
   },
   "services": {
-    "weekly_report": { "service": "mdi:calendar-week" }
+    "weekly_report": { "service": "mdi:calendar-week" },
+    "monthly_report": { "service": "mdi:calendar-month" },
+    "add_bonus_time": { "service": "mdi:timer-plus-outline" }
   }
 }

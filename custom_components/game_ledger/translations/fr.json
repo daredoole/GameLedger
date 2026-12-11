@@ -137,13 +137,15 @@
           "idle_minutes": "Inactif après",
           "track_friends": "Suivre les amis",
           "weekly_report": "Rapport hebdomadaire",
-          "person": "Personne"
+          "person": "Personne",
+          "workday": "Capteur de jour ouvré"
         },
         "data_description": {
           "idle_minutes": "Quand Steam vous indique Absent pendant cette durée alors qu'un jeu est ouvert, ce temps n'est pas compté (par exemple un jeu planté dont le lanceur est resté ouvert).",
           "track_friends": "Affiche vos amis Steam, Xbox et PlayStation, ce à quoi ils jouent et la comparaison de vos temps de jeu et succès. Le désactiver supprime tous les amis enregistrés.",
           "weekly_report": "Chaque lundi à 9 h, un résumé de la semaine passée : temps de jeu et comparaison, le jeu le plus joué, le jour le plus actif et les succès. Il déclenche un événement pour les automatisations ; le blueprint **GameLedger weekly report** l'envoie sur un téléphone.",
-          "person": "La personne à qui appartiennent ces jeux. Quand elle se connecte, la page Games s'ouvre sur ses statistiques, et Assist répond pour elle à « combien de temps ai-je joué »."
+          "person": "La personne à qui appartiennent ces jeux. Quand elle se connecte, la page Games s'ouvre sur ses statistiques, et Assist répond pour elle à « combien de temps ai-je joué ».",
+          "workday": "Un capteur binaire éteint les jours de repos, comme celui de l'intégration Workday avec vos jours fériés. Ces jours-là, la limite des week-ends et jours fériés s'applique. Sans capteur, le samedi et le dimanche sont des jours de repos."
         }
       }
     }
@@ -239,6 +241,20 @@
           "description": "1 correspond au mois dernier, 0 au mois en cours."
         }
       }
+    },
+    "add_bonus_time": {
+      "name": "Ajouter du temps de jeu bonus",
+      "description": "Donne du temps de jeu en plus aujourd'hui, en plus de la limite du jour. Il prend fin à minuit.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Joueur",
+          "description": "Le joueur du foyer. Laisser vide pour le premier."
+        },
+        "minutes": {
+          "name": "Minutes",
+          "description": "Combien de minutes ajouter (jusqu'à 720 par jour)."
+        }
+      }
     }
   },
   "exceptions": {
@@ -317,6 +333,9 @@
     "button": {
       "sync": {
         "name": "Synchroniser maintenant"
+      },
+      "bonus_time": {
+        "name": "Ajouter 15 minutes de jeu"
       }
     },
     "calendar": {
@@ -378,6 +397,9 @@
       },
       "goal_yearly_finished": {
         "name": "Jeux à terminer cette année"
+      },
+      "weekend_limit": {
+        "name": "Limite de jeu les week-ends et jours fériés"
       }
     },
     "switch": {

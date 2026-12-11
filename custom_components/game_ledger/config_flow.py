@@ -60,6 +60,7 @@ from .const import (
     CONF_STEAM_ID,
     CONF_TRACK_FRIENDS,
     CONF_WEEKLY_REPORT,
+    CONF_WORKDAY,
     CONF_XBOX_API_KEY,
     CONF_XBOX_ENTRY,
     DEFAULT_IDLE_MINUTES,
@@ -511,6 +512,7 @@ class GameLedgerOptionsFlow(OptionsFlow):
                     CONF_TRACK_FRIENDS: user_input[CONF_TRACK_FRIENDS],
                     CONF_WEEKLY_REPORT: user_input[CONF_WEEKLY_REPORT],
                     **({CONF_PERSON: user_input[CONF_PERSON]} if user_input.get(CONF_PERSON) else {}),
+                    **({CONF_WORKDAY: user_input[CONF_WORKDAY]} if user_input.get(CONF_WORKDAY) else {}),
                 }
             )
         options = self.config_entry.options
@@ -528,6 +530,9 @@ class GameLedgerOptionsFlow(OptionsFlow):
                 vol.Required(CONF_WEEKLY_REPORT, default=options.get(CONF_WEEKLY_REPORT, True)): BooleanSelector(),
                 vol.Optional(CONF_PERSON, description={"suggested_value": options.get(CONF_PERSON)}): EntitySelector(
                     EntitySelectorConfig(domain="person")
+                ),
+                vol.Optional(CONF_WORKDAY, description={"suggested_value": options.get(CONF_WORKDAY)}): EntitySelector(
+                    EntitySelectorConfig(domain="binary_sensor")
                 ),
             }
         )

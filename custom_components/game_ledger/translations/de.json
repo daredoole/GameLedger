@@ -137,13 +137,15 @@
           "idle_minutes": "Inaktiv nach",
           "track_friends": "Freunde verfolgen",
           "weekly_report": "Wochenbericht",
-          "person": "Person"
+          "person": "Person",
+          "workday": "Arbeitstag-Sensor"
         },
         "data_description": {
           "idle_minutes": "Wenn Steam dich so lange als Abwesend meldet, während ein Spiel offen ist, wird diese Zeit nicht gezählt (zum Beispiel ein abgestürztes Spiel, dessen Launcher offen geblieben ist).",
           "track_friends": "Zeigt deine Steam-, Xbox- und PlayStation-Freunde, was sie spielen und wie sich eure Spielzeit und Erfolge vergleichen. Beim Ausschalten werden alle gespeicherten Freunde gelöscht.",
           "weekly_report": "Jeden Montag um 9:00 eine Zusammenfassung der letzten Woche: Spielzeit und Vergleich, das meistgespielte Spiel, der aktivste Tag und Erfolge. Es löst ein Ereignis für Automatisierungen aus; die Blueprint **GameLedger weekly report** schickt es an ein Telefon.",
-          "person": "Die Person, der diese Spiele gehören. Wenn sie sich anmeldet, öffnet die Seite Games ihre Statistiken, und Assist beantwortet „wie lange habe ich gespielt“ für sie."
+          "person": "Die Person, der diese Spiele gehören. Wenn sie sich anmeldet, öffnet die Seite Games ihre Statistiken, und Assist beantwortet „wie lange habe ich gespielt“ für sie.",
+          "workday": "Ein Binärsensor, der an freien Tagen aus ist, etwa von der Workday-Integration mit deinen Feiertagen. An diesen Tagen gilt das Limit für Wochenenden und Feiertage. Ohne Sensor zählen Samstag und Sonntag als freie Tage."
         }
       }
     }
@@ -239,6 +241,20 @@
           "description": "1 ist der letzte Monat, 0 der laufende Monat bisher."
         }
       }
+    },
+    "add_bonus_time": {
+      "name": "Bonus-Spielzeit hinzufügen",
+      "description": "Gibt heute zusätzliche Spielzeit zum heutigen Limit. Sie endet um Mitternacht.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Spieler",
+          "description": "Der Spieler im Haushalt. Leer lassen für den ersten."
+        },
+        "minutes": {
+          "name": "Minuten",
+          "description": "Wie viele Minuten hinzugefügt werden (bis zu 720 an einem Tag)."
+        }
+      }
     }
   },
   "exceptions": {
@@ -317,6 +333,9 @@
     "button": {
       "sync": {
         "name": "Jetzt synchronisieren"
+      },
+      "bonus_time": {
+        "name": "15 Minuten Spielzeit hinzufügen"
       }
     },
     "calendar": {
@@ -378,6 +397,9 @@
       },
       "goal_yearly_finished": {
         "name": "Spiele, die dieses Jahr abgeschlossen werden sollen"
+      },
+      "weekend_limit": {
+        "name": "Spiellimit an Wochenenden und Feiertagen"
       }
     },
     "switch": {

@@ -14,7 +14,7 @@ import time
 from typing import Any
 
 from . import records
-from .const import EPIC, GOG, MIN_VALID_TS, NINTENDO, PC, PSN, STEAM, XBOX
+from .const import BONUS_MAX, EPIC, GOG, MIN_VALID_TS, NINTENDO, PC, PSN, STEAM, XBOX
 from .parsers import steam_art
 
 SCHEMA = """
@@ -159,6 +159,7 @@ class Store:
         path.parent.mkdir(parents=True, exist_ok=True)
         self.tz = tz
         self.lock = threading.RLock()
+        self.free_today: bool | None = None  # from a workday sensor when one is set; else weekends are free
         self.db = sqlite3.connect(path, isolation_level=None, check_same_thread=False)
         self.db.row_factory = sqlite3.Row
         self.db.execute("PRAGMA journal_mode=WAL")
@@ -1759,14 +1760,33 @@ class Store:
             day = at.strftime("%Y-%m-%d")
             today_minutes = round(sum(r["minutes"] for r in self.daily(1, estimates=False) if r["day"] == day))
         settings = self.screen_time()
-        limit = settings["limit"]
+        free = self.free_today if self.free_today is not None else at.weekday() >= 5
+        base = settings["weekend_limit"] if free and settings["weekend_limit"] is not None else settings["limit"]
+        bonus = self.bonus_today(at)
+        limit = base + bonus if base else 0  # bonus time adds to a limit; with none there is nothing to add to
         return {
             **settings,
+            "free_day": free,
+            "bonus": bonus,
+            "today_limit": limit,
             "today": today_minutes,
             "remaining": max(limit - today_minutes, 0) if limit else None,
             "over_limit": bool(limit) and today_minutes >= limit,
             "curfew_active": settings["curfew"] and in_window(at, settings["curfew_start"], settings["curfew_end"]),
         }
+
+    def bonus_today(self, at: datetime) -> int:
+        """Bonus minutes given for the day of `at`."""
+        bonus = self.meta("bonus", {}) or {}
+        return int(bonus.get("minutes", 0)) if bonus.get("day") == at.strftime("%Y-%m-%d") else 0
+
+    def add_bonus(self, minutes: int) -> int:
+        """Give extra play time today (up to BONUS_MAX in all); returns today's bonus."""
+        at = datetime.fromtimestamp(now(), self.tz)
+        with self.lock:
+            total = min(self.bonus_today(at) + minutes, BONUS_MAX)
+            self.set_meta("bonus", {"day": at.strftime("%Y-%m-%d"), "minutes": total})
+        return total
 
     # ---- goals ------------------------------------------------------------------------
     def goals(self) -> dict[str, int]:
@@ -1818,7 +1838,13 @@ class Store:
 
 GOAL_DEFAULTS: dict[str, int] = {"weekly_hours": 0, "yearly_finished": 0}  # 0: no goal
 
-SCREEN_TIME_DEFAULTS: dict[str, Any] = {"limit": 0, "curfew": False, "curfew_start": "21:00", "curfew_end": "07:00"}
+SCREEN_TIME_DEFAULTS: dict[str, Any] = {
+    "limit": 0,
+    "weekend_limit": None,
+    "curfew": False,
+    "curfew_start": "21:00",
+    "curfew_end": "07:00",
+}
 
 
 def time_of_day(hour: int) -> str:

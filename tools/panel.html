@@ -936,12 +936,14 @@ function mergedGames(){
 /* ---------- hero ---------- */
 /* Today's play against the daily limit, and the curfew; nothing when neither is set. */
 function limitRow(st){
-  if(!st||!(st.limit>0||st.curfew))return null;
+  const lim=st?st.today_limit??st.limit:0; // today's limit: the day-off one and bonus time included
+  if(!st||!(lim>0||st.curfew))return null;
   const row=h('div',{class:'limit'});
-  if(st.limit>0){const pct=Math.min(st.today/st.limit,1);
+  if(lim>0){const pct=Math.min(st.today/lim,1);
+    const extra=(st.free_day?' on a day off':'')+(st.bonus?`, with ${fmtDur(st.bonus).replace(/ 0m$/,'')} bonus`:'');
     row.classList.add(st.over_limit?'over':pct>=.8?'warn':'ok');
-    row.append(h('div',{class:'meter',role:'progressbar','aria-label':'Play time today against the daily limit','aria-valuemin':'0','aria-valuemax':String(st.limit),'aria-valuenow':String(Math.min(st.today,st.limit))},h('i',{style:{width:(pct*100).toFixed(1)+'%'}})),
-      h('span',{},h('b',{text:fmtDur(st.today)}),` of ${fmtDur(st.limit).replace(/ 0m$/,'')} today · `,st.over_limit?h('b',{text:'limit reached'}):`${fmtDur(st.remaining)} left`));}
+    row.append(h('div',{class:'meter',role:'progressbar','aria-label':'Play time today against the daily limit','aria-valuemin':'0','aria-valuemax':String(lim),'aria-valuenow':String(Math.min(st.today,lim))},h('i',{style:{width:(pct*100).toFixed(1)+'%'}})),
+      h('span',{},h('b',{text:fmtDur(st.today)}),` of ${fmtDur(lim).replace(/ 0m$/,'')} today${extra} · `,st.over_limit?h('b',{text:'limit reached'}):`${fmtDur(st.remaining)} left`));}
   if(st.curfew)row.append(h('span',{class:'chip'+(st.curfew_active?' on':''),title:'Set on the GameLedger device in Home Assistant',text:(st.curfew_active?'Curfew now · ':'Curfew ')+`${st.curfew_start}–${st.curfew_end}`}));
   return row;
 }

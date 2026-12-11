@@ -21,6 +21,8 @@ import voluptuous as vol
 
 from .api import EpicClient, GogClient, NintendoClient, PcClient, PsnClient, SteamClient, XboxClient, XboxLiveClient
 from .const import (
+    ADD_BONUS_TIME,
+    BONUS_MAX,
     CONF_DB,
     CONF_EPIC_TOKEN,
     CONF_GOG_TOKEN,
@@ -80,6 +82,12 @@ REPORT_SCHEMA = vol.Schema(
         vol.Optional("weeks_ago", default=1): vol.All(vol.Coerce(int), vol.Range(min=0, max=52)),
     }
 )
+BONUS_SCHEMA = vol.Schema(
+    {
+        vol.Optional("config_entry_id"): vol.All(str, vol.Length(min=1, max=64)),
+        vol.Required("minutes"): vol.All(vol.Coerce(int), vol.Range(min=1, max=BONUS_MAX)),
+    }
+)
 MONTH_SCHEMA = vol.Schema(
     {
         vol.Optional("config_entry_id"): vol.All(str, vol.Length(min=1, max=64)),
@@ -121,6 +129,16 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
     hass.services.async_register(
         DOMAIN, WEEKLY_REPORT, weekly_report, schema=REPORT_SCHEMA, supports_response=SupportsResponse.ONLY
+    )
+
+    async def add_bonus_time(call: ServiceCall) -> ServiceResponse:
+        entry = loaded(call)
+        bonus = await hass.async_add_executor_job(entry.runtime_data.store.add_bonus, call.data["minutes"])
+        await entry.runtime_data.coordinator.async_refresh()
+        return {"bonus_minutes": bonus}
+
+    hass.services.async_register(
+        DOMAIN, ADD_BONUS_TIME, add_bonus_time, schema=BONUS_SCHEMA, supports_response=SupportsResponse.OPTIONAL
     )
     hass.services.async_register(
         DOMAIN, MONTHLY_REPORT, monthly_report, schema=MONTH_SCHEMA, supports_response=SupportsResponse.ONLY

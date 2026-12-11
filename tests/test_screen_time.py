@@ -10,11 +10,15 @@ from typing import Any
 
 from homeassistant.components import automation
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util, yaml as yaml_util
 import pytest
 from pytest_homeassistant_custom_component.common import async_capture_events, async_fire_time_changed
+import voluptuous as vol
 
+from custom_components.game_ledger.const import CONF_WORKDAY, DOMAIN
+from custom_components.game_ledger.coordinator import free_day
 from custom_components.game_ledger.store import Store, in_window
 
 from .conftest import setup
@@ -47,7 +51,13 @@ def played_today(store: Store, minutes: int) -> None:
 
 
 def test_limit_and_curfew_in_the_snapshot(store: Store):
-    assert store.screen_time() == {"limit": 0, "curfew": False, "curfew_start": "21:00", "curfew_end": "07:00"}
+    assert store.screen_time() == {
+        "limit": 0,
+        "weekend_limit": None,
+        "curfew": False,
+        "curfew_start": "21:00",
+        "curfew_end": "07:00",
+    }
     played_today(store, 45)
     off = store.sensor_snapshot()["screen_time"]
     assert off["remaining"] is None and off["over_limit"] is False and off["curfew_active"] is False
@@ -55,9 +65,13 @@ def test_limit_and_curfew_in_the_snapshot(store: Store):
     assert store.set_screen_time(limit=60)["limit"] == 60
     assert store.sensor_snapshot()["screen_time"] == {
         "limit": 60,
+        "weekend_limit": None,
         "curfew": False,
         "curfew_start": "21:00",
         "curfew_end": "07:00",
+        "free_day": False,  # a Wednesday
+        "bonus": 0,
+        "today_limit": 60,
         "today": 45,
         "remaining": 15,
         "over_limit": False,
@@ -104,6 +118,7 @@ async def test_screen_time_entities_change_the_settings(hass: HomeAssistant, dep
     assert hass.states.get("binary_sensor.gameledger_curfew_active").state == "on"
     assert await hass.async_add_executor_job(store.screen_time) == {
         "limit": 90,
+        "weekend_limit": None,
         "curfew": True,
         "curfew_start": "00:00",
         "curfew_end": "23:59",
@@ -230,3 +245,70 @@ async def test_blueprint_acts_after_the_grace_period_if_still_playing(hass: Home
     async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=6))
     await hass.async_block_till_done()
     assert [e.data["reason"] for e in stopped] == ["limit"]
+
+
+def test_days_off_and_bonus_time(store: Store):
+    played_today(store, 45)
+    store.set_screen_time(limit=60, weekend_limit=180)
+    status = store.screen_time_status()
+    assert status["free_day"] is False and status["today_limit"] == 60  # a Wednesday
+    store.free_today = True  # a holiday by the workday sensor
+    status = store.screen_time_status()
+    assert status["free_day"] is True and status["today_limit"] == 180 and status["remaining"] == 135
+    saturday = datetime(2026, 12, 12, 12, tzinfo=store.tz)
+    store.free_today = None
+    assert store.screen_time_status(45, saturday)["today_limit"] == 180  # without a sensor, weekends are off
+    store.free_today = False
+    assert store.screen_time_status(45, saturday)["today_limit"] == 60  # the sensor says it is a school day
+
+    assert store.add_bonus(15) == 15
+    assert store.add_bonus(30) == 45
+    status = store.screen_time_status()
+    assert status["bonus"] == 45 and status["today_limit"] == 105 and status["remaining"] == 60
+    assert store.screen_time_status(45, saturday)["bonus"] == 0  # bonus time is for its own day only
+    assert store.add_bonus(10_000) == 720  # capped
+
+    store.set_screen_time(limit=0, weekend_limit=None)
+    status = store.screen_time_status()
+    assert status["today_limit"] == 0 and status["remaining"] is None  # no limit: bonus adds nothing
+    store.set_screen_time(limit=60, weekend_limit=0)
+    store.free_today = True
+    assert store.screen_time_status()["over_limit"] is False  # 0 on days off: no limit then
+
+
+async def test_weekend_limit_workday_sensor_and_bonus(hass: HomeAssistant, deps, clients):
+    hass.states.async_set("binary_sensor.workday", "off")
+    entry = await setup(hass, options={CONF_WORKDAY: "binary_sensor.workday"})
+    store, coordinator = entry.runtime_data.store, entry.runtime_data.coordinator
+    weekend = "number.gameledger_weekend_and_holiday_play_limit"
+
+    async def call(domain: str, service: str, **data: Any) -> Any:
+        return await hass.services.async_call(domain, service, data, blocking=True, return_response=domain == DOMAIN)
+
+    await call("number", "set_value", entity_id="number.gameledger_daily_play_limit", value=60)
+    assert hass.states.get(weekend).state == "60"  # follows the daily limit until set
+    await call("number", "set_value", entity_id=weekend, value=120)
+    assert hass.states.get(weekend).state == "120"
+    assert coordinator.data["screen_time"]["free_day"] is True
+    assert coordinator.data["screen_time"]["today_limit"] == 120
+    hass.states.async_set("binary_sensor.workday", "on")
+    await coordinator.async_refresh()
+    assert coordinator.data["screen_time"]["today_limit"] == 60
+    hass.states.async_set("binary_sensor.workday", "unavailable")
+    await coordinator.async_refresh()
+    assert coordinator.data["screen_time"]["free_day"] is False  # back to weekends (a Wednesday)
+
+    await call("button", "press", entity_id="button.gameledger_add_15_minutes_of_play")
+    assert coordinator.data["screen_time"]["bonus"] == 15
+    assert await call(DOMAIN, "add_bonus_time", minutes=30) == {"bonus_minutes": 45}
+    assert hass.states.get("sensor.gameledger_play_time_left_today").state == str(105 - coordinator.data["today"])
+    assert await hass.async_add_executor_job(store.bonus_today, datetime.now(store.tz)) == 45
+    with pytest.raises(vol.Invalid):
+        await call(DOMAIN, "add_bonus_time", minutes=0)
+    with pytest.raises(ServiceValidationError):
+        await call(DOMAIN, "add_bonus_time", minutes=5, config_entry_id="nope")
+
+
+def test_free_day_without_a_sensor(hass: HomeAssistant):
+    assert free_day(hass, None) is None
+    assert free_day(hass, "binary_sensor.missing") is None

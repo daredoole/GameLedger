@@ -58,3 +58,23 @@ test("curfew text from the backend stays plain text", async ({ page }) => {
   await expect(row(page).locator("img")).toHaveCount(0);
   await noErrors(page);
 });
+
+test("today's limit counts days off and bonus time", async ({ page }) => {
+  const dayOff = {
+    limit: 60,
+    weekend_limit: 180,
+    free_day: true,
+    bonus: 30,
+    today_limit: 210,
+    today: 100,
+    remaining: 110,
+  };
+  await open(page, { data: withScreenTime(dayOff) });
+  await expect(row(page)).toContainText("1h 40m of 3h 30m today on a day off, with 30m bonus · 1h 50m left");
+  await expect(row(page).getByRole("progressbar")).toHaveAttribute("aria-valuemax", "210");
+  await open(page, { data: withScreenTime({ ...dayOff, free_day: false, bonus: 60, today_limit: 120 }) });
+  await expect(row(page)).toContainText("1h 40m of 2h today, with 1h bonus · ");
+  await open(page, { data: withScreenTime({ limit: 60, today_limit: 0, curfew: false }) }); // no limit on a day off
+  await expect(row(page)).toHaveCount(0);
+  await noErrors(page);
+});
