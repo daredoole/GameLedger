@@ -402,7 +402,7 @@ To add or remove an account or replace a key, use **⋮ → Reconfigure**. If a 
 
 ## Languages
 
-Setup, options, repairs, entity names and services are available in English, German, Spanish and French; Home Assistant picks the one set in your profile. The dashboard cards follow the language in your profile too; the **Games** page is in English for now. Corrections and new languages are welcome as pull requests to `custom_components/game_ledger/translations/` (and, for the cards, the `TEXT` table at the top of `frontend/game-ledger-cards.js`).
+Setup, options, repairs, entity names and services are available in English, German, Spanish and French; Home Assistant picks the one set in your profile. The **Games** page and the dashboard cards follow the language in your profile too. Corrections and new languages are welcome as pull requests to `custom_components/game_ledger/translations/` (and, for the Games page, `tools/panel-text.json`; for the cards, the `TEXT` table at the top of `frontend/game-ledger-cards.js`).
 
 ## Troubleshooting
 

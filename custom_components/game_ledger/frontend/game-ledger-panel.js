@@ -7,19 +7,40 @@ const MARKUP = "<div class=\"ambient\" id=\"ambient\" aria-hidden=\"true\"></div
 
 function boot(root) {
 'use strict';
+// Text in the user's language. tools/panel-text.json holds German, Spanish and French keyed by the English text,
+// and tools/build_panel.py puts it here; {name} marks a value. tests/test_panel_translations.py keeps it complete.
+const TEXT={"de":{" of {limit} today{extra} · ":" von {limit} heute{extra} · "," on a day off":" an einem freien Tag"," · Steam {from}–{to} exact per month":" · Steam {from}–{to} genau pro Monat"," · other earlier play estimated (hatched)":" · übrige frühere Spielzeit geschätzt (schraffiert)"," · skipped {list}":" · übersprungen: {list}"," · skipped {n} already recorded or for games not here":" · {n} übersprungen, bereits erfasst oder für Spiele, die hier fehlen"," · tracked days":" · erfasste Tage"," · {n} in game":" · {n} im Spiel"," · {n} online":" · {n} online"," · {time} undated":" · {time} ohne Datum","(hatched = estimated)":"(schraffiert = geschätzt)","(~{time} estimated)":"(~{time} geschätzt)","(~{time} spread across days)":"(~{time} auf Tage verteilt)",", incl. estimates":", inkl. Schätzungen",", with {time} bonus":", mit {time} Bonus",". Images belong to their owners; your browser loads them from Wallhaven.":". Die Bilder gehören ihren Urhebern; dein Browser lädt sie von Wallhaven.","; your biggest day was {day} ({time}).":"; dein stärkster Tag war {day} ({time}).","A game":"Ein Spiel","About":"Über das Spiel","Accent":"Akzent","Accent colour":"Akzentfarbe","Accounts":"Konten","Accounts and sign-ins":"Konten und Anmeldungen","Achievement":"Erfolg","Achievements":"Erfolge","Achievements appear once Steam and Xbox finish their first achievement sync.":"Erfolge erscheinen, sobald Steam und Xbox ihre erste Erfolgssynchronisierung abgeschlossen haben.","Achievements filter":"Erfolge filtern","Achievements over time":"Erfolge im Zeitverlauf","Achievements: you and {name}":"Erfolge: du und {name}","Add a handheld or streaming device":"Handheld oder Streaming-Gerät hinzufügen","Add or remove accounts and sign in again from ":"Konten hinzufügen, entfernen oder neu anmelden unter ","Add real Steam sessions from before tracking began. Steam keeps a log of every game it starts and stops on a computer, usually covering the last few weeks or months: logs/gameprocess_log.txt in the Steam folder (~/.local/share/Steam on Linux, C:\\Program Files (x86)\\Steam on Windows). Choose it here; importing it again adds nothing twice.":"Füge echte Steam-Sitzungen aus der Zeit vor der Erfassung hinzu. Steam protokolliert jedes Spiel, das es auf einem Computer startet und beendet, meist für die letzten Wochen oder Monate: logs/gameprocess_log.txt im Steam-Ordner (~/.local/share/Steam unter Linux, C:\\Program Files (x86)\\Steam unter Windows). Wähle die Datei hier; ein erneuter Import fügt nichts doppelt hinzu.","Add the history in a GameLedger export (JSON), for example after reinstalling. Nothing already recorded is changed, so importing the same file again adds nothing.":"Füge den Verlauf aus einem GameLedger-Export (JSON) hinzu, zum Beispiel nach einer Neuinstallation. Bereits Erfasstes bleibt unverändert, daher fügt ein erneuter Import derselben Datei nichts hinzu.","Added {list}":"Hinzugefügt: {list}","Added {n} session":"{n} Sitzung hinzugefügt","Added {n} session from {date}":"{n} Sitzung ab {date} hinzugefügt","Added {n} sessions":"{n} Sitzungen hinzugefügt","Added {n} sessions from {date}":"{n} Sitzungen ab {date} hinzugefügt","Add…":"Hinzufügen…","Afternoon":"Nachmittag","All":"Alle","All games":"Alle Spiele","All sources healthy":"Alle Quellen in Ordnung","Animated":"Animiert","Any genre":"Jedes Genre","Any status":"Jeder Status","Ask for more time":"Mehr Zeit erbitten","Asked for {time} more · waiting":"{time} mehr erbeten · wartet","Asks a parent for {n} more minutes today":"Bittet ein Elternteil um {n} Minuten mehr für heute","Background":"Hintergrund","Backlog":"Backlog","Beaten":"Durchgespielt","Blur":"Unschärfe","Both":"Beide","Bronze":"Bronze","Cancel":"Abbrechen","Cards":"Karten","Chore list":"Aufgabenliste","Clear filters":"Filter zurücksetzen","Close":"Schließen","Close Wrapped":"Wrapped schließen","Close screenshot":"Screenshot schließen","Comfortable":"Großzügig","Coming soon":"Demnächst","Compact":"Kompakt","Compare":"Vergleichen","Compare achievements with {name}":"Erfolge mit {name} vergleichen","Compare filter":"Vergleichsfilter","Compare trophies with {name}":"Trophäen mit {name} vergleichen","Completion":"Fortschritt","Connect your accounts":"Verbinde deine Konten","Could not ask · try again":"Anfrage fehlgeschlagen · erneut versuchen","Could not load Steam backgrounds. Try again later.":"Steam-Hintergründe konnten nicht geladen werden. Versuche es später erneut.","Could not load this friend. Try again after the next sync.":"Dieser Freund konnte nicht geladen werden. Versuche es nach der nächsten Synchronisierung erneut.","Could not load {name}'s achievements. Try again later.":"Die Erfolge von {name} konnten nicht geladen werden. Versuche es später erneut.","Could not load {name}'s trophies. Try again later.":"Die Trophäen von {name} konnten nicht geladen werden. Versuche es später erneut.","Could not read the options: {error}":"Optionen konnten nicht gelesen werden: {error}","Could not save. Try again.":"Speichern fehlgeschlagen. Versuche es erneut.","Cumulative achievements":"Erfolge kumuliert","Curfew now · {from}–{to}":"Sperrzeit jetzt · {from}–{to}","Curfew {from}–{to}":"Sperrzeit {from}–{to}","Custom CSS":"Eigenes CSS","Day":"Tag","Days played":"Gespielte Tage","Density":"Dichte","Details":"Details","Developer":"Entwickler","Done":"Fertig","Downloaded {what}.":"{what} heruntergeladen.","Dropped":"Abgebrochen","Each item ticked off adds bonus time for today, once per item.":"Jeder abgehakte Eintrag bringt heute Bonuszeit, einmal pro Eintrag.","Estimated":"Geschätzt","Estimated play time":"Geschätzte Spielzeit","Evening":"Abend","Every Monday, sum up last week; on the first of each month, the month before. Each fires an event for automations.":"Jeden Montag die letzte Woche zusammenfassen, am Monatsersten den Vormonat. Jeder Bericht löst ein Ereignis für Automationen aus.","Everything (JSON)":"Alles (JSON)","Export":"Export","Export failed: {error}":"Export fehlgeschlagen: {error}","Filters":"Filter","Find a game":"Spiel suchen","Follows Home Assistant's light or dark mode":"Folgt dem hellen oder dunklen Modus von Home Assistant","Forest":"Wald","Free, and it helps others find it":"Kostenlos, und es hilft anderen, es zu finden","Friends":"Freunde","Friends who play ({n})":"Freunde, die es spielen ({n})","From tracked and imported sessions.":"Aus erfassten und importierten Sitzungen.","GameLedger export":"GameLedger-Export","GameLedger is free and open source. If it helps you, you can support its development.":"GameLedger ist kostenlos und quelloffen. Wenn es dir hilft, kannst du die Entwicklung unterstützen.","GameLedger is not loaded. Check Settings → Devices & services.":"GameLedger ist nicht geladen. Prüfe Einstellungen → Geräte & Dienste.","Gamerscore":"Gamerscore","Games":"Spiele","Games finished in {year}":"{year} beendete Spiele","Games in common ({n})":"Gemeinsame Spiele ({n})","Games played":"Gespielte Spiele","Genre":"Genre","Genres":"Genres","Genres and times of day show here once there is play to compare.":"Genres und Tageszeiten erscheinen hier, sobald es Spielzeit zum Vergleichen gibt.","Genres are known for {pct}% of {year}'s play; more fill in as store pages load.":"Genres sind für {pct} % der Spielzeit {year} bekannt; mehr kommen hinzu, während Shopseiten laden.","Goal reached":"Ziel erreicht","Goals":"Ziele","Gold":"Gold","Grid":"Raster","Handhelds and streaming":"Handhelds und Streaming","Hidden achievement":"Versteckter Erfolg","Hour-by-hour patterns come from tracked sessions, which started on {date}.":"Stundenmuster stammen aus erfassten Sitzungen, die am {date} begonnen haben.","Idle after":"Inaktiv nach","Image link":"Bildlink","Import failed: {error}":"Import fehlgeschlagen: {error}","Imported from {source}":"Importiert aus {source}","Importing {file}…":"{file} wird importiert…","Importing {file}… {pct}%":"{file} wird importiert… {pct} %","In game":"Im Spiel","Include play time estimated from achievement dates and last-played dates":"Spielzeit einbeziehen, die aus Erfolgsdaten und zuletzt gespielten Daten geschätzt wird","Its own picture":"Eigenes Bild","Last 12 months, every account, where the device is known.":"Letzte 12 Monate, alle Konten, sofern das Gerät bekannt ist.","Last online {ago}":"Zuletzt online {ago}","Last played":"Zuletzt gespielt","Layout":"Layout","Less":"Weniger","Level {n}":"Stufe {n}","Library":"Bibliothek","Library private":"Bibliothek privat","Lifetime":"Insgesamt","Lifetime play time":"Gesamte Spielzeit","Light":"Hell","List":"Liste","Loading":"Lädt","Loading game info…":"Spielinfos werden geladen…","Loading options…":"Optionen werden geladen…","Loading your Steam backgrounds…":"Deine Steam-Hintergründe werden geladen…","Loading…":"Lädt…","Locked":"Gesperrt","Longest session":"Längste Sitzung","Longest streak":"Längste Serie","Look and feel":"Aussehen","Menu":"Menü","Minutes per chore":"Minuten pro Aufgabe","Month":"Monat","Month by month":"Monat für Monat","Monthly or one-time":"Monatlich oder einmalig","More":"Mehr","Morning":"Morgen","Most play in a day":"Meiste Spielzeit an einem Tag","Most played":"Meistgespielt","Most unlocks in a day":"Meiste Freischaltungen an einem Tag","Mostly {genres}":"Vor allem {genres}","Move {name} down":"{name} nach unten","Move {name} up":"{name} nach oben","My {year} in games":"Mein Spielejahr {year}","Name":"Name","Nearly 100%":"Fast 100 %","Never played":"Nie gespielt","News and patch notes":"News und Patchnotes","Next screenshot":"Nächster Screenshot","Next to chase: most players have these":"Als Nächstes: Diese haben die meisten Spieler","Night":"Nacht","No accounts are connected. Open Settings → Devices & services → GameLedger → Reconfigure to add Steam, Xbox, PlayStation or Epic Games.":"Keine Konten verbunden. Öffne Einstellungen → Geräte & Dienste → GameLedger → Neu konfigurieren, um Steam, Xbox, PlayStation oder Epic Games hinzuzufügen.","No accounts yet.":"Noch keine Konten.","No achievements synced yet.":"Noch keine Erfolge synchronisiert.","No finished game sessions in that file":"Keine abgeschlossenen Spielsitzungen in dieser Datei","No friends match your search.":"Keine Freunde passen zu deiner Suche.","No game artwork yet: Steam and Xbox games bring wide artwork after a sync.":"Noch keine Spielbilder: Steam- und Xbox-Spiele bringen nach einer Synchronisierung breite Bilder mit.","No game matches.":"Kein Spiel passt.","No games in common yet.":"Noch keine gemeinsamen Spiele.","No games match these filters.":"Keine Spiele passen zu diesen Filtern.","No games yet":"Noch keine Spiele","No picture":"Kein Bild","No play":"Nicht gespielt","No play recorded in {year}.":"{year} wurde keine Spielzeit erfasst.","No play time recorded or estimated in this range.":"In diesem Zeitraum keine erfasste oder geschätzte Spielzeit.","No play time yet.":"Noch keine Spielzeit.","No status":"Kein Status","No wallpapers found.":"Keine Hintergründe gefunden.","None":"Keine","None.":"Keine.","Not played":"Nicht gespielt","Not played yet":"Noch nicht gespielt","Not saved: {error}":"Nicht gespeichert: {error}","Not this time":"Diesmal nicht","Notes":"Notizen","Notes: where you left off, tips, what you thought…":"Notizen: wo du aufgehört hast, Tipps, was du davon hältst…","Nothing found.":"Nichts gefunden.","Nothing from Steam yet: connect a Steam account, or equip a profile background on Steam.":"Noch nichts von Steam: Verbinde ein Steam-Konto oder lege auf Steam einen Profilhintergrund fest.","Nothing new to add":"Nichts Neues hinzuzufügen","Nothing tracked in this range yet. Try Lifetime.":"In diesem Zeitraum noch nichts erfasst. Versuche „Insgesamt“.","Now playing":"Läuft gerade","Off on days off, such as one from the Workday integration. Without one, Saturday and Sunday count as days off.":"Aus an freien Tagen, etwa aus der Workday-Integration. Ohne Sensor gelten Samstag und Sonntag als frei.","Official website ↗":"Offizielle Website ↗","Offline":"Offline","On while a Steam Deck or a streaming client is in use. Sessions played then are named after it.":"An, während ein Steam Deck oder ein Streaming-Client genutzt wird. Sitzungen in dieser Zeit werden danach benannt.","On your profile":"In deinem Profil","On {n} platforms · {time} in all":"Auf {n} Plattformen · insgesamt {time}","One-time tip":"Einmaliges Trinkgeld","Online":"Online","Only this player or an admin can change these notes.":"Nur dieser Spieler oder ein Admin kann diese Notizen ändern.","Only you":"Nur du","Only {name}":"Nur {name}","Opacity":"Deckkraft","Open but idle · not counted":"Offen, aber inaktiv · nicht gezählt","Opens GOG Galaxy on this device":"Öffnet GOG Galaxy auf diesem Gerät","Opens Steam on this device (installs the game if needed)":"Öffnet Steam auf diesem Gerät (installiert das Spiel bei Bedarf)","Options":"Optionen","Other":"Andere","Patch notes":"Patchnotes","Person":"Person","Pick a PNG, JPEG or WebP picture.":"Wähle ein PNG-, JPEG- oder WebP-Bild.","Picture for {platform}":"Bild für {platform}","Picture saved.":"Bild gespeichert.","Pictures show on this page and the dashboard cards. Epic Games has no picture of its own: use another account's or upload one.":"Bilder erscheinen auf dieser Seite und in den Dashboard-Karten. Epic Games hat kein eigenes Bild: Nutze das eines anderen Kontos oder lade eines hoch.","Plain":"Schlicht","Platform":"Plattform","Platinum":"Platin","Play calendar":"Spielkalender","Play calendar, last 12 months":"Spielkalender, letzte 12 Monate","Play history":"Spielverlauf","Play history fills in as GameLedger tracks, or when you import it.":"Der Spielverlauf füllt sich, während GameLedger erfasst, oder wenn du ihn importierst.","Play per day":"Spielzeit pro Tag","Play this week":"Spielzeit diese Woche","Play time":"Spielzeit","Play time appears after the first sync.":"Spielzeit erscheint nach der ersten Synchronisierung.","Play time per day":"Spielzeit pro Tag","Play time per month":"Spielzeit pro Monat","Play time per week":"Spielzeit pro Woche","Play time today against the daily limit":"Heutige Spielzeit im Vergleich zum Tageslimit","PlayStation not connected":"PlayStation nicht verbunden","Played":"Gespielt","Played {ago}":"Gespielt {ago}","Player":"Spieler","Playing":"Am Spielen","Playing now":"Spielt gerade","Playing {game}":"Spielt {game}","Points Shop backgrounds for your most played games":"Punkteshop-Hintergründe für deine meistgespielten Spiele","Preparing {what}…":"{what} wird vorbereitet…","Previous screenshot":"Vorheriger Screenshot","Price paid":"Bezahlter Preis","Private":"Privat","Publisher":"Publisher","Rare (10% or less)":"Selten (10 % oder weniger)","Rare {pct}%":"Selten {pct} %","Rarest first":"Seltenste zuerst","Rarest you have":"Deine seltensten","Rarest: “{name}” in {game}, held by {pct}% of players.":"Am seltensten: „{name}“ in {game}, das {pct} % der Spieler haben.","Rating":"Bewertung","Recent achievements":"Neueste Erfolge","Recent sessions":"Letzte Sitzungen","Recently played":"Zuletzt gespielt","Records and milestones":"Rekorde und Meilensteine","Released":"Erschienen","Remove {name}":"{name} entfernen","Reset to default":"Auf Standard zurücksetzen","Restore from an export":"Aus einem Export wiederherstellen","Results":"Ergebnisse","RetroAchievements ↗":"RetroAchievements ↗","Safe-for-work wallpapers from ":"Jugendfreie Hintergründe von ","Save":"Speichern","Save image":"Bild speichern","Save options":"Optionen speichern","Saved":"Gespeichert","Saved on this device only: Home Assistant did not store it for your user.":"Nur auf diesem Gerät gespeichert: Home Assistant hat es nicht für deinen Benutzer gespeichert.","Saved. GameLedger is restarting with the new options.":"Gespeichert. GameLedger startet mit den neuen Optionen neu.","Saving…":"Speichert…","Screenshot":"Screenshot","Screenshots ({n})":"Screenshots ({n})","Search":"Suchen","Search everywhere":"Überall suchen","Search everywhere (Ctrl+K)":"Überall suchen (Strg+K)","Search friends":"Freunde suchen","Search games":"Spiele suchen","Search games, friends and achievements":"Spiele, Freunde und Erfolge suchen","Search wallpapers":"Hintergründe suchen","Searching…":"Sucht…","Sections":"Bereiche","Sessions":"Sitzungen","Sessions and streaks":"Sitzungen und Serien","Set Steam “Game details” to Public so GameLedger can see your games":"Stelle in Steam „Spieldetails“ auf Öffentlich, damit GameLedger deine Spiele sieht","Set Steam “Game details” to Public to sync achievements":"Stelle in Steam „Spieldetails“ auf Öffentlich, um Erfolge zu synchronisieren","Set on the GameLedger device in Home Assistant":"Festgelegt am GameLedger-Gerät in Home Assistant","Settings":"Einstellungen","Settings → Devices & services → GameLedger":"Einstellungen → Geräte & Dienste → GameLedger","Share":"Teilen","Share it":"Teilen","Show Games in the sidebar":"Spiele in der Seitenleiste zeigen","Show all friends":"Alle Freunde zeigen","Show all {n}":"Alle {n} zeigen","Show as table":"Als Tabelle zeigen","Show games":"Spiele zeigen","Show more":"Mehr zeigen","Show what you are playing at the top":"Oben zeigen, was du gerade spielst","Sign-in needed: Settings → Devices & services → GameLedger → Reconfigure":"Anmeldung nötig: Einstellungen → Geräte & Dienste → GameLedger → Neu konfigurieren","Silver":"Silber","Slides":"Folien","Sort library":"Bibliothek sortieren","Sponsor":"Unterstützen","Star on GitHub":"Stern auf GitHub","Status":"Status","Staying power":"Ausdauer","Steam Replay monthly total, days estimated":"Steam-Replay-Monatssumme, Tage geschätzt","Steam achievements":"Steam-Erfolge","Steam process log":"Steam-Prozessprotokoll","Steam still reports this game running but has seen no input. Usually a crashed game whose launcher or Proton helpers are still open. This time is not counted.":"Steam meldet dieses Spiel noch als laufend, hat aber keine Eingabe bemerkt. Meist ein abgestürztes Spiel, dessen Launcher oder Proton-Helfer noch offen sind. Diese Zeit wird nicht gezählt.","Steam's log":"Steam-Protokoll","Steam, Xbox and Epic only report lifetime totals. Time played before tracking began is spread across days with evidence of play: achievement unlocks, last-played dates and Steam's two-week total. Games without enough evidence stay undated and only count toward lifetime totals.":"Steam, Xbox und Epic melden nur Gesamtzeiten. Spielzeit vor Beginn der Erfassung wird auf Tage mit Spielspuren verteilt: freigeschaltete Erfolge, zuletzt gespielte Daten und Steams Zwei-Wochen-Summe. Spiele ohne genug Hinweise bleiben ohne Datum und zählen nur zur Gesamtzeit.","Stop comparing":"Vergleich beenden","Store ↗":"Shop ↗","Strength":"Stärke","Styles this page for your user only, on every device. If it breaks the page, open it with ?safe at the end of the address and reset here.":"Gestaltet diese Seite nur für deinen Benutzer, auf jedem Gerät. Wenn sie dadurch nicht mehr funktioniert, öffne sie mit ?safe am Ende der Adresse und setze es hier zurück.","Support GameLedger":"GameLedger unterstützen","Sync every account now":"Alle Konten jetzt synchronisieren","Sync issue: {error}":"Synchronisierungsproblem: {error}","Sync now":"Jetzt synchronisieren","Synced {ago}":"Synchronisiert {ago}","Syncing…":"Synchronisiert…","That file is too large: 3 MB at most.":"Diese Datei ist zu groß: höchstens 3 MB.","That is not a GameLedger export (JSON).":"Das ist kein GameLedger-Export (JSON).","That picture is too detailed to store; try a simpler one.":"Dieses Bild ist zu detailreich zum Speichern; versuche ein einfacheres.","The image has your numbers and game names, nothing else.":"Das Bild enthält deine Zahlen und Spielnamen, sonst nichts.","Theme":"Design","This range":"Dieser Zeitraum","Time of day":"Tageszeit","Time range":"Zeitraum","Top game":"Top-Spiel","Top genre":"Top-Genre","Totals":"Summen","Track friends":"Freunde erfassen","Tracked only":"Nur erfasst","Tracked since {date}":"Erfasst seit {date}","Trophies":"Trophäen","Trophies filter":"Trophäen filtern","Trophies: you and {name}":"Trophäen: du und {name}","Trophy level":"Trophäenstufe","Try again in a moment.":"Versuche es gleich noch einmal.","Turning this off deletes every stored friend.":"Ausschalten löscht alle gespeicherten Freunde.","Ultra rare {pct}%":"Ultraselten {pct} %","Under an hour":"Unter einer Stunde","Unknown":"Unbekannt","Unknown game":"Unbekanntes Spiel","Unlocked":"Freigeschaltet","Untick a section to hide it; the arrows move it up or down the page.":"Hake einen Bereich ab, um ihn auszublenden; die Pfeile verschieben ihn nach oben oder unten.","Upload a picture for {platform}":"Bild für {platform} hochladen","Uploaded picture":"Hochgeladenes Bild","Upload…":"Hochladen…","Use an http(s) address or a path on this Home Assistant, such as /local/wallpaper.jpg.":"Nutze eine http(s)-Adresse oder einen Pfad auf diesem Home Assistant, etwa /local/wallpaper.jpg.","Use theme colour":"Designfarbe nutzen","View":"Ansicht","Waiting for first sync":"Warte auf erste Synchronisierung","Wallpaper search is unavailable right now.":"Die Hintergrundsuche ist gerade nicht verfügbar.","Wallpaper {size}":"Hintergrund {size}","Wallpapers":"Hintergründe","Week":"Woche","Week of {date}":"Woche vom {date}","Weekly and monthly reports":"Wochen- und Monatsberichte","When Steam reports you Away while a game is open for this long, that time is not counted.":"Wenn Steam dich so lange als abwesend meldet, während ein Spiel offen ist, wird diese Zeit nicht gezählt.","When they sign in, the Games page opens on their stats, and Assist answers for them.":"Wenn sich diese Person anmeldet, öffnet die Spiele-Seite ihre Statistiken, und Assist antwortet für sie.","When you play":"Wann du spielst","Where you play":"Wo du spielst","Wishlist":"Wunschliste","With estimates":"Mit Schätzungen","Workday sensor":"Arbeitstag-Sensor","Wrapped could not load.":"Wrapped konnte nicht geladen werden.","Xbox not connected":"Xbox nicht verbunden","Year":"Jahr","Year on year":"Jahresvergleich","You":"Du","You were a morning player.":"Du warst ein Morgenspieler.","You were a night owl.":"Du warst eine Nachteule.","You were an afternoon player.":"Du warst ein Nachmittagsspieler.","You were an evening player.":"Du warst ein Abendspieler.","Your browser loads the image straight from that address.":"Dein Browser lädt das Bild direkt von dieser Adresse.","Your games, play per day (tracked and estimated), sessions, achievements and notes. JSON has everything; each CSV is one table, in your local time.":"Deine Spiele, Spielzeit pro Tag (erfasst und geschätzt), Sitzungen, Erfolge und Notizen. JSON enthält alles; jede CSV ist eine Tabelle in deiner Ortszeit.","Your notes":"Deine Notizen","Your style":"Dein Stil","Your top game":"Dein Top-Spiel","Your {year} in games":"Dein Spielejahr {year}","Your {year} in games, so far":"Dein Spielejahr {year} bisher","Your {year} in games: {time} of play, top game {game}":"Dein Spielejahr {year}: {time} Spielzeit, Top-Spiel {game}","a game":"ein Spiel","achievements":"Erfolge","achievements unlocked":"freigeschaltete Erfolge","all recorded history":"gesamter Verlauf","all time":"gesamt","all-time totals":"Gesamtwerte","as much as {year}":"so viel wie {year}","average session":"durchschnittliche Sitzung","cumulative unlocks":"Freischaltungen kumuliert","current streak":"aktuelle Serie","day in a row":"Tag am Stück","days in a row":"Tage am Stück","estimated":"geschätzt","exact, from Steam Replay":"genau, aus Steam Replay","for ":"seit ","friends since":"befreundet seit","gamerscore":"Gamerscore","games in common":"gemeinsame Spiele","games they own":"Spiele im Besitz","games they played":"gespielte Spiele","hours per day":"Stunden pro Tag","hours per month":"Stunden pro Monat","hours per week":"Stunden pro Woche","idle ":"inaktiv seit ","imported history":"importierter Verlauf","just now":"gerade eben","last 12 months":"letzte 12 Monate","last played":"zuletzt gespielt","last {n} days":"letzte {n} Tage","latest unlocks":"neueste Freischaltungen","lifetime on {platform}":"insgesamt auf {platform}","limit reached":"Limit erreicht","locked":"gesperrt","longest session, {game}":"längste Sitzung, {game}","longest streak":"längste Serie","longest, {date}":"längste, {date}","min":"Min.","most played":"meistgespielt","never played":"nie gespielt","no achievements":"keine Erfolge","no current streak":"keine aktuelle Serie","no tracked sessions":"keine erfassten Sitzungen","not played":"nicht gespielt","nothing played yet":"noch nichts gespielt","of play over {n} day":"Spielzeit an {n} Tag","of play over {n} days":"Spielzeit an {n} Tagen","one game":"einem Spiel","play time":"Spielzeit","played":"gespielt","played, ~{time} estimated":"gespielt, ~{time} geschätzt","same":"gleich","session tracked":"erfasste Sitzung","sessions tracked":"erfasste Sitzungen","the first sync":"der ersten Synchronisierung","their gamerscore":"sein Gamerscore","their play time":"seine Spielzeit","total in range":"gesamt im Zeitraum","tracked":"erfasst","tracked sessions, all time":"erfasste Sitzungen, gesamt","tracked sessions, last {n} days":"erfasste Sitzungen, letzte {n} Tage","trophies":"Trophäen","trophy points":"Trophäenpunkte","unknown":"unbekannt","unlocked":"freigeschaltet","unlocked, and {n} game played for the first time":"freigeschaltet, und {n} Spiel zum ersten Mal gespielt","unlocked, and {n} games played for the first time":"freigeschaltet, und {n} Spiele zum ersten Mal gespielt","you":"du","your gamerscore":"dein Gamerscore","your play time":"deine Spielzeit","{entity} (missing)":"{entity} (fehlt)","{game}: you {mine}, {name} {theirs}":"{game}: du {mine}, {name} {theirs}","{month} was your busiest month":"{month} war dein aktivster Monat","{name} keeps their achievements for this game private.":"{name} hält die Erfolge für dieses Spiel privat.","{name} keeps their game library private, so only their status shows here.":"{name} hält die Spielebibliothek privat, daher erscheint hier nur der Status.","{name} keeps their trophies for this game private.":"{name} hält die Trophäen für dieses Spiel privat.","{name} plays, you don't":"{name} spielt, du nicht","{name}'s library syncs within the next hour.":"Die Bibliothek von {name} wird innerhalb der nächsten Stunde synchronisiert.","{n} ach.":"{n} Erf.","{n} achievements":"{n} Erfolge","{n} d ago":"vor {n} T.","{n} day":"{n} Tag","{n} days":"{n} Tage","{n} friend":"{n} Freund","{n} friends":"{n} Freunde","{n} game with play time":"{n} Spiel mit Spielzeit","{n} games with play time":"{n} Spiele mit Spielzeit","{n} genre":"{n} Genre","{n} genres":"{n} Genres","{n} h ago":"vor {n} Std.","{n} in common":"{n} gemeinsam","{n} min ago":"vor {n} Min.","{n} mo ago":"vor {n} Mon.","{n} of {of}":"{n} von {of}","{n} of {of} h":"{n} von {of} h","{n} session":"{n} Sitzung","{n} session already tracked":"{n} Sitzung bereits erfasst","{n} session of tools or games not in your library":"{n} Sitzung von Tools oder Spielen außerhalb deiner Bibliothek","{n} sessions":"{n} Sitzungen","{n} sessions already tracked":"{n} Sitzungen bereits erfasst","{n} sessions of tools or games not in your library":"{n} Sitzungen von Tools oder Spielen außerhalb deiner Bibliothek","{n} sync issue":"{n} Synchronisierungsproblem","{n} sync issues":"{n} Synchronisierungsprobleme","{n} y ago":"vor {n} J.","{n}+ achievements":"{n}+ Erfolge","{n}+ game completed":"{n}+ Spiel abgeschlossen","{n}+ games completed":"{n}+ Spiele abgeschlossen","{n}+ hours in {game}":"{n}+ Stunden in {game}","{n}+ hours played":"{n}+ Stunden gespielt","{n}-day streak":"{n} Tage am Stück","{n}/{of} achievements":"{n}/{of} Erfolge","{pct}% achievements":"{pct} % Erfolge","{pct}% of players":"{pct} % der Spieler","{platform} unlocks":"{platform}-Freischaltungen","{platform}'s picture":"Bild von {platform}","{price} per hour played":"{price} pro gespielter Stunde","{sign}{n} pts":"{sign}{n} Pkt.","{time} Steam Replay":"{time} Steam Replay","{time} in {month}":"{time} im {month}","{time} left":"noch {time}","{time} less than {year}":"{time} weniger als {year}","{time} lifetime":"{time} insgesamt","{time} more given":"{time} mehr erhalten","{time} more than {year}":"{time} mehr als {year}","{time} of it estimated from lifetime totals.":"{time} davon aus Gesamtwerten geschätzt.","{time} total":"{time} gesamt","{what} (CSV)":"{what} (CSV)","{what} CSV":"{what}-CSV","{year} so far":"{year} bisher","{year} so far against {prev}":"{year} bisher im Vergleich zu {prev}","~{time} estimated":"~{time} geschätzt","↑ ↓ to move · Enter to open · Esc to close":"↑ ↓ zum Bewegen · Eingabe zum Öffnen · Esc zum Schließen","▶ Open in GOG Galaxy":"▶ In GOG Galaxy öffnen","▶ Play":"▶ Spielen"},"es":{" of {limit} today{extra} · ":" de {limit} hoy{extra} · "," on a day off":" en un día libre"," · Steam {from}–{to} exact per month":" · Steam {from}–{to} exacto por mes"," · other earlier play estimated (hatched)":" · el resto del juego anterior, estimado (rayado)"," · skipped {list}":" · omitidas: {list}"," · skipped {n} already recorded or for games not here":" · {n} omitidas, ya registradas o de juegos que no están aquí"," · tracked days":" · días registrados"," · {n} in game":" · {n} jugando"," · {n} online":" · {n} en línea"," · {time} undated":" · {time} sin fecha","(hatched = estimated)":"(rayado = estimado)","(~{time} estimated)":"(~{time} estimado)","(~{time} spread across days)":"(~{time} repartido entre días)",", incl. estimates":", incl. estimaciones",", with {time} bonus":", con {time} extra",". Images belong to their owners; your browser loads them from Wallhaven.":". Las imágenes pertenecen a sus autores; tu navegador las carga desde Wallhaven.","; your biggest day was {day} ({time}).":"; tu día más intenso fue el {day} ({time}).","A game":"Un juego","About":"Acerca del juego","Accent":"Acento","Accent colour":"Color de acento","Accounts":"Cuentas","Accounts and sign-ins":"Cuentas e inicios de sesión","Achievement":"Logro","Achievements":"Logros","Achievements appear once Steam and Xbox finish their first achievement sync.":"Los logros aparecen cuando Steam y Xbox terminan su primera sincronización de logros.","Achievements filter":"Filtro de logros","Achievements over time":"Logros a lo largo del tiempo","Achievements: you and {name}":"Logros: tú y {name}","Add a handheld or streaming device":"Añadir una portátil o un dispositivo de streaming","Add or remove accounts and sign in again from ":"Añade o quita cuentas e inicia sesión de nuevo desde ","Add real Steam sessions from before tracking began. Steam keeps a log of every game it starts and stops on a computer, usually covering the last few weeks or months: logs/gameprocess_log.txt in the Steam folder (~/.local/share/Steam on Linux, C:\\Program Files (x86)\\Steam on Windows). Choose it here; importing it again adds nothing twice.":"Añade sesiones reales de Steam de antes de empezar el registro. Steam guarda un registro de cada juego que inicia y cierra en un ordenador, normalmente de las últimas semanas o meses: logs/gameprocess_log.txt en la carpeta de Steam (~/.local/share/Steam en Linux, C:\\Program Files (x86)\\Steam en Windows). Elígelo aquí; importarlo otra vez no duplica nada.","Add the history in a GameLedger export (JSON), for example after reinstalling. Nothing already recorded is changed, so importing the same file again adds nothing.":"Añade el historial de una exportación de GameLedger (JSON), por ejemplo tras reinstalar. Lo ya registrado no cambia, así que importar el mismo archivo otra vez no añade nada.","Added {list}":"Añadido: {list}","Added {n} session":"Añadida {n} sesión","Added {n} session from {date}":"Añadida {n} sesión desde el {date}","Added {n} sessions":"Añadidas {n} sesiones","Added {n} sessions from {date}":"Añadidas {n} sesiones desde el {date}","Add…":"Añadir…","Afternoon":"Tarde","All":"Todo","All games":"Todos los juegos","All sources healthy":"Todas las fuentes funcionan","Animated":"Animado","Any genre":"Cualquier género","Any status":"Cualquier estado","Ask for more time":"Pedir más tiempo","Asked for {time} more · waiting":"Pedidos {time} más · esperando","Asks a parent for {n} more minutes today":"Pide a un adulto {n} minutos más hoy","Background":"Fondo","Backlog":"Pendiente","Beaten":"Terminado","Blur":"Desenfoque","Both":"Ambos","Bronze":"Bronce","Cancel":"Cancelar","Cards":"Tarjetas","Chore list":"Lista de tareas","Clear filters":"Quitar filtros","Close":"Cerrar","Close Wrapped":"Cerrar Wrapped","Close screenshot":"Cerrar captura","Comfortable":"Amplio","Coming soon":"Próximamente","Compact":"Compacto","Compare":"Comparar","Compare achievements with {name}":"Comparar logros con {name}","Compare filter":"Filtro de comparación","Compare trophies with {name}":"Comparar trofeos con {name}","Completion":"Progreso","Connect your accounts":"Conecta tus cuentas","Could not ask · try again":"No se pudo pedir · inténtalo de nuevo","Could not load Steam backgrounds. Try again later.":"No se pudieron cargar los fondos de Steam. Inténtalo más tarde.","Could not load this friend. Try again after the next sync.":"No se pudo cargar este amigo. Inténtalo tras la próxima sincronización.","Could not load {name}'s achievements. Try again later.":"No se pudieron cargar los logros de {name}. Inténtalo más tarde.","Could not load {name}'s trophies. Try again later.":"No se pudieron cargar los trofeos de {name}. Inténtalo más tarde.","Could not read the options: {error}":"No se pudieron leer las opciones: {error}","Could not save. Try again.":"No se pudo guardar. Inténtalo de nuevo.","Cumulative achievements":"Logros acumulados","Curfew now · {from}–{to}":"Toque de queda ahora · {from}–{to}","Curfew {from}–{to}":"Toque de queda {from}–{to}","Custom CSS":"CSS personalizado","Day":"Día","Days played":"Días jugados","Density":"Densidad","Details":"Detalles","Developer":"Desarrollador","Done":"Hecho","Downloaded {what}.":"{what} descargado.","Dropped":"Abandonado","Each item ticked off adds bonus time for today, once per item.":"Cada tarea marcada añade tiempo extra hoy, una vez por tarea.","Estimated":"Estimado","Estimated play time":"Tiempo de juego estimado","Evening":"Noche","Every Monday, sum up last week; on the first of each month, the month before. Each fires an event for automations.":"Cada lunes, resume la semana anterior; el día uno de cada mes, el mes anterior. Cada resumen lanza un evento para automatizaciones.","Everything (JSON)":"Todo (JSON)","Export":"Exportar","Export failed: {error}":"Error al exportar: {error}","Filters":"Filtros","Find a game":"Buscar un juego","Follows Home Assistant's light or dark mode":"Sigue el modo claro u oscuro de Home Assistant","Forest":"Bosque","Free, and it helps others find it":"Gratis, y ayuda a que otros lo encuentren","Friends":"Amigos","Friends who play ({n})":"Amigos que lo juegan ({n})","From tracked and imported sessions.":"A partir de sesiones registradas e importadas.","GameLedger export":"Exportación de GameLedger","GameLedger is free and open source. If it helps you, you can support its development.":"GameLedger es gratuito y de código abierto. Si te resulta útil, puedes apoyar su desarrollo.","GameLedger is not loaded. Check Settings → Devices & services.":"GameLedger no está cargado. Revisa Ajustes → Dispositivos y servicios.","Gamerscore":"Gamerscore","Games":"Juegos","Games finished in {year}":"Juegos terminados en {year}","Games in common ({n})":"Juegos en común ({n})","Games played":"Juegos jugados","Genre":"Género","Genres":"Géneros","Genres and times of day show here once there is play to compare.":"Los géneros y las horas del día aparecen aquí cuando haya partidas que comparar.","Genres are known for {pct}% of {year}'s play; more fill in as store pages load.":"Se conoce el género del {pct} % del juego de {year}; se completará a medida que carguen las páginas de la tienda.","Goal reached":"Objetivo alcanzado","Goals":"Objetivos","Gold":"Oro","Grid":"Cuadrícula","Handhelds and streaming":"Portátiles y streaming","Hidden achievement":"Logro oculto","Hour-by-hour patterns come from tracked sessions, which started on {date}.":"Los patrones por horas salen de las sesiones registradas, que empezaron el {date}.","Idle after":"Inactivo tras","Image link":"Enlace de imagen","Import failed: {error}":"Error al importar: {error}","Imported from {source}":"Importado de {source}","Importing {file}…":"Importando {file}…","Importing {file}… {pct}%":"Importando {file}… {pct} %","In game":"Jugando","Include play time estimated from achievement dates and last-played dates":"Incluir tiempo de juego estimado a partir de las fechas de logros y de última partida","Its own picture":"Su propia imagen","Last 12 months, every account, where the device is known.":"Últimos 12 meses, todas las cuentas, cuando se conoce el dispositivo.","Last online {ago}":"Última conexión {ago}","Last played":"Última partida","Layout":"Diseño","Less":"Menos","Level {n}":"Nivel {n}","Library":"Biblioteca","Library private":"Biblioteca privada","Lifetime":"Total","Lifetime play time":"Tiempo de juego total","Light":"Claro","List":"Lista","Loading":"Cargando","Loading game info…":"Cargando información del juego…","Loading options…":"Cargando opciones…","Loading your Steam backgrounds…":"Cargando tus fondos de Steam…","Loading…":"Cargando…","Locked":"Bloqueados","Longest session":"Sesión más larga","Longest streak":"Racha más larga","Look and feel":"Apariencia","Menu":"Menú","Minutes per chore":"Minutos por tarea","Month":"Mes","Month by month":"Mes a mes","Monthly or one-time":"Mensual o puntual","More":"Más","Morning":"Mañana","Most play in a day":"Más juego en un día","Most played":"Más jugados","Most unlocks in a day":"Más desbloqueos en un día","Mostly {genres}":"Sobre todo {genres}","Move {name} down":"Bajar {name}","Move {name} up":"Subir {name}","My {year} in games":"Mi {year} en juegos","Name":"Nombre","Nearly 100%":"Casi al 100 %","Never played":"Nunca jugados","News and patch notes":"Noticias y notas de parche","Next screenshot":"Captura siguiente","Next to chase: most players have these":"Próximos objetivos: la mayoría de jugadores los tiene","Night":"Madrugada","No accounts are connected. Open Settings → Devices & services → GameLedger → Reconfigure to add Steam, Xbox, PlayStation or Epic Games.":"No hay cuentas conectadas. Abre Ajustes → Dispositivos y servicios → GameLedger → Reconfigurar para añadir Steam, Xbox, PlayStation o Epic Games.","No accounts yet.":"Aún no hay cuentas.","No achievements synced yet.":"Aún no hay logros sincronizados.","No finished game sessions in that file":"No hay sesiones de juego terminadas en ese archivo","No friends match your search.":"Ningún amigo coincide con tu búsqueda.","No game artwork yet: Steam and Xbox games bring wide artwork after a sync.":"Aún no hay imágenes: los juegos de Steam y Xbox traen imágenes anchas tras una sincronización.","No game matches.":"Ningún juego coincide.","No games in common yet.":"Aún no hay juegos en común.","No games match these filters.":"Ningún juego coincide con estos filtros.","No games yet":"Aún no hay juegos","No picture":"Sin imagen","No play":"Sin juego","No play recorded in {year}.":"No hay juego registrado en {year}.","No play time recorded or estimated in this range.":"No hay tiempo de juego registrado ni estimado en este periodo.","No play time yet.":"Aún no hay tiempo de juego.","No status":"Sin estado","No wallpapers found.":"No se encontraron fondos.","None":"Ninguno","None.":"Ninguno.","Not played":"Sin jugar","Not played yet":"Aún sin jugar","Not saved: {error}":"No guardado: {error}","Not this time":"Esta vez no","Notes":"Notas","Notes: where you left off, tips, what you thought…":"Notas: dónde lo dejaste, trucos, qué te pareció…","Nothing found.":"No se encontró nada.","Nothing from Steam yet: connect a Steam account, or equip a profile background on Steam.":"Aún nada de Steam: conecta una cuenta de Steam o equipa un fondo de perfil en Steam.","Nothing new to add":"Nada nuevo que añadir","Nothing tracked in this range yet. Try Lifetime.":"Aún no hay nada registrado en este periodo. Prueba con Total.","Now playing":"Jugando ahora","Off on days off, such as one from the Workday integration. Without one, Saturday and Sunday count as days off.":"Desactivado en días libres, por ejemplo según la integración Workday. Sin él, sábado y domingo cuentan como días libres.","Official website ↗":"Sitio web oficial ↗","Offline":"Desconectado","On while a Steam Deck or a streaming client is in use. Sessions played then are named after it.":"Activo mientras se usa un Steam Deck o un cliente de streaming. Las sesiones jugadas entonces llevan su nombre.","On your profile":"En tu perfil","On {n} platforms · {time} in all":"En {n} plataformas · {time} en total","One-time tip":"Propina puntual","Online":"En línea","Only this player or an admin can change these notes.":"Solo este jugador o un administrador puede cambiar estas notas.","Only you":"Solo tú","Only {name}":"Solo {name}","Opacity":"Opacidad","Open but idle · not counted":"Abierto pero inactivo · no cuenta","Opens GOG Galaxy on this device":"Abre GOG Galaxy en este dispositivo","Opens Steam on this device (installs the game if needed)":"Abre Steam en este dispositivo (instala el juego si hace falta)","Options":"Opciones","Other":"Otros","Patch notes":"Notas de parche","Person":"Persona","Pick a PNG, JPEG or WebP picture.":"Elige una imagen PNG, JPEG o WebP.","Picture for {platform}":"Imagen para {platform}","Picture saved.":"Imagen guardada.","Pictures show on this page and the dashboard cards. Epic Games has no picture of its own: use another account's or upload one.":"Las imágenes se muestran en esta página y en las tarjetas del panel. Epic Games no tiene imagen propia: usa la de otra cuenta o sube una.","Plain":"Liso","Platform":"Plataforma","Platinum":"Platino","Play calendar":"Calendario de juego","Play calendar, last 12 months":"Calendario de juego, últimos 12 meses","Play history":"Historial de juego","Play history fills in as GameLedger tracks, or when you import it.":"El historial se completa a medida que GameLedger registra, o cuando lo importas.","Play per day":"Juego por día","Play this week":"Juego esta semana","Play time":"Tiempo de juego","Play time appears after the first sync.":"El tiempo de juego aparece tras la primera sincronización.","Play time per day":"Tiempo de juego por día","Play time per month":"Tiempo de juego por mes","Play time per week":"Tiempo de juego por semana","Play time today against the daily limit":"Tiempo de juego de hoy frente al límite diario","PlayStation not connected":"PlayStation no conectada","Played":"Jugados","Played {ago}":"Jugado {ago}","Player":"Jugador","Playing":"Jugando","Playing now":"Jugando ahora","Playing {game}":"Jugando a {game}","Points Shop backgrounds for your most played games":"Fondos de la tienda de puntos para tus juegos más jugados","Preparing {what}…":"Preparando {what}…","Previous screenshot":"Captura anterior","Price paid":"Precio pagado","Private":"Privada","Publisher":"Editor","Rare (10% or less)":"Raros (10 % o menos)","Rare {pct}%":"Raro {pct} %","Rarest first":"Más raros primero","Rarest you have":"Los más raros que tienes","Rarest: “{name}” in {game}, held by {pct}% of players.":"El más raro: «{name}» en {game}, que tiene el {pct} % de los jugadores.","Rating":"Valoración","Recent achievements":"Logros recientes","Recent sessions":"Sesiones recientes","Recently played":"Jugados recientemente","Records and milestones":"Récords e hitos","Released":"Lanzamiento","Remove {name}":"Quitar {name}","Reset to default":"Restablecer","Restore from an export":"Restaurar desde una exportación","Results":"Resultados","RetroAchievements ↗":"RetroAchievements ↗","Safe-for-work wallpapers from ":"Fondos aptos para todos de ","Save":"Guardar","Save image":"Guardar imagen","Save options":"Guardar opciones","Saved":"Guardado","Saved on this device only: Home Assistant did not store it for your user.":"Guardado solo en este dispositivo: Home Assistant no lo guardó para tu usuario.","Saved. GameLedger is restarting with the new options.":"Guardado. GameLedger se reinicia con las nuevas opciones.","Saving…":"Guardando…","Screenshot":"Captura","Screenshots ({n})":"Capturas ({n})","Search":"Buscar","Search everywhere":"Buscar en todo","Search everywhere (Ctrl+K)":"Buscar en todo (Ctrl+K)","Search friends":"Buscar amigos","Search games":"Buscar juegos","Search games, friends and achievements":"Buscar juegos, amigos y logros","Search wallpapers":"Buscar fondos","Searching…":"Buscando…","Sections":"Secciones","Sessions":"Sesiones","Sessions and streaks":"Sesiones y rachas","Set Steam “Game details” to Public so GameLedger can see your games":"Pon «Detalles de juegos» de Steam en Público para que GameLedger vea tus juegos","Set Steam “Game details” to Public to sync achievements":"Pon «Detalles de juegos» de Steam en Público para sincronizar logros","Set on the GameLedger device in Home Assistant":"Se ajusta en el dispositivo GameLedger de Home Assistant","Settings":"Ajustes","Settings → Devices & services → GameLedger":"Ajustes → Dispositivos y servicios → GameLedger","Share":"Compartir","Share it":"Compártelo","Show Games in the sidebar":"Mostrar Juegos en la barra lateral","Show all friends":"Mostrar todos los amigos","Show all {n}":"Mostrar los {n}","Show as table":"Mostrar como tabla","Show games":"Mostrar juegos","Show more":"Mostrar más","Show what you are playing at the top":"Mostrar arriba lo que estás jugando","Sign-in needed: Settings → Devices & services → GameLedger → Reconfigure":"Hay que iniciar sesión: Ajustes → Dispositivos y servicios → GameLedger → Reconfigurar","Silver":"Plata","Slides":"Diapositivas","Sort library":"Ordenar biblioteca","Sponsor":"Apoyar","Star on GitHub":"Estrella en GitHub","Status":"Estado","Staying power":"Constancia","Steam Replay monthly total, days estimated":"Total mensual de Steam Replay, días estimados","Steam achievements":"Logros de Steam","Steam process log":"Registro de procesos de Steam","Steam still reports this game running but has seen no input. Usually a crashed game whose launcher or Proton helpers are still open. This time is not counted.":"Steam sigue indicando que el juego está abierto, pero no detecta actividad. Suele ser un juego bloqueado cuyo lanzador o ayudantes de Proton siguen abiertos. Este tiempo no cuenta.","Steam's log":"el registro de Steam","Steam, Xbox and Epic only report lifetime totals. Time played before tracking began is spread across days with evidence of play: achievement unlocks, last-played dates and Steam's two-week total. Games without enough evidence stay undated and only count toward lifetime totals.":"Steam, Xbox y Epic solo informan del total acumulado. El tiempo jugado antes de empezar el registro se reparte entre días con indicios de juego: logros desbloqueados, fechas de última partida y el total de dos semanas de Steam. Los juegos sin indicios suficientes quedan sin fecha y solo cuentan para el total.","Stop comparing":"Dejar de comparar","Store ↗":"Tienda ↗","Strength":"Intensidad","Styles this page for your user only, on every device. If it breaks the page, open it with ?safe at the end of the address and reset here.":"Aplica estilos a esta página solo para tu usuario, en todos tus dispositivos. Si rompe la página, ábrela con ?safe al final de la dirección y restablécelo aquí.","Support GameLedger":"Apoyar GameLedger","Sync every account now":"Sincronizar todas las cuentas ahora","Sync issue: {error}":"Problema de sincronización: {error}","Sync now":"Sincronizar ahora","Synced {ago}":"Sincronizado {ago}","Syncing…":"Sincronizando…","That file is too large: 3 MB at most.":"Ese archivo es demasiado grande: 3 MB como máximo.","That is not a GameLedger export (JSON).":"No es una exportación de GameLedger (JSON).","That picture is too detailed to store; try a simpler one.":"Esa imagen es demasiado detallada para guardarla; prueba con una más sencilla.","The image has your numbers and game names, nothing else.":"La imagen tiene tus cifras y nombres de juegos, nada más.","Theme":"Tema","This range":"Este periodo","Time of day":"Hora del día","Time range":"Periodo","Top game":"Juego principal","Top genre":"Género principal","Totals":"Totales","Track friends":"Seguir amigos","Tracked only":"Solo registrado","Tracked since {date}":"Registrado desde el {date}","Trophies":"Trofeos","Trophies filter":"Filtro de trofeos","Trophies: you and {name}":"Trofeos: tú y {name}","Trophy level":"Nivel de trofeos","Try again in a moment.":"Inténtalo de nuevo en un momento.","Turning this off deletes every stored friend.":"Desactivarlo borra todos los amigos guardados.","Ultra rare {pct}%":"Ultrararo {pct} %","Under an hour":"Menos de una hora","Unknown":"Desconocido","Unknown game":"Juego desconocido","Unlocked":"Desbloqueados","Untick a section to hide it; the arrows move it up or down the page.":"Desmarca una sección para ocultarla; las flechas la suben o bajan en la página.","Upload a picture for {platform}":"Subir una imagen para {platform}","Uploaded picture":"Imagen subida","Upload…":"Subir…","Use an http(s) address or a path on this Home Assistant, such as /local/wallpaper.jpg.":"Usa una dirección http(s) o una ruta de este Home Assistant, como /local/wallpaper.jpg.","Use theme colour":"Usar color del tema","View":"Vista","Waiting for first sync":"Esperando la primera sincronización","Wallpaper search is unavailable right now.":"La búsqueda de fondos no está disponible ahora.","Wallpaper {size}":"Fondo {size}","Wallpapers":"Fondos","Week":"Semana","Week of {date}":"Semana del {date}","Weekly and monthly reports":"Informes semanales y mensuales","When Steam reports you Away while a game is open for this long, that time is not counted.":"Si Steam te marca como ausente durante este tiempo con un juego abierto, ese tiempo no cuenta.","When they sign in, the Games page opens on their stats, and Assist answers for them.":"Cuando inicia sesión, la página de Juegos abre sus estadísticas, y Assist responde por ella.","When you play":"Cuándo juegas","Where you play":"Dónde juegas","Wishlist":"Lista de deseos","With estimates":"Con estimaciones","Workday sensor":"Sensor de día laborable","Wrapped could not load.":"No se pudo cargar Wrapped.","Xbox not connected":"Xbox no conectada","Year":"Año","Year on year":"Año contra año","You":"Tú","You were a morning player.":"Fuiste de jugar por la mañana.","You were a night owl.":"Fuiste un ave nocturna.","You were an afternoon player.":"Fuiste de jugar por la tarde.","You were an evening player.":"Fuiste de jugar por la noche.","Your browser loads the image straight from that address.":"Tu navegador carga la imagen directamente desde esa dirección.","Your games, play per day (tracked and estimated), sessions, achievements and notes. JSON has everything; each CSV is one table, in your local time.":"Tus juegos, juego por día (registrado y estimado), sesiones, logros y notas. El JSON lo tiene todo; cada CSV es una tabla, en tu hora local.","Your notes":"Tus notas","Your style":"Tu estilo","Your top game":"Tu juego principal","Your {year} in games":"Tu {year} en juegos","Your {year} in games, so far":"Tu {year} en juegos, hasta ahora","Your {year} in games: {time} of play, top game {game}":"Tu {year} en juegos: {time} de juego, juego principal {game}","a game":"un juego","achievements":"logros","achievements unlocked":"logros desbloqueados","all recorded history":"todo el historial","all time":"desde siempre","all-time totals":"totales acumulados","as much as {year}":"lo mismo que en {year}","average session":"sesión media","cumulative unlocks":"desbloqueos acumulados","current streak":"racha actual","day in a row":"día seguido","days in a row":"días seguidos","estimated":"estimado","exact, from Steam Replay":"exacto, de Steam Replay","for ":"desde hace ","friends since":"amigos desde","gamerscore":"gamerscore","games in common":"juegos en común","games they own":"juegos que tiene","games they played":"juegos que ha jugado","hours per day":"horas por día","hours per month":"horas por mes","hours per week":"horas por semana","idle ":"inactivo desde hace ","imported history":"historial importado","just now":"justo ahora","last 12 months":"últimos 12 meses","last played":"última partida","last {n} days":"últimos {n} días","latest unlocks":"últimos desbloqueos","lifetime on {platform}":"en total en {platform}","limit reached":"límite alcanzado","locked":"bloqueado","longest session, {game}":"sesión más larga, {game}","longest streak":"racha más larga","longest, {date}":"la más larga, {date}","min":"min","most played":"más jugado","never played":"nunca jugado","no achievements":"sin logros","no current streak":"sin racha actual","no tracked sessions":"sin sesiones registradas","not played":"sin jugar","nothing played yet":"aún no se ha jugado nada","of play over {n} day":"de juego en {n} día","of play over {n} days":"de juego en {n} días","one game":"un juego","play time":"tiempo de juego","played":"jugado","played, ~{time} estimated":"jugado, ~{time} estimado","same":"igual","session tracked":"sesión registrada","sessions tracked":"sesiones registradas","the first sync":"la primera sincronización","their gamerscore":"su gamerscore","their play time":"su tiempo de juego","total in range":"total en el periodo","tracked":"registrado","tracked sessions, all time":"sesiones registradas, desde siempre","tracked sessions, last {n} days":"sesiones registradas, últimos {n} días","trophies":"trofeos","trophy points":"puntos de trofeo","unknown":"desconocido","unlocked":"desbloqueado","unlocked, and {n} game played for the first time":"desbloqueados, y {n} juego jugado por primera vez","unlocked, and {n} games played for the first time":"desbloqueados, y {n} juegos jugados por primera vez","you":"tú","your gamerscore":"tu gamerscore","your play time":"tu tiempo de juego","{entity} (missing)":"{entity} (no encontrado)","{game}: you {mine}, {name} {theirs}":"{game}: tú {mine}, {name} {theirs}","{month} was your busiest month":"{month} fue tu mes más intenso","{name} keeps their achievements for this game private.":"{name} tiene sus logros de este juego en privado.","{name} keeps their game library private, so only their status shows here.":"{name} tiene su biblioteca privada, así que aquí solo se ve su estado.","{name} keeps their trophies for this game private.":"{name} tiene sus trofeos de este juego en privado.","{name} plays, you don't":"{name} lo juega, tú no","{name}'s library syncs within the next hour.":"La biblioteca de {name} se sincroniza en la próxima hora.","{n} ach.":"{n} logr.","{n} achievements":"{n} logros","{n} d ago":"hace {n} d","{n} day":"{n} día","{n} days":"{n} días","{n} friend":"{n} amigo","{n} friends":"{n} amigos","{n} game with play time":"{n} juego con tiempo de juego","{n} games with play time":"{n} juegos con tiempo de juego","{n} genre":"{n} género","{n} genres":"{n} géneros","{n} h ago":"hace {n} h","{n} in common":"{n} en común","{n} min ago":"hace {n} min","{n} mo ago":"hace {n} meses","{n} of {of}":"{n} de {of}","{n} of {of} h":"{n} de {of} h","{n} session":"{n} sesión","{n} session already tracked":"{n} sesión ya registrada","{n} session of tools or games not in your library":"{n} sesión de herramientas o juegos que no están en tu biblioteca","{n} sessions":"{n} sesiones","{n} sessions already tracked":"{n} sesiones ya registradas","{n} sessions of tools or games not in your library":"{n} sesiones de herramientas o juegos que no están en tu biblioteca","{n} sync issue":"{n} problema de sincronización","{n} sync issues":"{n} problemas de sincronización","{n} y ago":"hace {n} años","{n}+ achievements":"{n}+ logros","{n}+ game completed":"{n}+ juego completado","{n}+ games completed":"{n}+ juegos completados","{n}+ hours in {game}":"{n}+ horas en {game}","{n}+ hours played":"{n}+ horas jugadas","{n}-day streak":"racha de {n} días","{n}/{of} achievements":"{n}/{of} logros","{pct}% achievements":"{pct} % de logros","{pct}% of players":"{pct} % de los jugadores","{platform} unlocks":"desbloqueos de {platform}","{platform}'s picture":"imagen de {platform}","{price} per hour played":"{price} por hora jugada","{sign}{n} pts":"{sign}{n} pts","{time} Steam Replay":"{time} de Steam Replay","{time} in {month}":"{time} en {month}","{time} left":"quedan {time}","{time} less than {year}":"{time} menos que en {year}","{time} lifetime":"{time} en total","{time} more given":"{time} más concedidos","{time} more than {year}":"{time} más que en {year}","{time} of it estimated from lifetime totals.":"{time} de ello estimado a partir de totales acumulados.","{time} total":"{time} en total","{what} (CSV)":"{what} (CSV)","{what} CSV":"CSV de {what}","{year} so far":"{year} hasta ahora","{year} so far against {prev}":"{year} hasta ahora frente a {prev}","~{time} estimated":"~{time} estimado","↑ ↓ to move · Enter to open · Esc to close":"↑ ↓ para moverte · Intro para abrir · Esc para cerrar","▶ Open in GOG Galaxy":"▶ Abrir en GOG Galaxy","▶ Play":"▶ Jugar"},"fr":{" of {limit} today{extra} · ":" sur {limit} aujourd’hui{extra} ·"," on a day off":" un jour de repos"," · Steam {from}–{to} exact per month":" · Steam {from}–{to} exact par mois"," · other earlier play estimated (hatched)":" · le reste du temps de jeu antérieur est estimé (hachuré)"," · skipped {list}":" · ignorées : {list}"," · skipped {n} already recorded or for games not here":" · {n} ignorées, déjà enregistrées ou pour des jeux absents ici"," · tracked days":" · jours suivis"," · {n} in game":" · {n} en jeu"," · {n} online":" · {n} en ligne"," · {time} undated":" · {time} sans date","(hatched = estimated)":"(hachuré = estimé)","(~{time} estimated)":"(~{time} estimé)","(~{time} spread across days)":"(~{time} réparti sur plusieurs jours)",", incl. estimates":", estimations comprises",", with {time} bonus":", avec {time} de bonus",". Images belong to their owners; your browser loads them from Wallhaven.":". Les images appartiennent à leurs auteurs ; votre navigateur les charge depuis Wallhaven.","; your biggest day was {day} ({time}).":" ; votre plus grosse journée a été le {day} ({time}).","A game":"Un jeu","About":"À propos","Accent":"Accent","Accent colour":"Couleur d’accent","Accounts":"Comptes","Accounts and sign-ins":"Comptes et connexions","Achievement":"Succès","Achievements":"Succès","Achievements appear once Steam and Xbox finish their first achievement sync.":"Les succès apparaissent une fois que Steam et Xbox ont terminé leur première synchronisation des succès.","Achievements filter":"Filtre des succès","Achievements over time":"Succès au fil du temps","Achievements: you and {name}":"Succès : vous et {name}","Add a handheld or streaming device":"Ajouter une console portable ou un appareil de streaming","Add or remove accounts and sign in again from ":"Ajoutez ou supprimez des comptes et reconnectez-vous depuis","Add real Steam sessions from before tracking began. Steam keeps a log of every game it starts and stops on a computer, usually covering the last few weeks or months: logs/gameprocess_log.txt in the Steam folder (~/.local/share/Steam on Linux, C:\\Program Files (x86)\\Steam on Windows). Choose it here; importing it again adds nothing twice.":"Ajoutez de vraies sessions Steam antérieures au suivi. Steam enregistre chaque jeu qu’il lance et ferme sur un ordinateur, en général sur les dernières semaines ou les derniers mois : logs/gameprocess_log.txt dans le dossier Steam (~/.local/share/Steam sous Linux, C:\\Program Files (x86)\\Steam sous Windows). Choisissez-le ici ; l’importer à nouveau n’ajoute rien en double.","Add the history in a GameLedger export (JSON), for example after reinstalling. Nothing already recorded is changed, so importing the same file again adds nothing.":"Ajoutez l’historique d’un export GameLedger (JSON), par exemple après une réinstallation. Rien de ce qui est déjà enregistré ne change : importer à nouveau le même fichier n’ajoute rien.","Added {list}":"Ajouté : {list}","Added {n} session":"{n} session ajoutée","Added {n} session from {date}":"{n} session ajoutée depuis le {date}","Added {n} sessions":"{n} sessions ajoutées","Added {n} sessions from {date}":"{n} sessions ajoutées depuis le {date}","Add…":"Ajouter…","Afternoon":"Après-midi","All":"Tout","All games":"Tous les jeux","All sources healthy":"Toutes les sources fonctionnent","Animated":"Animé","Any genre":"Tous les genres","Any status":"Tous les statuts","Ask for more time":"Demander plus de temps","Asked for {time} more · waiting":"{time} de plus demandées · en attente","Asks a parent for {n} more minutes today":"Demande à un parent {n} minutes de plus aujourd’hui","Background":"Arrière-plan","Backlog":"À faire","Beaten":"Terminé","Blur":"Flou","Both":"Les deux","Bronze":"Bronze","Cancel":"Annuler","Cards":"Cartes","Chore list":"Liste de tâches","Clear filters":"Effacer les filtres","Close":"Fermer","Close Wrapped":"Fermer Wrapped","Close screenshot":"Fermer la capture","Comfortable":"Confortable","Coming soon":"Bientôt disponible","Compact":"Compact","Compare":"Comparer","Compare achievements with {name}":"Comparer les succès avec {name}","Compare filter":"Filtre de comparaison","Compare trophies with {name}":"Comparer les trophées avec {name}","Completion":"Progression","Connect your accounts":"Connectez vos comptes","Could not ask · try again":"Demande impossible · réessayez","Could not load Steam backgrounds. Try again later.":"Impossible de charger les arrière-plans Steam. Réessayez plus tard.","Could not load this friend. Try again after the next sync.":"Impossible de charger cet ami. Réessayez après la prochaine synchronisation.","Could not load {name}'s achievements. Try again later.":"Impossible de charger les succès de {name}. Réessayez plus tard.","Could not load {name}'s trophies. Try again later.":"Impossible de charger les trophées de {name}. Réessayez plus tard.","Could not read the options: {error}":"Impossible de lire les options : {error}","Could not save. Try again.":"Enregistrement impossible. Réessayez.","Cumulative achievements":"Succès cumulés","Curfew now · {from}–{to}":"Couvre-feu en cours · {from}–{to}","Curfew {from}–{to}":"Couvre-feu {from}–{to}","Custom CSS":"CSS personnalisé","Day":"Jour","Days played":"Jours joués","Density":"Densité","Details":"Détails","Developer":"Développeur","Done":"Terminé","Downloaded {what}.":"{what} téléchargé.","Dropped":"Abandonné","Each item ticked off adds bonus time for today, once per item.":"Chaque tâche cochée ajoute du temps bonus aujourd’hui, une fois par tâche.","Estimated":"Estimé","Estimated play time":"Temps de jeu estimé","Evening":"Soirée","Every Monday, sum up last week; on the first of each month, the month before. Each fires an event for automations.":"Chaque lundi, résume la semaine passée ; le premier de chaque mois, le mois précédent. Chacun déclenche un événement pour les automatisations.","Everything (JSON)":"Tout (JSON)","Export":"Exporter","Export failed: {error}":"Échec de l’export : {error}","Filters":"Filtres","Find a game":"Trouver un jeu","Follows Home Assistant's light or dark mode":"Suit le mode clair ou sombre de Home Assistant","Forest":"Forêt","Free, and it helps others find it":"Gratuit, et cela aide d’autres personnes à le trouver","Friends":"Amis","Friends who play ({n})":"Amis qui y jouent ({n})","From tracked and imported sessions.":"D’après les sessions suivies et importées.","GameLedger export":"Export GameLedger","GameLedger is free and open source. If it helps you, you can support its development.":"GameLedger est gratuit et open source. S’il vous est utile, vous pouvez soutenir son développement.","GameLedger is not loaded. Check Settings → Devices & services.":"GameLedger n’est pas chargé. Vérifiez Paramètres → Appareils et services.","Gamerscore":"Gamerscore","Games":"Jeux","Games finished in {year}":"Jeux terminés en {year}","Games in common ({n})":"Jeux en commun ({n})","Games played":"Jeux joués","Genre":"Genre","Genres":"Genres","Genres and times of day show here once there is play to compare.":"Les genres et les moments de la journée s’affichent ici dès qu’il y a du jeu à comparer.","Genres are known for {pct}% of {year}'s play; more fill in as store pages load.":"Les genres sont connus pour {pct} % du temps de jeu de {year} ; d’autres s’ajoutent à mesure que les pages des boutiques se chargent.","Goal reached":"Objectif atteint","Goals":"Objectifs","Gold":"Or","Grid":"Grille","Handhelds and streaming":"Consoles portables et streaming","Hidden achievement":"Succès caché","Hour-by-hour patterns come from tracked sessions, which started on {date}.":"Les tendances heure par heure viennent des sessions suivies, commencées le {date}.","Idle after":"Inactif après","Image link":"Lien d’image","Import failed: {error}":"Échec de l’import : {error}","Imported from {source}":"Importé depuis {source}","Importing {file}…":"Import de {file}…","Importing {file}… {pct}%":"Import de {file}… {pct} %","In game":"En jeu","Include play time estimated from achievement dates and last-played dates":"Inclure le temps de jeu estimé d’après les dates des succès et de dernière partie","Its own picture":"Sa propre image","Last 12 months, every account, where the device is known.":"12 derniers mois, tous les comptes, quand l’appareil est connu.","Last online {ago}":"Vu en ligne {ago}","Last played":"Dernière partie","Layout":"Disposition","Less":"Moins","Level {n}":"Niveau {n}","Library":"Bibliothèque","Library private":"Bibliothèque privée","Lifetime":"Au total","Lifetime play time":"Temps de jeu total","Light":"Clair","List":"Liste","Loading":"Chargement","Loading game info…":"Chargement des infos du jeu…","Loading options…":"Chargement des options…","Loading your Steam backgrounds…":"Chargement de vos arrière-plans Steam…","Loading…":"Chargement…","Locked":"Verrouillés","Longest session":"Plus longue session","Longest streak":"Plus longue série","Look and feel":"Apparence","Menu":"Menu","Minutes per chore":"Minutes par tâche","Month":"Mois","Month by month":"Mois par mois","Monthly or one-time":"Mensuel ou ponctuel","More":"Plus","Morning":"Matin","Most play in a day":"Plus de jeu en une journée","Most played":"Les plus joués","Most unlocks in a day":"Plus de déblocages en une journée","Mostly {genres}":"Surtout {genres}","Move {name} down":"Descendre {name}","Move {name} up":"Monter {name}","My {year} in games":"Mon année {year} en jeux","Name":"Nom","Nearly 100%":"Presque 100 %","Never played":"Jamais joués","News and patch notes":"Actualités et notes de mise à jour","Next screenshot":"Capture suivante","Next to chase: most players have these":"À viser ensuite : la plupart des joueurs les ont","Night":"Nuit","No accounts are connected. Open Settings → Devices & services → GameLedger → Reconfigure to add Steam, Xbox, PlayStation or Epic Games.":"Aucun compte connecté. Ouvrez Paramètres → Appareils et services → GameLedger → Reconfigurer pour ajouter Steam, Xbox, PlayStation ou Epic Games.","No accounts yet.":"Aucun compte pour l’instant.","No achievements synced yet.":"Aucun succès synchronisé pour l’instant.","No finished game sessions in that file":"Aucune session de jeu terminée dans ce fichier","No friends match your search.":"Aucun ami ne correspond à votre recherche.","No game artwork yet: Steam and Xbox games bring wide artwork after a sync.":"Pas encore d’illustrations : les jeux Steam et Xbox en apportent de larges après une synchronisation.","No game matches.":"Aucun jeu ne correspond.","No games in common yet.":"Pas encore de jeux en commun.","No games match these filters.":"Aucun jeu ne correspond à ces filtres.","No games yet":"Pas encore de jeux","No picture":"Pas d’image","No play":"Pas de jeu","No play recorded in {year}.":"Aucun jeu enregistré en {year}.","No play time recorded or estimated in this range.":"Aucun temps de jeu enregistré ou estimé sur cette période.","No play time yet.":"Pas encore de temps de jeu.","No status":"Sans statut","No wallpapers found.":"Aucun fond d’écran trouvé.","None":"Aucun","None.":"Aucun.","Not played":"Pas joué","Not played yet":"Pas encore joué","Not saved: {error}":"Non enregistré : {error}","Not this time":"Pas cette fois","Notes":"Notes","Notes: where you left off, tips, what you thought…":"Notes : où vous en êtes, astuces, votre avis…","Nothing found.":"Rien trouvé.","Nothing from Steam yet: connect a Steam account, or equip a profile background on Steam.":"Rien de Steam pour l’instant : connectez un compte Steam ou équipez un arrière-plan de profil sur Steam.","Nothing new to add":"Rien de nouveau à ajouter","Nothing tracked in this range yet. Try Lifetime.":"Rien de suivi sur cette période. Essayez Au total.","Now playing":"En cours","Off on days off, such as one from the Workday integration. Without one, Saturday and Sunday count as days off.":"Désactivé les jours de repos, par exemple selon l’intégration Workday. Sans capteur, samedi et dimanche comptent comme jours de repos.","Official website ↗":"Site officiel ↗","Offline":"Hors ligne","On while a Steam Deck or a streaming client is in use. Sessions played then are named after it.":"Actif pendant l’utilisation d’un Steam Deck ou d’un client de streaming. Les sessions jouées alors portent son nom.","On your profile":"Sur votre profil","On {n} platforms · {time} in all":"Sur {n} plateformes · {time} au total","One-time tip":"Pourboire ponctuel","Online":"En ligne","Only this player or an admin can change these notes.":"Seul ce joueur ou un administrateur peut modifier ces notes.","Only you":"Vous seul","Only {name}":"{name} seul","Opacity":"Opacité","Open but idle · not counted":"Ouvert mais inactif · non compté","Opens GOG Galaxy on this device":"Ouvre GOG Galaxy sur cet appareil","Opens Steam on this device (installs the game if needed)":"Ouvre Steam sur cet appareil (installe le jeu si besoin)","Options":"Options","Other":"Autres","Patch notes":"Notes de mise à jour","Person":"Personne","Pick a PNG, JPEG or WebP picture.":"Choisissez une image PNG, JPEG ou WebP.","Picture for {platform}":"Image pour {platform}","Picture saved.":"Image enregistrée.","Pictures show on this page and the dashboard cards. Epic Games has no picture of its own: use another account's or upload one.":"Les images s’affichent sur cette page et dans les cartes du tableau de bord. Epic Games n’a pas d’image propre : utilisez celle d’un autre compte ou importez-en une.","Plain":"Uni","Platform":"Plateforme","Platinum":"Platine","Play calendar":"Calendrier de jeu","Play calendar, last 12 months":"Calendrier de jeu, 12 derniers mois","Play history":"Historique de jeu","Play history fills in as GameLedger tracks, or when you import it.":"L’historique se remplit au fil du suivi de GameLedger, ou quand vous l’importez.","Play per day":"Jeu par jour","Play this week":"Jeu cette semaine","Play time":"Temps de jeu","Play time appears after the first sync.":"Le temps de jeu apparaît après la première synchronisation.","Play time per day":"Temps de jeu par jour","Play time per month":"Temps de jeu par mois","Play time per week":"Temps de jeu par semaine","Play time today against the daily limit":"Temps de jeu du jour par rapport à la limite quotidienne","PlayStation not connected":"PlayStation non connectée","Played":"Joués","Played {ago}":"Joué {ago}","Player":"Joueur","Playing":"En cours","Playing now":"Joue en ce moment","Playing {game}":"Joue à {game}","Points Shop backgrounds for your most played games":"Arrière-plans de la boutique de points pour vos jeux les plus joués","Preparing {what}…":"Préparation de {what}…","Previous screenshot":"Capture précédente","Price paid":"Prix payé","Private":"Privée","Publisher":"Éditeur","Rare (10% or less)":"Rares (10 % ou moins)","Rare {pct}%":"Rare {pct} %","Rarest first":"Les plus rares d’abord","Rarest you have":"Vos plus rares","Rarest: “{name}” in {game}, held by {pct}% of players.":"Le plus rare : « {name} » dans {game}, obtenu par {pct} % des joueurs.","Rating":"Note","Recent achievements":"Succès récents","Recent sessions":"Sessions récentes","Recently played":"Joués récemment","Records and milestones":"Records et étapes","Released":"Sortie","Remove {name}":"Retirer {name}","Reset to default":"Réinitialiser","Restore from an export":"Restaurer depuis un export","Results":"Résultats","RetroAchievements ↗":"RetroAchievements ↗","Safe-for-work wallpapers from ":"Fonds d’écran tous publics de","Save":"Enregistrer","Save image":"Enregistrer l’image","Save options":"Enregistrer les options","Saved":"Enregistré","Saved on this device only: Home Assistant did not store it for your user.":"Enregistré sur cet appareil uniquement : Home Assistant ne l’a pas enregistré pour votre utilisateur.","Saved. GameLedger is restarting with the new options.":"Enregistré. GameLedger redémarre avec les nouvelles options.","Saving…":"Enregistrement…","Screenshot":"Capture","Screenshots ({n})":"Captures ({n})","Search":"Rechercher","Search everywhere":"Tout rechercher","Search everywhere (Ctrl+K)":"Tout rechercher (Ctrl+K)","Search friends":"Rechercher des amis","Search games":"Rechercher des jeux","Search games, friends and achievements":"Rechercher des jeux, des amis et des succès","Search wallpapers":"Rechercher des fonds d’écran","Searching…":"Recherche…","Sections":"Sections","Sessions":"Sessions","Sessions and streaks":"Sessions et séries","Set Steam “Game details” to Public so GameLedger can see your games":"Réglez « Détails des jeux » de Steam sur Public pour que GameLedger voie vos jeux","Set Steam “Game details” to Public to sync achievements":"Réglez « Détails des jeux » de Steam sur Public pour synchroniser les succès","Set on the GameLedger device in Home Assistant":"Réglé sur l’appareil GameLedger dans Home Assistant","Settings":"Paramètres","Settings → Devices & services → GameLedger":"Paramètres → Appareils et services → GameLedger","Share":"Partager","Share it":"Partagez-le","Show Games in the sidebar":"Afficher Jeux dans la barre latérale","Show all friends":"Afficher tous les amis","Show all {n}":"Afficher les {n}","Show as table":"Afficher en tableau","Show games":"Afficher les jeux","Show more":"Afficher plus","Show what you are playing at the top":"Afficher en haut ce que vous jouez","Sign-in needed: Settings → Devices & services → GameLedger → Reconfigure":"Connexion requise : Paramètres → Appareils et services → GameLedger → Reconfigurer","Silver":"Argent","Slides":"Diapositives","Sort library":"Trier la bibliothèque","Sponsor":"Soutenir","Star on GitHub":"Étoile sur GitHub","Status":"Statut","Staying power":"Endurance","Steam Replay monthly total, days estimated":"Total mensuel Steam Replay, jours estimés","Steam achievements":"Succès Steam","Steam process log":"Journal des processus Steam","Steam still reports this game running but has seen no input. Usually a crashed game whose launcher or Proton helpers are still open. This time is not counted.":"Steam indique toujours que ce jeu tourne, mais ne détecte aucune activité. En général, un jeu planté dont le lanceur ou les assistants Proton sont encore ouverts. Ce temps n’est pas compté.","Steam's log":"le journal de Steam","Steam, Xbox and Epic only report lifetime totals. Time played before tracking began is spread across days with evidence of play: achievement unlocks, last-played dates and Steam's two-week total. Games without enough evidence stay undated and only count toward lifetime totals.":"Steam, Xbox et Epic ne fournissent que des totaux cumulés. Le temps joué avant le début du suivi est réparti sur les jours où l’on trouve des traces de jeu : succès débloqués, dates de dernière partie et total sur deux semaines de Steam. Les jeux sans assez d’indices restent sans date et ne comptent que dans les totaux.","Stop comparing":"Arrêter la comparaison","Store ↗":"Boutique ↗","Strength":"Intensité","Styles this page for your user only, on every device. If it breaks the page, open it with ?safe at the end of the address and reset here.":"Personnalise cette page pour votre utilisateur seulement, sur tous vos appareils. Si cela casse la page, ouvrez-la avec ?safe à la fin de l’adresse et réinitialisez ici.","Support GameLedger":"Soutenir GameLedger","Sync every account now":"Synchroniser tous les comptes maintenant","Sync issue: {error}":"Problème de synchronisation : {error}","Sync now":"Synchroniser","Synced {ago}":"Synchronisé {ago}","Syncing…":"Synchronisation…","That file is too large: 3 MB at most.":"Ce fichier est trop volumineux : 3 Mo au maximum.","That is not a GameLedger export (JSON).":"Ce n’est pas un export GameLedger (JSON).","That picture is too detailed to store; try a simpler one.":"Cette image est trop détaillée pour être enregistrée ; essayez-en une plus simple.","The image has your numbers and game names, nothing else.":"L’image contient vos chiffres et les noms de jeux, rien d’autre.","Theme":"Thème","This range":"Cette période","Time of day":"Moment de la journée","Time range":"Période","Top game":"Jeu préféré","Top genre":"Genre préféré","Totals":"Totaux","Track friends":"Suivre les amis","Tracked only":"Suivi uniquement","Tracked since {date}":"Suivi depuis le {date}","Trophies":"Trophées","Trophies filter":"Filtre des trophées","Trophies: you and {name}":"Trophées : vous et {name}","Trophy level":"Niveau de trophées","Try again in a moment.":"Réessayez dans un instant.","Turning this off deletes every stored friend.":"Désactiver cette option supprime tous les amis enregistrés.","Ultra rare {pct}%":"Ultra rare {pct} %","Under an hour":"Moins d’une heure","Unknown":"Inconnu","Unknown game":"Jeu inconnu","Unlocked":"Débloqués","Untick a section to hide it; the arrows move it up or down the page.":"Décochez une section pour la masquer ; les flèches la déplacent vers le haut ou le bas.","Upload a picture for {platform}":"Importer une image pour {platform}","Uploaded picture":"Image importée","Upload…":"Importer…","Use an http(s) address or a path on this Home Assistant, such as /local/wallpaper.jpg.":"Utilisez une adresse http(s) ou un chemin sur ce Home Assistant, comme /local/wallpaper.jpg.","Use theme colour":"Utiliser la couleur du thème","View":"Affichage","Waiting for first sync":"En attente de la première synchronisation","Wallpaper search is unavailable right now.":"La recherche de fonds d’écran est indisponible pour le moment.","Wallpaper {size}":"Fond d’écran {size}","Wallpapers":"Fonds d’écran","Week":"Semaine","Week of {date}":"Semaine du {date}","Weekly and monthly reports":"Rapports hebdomadaires et mensuels","When Steam reports you Away while a game is open for this long, that time is not counted.":"Si Steam vous indique absent aussi longtemps alors qu’un jeu est ouvert, ce temps n’est pas compté.","When they sign in, the Games page opens on their stats, and Assist answers for them.":"Quand cette personne se connecte, la page Jeux s’ouvre sur ses statistiques, et Assist répond pour elle.","When you play":"Quand vous jouez","Where you play":"Où vous jouez","Wishlist":"Liste de souhaits","With estimates":"Avec estimations","Workday sensor":"Capteur de jour ouvré","Wrapped could not load.":"Impossible de charger Wrapped.","Xbox not connected":"Xbox non connectée","Year":"Année","Year on year":"D’une année à l’autre","You":"Vous","You were a morning player.":"Vous étiez plutôt du matin.","You were a night owl.":"Vous étiez un oiseau de nuit.","You were an afternoon player.":"Vous étiez plutôt de l’après-midi.","You were an evening player.":"Vous étiez plutôt du soir.","Your browser loads the image straight from that address.":"Votre navigateur charge l’image directement depuis cette adresse.","Your games, play per day (tracked and estimated), sessions, achievements and notes. JSON has everything; each CSV is one table, in your local time.":"Vos jeux, le jeu par jour (suivi et estimé), les sessions, les succès et les notes. Le JSON contient tout ; chaque CSV est un tableau, à votre heure locale.","Your notes":"Vos notes","Your style":"Votre style","Your top game":"Votre jeu préféré","Your {year} in games":"Votre année {year} en jeux","Your {year} in games, so far":"Votre année {year} en jeux, jusqu’ici","Your {year} in games: {time} of play, top game {game}":"Votre année {year} en jeux : {time} de jeu, jeu préféré {game}","a game":"un jeu","achievements":"succès","achievements unlocked":"succès débloqués","all recorded history":"tout l’historique","all time":"depuis toujours","all-time totals":"totaux cumulés","as much as {year}":"autant qu’en {year}","average session":"session moyenne","cumulative unlocks":"déblocages cumulés","current streak":"série en cours","day in a row":"jour d’affilée","days in a row":"jours d’affilée","estimated":"estimé","exact, from Steam Replay":"exact, d’après Steam Replay","for ":"depuis","friends since":"amis depuis","gamerscore":"gamerscore","games in common":"jeux en commun","games they own":"jeux possédés","games they played":"jeux joués","hours per day":"heures par jour","hours per month":"heures par mois","hours per week":"heures par semaine","idle ":"inactif depuis","imported history":"historique importé","just now":"à l’instant","last 12 months":"12 derniers mois","last played":"dernière partie","last {n} days":"{n} derniers jours","latest unlocks":"derniers déblocages","lifetime on {platform}":"au total sur {platform}","limit reached":"limite atteinte","locked":"verrouillé","longest session, {game}":"plus longue session, {game}","longest streak":"plus longue série","longest, {date}":"la plus longue, {date}","min":"min","most played":"le plus joué","never played":"jamais joué","no achievements":"aucun succès","no current streak":"aucune série en cours","no tracked sessions":"aucune session suivie","not played":"pas joué","nothing played yet":"rien joué pour l’instant","of play over {n} day":"de jeu sur {n} jour","of play over {n} days":"de jeu sur {n} jours","one game":"un jeu","play time":"temps de jeu","played":"joué","played, ~{time} estimated":"joué, ~{time} estimé","same":"pareil","session tracked":"session suivie","sessions tracked":"sessions suivies","the first sync":"la première synchronisation","their gamerscore":"son gamerscore","their play time":"son temps de jeu","total in range":"total sur la période","tracked":"suivi","tracked sessions, all time":"sessions suivies, depuis toujours","tracked sessions, last {n} days":"sessions suivies, {n} derniers jours","trophies":"trophées","trophy points":"points de trophée","unknown":"inconnu","unlocked":"débloqué","unlocked, and {n} game played for the first time":"débloqués, et {n} jeu joué pour la première fois","unlocked, and {n} games played for the first time":"débloqués, et {n} jeux joués pour la première fois","you":"vous","your gamerscore":"votre gamerscore","your play time":"votre temps de jeu","{entity} (missing)":"{entity} (introuvable)","{game}: you {mine}, {name} {theirs}":"{game} : vous {mine}, {name} {theirs}","{month} was your busiest month":"{month} a été votre mois le plus chargé","{name} keeps their achievements for this game private.":"{name} garde ses succès pour ce jeu privés.","{name} keeps their game library private, so only their status shows here.":"{name} garde sa bibliothèque privée : seul son statut s’affiche ici.","{name} keeps their trophies for this game private.":"{name} garde ses trophées pour ce jeu privés.","{name} plays, you don't":"{name} y joue, pas vous","{name}'s library syncs within the next hour.":"La bibliothèque de {name} se synchronise dans l’heure.","{n} ach.":"{n} succ.","{n} achievements":"{n} succès","{n} d ago":"il y a {n} j","{n} day":"{n} jour","{n} days":"{n} jours","{n} friend":"{n} ami","{n} friends":"{n} amis","{n} game with play time":"{n} jeu avec du temps de jeu","{n} games with play time":"{n} jeux avec du temps de jeu","{n} genre":"{n} genre","{n} genres":"{n} genres","{n} h ago":"il y a {n} h","{n} in common":"{n} en commun","{n} min ago":"il y a {n} min","{n} mo ago":"il y a {n} mois","{n} of {of}":"{n} sur {of}","{n} of {of} h":"{n} sur {of} h","{n} session":"{n} session","{n} session already tracked":"{n} session déjà suivie","{n} session of tools or games not in your library":"{n} session d’outils ou de jeux absents de votre bibliothèque","{n} sessions":"{n} sessions","{n} sessions already tracked":"{n} sessions déjà suivies","{n} sessions of tools or games not in your library":"{n} sessions d’outils ou de jeux absents de votre bibliothèque","{n} sync issue":"{n} problème de synchronisation","{n} sync issues":"{n} problèmes de synchronisation","{n} y ago":"il y a {n} ans","{n}+ achievements":"{n}+ succès","{n}+ game completed":"{n}+ jeu terminé","{n}+ games completed":"{n}+ jeux terminés","{n}+ hours in {game}":"{n}+ heures dans {game}","{n}+ hours played":"{n}+ heures jouées","{n}-day streak":"série de {n} jours","{n}/{of} achievements":"{n}/{of} succès","{pct}% achievements":"{pct} % des succès","{pct}% of players":"{pct} % des joueurs","{platform} unlocks":"déblocages {platform}","{platform}'s picture":"image de {platform}","{price} per hour played":"{price} par heure jouée","{sign}{n} pts":"{sign}{n} pts","{time} Steam Replay":"{time} Steam Replay","{time} in {month}":"{time} en {month}","{time} left":"encore {time}","{time} less than {year}":"{time} de moins qu’en {year}","{time} lifetime":"{time} au total","{time} more given":"{time} de plus accordées","{time} more than {year}":"{time} de plus qu’en {year}","{time} of it estimated from lifetime totals.":"dont {time} estimées d’après les totaux cumulés.","{time} total":"{time} au total","{what} (CSV)":"{what} (CSV)","{what} CSV":"CSV {what}","{year} so far":"{year} jusqu’ici","{year} so far against {prev}":"{year} jusqu’ici, comparé à {prev}","~{time} estimated":"~{time} estimé","↑ ↓ to move · Enter to open · Esc to close":"↑ ↓ pour se déplacer · Entrée pour ouvrir · Échap pour fermer","▶ Open in GOG Galaxy":"▶ Ouvrir dans GOG Galaxy","▶ Play":"▶ Jouer"}};
+let LANG='en',LOC; // LOC: the locale for numbers and dates; the browser's own for English
+function tx(key,vars){const s=(TEXT[LANG]||{})[key]||key;return vars?s.replace(/\{(\w+)\}/g,(_,k)=>vars[k]):s;}
+// One or many, by the language's plural rule, with {n} filled in.
+function tn(n,one,many,vars){return tx(new Intl.PluralRules(LOC).select(n)==='one'?one:many,{n:fmtInt(n),...vars});}
+// Picks the language from the user's profile and translates the page's fixed markup.
+function applyLanguage(){
+  const lang=String((HASS&&HASS.locale&&HASS.locale.language)||(HASS&&HASS.language)||'en').split('-')[0];
+  if(!TEXT[lang])return;
+  LANG=lang;LOC=lang;
+  const tr=s=>{const k=s.trim();return k&&TEXT[LANG][k]?s.replace(k,TEXT[LANG][k]):s;};
+  const walk=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+  for(let n=walk.nextNode();n;n=walk.nextNode())if(!n.parentNode.closest('script,style'))n.nodeValue=tr(n.nodeValue);
+  for(const el of document.body.querySelectorAll('[aria-label],[title],[placeholder]'))
+    for(const a of ['aria-label','title','placeholder'])if(el.hasAttribute(a))el.setAttribute(a,tr(el.getAttribute(a)));
+}
 const NS='http://www.w3.org/2000/svg';
 // Chart colours come from the theme's CSS variables (readColours), so light and dark each get their own steps.
+// Marks text in a table for translation; tx() translates it where it is shown.
+const N=s=>s;
 const C={steam:'',xbox:'',psn:'',epic:'',nintendo:'',gog:'',retro:'',pc:'',grid:'',axis:'',surface:'',text:'',cross:''};
 const C_VARS={cross:'text-2'};
 // A friend's bar beside yours: checked for colour-blind separation against each platform colour.
 const FC={steam:'',xbox:'',psn:''};
 const PL={steam:'Steam',xbox:'Xbox',psn:'PlayStation',epic:'Epic',nintendo:'Switch',gog:'GOG',retro:'Retro',pc:'PC'};
-const TIERS={bronze:'Bronze',silver:'Silver',gold:'Gold',platinum:'Platinum'};
-const achWord=p=>p==='psn'?'Trophies':'Achievements';
+const TIERS={bronze:N('Bronze'),silver:N('Silver'),gold:N('Gold'),platinum:N('Platinum')};
+const achWord=p=>p==='psn'?tx('Trophies'):tx('Achievements');
+const achLower=p=>p==='psn'?tx('trophies'):tx('achievements');
 const PLATS=['steam','xbox','psn','epic','nintendo','gog','retro','pc']; // pc is neutral: an 8th hue cannot stay distinct
-const ACTIONS={reauth:'Sign-in needed: Settings → Devices & services → GameLedger → Reconfigure',
-  steam_private:'Set Steam “Game details” to Public to sync achievements',
-  steam_library_private:'Set Steam “Game details” to Public so GameLedger can see your games'};
+const ACTIONS={reauth:N('Sign-in needed: Settings → Devices & services → GameLedger → Reconfigure'),
+  steam_private:N('Set Steam “Game details” to Public to sync achievements'),
+  steam_library_private:N('Set Steam “Game details” to Public so GameLedger can see your games')};
 const hasP=p=>!!(D.summary&&D.summary.configured&&D.summary.configured[p])||D.games.some(g=>g.platform===p);
 const ptot=(o,sfx='')=>PLATS.reduce((a,p)=>a+(o[p+sfx]||0),0);
 const HEAT=['','','','','',''];
@@ -42,15 +63,17 @@ function h(tag,props,...kids){
 }
 const S=(t,p,...k)=>h('s:'+t,p,...k);
 const $=s=>document.querySelector(s);
-const fmtInt=n=>Math.round(n).toLocaleString();
+const fmtInt=n=>Math.round(n).toLocaleString(LOC);
 function fmtH(min){const hrs=(min||0)/60;if(hrs===0)return '0 h';if(hrs<10)return (Math.round(hrs*10)/10)+' h';return fmtInt(hrs)+' h';}
 function fmtDur(min){min=Math.round(min||0);const hh=Math.floor(min/60),mm=min%60;return hh?`${hh}h ${mm}m`:`${mm}m`;}
-function ago(ts){const s=Date.now()/1000-ts;if(s<90)return 'just now';const m=s/60;if(m<60)return Math.round(m)+' min ago';const hr=m/60;if(hr<24)return Math.round(hr)+' h ago';const d=hr/24;if(d<30)return Math.round(d)+' d ago';if(d<365)return Math.round(d/30)+' mo ago';return (Math.round(d/36.5)/10)+' y ago';}
+function ago(ts){const s=Date.now()/1000-ts;if(s<90)return tx('just now');const m=s/60;if(m<60)return tx('{n} min ago',{n:Math.round(m)});const hr=m/60;if(hr<24)return tx('{n} h ago',{n:Math.round(hr)});const d=hr/24;if(d<30)return tx('{n} d ago',{n:Math.round(d)});if(d<365)return tx('{n} mo ago',{n:Math.round(d/30)});return tx('{n} y ago',{n:(Math.round(d/36.5)/10).toLocaleString(LOC)});}
 function dkey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function parseDay(k){const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d);}
 function addDays(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x;}
 function today(){const d=new Date();d.setHours(0,0,0,0);return d;}
-function fmtDay(k,opt={month:'short',day:'numeric'}){return parseDay(k).toLocaleDateString(undefined,opt);}
+// Short weekday names, Monday first, in the page's language.
+const wd=i=>new Date(2024,0,1+i).toLocaleDateString(LOC||'en',{weekday:'short'});
+function fmtDay(k,opt={month:'short',day:'numeric'}){return parseDay(k).toLocaleDateString(LOC,opt);}
 const norm=s=>s.toLowerCase().replace(/[™®©:’'!?.,\-–—]/g,' ').replace(/\b(the|edition|remastered|definitive|for windows 10|pc|xbox series x\|s)\b/g,' ').replace(/\s+/g,' ').trim();
 const hasImg=(g,k)=>!!(g&&g[k]&&g[k].length);
 function imgList(urls,alt,fail){let n=0;const i=img(urls[0],alt);i.onerror=()=>{n+=1;if(n<urls.length)i.src=urls[n];else fail(i);};return i;}
@@ -77,20 +100,20 @@ const ws=(type,o)=>send({type:'game_ledger/'+type,...o});
 // Links leave Home Assistant only over https, in a new tab that cannot reach back.
 const safe=u=>typeof u==='string'&&/^https:\/\//.test(u);
 const ext=(u,text,...kids)=>h('a',{href:u,target:'_blank',rel:'noopener noreferrer',text},...kids);
-const shortDate=ts=>new Date(ts*1000).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
+const shortDate=ts=>new Date(ts*1000).toLocaleDateString(LOC,{month:'short',day:'numeric',year:'numeric'});
 
 /* ---------- look and feel ---------- */
 // Per Home Assistant user (frontend user data, so it follows them to every device), cached on this device.
 const LOOK_KEY='game_ledger_look';
 // auto follows Home Assistant's light or dark mode: Light or Midnight.
-const THEMES={auto:['Auto','#08090d','#eef0f4','#6aabf1'],midnight:['Midnight','#08090d','#14161c','#6aabf1'],light:['Light','#eef0f4','#ffffff','#2a78d6'],oled:['OLED black','#000000','#0d0d0f','#8ab4f8'],
-  slate:['Slate','#0e141b','#1b2838','#66c0f4'],synthwave:['Synthwave','#0d0716','#1f1530','#ff5fd2'],
-  forest:['Forest','#070d0a','#17231c','#5fd38d'],ember:['Ember','#0f0a08','#251a15','#ff9f43']};
-const BG_KINDS={ambient:'Now playing',game:'A game',steam:'Steam',wallhaven:'Wallpapers',url:'Image link',none:'Plain'};
+const THEMES={auto:[N('Auto'),'#08090d','#eef0f4','#6aabf1'],midnight:[N('Midnight'),'#08090d','#14161c','#6aabf1'],light:[N('Light'),'#eef0f4','#ffffff','#2a78d6'],oled:[N('OLED black'),'#000000','#0d0d0f','#8ab4f8'],
+  slate:[N('Slate'),'#0e141b','#1b2838','#66c0f4'],synthwave:[N('Synthwave'),'#0d0716','#1f1530','#ff5fd2'],
+  forest:[N('Forest'),'#070d0a','#17231c','#5fd38d'],ember:[N('Ember'),'#0f0a08','#251a15','#ff9f43']};
+const BG_KINDS={ambient:N('Now playing'),game:N('A game'),steam:'Steam',wallhaven:N('Wallpapers'),url:N('Image link'),none:N('Plain')};
 const PICKED=['game','steam','wallhaven']; // kinds that show a chosen picture (img)
 // Sections of the page the reader can hide and reorder; the now-playing header can only be hidden.
-const SECTIONS={kpis:'Totals',daily:'Play time',achievements:'Achievements over time',calendar:'Play calendar',when:'When you play',mix:'Year on year',
-  top:'Most played',recent:'Recent achievements',friends:'Friends',library:'Library'};
+const SECTIONS={kpis:N('Totals'),daily:N('Play time'),achievements:N('Achievements over time'),calendar:N('Play calendar'),when:N('When you play'),mix:N('Year on year'),
+  top:N('Most played'),recent:N('Recent achievements'),friends:N('Friends'),library:N('Library')};
 const CSS_MAX=20000;
 // Images load from http(s) or this Home Assistant (e.g. /local/wallpaper.jpg); nothing else.
 function imgUrl(u){
@@ -173,29 +196,29 @@ async function saveLook(L){
   try{await HASS.callWS({type:'frontend/set_user_data',key:LOOK_KEY,value:L});return true;}catch(e){return false;}
 }
 function openLook(){
-  const dlg=$('#settings');dlg.setAttribute('aria-label','Look and feel');let draft=structuredClone(look);let saved=false;
+  const dlg=$('#settings');dlg.setAttribute('aria-label',tx('Look and feel'));let draft=structuredClone(look);let saved=false;
   const set=o=>{draft=cleanLook({...draft,...o});applyLook(draft);sync();};
   const slider=(label,key,min,max,unit)=>{const out=h('output');const i=h('input',{type:'range',min,max,'aria-label':label,
     oninput:e=>{set({[key]:+e.target.value});}});i.dataset.k=key;i.dataset.u=unit;
     return h('label',{},h('span',{text:label}),i,out);};
-  const themes=h('div',{class:'swatches',role:'group','aria-label':'Theme'},...Object.entries(THEMES).map(([k,[name,bg,card,acc]])=>
+  const themes=h('div',{class:'swatches',role:'group','aria-label':tx('Theme')},...Object.entries(THEMES).map(([k,[name,bg,card,acc]])=>
     h('button',{class:'swatch',style:{background:k==='auto'?`linear-gradient(115deg,${bg} 58%,${card} 58%)`:`linear-gradient(135deg,${bg},${card})`,color:k==='light'?'#16181d':'#efefef'},
-      'data-theme':k,title:k==='auto'?"Follows Home Assistant's light or dark mode":null,onclick:()=>set({theme:k})},
-      h('span',{text:name}),h('i',{style:{background:card}}),h('i',{style:{background:acc}}))));
-  const accent=h('input',{type:'color','aria-label':'Accent colour',oninput:e=>set({accent:e.target.value})});
-  const accentReset=h('button',{class:'btn',text:'Use theme colour',onclick:()=>set({accent:null})});
-  const kinds=h('div',{class:'seg',role:'group','aria-label':'Background'},...Object.entries(BG_KINDS).map(([k,label])=>
-    h('button',{'data-bg':k,text:label,onclick:()=>{
+      'data-theme':k,title:k==='auto'?tx("Follows Home Assistant's light or dark mode"):null,onclick:()=>set({theme:k})},
+      h('span',{text:tx(name)}),h('i',{style:{background:card}}),h('i',{style:{background:acc}}))));
+  const accent=h('input',{type:'color','aria-label':tx('Accent colour'),oninput:e=>set({accent:e.target.value})});
+  const accentReset=h('button',{class:'btn',text:tx('Use theme colour'),onclick:()=>set({accent:null})});
+  const kinds=h('div',{class:'seg',role:'group','aria-label':tx('Background')},...Object.entries(BG_KINDS).map(([k,label])=>
+    h('button',{'data-bg':k,text:tx(label),onclick:()=>{
       if(k===draft.bg)return;const pic=k!=='ambient'&&k!=='none';
       set({bg:k,blur:pic?8:70,show:pic?80:55,...(PICKED.includes(k)?{img:null,video:null,game:null}:{})});
       if(k==='steam'&&!steamLoaded)loadSteam();if(k==='wallhaven'&&!wallSearched&&wq.value.trim())searchWalls(1);}})));
-  const q=h('input',{type:'search',placeholder:'Find a game','aria-label':'Find a game',oninput:()=>drawPicks()});
+  const q=h('input',{type:'search',placeholder:tx('Find a game'),'aria-label':tx('Find a game'),oninput:()=>drawPicks()});
   const picks=h('div',{class:'bg-picks'});
   const drawPicks=()=>{
     const t=q.value.trim().toLowerCase();
     const list=D.games.filter(g=>hasImg(g,'hero')&&(!t||g.name.toLowerCase().includes(t))).sort((a,b)=>b.minutes-a.minutes).slice(0,24);
     picks.replaceChildren(...list.map(g=>tile('game',g.name,g.hero[0],g.hero[0],{game:g.platform+'/'+g.id})));
-    if(!list.length)picks.append(h('p',{class:'muted',text:t?'No game matches.':'No game artwork yet: Steam and Xbox games bring wide artwork after a sync.'}));
+    if(!list.length)picks.append(h('p',{class:'muted',text:t?tx('No game matches.'):tx('No game artwork yet: Steam and Xbox games bring wide artwork after a sync.')}));
     sync();
   };
   // One choosable picture: kind, name, preview, the picture itself and anything else to keep.
@@ -205,53 +228,53 @@ function openLook(){
     b.dataset.kind=kind;b.dataset.img=img;return b;};
   const steamBox=h('div',{});let steamLoaded=false;
   const loadSteam=async()=>{
-    steamLoaded=true;steamBox.replaceChildren(h('p',{class:'muted',text:'Loading your Steam backgrounds…'}));
-    let res;try{res=await ws('backgrounds',{source:'steam'});}catch(e){steamLoaded=false;steamBox.replaceChildren(h('p',{class:'muted',text:'Could not load Steam backgrounds. Try again later.'}));return;}
-    const one=b=>tile('steam',b.title,b.image,b.image,{video:b.webm||b.mp4,game:b.title},b.webm||b.mp4?'Animated':null);
+    steamLoaded=true;steamBox.replaceChildren(h('p',{class:'muted',text:tx('Loading your Steam backgrounds…')}));
+    let res;try{res=await ws('backgrounds',{source:'steam'});}catch(e){steamLoaded=false;steamBox.replaceChildren(h('p',{class:'muted',text:tx('Could not load Steam backgrounds. Try again later.')}));return;}
+    const one=b=>tile('steam',b.title,b.image,b.image,{video:b.webm||b.mp4,game:b.title},b.webm||b.mp4?tx('Animated'):null);
     steamBox.replaceChildren();
-    if(res.equipped)steamBox.append(h('h5',{text:'On your profile'}),h('div',{class:'bg-picks'},one(res.equipped)));
-    if(res.shop.length)steamBox.append(h('h5',{text:'Points Shop backgrounds for your most played games'}),h('div',{class:'bg-picks'},...res.shop.map(one)));
-    if(!steamBox.childNodes.length)steamBox.append(h('p',{class:'muted',text:'Nothing from Steam yet: connect a Steam account, or equip a profile background on Steam.'}));
+    if(res.equipped)steamBox.append(h('h5',{text:tx('On your profile')}),h('div',{class:'bg-picks'},one(res.equipped)));
+    if(res.shop.length)steamBox.append(h('h5',{text:tx('Points Shop backgrounds for your most played games')}),h('div',{class:'bg-picks'},...res.shop.map(one)));
+    if(!steamBox.childNodes.length)steamBox.append(h('p',{class:'muted',text:tx('Nothing from Steam yet: connect a Steam account, or equip a profile background on Steam.')}));
     sync();
   };
   const live0=D.summary&&((D.summary.live||[])[0]||D.summary.last);
-  const wq=h('input',{type:'search',placeholder:'Search wallpapers','aria-label':'Search wallpapers',value:live0&&live0.name||''});
-  const walls=h('div',{class:'bg-picks'});const wallMore=h('button',{class:'btn',text:'More',hidden:true});let wallSearched=false,wallPage=1;
+  const wq=h('input',{type:'search',placeholder:tx('Search wallpapers'),'aria-label':tx('Search wallpapers'),value:live0&&live0.name||''});
+  const walls=h('div',{class:'bg-picks'});const wallMore=h('button',{class:'btn',text:tx('More'),hidden:true});let wallSearched=false,wallPage=1;
   const searchWalls=async page=>{
     const query=wq.value.trim();if(!query)return;wallSearched=true;wallPage=page;
-    if(page===1)walls.replaceChildren(h('p',{class:'muted',text:'Searching…'}));wallMore.hidden=true;
-    let res;try{res=await ws('backgrounds',{source:'wallhaven',query,page});}catch(e){walls.replaceChildren(h('p',{class:'muted',text:'Wallpaper search is unavailable right now.'}));return;}
+    if(page===1)walls.replaceChildren(h('p',{class:'muted',text:tx('Searching…')}));wallMore.hidden=true;
+    let res;try{res=await ws('backgrounds',{source:'wallhaven',query,page});}catch(e){walls.replaceChildren(h('p',{class:'muted',text:tx('Wallpaper search is unavailable right now.')}));return;}
     if(page===1)walls.replaceChildren();
-    walls.append(...res.items.map(w=>tile('wallhaven',`Wallpaper ${w.resolution}`,w.thumb,w.image,{game:w.page})));
-    if(!walls.childNodes.length)walls.append(h('p',{class:'muted',text:'No wallpapers found.'}));
+    walls.append(...res.items.map(w=>tile('wallhaven',tx('Wallpaper {size}',{size:w.resolution}),w.thumb,w.image,{game:w.page})));
+    if(!walls.childNodes.length)walls.append(h('p',{class:'muted',text:tx('No wallpapers found.')}));
     wallMore.hidden=page>=res.pages;sync();
   };
   wallMore.onclick=()=>searchWalls(wallPage+1);
-  const wallBox=h('div',{},h('form',{class:'look-search',onsubmit:e=>{e.preventDefault();searchWalls(1);}},wq,h('button',{class:'btn',type:'submit',text:'Search'})),
+  const wallBox=h('div',{},h('form',{class:'look-search',onsubmit:e=>{e.preventDefault();searchWalls(1);}},wq,h('button',{class:'btn',type:'submit',text:tx('Search')})),
     walls,h('div',{class:'more'},wallMore),
-    h('p',{class:'muted look-note'},'Safe-for-work wallpapers from ',ext('https://wallhaven.cc/','wallhaven.cc'),'. Images belong to their owners; your browser loads them from Wallhaven.'));
-  const url=h('input',{type:'url',placeholder:'https://… or /local/wallpaper.jpg','aria-label':'Image link',oninput:e=>set({url:e.target.value})});
+    h('p',{class:'muted look-note'},tx('Safe-for-work wallpapers from '),ext('https://wallhaven.cc/','wallhaven.cc'),tx('. Images belong to their owners; your browser loads them from Wallhaven.')));
+  const url=h('input',{type:'url',placeholder:'https://… or /local/wallpaper.jpg','aria-label':tx('Image link'),oninput:e=>set({url:e.target.value})});
   const urlNote=h('p',{class:'muted look-note url-note'});
   const gameBox=h('div',{},q,picks);const urlBox=h('div',{},url,urlNote);
-  const sliders=h('div',{class:'look-row',style:{marginTop:'14px'}},slider('Blur','blur',0,80,'px'),slider('Strength','show',0,100,'%'));
-  const density=h('div',{class:'seg',role:'group','aria-label':'Density'},...[['comfortable','Comfortable'],['compact','Compact']].map(([k,label])=>
+  const sliders=h('div',{class:'look-row',style:{marginTop:'14px'}},slider(tx('Blur'),'blur',0,80,'px'),slider(tx('Strength'),'show',0,100,'%'));
+  const density=h('div',{class:'seg',role:'group','aria-label':tx('Density')},...[['comfortable',tx('Comfortable')],['compact',tx('Compact')]].map(([k,label])=>
     h('button',{'data-density':k,text:label,onclick:()=>set({density:k})})));
   const shows=(k,on)=>set({off:on?draft.off.filter(x=>x!==k):[...draft.off,k]});
   const heroBox=h('input',{type:'checkbox',onchange:e=>shows('hero',e.target.checked)});
-  const layoutList=h('ol',{class:'layout-list','aria-label':'Sections'});let drawnLayout='';
+  const layoutList=h('ol',{class:'layout-list','aria-label':tx('Sections')});let drawnLayout='';
   // Rebuilt when the order or visibility changes; focus stays on the same control.
   const drawLayout=()=>{
     const f=document.activeElement;const fk=layoutList.contains(f)?f.dataset.key:null;
-    layoutList.replaceChildren(...draft.order.map((k,i)=>{const name=SECTIONS[k];
+    layoutList.replaceChildren(...draft.order.map((k,i)=>{const name=tx(SECTIONS[k]);
       const ctl=(key,props)=>{const el=h(props.type?'input':'button',props);el.dataset.key=key;return el;};
       return h('li',{},h('label',{},ctl(k,{type:'checkbox',checked:!draft.off.includes(k),onchange:e=>shows(k,e.target.checked)}),name),
-        ctl(k+':-1',{class:'btn','aria-label':`Move ${name} up`,text:'↑',disabled:i===0,onclick:()=>move(k,-1)}),
-        ctl(k+':1',{class:'btn','aria-label':`Move ${name} down`,text:'↓',disabled:i===draft.order.length-1,onclick:()=>move(k,1)}));}));
+        ctl(k+':-1',{class:'btn','aria-label':tx('Move {name} up',{name}),text:'↑',disabled:i===0,onclick:()=>move(k,-1)}),
+        ctl(k+':1',{class:'btn','aria-label':tx('Move {name} down',{name}),text:'↓',disabled:i===draft.order.length-1,onclick:()=>move(k,1)}));}));
     if(fk)layoutList.querySelector(`[data-key="${fk}"]`).focus();
   };
   const move=(k,dir)=>{const o=[...draft.order];const i=o.indexOf(k);o.splice(i,1);o.splice(i+dir,0,k);set({order:o});
     const b=layoutList.querySelector(`[data-key="${k}:${dir}"]`);if(b.disabled)layoutList.querySelector(`[data-key="${k}:${-dir}"]`).focus();}; // at an end: the other arrow
-  const css=h('textarea',{spellcheck:'false','aria-label':'Custom CSS',maxlength:String(CSS_MAX),placeholder:'.card { border-radius: 4px; }',oninput:e=>set({css:e.target.value})});
+  const css=h('textarea',{spellcheck:'false','aria-label':tx('Custom CSS'),maxlength:String(CSS_MAX),placeholder:'.card { border-radius: 4px; }',oninput:e=>set({css:e.target.value})});
   const status=h('span',{class:'muted look-note grow',role:'status'});
   const sync=()=>{
     themes.querySelectorAll('.swatch').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.theme===draft.theme)));
@@ -261,7 +284,7 @@ function openLook(){
     modal.querySelectorAll('.bg-pick').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.kind===draft.bg&&b.dataset.img===draft.img)));
     if(document.activeElement!==url)url.value=draft.url;
     const bad=!!draft.url&&!imgUrl(draft.url);
-    urlNote.textContent=bad?'Use an http(s) address or a path on this Home Assistant, such as /local/wallpaper.jpg.':'Your browser loads the image straight from that address.';
+    urlNote.textContent=bad?tx('Use an http(s) address or a path on this Home Assistant, such as /local/wallpaper.jpg.'):tx('Your browser loads the image straight from that address.');
     urlNote.classList.toggle('err',bad);
     modal.querySelectorAll('input[type=range]').forEach(i=>{i.value=String(draft[i.dataset.k]);i.nextSibling.textContent=draft[i.dataset.k]+i.dataset.u;});
     if(document.activeElement!==css)css.value=draft.css;
@@ -271,20 +294,20 @@ function openLook(){
   };
   const close=()=>dlg.close();
   const modal=h('div',{class:'modal look'},
-    h('div',{class:'look-head'},h('h2',{text:'Look and feel'}),h('button',{class:'btn','aria-label':'Close',text:'✕',onclick:close})),
+    h('div',{class:'look-head'},h('h2',{text:tx('Look and feel')}),h('button',{class:'btn','aria-label':tx('Close'),text:'✕',onclick:close})),
     h('div',{class:'m-body'},
-      h('section',{},h('h4',{text:'Theme'}),themes),
-      h('section',{},h('h4',{text:'Accent'}),h('div',{class:'look-row'},accent,accentReset)),
-      h('section',{},h('h4',{text:'Background'}),kinds,h('div',{style:{marginTop:'12px'}},gameBox,steamBox,wallBox,urlBox),sliders),
-      h('section',{},h('h4',{text:'Cards'}),h('div',{class:'look-row'},slider('Opacity','glass',40,100,'%'))),
-      h('section',{},h('h4',{text:'Layout'}),density,
-        h('label',{class:'look-row',style:{marginTop:'12px'}},heroBox,'Show what you are playing at the top'),layoutList,
-        h('p',{class:'muted look-note',text:'Untick a section to hide it; the arrows move it up or down the page.'})),
-      h('section',{},h('h4',{text:'Custom CSS'}),css,h('p',{class:'muted look-note',text:'Styles this page for your user only, on every device. If it breaks the page, open it with ?safe at the end of the address and reset here.'}))),
-    h('div',{class:'look-foot'},h('button',{class:'btn',text:'Reset to default',onclick:()=>{draft=cleanLook(null);applyLook(draft);sync();}}),status,
-      h('button',{class:'btn',text:'Cancel',onclick:close}),
-      h('button',{class:'btn primary',text:'Save',onclick:async()=>{saved=true;const ok=await saveLook(draft);
-        if(ok)close();else{status.textContent='Saved on this device only: Home Assistant did not store it for your user.';saved=false;look=draft;}}})));
+      h('section',{},h('h4',{text:tx('Theme')}),themes),
+      h('section',{},h('h4',{text:tx('Accent')}),h('div',{class:'look-row'},accent,accentReset)),
+      h('section',{},h('h4',{text:tx('Background')}),kinds,h('div',{style:{marginTop:'12px'}},gameBox,steamBox,wallBox,urlBox),sliders),
+      h('section',{},h('h4',{text:tx('Cards')}),h('div',{class:'look-row'},slider(tx('Opacity'),'glass',40,100,'%'))),
+      h('section',{},h('h4',{text:tx('Layout')}),density,
+        h('label',{class:'look-row',style:{marginTop:'12px'}},heroBox,tx('Show what you are playing at the top')),layoutList,
+        h('p',{class:'muted look-note',text:tx('Untick a section to hide it; the arrows move it up or down the page.')})),
+      h('section',{},h('h4',{text:tx('Custom CSS')}),css,h('p',{class:'muted look-note',text:tx('Styles this page for your user only, on every device. If it breaks the page, open it with ?safe at the end of the address and reset here.')}))),
+    h('div',{class:'look-foot'},h('button',{class:'btn',text:tx('Reset to default'),onclick:()=>{draft=cleanLook(null);applyLook(draft);sync();}}),status,
+      h('button',{class:'btn',text:tx('Cancel'),onclick:close}),
+      h('button',{class:'btn primary',text:tx('Save'),onclick:async()=>{saved=true;const ok=await saveLook(draft);
+        if(ok)close();else{status.textContent=tx('Saved on this device only: Home Assistant did not store it for your user.');saved=false;look=draft;}}})));
   dlg.replaceChildren(modal);
   dlg.onclose=()=>{if(!saved)applyLook(look);};
   drawPicks();dlg.showModal();
@@ -336,32 +359,32 @@ function limitRow(st){
   if(!st||!(lim>0||st.curfew))return null;
   const row=h('div',{class:'limit'});
   if(lim>0){const pct=Math.min(st.today/lim,1);
-    const extra=(st.free_day?' on a day off':'')+(st.bonus?`, with ${fmtDur(st.bonus).replace(/ 0m$/,'')} bonus`:'');
+    const extra=(st.free_day?tx(' on a day off'):'')+(st.bonus?tx(', with {time} bonus',{time:fmtDur(st.bonus).replace(/ 0m$/,'')}):'');
     row.classList.add(st.over_limit?'over':pct>=.8?'warn':'ok');
-    row.append(h('div',{class:'meter',role:'progressbar','aria-label':'Play time today against the daily limit','aria-valuemin':'0','aria-valuemax':String(lim),'aria-valuenow':String(Math.min(st.today,lim))},h('i',{style:{width:(pct*100).toFixed(1)+'%'}})),
-      h('span',{},h('b',{text:fmtDur(st.today)}),` of ${fmtDur(lim).replace(/ 0m$/,'')} today${extra} · `,st.over_limit?h('b',{text:'limit reached'}):`${fmtDur(st.remaining)} left`));}
+    row.append(h('div',{class:'meter',role:'progressbar','aria-label':tx('Play time today against the daily limit'),'aria-valuemin':'0','aria-valuemax':String(lim),'aria-valuenow':String(Math.min(st.today,lim))},h('i',{style:{width:(pct*100).toFixed(1)+'%'}})),
+      h('span',{},h('b',{text:fmtDur(st.today)}),tx(' of {limit} today{extra} · ',{limit:fmtDur(lim).replace(/ 0m$/,''),extra}),st.over_limit?h('b',{text:tx('limit reached')}):tx('{time} left',{time:fmtDur(st.remaining)})));}
   if(lim>0)row.append(...askRow(st));
-  if(st.curfew)row.append(h('span',{class:'chip'+(st.curfew_active?' on':''),title:'Set on the GameLedger device in Home Assistant',text:(st.curfew_active?'Curfew now · ':'Curfew ')+`${st.curfew_start}–${st.curfew_end}`}));
+  if(st.curfew)row.append(h('span',{class:'chip'+(st.curfew_active?' on':''),title:tx('Set on the GameLedger device in Home Assistant'),text:tx(st.curfew_active?'Curfew now · {from}–{to}':'Curfew {from}–{to}',{from:st.curfew_start,to:st.curfew_end})}));
   return row;
 }
 /* Asking a parent for more time: the request goes to their phone (the more time blueprint); the answer shows here. */
 const ASK_MINUTES=30;
 function askRow(st){
   const r=st.request;
-  if(r&&r.status==='pending')return [h('span',{class:'chip ask',role:'status',text:`Asked for ${fmtDur(r.minutes).replace(/ 0m$/,'')} more · waiting`})];
-  const said=r?h('span',{class:'chip ask',role:'status',text:r.status==='approved'?`${fmtDur(r.minutes).replace(/ 0m$/,'')} more given`:'Not this time'}):null;
-  const btn=h('button',{class:'btn ask-btn',type:'button',text:'Ask for more time',
-    title:`Asks a parent for ${ASK_MINUTES} more minutes today`,onclick:async e=>{e.stopPropagation();btn.disabled=true; // not the hero's own click
+  if(r&&r.status==='pending')return [h('span',{class:'chip ask',role:'status',text:tx('Asked for {time} more · waiting',{time:fmtDur(r.minutes).replace(/ 0m$/,'')})})];
+  const said=r?h('span',{class:'chip ask',role:'status',text:r.status==='approved'?tx('{time} more given',{time:fmtDur(r.minutes).replace(/ 0m$/,'')}):tx('Not this time')}):null;
+  const btn=h('button',{class:'btn ask-btn',type:'button',text:tx('Ask for more time'),
+    title:tx('Asks a parent for {n} more minutes today',{n:ASK_MINUTES}),onclick:async e=>{e.stopPropagation();btn.disabled=true; // not the hero's own click
       try{await send({type:'game_ledger/request_time',minutes:ASK_MINUTES});await refreshLive();}
-      catch(e){btn.disabled=false;btn.textContent='Could not ask · try again';}}});
+      catch(e){btn.disabled=false;btn.textContent=tx('Could not ask · try again');}}});
   return [said,st.over_limit||st.remaining<=15?btn:null].filter(Boolean); // the button once time is short
 }
 function renderHero(){
   const s=D.summary,el=$('#hero');el.replaceChildren();
   if(!PLATS.some(p=>s.configured[p])){
     el.classList.remove('hero');el.classList.add('setup');
-    el.append(h('div',{},h('h2',{text:'Connect your accounts'}),
-      h('p',{class:'muted',text:'No accounts are connected. Open Settings → Devices & services → GameLedger → Reconfigure to add Steam, Xbox, PlayStation or Epic Games.'})));
+    el.append(h('div',{},h('h2',{text:tx('Connect your accounts')}),
+      h('p',{class:'muted',text:tx('No accounts are connected. Open Settings → Devices & services → GameLedger → Reconfigure to add Steam, Xbox, PlayStation or Epic Games.')})));
     return;
   }
   el.classList.add('hero');el.classList.remove('setup');
@@ -374,24 +397,24 @@ function renderHero(){
   const idle=!live&&s.idle&&g0&&s.idle.game_id===g0.game_id?s.idle:null;
   if(game){const c=cover(game,game.name);c.className='hero-cover';el.append(c);}
   const main=h('div',{class:'hero-main'});
-  if(live){main.append(h('span',{class:'eyebrow live'},h('span',{class:'pulse'}),'Now playing'));}
-  else if(idle){main.append(h('span',{class:'eyebrow idle',title:'Steam still reports this game running but has seen no input. Usually a crashed game whose launcher or Proton helpers are still open. This time is not counted.'},h('span',{class:'pulse'}),'Open but idle · not counted'));}
-  else main.append(h('span',{class:'eyebrow',text:g0?'Last played':'No games yet'}));
-  main.append(h('h2',{text:g0?(g0.name||(game&&game.name)||'Unknown game'):'Waiting for first sync'}));
+  if(live){main.append(h('span',{class:'eyebrow live'},h('span',{class:'pulse'}),tx('Now playing')));}
+  else if(idle){main.append(h('span',{class:'eyebrow idle',title:tx('Steam still reports this game running but has seen no input. Usually a crashed game whose launcher or Proton helpers are still open. This time is not counted.')},h('span',{class:'pulse'}),tx('Open but idle · not counted')));}
+  else main.append(h('span',{class:'eyebrow',text:g0?tx('Last played'):tx('No games yet')}));
+  main.append(h('h2',{text:g0?(g0.name||(game&&game.name)||tx('Unknown game')):tx('Waiting for first sync')}));
   const meta=h('div',{class:'hero-meta'});
   if(g0)meta.append(h('span',{class:'badge '+g0.platform},h('i'),PL[g0.platform]));
-  if(live)meta.append(h('span',{text:'for '+fmtDur((live.end-live.start)/60)}));
-  else if(idle)meta.append(h('span',{text:'idle '+fmtDur((s.now-idle.since)/60)}));
+  if(live)meta.append(h('span',{text:tx('for ')+fmtDur((live.end-live.start)/60)}));
+  else if(idle)meta.append(h('span',{text:tx('idle ')+fmtDur((s.now-idle.since)/60)}));
   else if(g0&&g0.last_played)meta.append(h('span',{text:ago(g0.last_played)}));
-  if(game&&game.minutes)meta.append(h('span',{text:fmtH(game.minutes)+' total'}));
-  if(game&&game.ach_total)meta.append(h('span',{text:`${game.ach_unlocked||0}/${game.ach_total} achievements`}));
+  if(game&&game.minutes)meta.append(h('span',{text:tx('{time} total',{time:fmtH(game.minutes)})}));
+  if(game&&game.ach_total)meta.append(h('span',{text:tx('{n}/{of} achievements',{n:game.ach_unlocked||0,of:game.ach_total})}));
   main.append(meta);el.append(main);
   const lim=limitRow(s.screen_time);if(lim)main.append(lim);
   if(game){main.style.cursor='pointer';main.onclick=()=>openGame([game]);}
   const prof=h('div',{class:'profiles'});
   for(const p of PLATS){const pr=s.profiles[p];if(!pr)continue;
     const av=img(pr.avatar_url||'data:,','');av.onerror=()=>av.style.visibility='hidden';
-    prof.append(h('div',{class:'prof'},av,h('div',{},h('b',{text:pr.name||PL[p]}),h('span',{text:p==='xbox'&&pr.score?fmtInt(pr.score)+' G':p==='psn'&&pr.score?'Level '+fmtInt(pr.score):PL[p]}))));}
+    prof.append(h('div',{class:'prof'},av,h('div',{},h('b',{text:pr.name||PL[p]}),h('span',{text:p==='xbox'&&pr.score?fmtInt(pr.score)+' G':p==='psn'&&pr.score?tx('Level {n}',{n:fmtInt(pr.score)}):PL[p]}))));}
   el.append(prof);
 }
 
@@ -401,17 +424,17 @@ function renderSync(){
   const errs=vals.filter(([,v])=>v.ok===false&&v.error);const acts=[...new Set(vals.map(([,v])=>v.action).filter(Boolean))];
   const lastOk=Math.max(0,...vals.map(([,v])=>v.last_ok||0));
   const dot=h('span',{class:'dot '+(errs.length?(errs.length===vals.length?'bad':'warn'):(vals.length?'ok':''))});
-  const label=h('span',{text:errs.length?`${errs.length} sync issue${errs.length>1?'s':''}`:(lastOk?'Synced '+ago(lastOk):'Waiting for first sync')});
+  const label=h('span',{text:errs.length?tn(errs.length,'{n} sync issue','{n} sync issues'):(lastOk?tx('Synced {ago}',{ago:ago(lastOk)}):tx('Waiting for first sync'))});
   const box=$('#sync');box.replaceChildren(dot,label);
-  box.title=errs.length?errs.map(([k,v])=>k.replace('_',' ')+': '+v.error).join('\n'):'All sources healthy';
-  const actBox=$('#action');actBox.replaceChildren(...acts.map(a=>h('span',{class:'action',text:ACTIONS[a]||a})));actBox.hidden=!acts.length;
+  box.title=errs.length?errs.map(([k,v])=>k.replace('_',' ')+': '+v.error).join('\n'):tx('All sources healthy');
+  const actBox=$('#action');actBox.replaceChildren(...acts.map(a=>h('span',{class:'action',text:ACTIONS[a]?tx(ACTIONS[a]):a})));actBox.hidden=!acts.length;
   const t=D.summary.tracking_since;const ei=D.summary.estimates;
   const und=ei&&ei.undated?Object.entries(ei.undated).filter(([p])=>pOk(p)).reduce((a,[,v])=>a+v,0):0;
-  let note=t?'Tracked since '+new Date(t*1000).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'';
-  if(ei&&ei.replay_years&&ei.replay_years.length&&pOk('steam'))note+=` · Steam ${ei.replay_years[0]}–${ei.replay_years[ei.replay_years.length-1]} exact per month`;
-  if(t&&state.est==='on')note+=' · other earlier play estimated (hatched)'+(und>=60?` · ${fmtH(und)} undated`:'');
+  let note=t?tx('Tracked since {date}',{date:new Date(t*1000).toLocaleDateString(LOC,{month:'short',day:'numeric',year:'numeric'})}):'';
+  if(ei&&ei.replay_years&&ei.replay_years.length&&pOk('steam'))note+=tx(' · Steam {from}–{to} exact per month',{from:ei.replay_years[0],to:ei.replay_years[ei.replay_years.length-1]});
+  if(t&&state.est==='on')note+=tx(' · other earlier play estimated (hatched)')+(und>=60?tx(' · {time} undated',{time:fmtH(und)}):'');
   $('#tracking').textContent=note;
-  $('#tracking').title='Steam, Xbox and Epic only report lifetime totals. Time played before tracking began is spread across days with evidence of play: achievement unlocks, last-played dates and Steam\'s two-week total. Games without enough evidence stay undated and only count toward lifetime totals.';
+  $('#tracking').title=tx('Steam, Xbox and Epic only report lifetime totals. Time played before tracking began is spread across days with evidence of play: achievement unlocks, last-played dates and Steam\'s two-week total. Games without enough evidence stay undated and only count toward lifetime totals.');
 }
 
 /* ---------- KPIs ---------- */
@@ -428,55 +451,55 @@ function renderKpis(){
   const games=new Set(rows.map(r=>r.platform+r.id)).size;
   const life=D.games.filter(g=>pOk(g.platform)).reduce((a,g)=>a+(g.minutes||0),0);
   const xp=D.summary.profiles.xbox,ps=D.summary.profiles.psn;
-  const rl=state.range==='all'?'all recorded history':`last ${state.range} days`;
+  const rl=state.range==='all'?tx('all recorded history'):tx('last {n} days',{n:state.range});
   const tiles=[
-    ['Play time',fmtH(mins),[rl,replayMins>=6?`${fmtH(replayMins)} Steam Replay`:'',estMins>=6?`~${fmtH(estMins)} estimated`:''].filter(Boolean).join(' · ')],
-    ['Days played',String(daysPlayed),(streak?`${streak}-day streak`:'no current streak')+' · tracked days'],
-    ['Games played',String(games),rl],
-    ['Achievements',fmtInt(ach),state.range==='all'?'all time':rl],
-    ['Lifetime play time',fmtH(life),`${D.games.filter(g=>pOk(g.platform)&&g.minutes>0).length} games with play time`],
-    state.platform==='steam'?['Steam achievements',fmtInt(D.timeline.filter(r=>r.platform==='steam').reduce((a,r)=>a+r.count,0)),'all time']
+    [tx('Play time'),fmtH(mins),[rl,replayMins>=6?tx('{time} Steam Replay',{time:fmtH(replayMins)}):'',estMins>=6?tx('~{time} estimated',{time:fmtH(estMins)}):''].filter(Boolean).join(' · ')],
+    [tx('Days played'),String(daysPlayed),(streak?tx('{n}-day streak',{n:streak}):tx('no current streak'))+tx(' · tracked days')],
+    [tx('Games played'),String(games),rl],
+    [tx('Achievements'),fmtInt(ach),state.range==='all'?tx('all time'):rl],
+    [tx('Lifetime play time'),fmtH(life),tn(D.games.filter(g=>pOk(g.platform)&&g.minutes>0).length,'{n} game with play time','{n} games with play time')],
+    state.platform==='steam'?[tx('Steam achievements'),fmtInt(D.timeline.filter(r=>r.platform==='steam').reduce((a,r)=>a+r.count,0)),tx('all time')]
       :['epic','nintendo','gog','retro','pc'].includes(state.platform)?mostPlayed()
-      :state.platform==='psn'||(!xp&&ps)?['Trophy level',ps&&ps.score?fmtInt(ps.score):'—',ps?ps.name||'PlayStation':'PlayStation not connected']
-      :['Gamerscore',xp&&xp.score?fmtInt(xp.score):'—',xp?xp.name||'Xbox':'Xbox not connected'],
+      :state.platform==='psn'||(!xp&&ps)?[tx('Trophy level'),ps&&ps.score?fmtInt(ps.score):'—',ps?ps.name||'PlayStation':tx('PlayStation not connected')]
+      :[tx('Gamerscore'),xp&&xp.score?fmtInt(xp.score):'—',xp?xp.name||'Xbox':tx('Xbox not connected')],
   ];
   $('#kpis').replaceChildren(...tiles.map(([l,v,s])=>h('div',{class:'card kpi'},h('div',{class:'label',text:l}),h('div',{class:'value',text:v}),h('div',{class:'sub',text:s}))),...recordsCard(),...goalsCard());
 }
 
 /* Personal records and milestones: across every platform, so shown with All only. */
-const RECORDS={longest_session:'Longest session',best_day:'Most play in a day',longest_streak:'Longest streak',best_unlock_day:'Most unlocks in a day'};
+const RECORDS={longest_session:N('Longest session'),best_day:N('Most play in a day'),longest_streak:N('Longest streak'),best_unlock_day:N('Most unlocks in a day')};
 function recordsCard(){
   const r=D.summary.records;if(state.platform!=='all'||!r)return [];
-  const val=x=>x.unit==='min'?fmtDur(x.value):x.unit==='days'?x.value+' day'+(x.value===1?'':'s'):fmtInt(x.value);
+  const val=x=>x.unit==='min'?fmtDur(x.value):x.unit==='days'?tn(x.value,'{n} day','{n} days'):fmtInt(x.value);
   const items=Object.entries(RECORDS).filter(([k])=>r.records[k]).map(([k,label])=>{const x=r.records[k];
-    return h('div',{class:'rec'},h('div',{class:'label',text:label}),h('div',{class:'rv',text:val(x)}),
+    return h('div',{class:'rec'},h('div',{class:'label',text:tx(label)}),h('div',{class:'rv',text:val(x)}),
       h('div',{class:'sub',text:[x.game,x.day?fmtDay(x.day,{month:'short',day:'numeric',year:'numeric'}):''].filter(Boolean).join(' · ')}));});
   const m=r.milestones||{};
-  const chips=[m.total_hours?fmtInt(m.total_hours)+'+ hours played':'',m.achievements?fmtInt(m.achievements)+'+ achievements':'',
-    m.completed_games?fmtInt(m.completed_games)+'+ game'+(m.completed_games===1?'':'s')+' completed':'',
-    r.top_game&&r.top_game.level?`${fmtInt(r.top_game.level)}+ hours in ${r.top_game.game||'one game'}`:''].filter(Boolean);
+  const chips=[m.total_hours?tx('{n}+ hours played',{n:fmtInt(m.total_hours)}):'',m.achievements?tx('{n}+ achievements',{n:fmtInt(m.achievements)}):'',
+    m.completed_games?tn(m.completed_games,'{n}+ game completed','{n}+ games completed'):'',
+    r.top_game&&r.top_game.level?tx('{n}+ hours in {game}',{n:fmtInt(r.top_game.level),game:r.top_game.game||tx('one game')}):''].filter(Boolean);
   if(!items.length&&!chips.length)return [];
-  return [h('section',{class:'card records','aria-label':'Records and milestones'},h('div',{class:'label',text:'Records and milestones'}),
+  return [h('section',{class:'card records','aria-label':tx('Records and milestones')},h('div',{class:'label',text:tx('Records and milestones')}),
     items.length?h('div',{class:'rec-grid'},...items):null,chips.length?h('div',{class:'chips'},...chips.map(c=>h('span',{text:c}))):null)];
 }
 
 /* Goals set on the GameLedger device: this week's play and this year's finished games. */
 function goalsCard(){
   const g=D.summary.goals;if(state.platform!=='all'||!g)return [];
-  const rows=[['weekly_hours','Play this week',x=>`${x.current} of ${x.target} h`],
-    ['yearly_finished',`Games finished in ${g.yearly_finished&&g.yearly_finished.period}`,x=>`${x.current} of ${x.target}`]]
+  const rows=[['weekly_hours',tx('Play this week'),x=>tx('{n} of {of} h',{n:x.current,of:x.target})],
+    ['yearly_finished',tx('Games finished in {year}',{year:g.yearly_finished&&g.yearly_finished.period}),x=>tx('{n} of {of}',{n:x.current,of:x.target})]]
     .filter(([k])=>g[k]&&g[k].target>0).map(([k,label,amount])=>{const x=g[k],done=x.progress>=100;
       return h('div',{class:'goal'+(done?' done':'')},h('div',{class:'gl'},h('span',{text:label}),h('b',{text:amount(x)})),
         h('div',{class:'bar',role:'progressbar','aria-label':label,'aria-valuemin':'0','aria-valuemax':'100','aria-valuenow':String(x.progress)},
           h('i',{style:`width:${x.progress}%`})),
-        h('div',{class:'sub',text:done?'Goal reached':`${x.progress}%`}));});
+        h('div',{class:'sub',text:done?tx('Goal reached'):`${x.progress}%`}));});
   if(!rows.length)return [];
-  return [h('section',{class:'card goals','aria-label':'Goals'},h('div',{class:'label',text:'Goals'}),h('div',{class:'goal-grid'},...rows))];
+  return [h('section',{class:'card goals','aria-label':tx('Goals')},h('div',{class:'label',text:tx('Goals')}),h('div',{class:'goal-grid'},...rows))];
 }
 
 function mostPlayed(){ // platforms without a score: the game played longest
   const top=D.games.filter(g=>g.platform===state.platform&&g.minutes>0).sort((a,b)=>b.minutes-a.minutes)[0];
-  return ['Most played',top?top.name:'—',top?fmtH(top.minutes)+' lifetime':'nothing played yet'];
+  return [tx('Most played'),top?top.name:'—',top?tx('{time} lifetime',{time:fmtH(top.minutes)}):tx('nothing played yet')];
 }
 
 /* ---------- daily stacked bars ---------- */
@@ -491,32 +514,32 @@ function renderDaily(){
   for(let d=new Date(start);d<=end;d=addDays(d,1)){
     let key,label;
     if(mode==='day'){key=dkey(d);label=fmtDay(key);}
-    else if(mode==='week'){const w=addDays(d,-((d.getDay()+6)%7));key=dkey(w);label='Week of '+fmtDay(key);}
-    else{key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');label=d.toLocaleDateString(undefined,{month:'long',year:'numeric'});}
+    else if(mode==='week'){const w=addDays(d,-((d.getDay()+6)%7));key=dkey(w);label=tx('Week of {date}',{date:fmtDay(key)});}
+    else{key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');label=d.toLocaleDateString(LOC,{month:'long',year:'numeric'});}
     if(!idx.has(key)){idx.set(key,buckets.length);buckets.push({key,label,...Object.fromEntries(PLATS.flatMap(p=>[[p,0],[p+'E',0]])),games:new Map(),first:dkey(d)});}
     idx.set(dkey(d),idx.get(key));
   }
   for(const r of dailyRows(start)){const i=idx.get(r.day);if(i==null)continue;const b=buckets[i];b[r.platform]+=r.minutes;
     if(r.kind==='month'){b.replay=(b.replay||0)+r.minutes;if(mode!=='month')b[r.platform+'E']+=r.minutes;}else if(r.est)b[r.platform+'E']+=r.minutes;
     if(r.src)b.imported=(b.imported||0)+r.minutes;
-    const nm=r.name||'Unknown';b.games.set(nm,(b.games.get(nm)||0)+r.minutes);}
-  $('#daily-sub').textContent=mode==='day'?'hours per day':mode==='week'?'hours per week':'hours per month';
+    const nm=r.name||tx('Unknown');b.games.set(nm,(b.games.get(nm)||0)+r.minutes);}
+  $('#daily-sub').textContent=mode==='day'?tx('hours per day'):mode==='week'?tx('hours per week'):tx('hours per month');
   const ps=platformsShown();const anyEst=buckets.some(b=>ptot(b,'E')>0);
   legend($('#daily-legend'),ps.map(p=>[PL[p],C[p]]),'sw');
-  if(anyEst)$('#daily-legend').append(h('span',{},h('i',{class:'sw',style:{background:'repeating-linear-gradient(135deg,#9c9c9c 0 2px,transparent 2px 5px)'}}),'Estimated'));
+  if(anyEst)$('#daily-legend').append(h('span',{},h('i',{class:'sw',style:{background:'repeating-linear-gradient(135deg,#9c9c9c 0 2px,transparent 2px 5px)'}}),tx('Estimated')));
   const total=buckets.reduce((a,b)=>a+ptot(b),0);
-  if(!total){box.append(h('div',{class:'empty',text:D.summary.tracking_since?'No play time recorded or estimated in this range.':'Play time appears after the first sync.'}));$('#daily-table').replaceChildren();return;}
+  if(!total){box.append(h('div',{class:'empty',text:D.summary.tracking_since?tx('No play time recorded or estimated in this range.'):tx('Play time appears after the first sync.')}));$('#daily-table').replaceChildren();return;}
   const W=box.clientWidth||600,H=240,m={l:40,r:8,t:10,b:26},pw=W-m.l-m.r,ph=H-m.t-m.b;
   const maxH=Math.max(...buckets.map(b=>(ptot(b))/60),0.5);const step=niceStep(maxH);const top=Math.ceil(maxH/step)*step;
   const y=v=>m.t+ph-(v/top)*ph;const band=pw/buckets.length;const bw=Math.max(1.5,Math.min(28,band*0.72));
-  const svg=S('svg',{viewBox:`0 0 ${W} ${H}`,height:H,role:'img','aria-label':'Play time per '+mode});
+  const svg=S('svg',{viewBox:`0 0 ${W} ${H}`,height:H,role:'img','aria-label':mode==='day'?tx('Play time per day'):mode==='week'?tx('Play time per week'):tx('Play time per month')});
   svg.append(S('defs',{},...ps.map(p=>hatch('hatch-d-'+p,C[p]))));
   const ax=S('g',{class:'axis'});
   for(let v=0;v<=top+1e-9;v+=step){ax.append(S('line',{x1:m.l,x2:W-m.r,y1:y(v),y2:y(v),stroke:v===0?C.axis:C.grid,'stroke-width':1}));
     ax.append(S('text',{x:m.l-8,y:y(v)+4,'text-anchor':'end',text:(step<1?v.toFixed(step<0.5?2:1):v)+'h'}));}
   const every=Math.ceil(buckets.length/Math.max(2,Math.floor(pw/70)));
   const multiYear=buckets.length&&buckets[0].first.slice(0,4)!==dkey(end).slice(0,4);
-  buckets.forEach((b,i)=>{if(i%every===0){const k=mode==='month'?b.first:b.key;ax.append(S('text',{x:m.l+band*i+band/2,y:H-6,'text-anchor':'middle',text:mode==='month'?parseDay(k).toLocaleDateString(undefined,{month:'short',year:'2-digit'}):fmtDay(k,multiYear&&mode==='week'?{month:'short',day:'numeric',year:'2-digit'}:undefined)}));}});
+  buckets.forEach((b,i)=>{if(i%every===0){const k=mode==='month'?b.first:b.key;ax.append(S('text',{x:m.l+band*i+band/2,y:H-6,'text-anchor':'middle',text:mode==='month'?parseDay(k).toLocaleDateString(LOC,{month:'short',year:'2-digit'}):fmtDay(k,multiYear&&mode==='week'?{month:'short',day:'numeric',year:'2-digit'}:undefined)}));}});
   svg.append(ax);
   buckets.forEach((b,i)=>{
     const x=m.l+band*i+(band-bw)/2;const g=S('g',{class:'bar-hit',tabindex:(ptot(b))>0?0:null});
@@ -526,15 +549,15 @@ function renderDaily(){
       const d=`M${x},${yy+hh}V${yy+r}${r?`Q${x},${yy} ${x+r},${yy}`:''}H${x+bw-r}${r?`Q${x+bw},${yy} ${x+bw},${yy+r}`:''}V${yy+hh}Z`;
       g.append(S('path',{d,fill:est?`url(#hatch-d-${p})`:C[p],class:'seg-fill'}));base=yy;});
     const show=ev=>{const topG=[...b.games.entries()].sort((a,c)=>c[1]-a[1])[0];
-      showTip(ev,b.label,[...ps.map(p=>({color:C[p],value:fmtDur(b[p]),label:PL[p]+(b[p+'E']>=1?` (~${fmtDur(b[p+'E'])} ${mode==='month'?'estimated':'spread across days'})`:'')})),
-        ...(b.replay>=1?[{value:fmtDur(b.replay),label:mode==='month'?'exact, from Steam Replay':'Steam Replay monthly total, days estimated'}]:[]),
-        ...(b.imported>=1?[{value:fmtDur(b.imported),label:'imported history'}]:[]),
-        ...(topG?[{value:topG[0],label:'most played'}]:[])],g);};
+      showTip(ev,b.label,[...ps.map(p=>({color:C[p],value:fmtDur(b[p]),label:PL[p]+(b[p+'E']>=1?' '+tx(mode==='month'?'(~{time} estimated)':'(~{time} spread across days)',{time:fmtDur(b[p+'E'])}):'')})),
+        ...(b.replay>=1?[{value:fmtDur(b.replay),label:mode==='month'?tx('exact, from Steam Replay'):tx('Steam Replay monthly total, days estimated')}]:[]),
+        ...(b.imported>=1?[{value:fmtDur(b.imported),label:tx('imported history')}]:[]),
+        ...(topG?[{value:topG[0],label:tx('most played')}]:[])],g);};
     g.addEventListener('pointermove',show);g.addEventListener('focus',show);g.addEventListener('pointerleave',hideTip);g.addEventListener('blur',hideTip);
     svg.append(g);});
   box.append(svg);
   const rows=buckets.filter(b=>ptot(b)>0).reverse();
-  $('#daily-table').replaceChildren(h('table',{},h('thead',{},h('tr',{},h('th',{text:mode==='day'?'Day':mode==='week'?'Week':'Month'}),...ps.map(p=>h('th',{text:PL[p]})),h('th',{text:'Estimated'}),h('th',{text:'Most played'}))),
+  $('#daily-table').replaceChildren(h('table',{},h('thead',{},h('tr',{},h('th',{text:mode==='day'?tx('Day'):mode==='week'?tx('Week'):tx('Month')}),...ps.map(p=>h('th',{text:PL[p]})),h('th',{text:tx('Estimated')}),h('th',{text:tx('Most played')}))),
     h('tbody',{},...rows.map(b=>h('tr',{},h('td',{text:b.label}),...ps.map(p=>h('td',{text:fmtDur(b[p])})),h('td',{text:fmtDur(ps.reduce((a,p)=>a+b[p+'E'],0))}),h('td',{text:([...b.games.entries()].sort((a,c)=>c[1]-a[1])[0])[0]}))))));
 }
 
@@ -543,7 +566,7 @@ function renderAch(){
   const box=$('#achchart');box.replaceChildren();const ps0=platformsShown();const withAch=ps0.filter(p=>D.timeline.some(r=>r.platform===p));const ps=withAch.length?withAch:ps0;
   const tl=D.timeline.filter(r=>pOk(r.platform));
   legend($('#ach-legend'),ps.map(p=>[PL[p],C[p]]),'ln');
-  if(!tl.length){box.append(h('div',{class:'empty',text:'Achievements appear once Steam and Xbox finish their first achievement sync.'}));$('#ach-table').replaceChildren();return;}
+  if(!tl.length){box.append(h('div',{class:'empty',text:tx('Achievements appear once Steam and Xbox finish their first achievement sync.')}));$('#ach-table').replaceChildren();return;}
   let start=state.range==='all'?parseDay(tl[0].day):rangeStart();const end=today();
   const sk=dkey(start);const days=[];for(let d=new Date(start);d<=end;d=addDays(d,1))days.push(dkey(d));
   const step=days.length>800?7:1;const pts=days.filter((_,i)=>i%step===0||i===days.length-1);
@@ -554,11 +577,11 @@ function renderAch(){
   const all=ps.flatMap(p=>series[p]);const lo=Math.min(...all),hi=Math.max(...all);
   const spread=Math.max(hi-lo,4);const stepY=niceStep(spread);const y0=Math.max(0,Math.floor((lo-spread*.05)/stepY)*stepY),y1=Math.ceil((hi+spread*.05)/stepY)*stepY;
   const x=i=>m.l+(pts.length===1?pw/2:i/(pts.length-1)*pw);const y=v=>m.t+ph-(v-y0)/(y1-y0)*ph;
-  const svg=S('svg',{viewBox:`0 0 ${W} ${H}`,height:H,role:'img','aria-label':'Cumulative achievements'});
+  const svg=S('svg',{viewBox:`0 0 ${W} ${H}`,height:H,role:'img','aria-label':tx('Cumulative achievements')});
   const ax=S('g',{class:'axis'});
   for(let v=y0;v<=y1+1e-9;v+=stepY){ax.append(S('line',{x1:m.l,x2:W-m.r,y1:y(v),y2:y(v),stroke:v===y0?C.axis:C.grid}));ax.append(S('text',{x:m.l-8,y:y(v)+4,'text-anchor':'end',text:fmtInt(v)}));}
   const n=Math.max(2,Math.floor(pw/90));for(let k=0;k<n;k++){const i=Math.round(k*(pts.length-1)/(n-1));const d=parseDay(pts[i]);
-    ax.append(S('text',{x:x(i),y:H-6,'text-anchor':k===0?'start':k===n-1?'end':'middle',text:d.toLocaleDateString(undefined,days.length>400?{month:'short',year:'2-digit'}:{month:'short',day:'numeric'})}));}
+    ax.append(S('text',{x:x(i),y:H-6,'text-anchor':k===0?'start':k===n-1?'end':'middle',text:d.toLocaleDateString(LOC,days.length>400?{month:'short',year:'2-digit'}:{month:'short',day:'numeric'})}));}
   svg.append(ax);
   const ends=[];
   for(const p of ps){const v=series[p];svg.append(S('path',{d:v.map((val,i)=>(i?'L':'M')+x(i).toFixed(1)+','+y(val).toFixed(1)).join(''),fill:'none',stroke:C[p],'stroke-width':2,'stroke-linejoin':'round','stroke-linecap':'round'}));
@@ -576,8 +599,8 @@ function renderAch(){
   hit.addEventListener('pointerleave',()=>{cross.setAttribute('opacity',0);dots.forEach(d=>d.setAttribute('opacity',0));hideTip();});
   svg.append(hit);box.append(svg);
   const months=new Map();for(const r of tl){if(r.day<sk)continue;const k=r.day.slice(0,7);const e=months.get(k)||{};e[r.platform]=(e[r.platform]||0)+r.count;months.set(k,e);}
-  $('#ach-table').replaceChildren(h('table',{},h('thead',{},h('tr',{},h('th',{text:'Month'}),...ps.map(p=>h('th',{text:PL[p]+' unlocks'})))),
-    h('tbody',{},...[...months.entries()].reverse().map(([k,e])=>h('tr',{},h('td',{text:parseDay(k+'-01').toLocaleDateString(undefined,{month:'long',year:'numeric'})}),...ps.map(p=>h('td',{text:fmtInt(e[p]||0)})))))));
+  $('#ach-table').replaceChildren(h('table',{},h('thead',{},h('tr',{},h('th',{text:tx('Month')}),...ps.map(p=>h('th',{text:tx('{platform} unlocks',{platform:PL[p]})})))),
+    h('tbody',{},...[...months.entries()].reverse().map(([k,e])=>h('tr',{},h('td',{text:parseDay(k+'-01').toLocaleDateString(LOC,{month:'long',year:'numeric'})}),...ps.map(p=>h('td',{text:fmtInt(e[p]||0)})))))));
 }
 
 /* ---------- heatmap ---------- */
@@ -591,21 +614,21 @@ function renderHeat(){
   const weeks=Math.ceil((Math.round((end-start)/864e5)+1)/7);
   const W=box.clientWidth||600;const left=28,topPad=18;const cell=Math.max(6,Math.min(18,Math.floor((W-left)/weeks)-3));const gap=cell>9?3:2;
   const H=topPad+7*(cell+gap);
-  const svg=S('svg',{viewBox:`0 0 ${Math.min(W,left+weeks*(cell+gap))} ${H}`,height:H,role:'img','aria-label':'Play calendar, last 12 months'});
+  const svg=S('svg',{viewBox:`0 0 ${Math.min(W,left+weeks*(cell+gap))} ${H}`,height:H,role:'img','aria-label':tx('Play calendar, last 12 months')});
   svg.style.maxWidth=(left+weeks*(cell+gap))+'px';
-  const ax=S('g',{class:'axis'});['Mon','','Wed','','Fri','',''].forEach((t,i)=>t&&ax.append(S('text',{x:0,y:topPad+i*(cell+gap)+cell-1,text:t})));
+  const ax=S('g',{class:'axis'});[wd(0),'',wd(2),'',wd(4),'',''].forEach((t,i)=>t&&ax.append(S('text',{x:0,y:topPad+i*(cell+gap)+cell-1,text:t})));
   let lastMonth=-1;
   for(let w=0;w<weeks;w++){for(let d=0;d<7;d++){const day=addDays(start,w*7+d);if(day>end)continue;const k=dkey(day);
-      if(d===0&&day.getMonth()!==lastMonth&&day.getDate()<=7){lastMonth=day.getMonth();ax.append(S('text',{x:left+w*(cell+gap),y:11,text:day.toLocaleDateString(undefined,{month:'short'})}));}
+      if(d===0&&day.getMonth()!==lastMonth&&day.getDate()<=7){lastMonth=day.getMonth();ax.append(S('text',{x:left+w*(cell+gap),y:11,text:day.toLocaleDateString(LOC,{month:'short'})}));}
       const mins=per.get(k)||0;const em=estPer.get(k)||0;const mostlyEst=mins>0&&em>=mins/2;
       const r=S('rect',{x:left+w*(cell+gap),y:topPad+d*(cell+gap),width:cell,height:cell,rx:Math.min(3,cell/4),fill:HEAT[binOf(mins)],'fill-opacity':mostlyEst?.55:null,
         stroke:mostlyEst?HEAT[binOf(mins)]:null,'stroke-dasharray':mostlyEst?'2 2':null,'stroke-width':mostlyEst?1:null});
-      r.addEventListener('pointermove',ev=>{const t=top.get(k);showTip(ev,fmtDay(k,{weekday:'short',month:'short',day:'numeric',year:'numeric'}),[{value:mins?fmtDur(mins):'No play',label:mins?(em>=1?(em>=mins-0.5?'estimated':`played, ~${fmtDur(em)} estimated`):'played'):''},...(t&&mins?[{value:t[0],label:'most played'}]:[])]);});
+      r.addEventListener('pointermove',ev=>{const t=top.get(k);showTip(ev,fmtDay(k,{weekday:'short',month:'short',day:'numeric',year:'numeric'}),[{value:mins?fmtDur(mins):tx('No play'),label:mins?(em>=1?(em>=mins-0.5?tx('estimated'):tx('played, ~{time} estimated',{time:fmtDur(em)})):tx('played')):''},...(t&&mins?[{value:t[0],label:tx('most played')}]:[])]);});
       r.addEventListener('pointerleave',hideTip);svg.append(r);}}
   svg.prepend(ax);box.append(svg);
-  const labels=['None','<30m','30m–1h','1–2h','2–4h','4h+'];
-  $('#heat-legend').replaceChildren(...(estPer.size?[h('i',{style:{background:HEAT[3],opacity:.55,outline:'1px dashed '+HEAT[3],outlineOffset:'-1px'}}),h('span',{text:'Estimated',style:{marginRight:'10px'}})]:[]),
-    h('span',{text:'Less'}),...HEAT.map((c,i)=>h('i',{style:{background:c},title:labels[i]})),h('span',{text:'More'}));
+  const labels=[tx('None'),'<30m','30m–1h','1–2h','2–4h','4h+'];
+  $('#heat-legend').replaceChildren(...(estPer.size?[h('i',{style:{background:HEAT[3],opacity:.55,outline:'1px dashed '+HEAT[3],outlineOffset:'-1px'}}),h('span',{text:tx('Estimated'),style:{marginRight:'10px'}})]:[]),
+    h('span',{text:tx('Less')}),...HEAT.map((c,i)=>h('i',{style:{background:c},title:labels[i]})),h('span',{text:tx('More')}));
 }
 
 /* ---------- time of day (tracked sessions only) ---------- */
@@ -615,21 +638,21 @@ function renderTod(){
   for(const s of D.sessions){if(!pOk(s.platform))continue;let t=Math.max(s.start,start);const end=s.end;
     while(t<end){const d=new Date(t*1000);const hourEnd=new Date(d);hourEnd.setMinutes(60,0,0);const seg=Math.min(end,hourEnd.getTime()/1000);
       const m=(seg-t)/60;grid[(d.getDay()+6)%7][d.getHours()]+=m;total+=m;t=seg;}}
-  $('#tod-sub').textContent='tracked sessions, '+(state.range==='all'?'all time':`last ${state.range} days`);
-  if(total<1){box.append(h('div',{class:'empty',text:'Hour-by-hour patterns come from tracked sessions, which started on '+(D.summary.tracking_since?new Date(D.summary.tracking_since*1000).toLocaleDateString(undefined,{month:'short',day:'numeric'}):'the first sync')+'.'}));$('#tod-legend').replaceChildren();return;}
+  $('#tod-sub').textContent=state.range==='all'?tx('tracked sessions, all time'):tx('tracked sessions, last {n} days',{n:state.range});
+  if(total<1){box.append(h('div',{class:'empty',text:tx('Hour-by-hour patterns come from tracked sessions, which started on {date}.',{date:D.summary.tracking_since?new Date(D.summary.tracking_since*1000).toLocaleDateString(LOC,{month:'short',day:'numeric'}):tx('the first sync')})}));$('#tod-legend').replaceChildren();return;}
   const max=Math.max(...grid.flat());const bins=[0,max*.15,max*.35,max*.6,max*.85];const bin=m=>{let b=0;for(let i=0;i<bins.length;i++)if(m>bins[i])b=i+1;return b;};
   const el=h('div',{class:'tod',style:{gridTemplateColumns:'34px repeat(24,minmax(0,1fr))'}});
-  el.append(h('span'));for(let hr=0;hr<24;hr++)el.append(h('span',{class:'lbl',text:hr%3===0?new Date(2000,0,1,hr).toLocaleTimeString(undefined,{hour:'numeric'}):'',style:{textAlign:'left'}}));
-  ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].forEach((dn,di)=>{el.append(h('span',{class:'lbl',text:dn}));
+  el.append(h('span'));for(let hr=0;hr<24;hr++)el.append(h('span',{class:'lbl',text:hr%3===0?new Date(2000,0,1,hr).toLocaleTimeString(LOC,{hour:'numeric'}):'',style:{textAlign:'left'}}));
+  [0,1,2,3,4,5,6].map(wd).forEach((dn,di)=>{el.append(h('span',{class:'lbl',text:dn}));
     for(let hr=0;hr<24;hr++){const m=grid[di][hr];const c=h('span',{class:'cell',style:{background:HEAT[bin(m)]},tabindex:m?0:null});
-      const show=ev=>showTip(ev,`${dn} ${new Date(2000,0,1,hr).toLocaleTimeString(undefined,{hour:'numeric'})}–${new Date(2000,0,1,(hr+1)%24).toLocaleTimeString(undefined,{hour:'numeric'})}`,[{value:m?fmtDur(m):'No play',label:m?'total in range':''}],c);
+      const show=ev=>showTip(ev,`${dn} ${new Date(2000,0,1,hr).toLocaleTimeString(LOC,{hour:'numeric'})}–${new Date(2000,0,1,(hr+1)%24).toLocaleTimeString(LOC,{hour:'numeric'})}`,[{value:m?fmtDur(m):tx('No play'),label:m?tx('total in range'):''}],c);
       c.addEventListener('pointermove',show);c.addEventListener('focus',show);c.addEventListener('pointerleave',hideTip);c.addEventListener('blur',hideTip);el.append(c);}});
   box.append(el);
-  $('#tod-legend').replaceChildren(h('span',{text:'Less'}),...HEAT.map(c=>h('i',{style:{background:c}})),h('span',{text:'More'}));
+  $('#tod-legend').replaceChildren(h('span',{text:tx('Less')}),...HEAT.map(c=>h('i',{style:{background:c}})),h('span',{text:tx('More')}));
 }
 
 /* ---------- year on year: genre and time-of-day shares, this year so far against last year ---------- */
-const TOD=[['morning','Morning','5–12'],['afternoon','Afternoon','12–17'],['evening','Evening','17–22'],['night','Night','22–5']];
+const TOD=[['morning',N('Morning'),'5–12'],['afternoon',N('Afternoon'),'12–17'],['evening',N('Evening'),'17–22'],['night',N('Night'),'22–5']];
 function renderMix(){
   const box=$('#mix');box.replaceChildren();$('#mix-key').replaceChildren();
   const years=(D.summary.mix||[]).map(y=>{const g={},t={};let unknown=0;
@@ -639,9 +662,9 @@ function renderMix(){
     const sum=o=>Object.values(o).reduce((a,v)=>a+v,0);return {year:y.year,g,t,unknown,gTotal:sum(g),tTotal:sum(t)};});
   const [now,prev]=years;
   if(!now||(!now.gTotal&&!now.tTotal&&!(prev&&(prev.gTotal||prev.tTotal)))){
-    $('#mix-sub').textContent='';box.append(h('div',{class:'empty',text:'Genres and times of day show here once there is play to compare.'}));return;}
+    $('#mix-sub').textContent='';box.append(h('div',{class:'empty',text:tx('Genres and times of day show here once there is play to compare.')}));return;}
   const both=prev&&(prev.gTotal||prev.tTotal);
-  $('#mix-sub').textContent=both?`${now.year} so far against ${prev.year}`:`${now.year} so far`;
+  $('#mix-sub').textContent=both?tx('{year} so far against {prev}',{year:now.year,prev:prev.year}):tx('{year} so far',{year:now.year});
   $('#mix-key').replaceChildren(h('span',{class:'k now'},h('i'),String(now.year)),both?h('span',{class:'k prev'},h('i'),String(prev.year)):null);
   const pct=(v,total)=>total?v/total*100:0;
   const row=(label,hint,a,b)=>{const el=h('div',{class:'mix-row',tabindex:'0'},
@@ -650,89 +673,89 @@ function renderMix(){
       h('div',{class:'mv'},h('b',{text:Math.round(a)+'%'}),both?h('small',{text:delta(a,b)}):null));
     const show=ev=>showTip(ev,label,[{value:Math.round(a)+'%',label:String(now.year)},...(both?[{value:Math.round(b)+'%',label:String(prev.year)}]:[])],el);
     el.addEventListener('pointermove',show);el.addEventListener('focus',show);el.addEventListener('pointerleave',hideTip);el.addEventListener('blur',hideTip);return el;};
-  const delta=(a,b)=>{const d=Math.round(a-b);return d?`${d>0?'+':'−'}${Math.abs(d)} pts`:'same';};
+  const delta=(a,b)=>{const d=Math.round(a-b);return d?tx('{sign}{n} pts',{sign:d>0?'+':'−',n:Math.abs(d)}):tx('same');};
   const blocks=[];
   if(now.gTotal||(both&&prev.gTotal)){
     const names=[...new Set([...Object.keys(now.g),...Object.keys(both?prev.g:{})])]
       .map(n=>[n,now.g[n]||0,both&&prev.g[n]||0]).sort((x,y)=>y[1]-x[1]||y[2]-x[2]||x[0].localeCompare(y[0]));
     const cut=names.length>7?6:7,rest=names.slice(cut); // never an Other of one
     const rows=names.slice(0,cut).map(([n,a,b])=>row(n,'',pct(a,now.gTotal),both?pct(b,prev.gTotal):0));
-    if(rest.length)rows.push(row('Other',rest.length+' genres',pct(rest.reduce((t,x)=>t+x[1],0),now.gTotal),
+    if(rest.length)rows.push(row(tx('Other'),tn(rest.length,'{n} genre','{n} genres'),pct(rest.reduce((t,x)=>t+x[1],0),now.gTotal),
       both?pct(rest.reduce((t,x)=>t+x[2],0),prev.gTotal):0));
     const known=now.gTotal+now.unknown?Math.round(now.gTotal/(now.gTotal+now.unknown)*100):0;
-    blocks.push(h('div',{class:'mix-block'},h('h4',{text:'Genres'}),...rows,
-      now.unknown>0?h('div',{class:'mix-note',text:`Genres are known for ${known}% of ${now.year}'s play; more fill in as store pages load.`}):null));
+    blocks.push(h('div',{class:'mix-block'},h('h4',{text:tx('Genres')}),...rows,
+      now.unknown>0?h('div',{class:'mix-note',text:tx("Genres are known for {pct}% of {year}'s play; more fill in as store pages load.",{pct:known,year:now.year})}):null));
   }
   if(now.tTotal||(both&&prev.tTotal)){
-    blocks.push(h('div',{class:'mix-block'},h('h4',{text:'Time of day'}),
-      ...TOD.map(([k,label,hours])=>row(label,hours,pct(now.t[k]||0,now.tTotal),both?pct(prev.t[k]||0,prev.tTotal):0)),
-      h('div',{class:'mix-note',text:'From tracked and imported sessions.'})));
+    blocks.push(h('div',{class:'mix-block'},h('h4',{text:tx('Time of day')}),
+      ...TOD.map(([k,label,hours])=>row(tx(label),hours,pct(now.t[k]||0,now.tTotal),both?pct(prev.t[k]||0,prev.tTotal):0)),
+      h('div',{class:'mix-note',text:tx('From tracked and imported sessions.')})));
   }
   // Hours per device over the last 12 months, every account: a Steam Deck, a console, a streaming client.
   const devices=(D.summary.devices||[]).filter(d=>d.hours>0);
   if(devices.length){const most=devices[0].hours;
-    blocks.push(h('div',{class:'mix-block'},h('h4',{text:'Where you play'}),...devices.map(d=>{
-      const hint=d.sessions===1?'1 session':d.sessions+' sessions',value=fmtDur(d.hours*60);
+    blocks.push(h('div',{class:'mix-block'},h('h4',{text:tx('Where you play')}),...devices.map(d=>{
+      const hint=tn(d.sessions,'{n} session','{n} sessions'),value=fmtDur(d.hours*60);
       const el=h('div',{class:'mix-row',tabindex:'0'},h('div',{class:'ml'},h('span',{text:d.device}),h('small',{text:hint})),
         h('div',{class:'mb'},h('div',{class:'bar now'},h('i',{style:{width:(d.hours/most*100).toFixed(1)+'%'}}))),h('div',{class:'mv'},h('b',{text:value})));
-      const show=ev=>showTip(ev,d.device,[{value,label:'last 12 months'},{value:hint,label:'tracked'}],el);
+      const show=ev=>showTip(ev,d.device,[{value,label:tx('last 12 months')},{value:hint,label:tx('tracked')}],el);
       el.addEventListener('pointermove',show);el.addEventListener('focus',show);el.addEventListener('pointerleave',hideTip);el.addEventListener('blur',hideTip);return el;}),
-      h('div',{class:'mix-note',text:'Last 12 months, every account, where the device is known.'})));}
+      h('div',{class:'mix-note',text:tx('Last 12 months, every account, where the device is known.')})));}
   box.append(h('div',{class:'mix'},...blocks));
 }
 
 /* ---------- Wrapped: a year in review to scroll through, and a card to share ---------- */
-const TOD_PLAYER={morning:'a morning player',afternoon:'an afternoon player',evening:'an evening player',night:'a night owl'};
+const TOD_PLAYER={morning:N('You were a morning player.'),afternoon:N('You were an afternoon player.'),evening:N('You were an evening player.'),night:N('You were a night owl.')};
 let wrappedAsk=0,wrappedFrom=null;
 async function openWrapped(year){
   const dlg=$('#wrapped');const ask=++wrappedAsk;const thisYear=new Date().getFullYear();
   if(!dlg.open){wrappedFrom=document.activeElement;dlg.showModal();}
-  const bar=h('div',{class:'wr-bar'},h('div',{class:'years',role:'group','aria-label':'Year'},
+  const bar=h('div',{class:'wr-bar'},h('div',{class:'years',role:'group','aria-label':tx('Year')},
       ...[thisYear,thisYear-1].map(y=>h('button',{class:'btn',type:'button','aria-pressed':String(y===year),text:String(y),onclick:()=>openWrapped(y)}))),
-    h('button',{class:'btn m-close',type:'button','aria-label':'Close Wrapped',text:'✕',onclick:()=>dlg.close()}));
-  const slides=h('div',{class:'wr-slides',tabindex:'0','aria-label':'Slides','aria-busy':'true'},h('section',{class:'wr-slide'},h('div',{class:'wr-sub',text:'Loading…'})));
-  dlg.setAttribute('aria-label',`Your ${year} in games`);
+    h('button',{class:'btn m-close',type:'button','aria-label':tx('Close Wrapped'),text:'✕',onclick:()=>dlg.close()}));
+  const slides=h('div',{class:'wr-slides',tabindex:'0','aria-label':tx('Slides'),'aria-busy':'true'},h('section',{class:'wr-slide'},h('div',{class:'wr-sub',text:tx('Loading…')})));
+  dlg.setAttribute('aria-label',tx('Your {year} in games',{year}));
   dlg.replaceChildren(h('div',{class:'wr'},bar,slides));
   let r;try{r=await send({type:'game_ledger/wrapped',year});}catch(e){r=null;}
   if(ask!==wrappedAsk)return; // closed, or another year asked for since
   slides.removeAttribute('aria-busy');
-  slides.replaceChildren(...(r?wrappedSlides(r):[h('section',{class:'wr-slide'},h('p',{class:'wr-title',text:'Wrapped could not load.'}),h('div',{class:'wr-sub',text:'Try again in a moment.'}))]));
+  slides.replaceChildren(...(r?wrappedSlides(r):[h('section',{class:'wr-slide'},h('p',{class:'wr-title',text:tx('Wrapped could not load.')}),h('div',{class:'wr-sub',text:tx('Try again in a moment.')}))]));
 }
 function wrappedSlides(r){
   const slide=(...kids)=>h('section',{class:'wr-slide'},...kids);const kick=t=>h('div',{class:'wr-kicker',text:t});
-  if(!r.minutes)return [slide(kick('GameLedger Wrapped'),h('p',{class:'wr-title',text:`No play recorded in ${r.year}.`}),
-    h('div',{class:'wr-sub',text:'Play history fills in as GameLedger tracks, or when you import it.'}))];
+  if(!r.minutes)return [slide(kick('GameLedger Wrapped'),h('p',{class:'wr-title',text:tx('No play recorded in {year}.',{year:r.year})}),
+    h('div',{class:'wr-sub',text:tx('Play history fills in as GameLedger tracks, or when you import it.')}))];
   const out=[];const change=r.previous_minutes?r.minutes-r.previous_minutes:null;
-  out.push(slide(kick('GameLedger Wrapped'),h('p',{class:'wr-title',text:`Your ${r.year} in games${r.partial?', so far':''}`}),
-    h('div',{class:'wr-big',text:fmtH(r.minutes)}),h('div',{class:'wr-sub',text:`of play over ${fmtInt(r.days_played)} day${r.days_played===1?'':'s'}`}),
-    change!==null?h('div',{class:'wr-sub',text:change?`${fmtH(Math.abs(change))} ${change>0?'more':'less'} than ${r.year-1}`:`as much as ${r.year-1}`}):null,
-    r.estimated_minutes?h('div',{class:'wr-note',text:`${fmtH(r.estimated_minutes)} of it estimated from lifetime totals.`}):null));
+  out.push(slide(kick('GameLedger Wrapped'),h('p',{class:'wr-title',text:tx(r.partial?'Your {year} in games, so far':'Your {year} in games',{year:r.year})}),
+    h('div',{class:'wr-big',text:fmtH(r.minutes)}),h('div',{class:'wr-sub',text:tn(r.days_played,'of play over {n} day','of play over {n} days')}),
+    change!==null?h('div',{class:'wr-sub',text:change?tx(change>0?'{time} more than {year}':'{time} less than {year}',{time:fmtH(Math.abs(change)),year:r.year-1}):tx('as much as {year}',{year:r.year-1})}):null,
+    r.estimated_minutes?h('div',{class:'wr-note',text:tx('{time} of it estimated from lifetime totals.',{time:fmtH(r.estimated_minutes)})}):null));
   const [top,...rest]=r.top_games;
-  out.push(slide(kick('Your top game'),h('p',{class:'wr-title',text:top.name||'Unknown game'}),h('div',{class:'wr-big',text:fmtH(top.minutes)}),
-    rest.length?h('ol',{class:'wr-list',start:'2'},...rest.map(g=>h('li',null,g.name||'Unknown game',h('span',{text:fmtH(g.minutes)})))):null));
-  const peak=r.months.indexOf(Math.max(...r.months));const month=i=>new Date(r.year,i,1).toLocaleDateString(undefined,{month:'long'});
-  out.push(slide(kick('Month by month'),h('p',{class:'wr-title',text:`${month(peak)} was your busiest month`}),
+  out.push(slide(kick(tx('Your top game')),h('p',{class:'wr-title',text:top.name||tx('Unknown game')}),h('div',{class:'wr-big',text:fmtH(top.minutes)}),
+    rest.length?h('ol',{class:'wr-list',start:'2'},...rest.map(g=>h('li',null,g.name||tx('Unknown game'),h('span',{text:fmtH(g.minutes)})))):null));
+  const peak=r.months.indexOf(Math.max(...r.months));const month=i=>new Date(r.year,i,1).toLocaleDateString(LOC,{month:'long'});
+  out.push(slide(kick(tx('Month by month')),h('p',{class:'wr-title',text:tx('{month} was your busiest month',{month:month(peak)})}),
     h('div',{class:'wr-months','aria-hidden':'true'},...r.months.map((m,i)=>h('div',{class:i===peak?'peak':null},
       h('span',{class:'t'},h('i',{style:{height:(m/r.months[peak]*100).toFixed(1)+'%'}})),h('small',{text:month(i).slice(0,1)})))),
-    h('div',{class:'wr-sub',text:`${fmtH(r.months[peak])} in ${month(peak)}`+(r.busiest_day?`; your biggest day was ${fmtDay(r.busiest_day.day,{weekday:'long',month:'short',day:'numeric'})} (${fmtDur(r.busiest_day.minutes)}).`:'.')})));
+    h('div',{class:'wr-sub',text:tx('{time} in {month}',{time:fmtH(r.months[peak]),month:month(peak)})+(r.busiest_day?tx('; your biggest day was {day} ({time}).',{day:fmtDay(r.busiest_day.day,{weekday:'long',month:'short',day:'numeric'}),time:fmtDur(r.busiest_day.minutes)}):'.')})));
   const streak=r.longest_streak,longest=r.longest_session;
-  out.push(slide(kick('Staying power'),h('div',{class:'wr-pair'},
-    h('div',null,h('div',{class:'wr-big',text:streak?String(streak.days):'—'}),h('div',{class:'wr-sub',text:streak&&streak.days===1?'day in a row':'days in a row'})),
-    h('div',null,h('div',{class:'wr-big',text:longest?fmtDur(longest.minutes):'—'}),h('div',{class:'wr-sub',text:longest?`longest session, ${longest.name||'a game'}`:'no tracked sessions'})))));
-  if(r.genres.length||r.time_of_day)out.push(slide(kick('Your style'),
-    r.genres.length?h('p',{class:'wr-title',text:'Mostly '+r.genres.map(g=>g.name).join(', ')}):null,
-    r.time_of_day?h('div',{class:'wr-sub',text:`You were ${TOD_PLAYER[r.time_of_day]}.`}):null));
-  out.push(slide(kick('Achievements'),h('div',{class:'wr-big',text:fmtInt(r.achievements)}),
-    h('div',{class:'wr-sub',text:`unlocked, and ${fmtInt(r.new_games)} game${r.new_games===1?'':'s'} played for the first time`}),
-    r.rarest?h('div',{class:'wr-sub',text:`Rarest: “${r.rarest.name}” in ${r.rarest.game||'a game'}, held by ${r.rarest.rarity}% of players.`}):null));
+  out.push(slide(kick(tx('Staying power')),h('div',{class:'wr-pair'},
+    h('div',null,h('div',{class:'wr-big',text:streak?String(streak.days):'—'}),h('div',{class:'wr-sub',text:streak&&streak.days===1?tx('day in a row'):tx('days in a row')})),
+    h('div',null,h('div',{class:'wr-big',text:longest?fmtDur(longest.minutes):'—'}),h('div',{class:'wr-sub',text:longest?tx('longest session, {game}',{game:longest.name||tx('a game')}):tx('no tracked sessions')})))));
+  if(r.genres.length||r.time_of_day)out.push(slide(kick(tx('Your style')),
+    r.genres.length?h('p',{class:'wr-title',text:tx('Mostly {genres}',{genres:r.genres.map(g=>g.name).join(', ')})}):null,
+    r.time_of_day?h('div',{class:'wr-sub',text:tx(TOD_PLAYER[r.time_of_day])}):null));
+  out.push(slide(kick(tx('Achievements')),h('div',{class:'wr-big',text:fmtInt(r.achievements)}),
+    h('div',{class:'wr-sub',text:tn(r.new_games,'unlocked, and {n} game played for the first time','unlocked, and {n} games played for the first time')}),
+    r.rarest?h('div',{class:'wr-sub',text:tx('Rarest: “{name}” in {game}, held by {pct}% of players.',{name:r.rarest.name,game:r.rarest.game||tx('a game'),pct:r.rarest.rarity})}):null));
   const card=wrappedCard(r);const name=`gameledger-wrapped-${r.year}.png`;
-  const preview=h('img',{class:'wr-card',alt:`Your ${r.year} in games: ${fmtH(r.minutes)} of play, top game ${top.name||'unknown'}`});
-  const save=h('a',{class:'btn',download:name,text:'Save image'});const share=h('button',{class:'btn',type:'button',text:'Share',hidden:true});
+  const preview=h('img',{class:'wr-card',alt:tx('Your {year} in games: {time} of play, top game {game}',{year:r.year,time:fmtH(r.minutes),game:top.name||tx('unknown')})});
+  const save=h('a',{class:'btn',download:name,text:tx('Save image')});const share=h('button',{class:'btn',type:'button',text:tx('Share'),hidden:true});
   card.toBlob(blob=>{const url=URL.createObjectURL(blob);preview.src=url;save.href=url;
     const file=new File([blob],name,{type:'image/png'});
     if(navigator.canShare&&navigator.canShare({files:[file]})){share.hidden=false;
-      share.onclick=()=>navigator.share({files:[file],title:`My ${r.year} in games`}).catch(()=>{});}},'image/png');
-  out.push(slide(kick('Share it'),preview,h('div',{class:'wr-actions'},save,share),h('div',{class:'wr-note',text:'The image has your numbers and game names, nothing else.'})));
+      share.onclick=()=>navigator.share({files:[file],title:tx('My {year} in games',{year:r.year})}).catch(()=>{});}},'image/png');
+  out.push(slide(kick(tx('Share it')),preview,h('div',{class:'wr-actions'},save,share),h('div',{class:'wr-note',text:tx('The image has your numbers and game names, nothing else.')})));
   return out;
 }
 /* The share card, drawn on a canvas: text and bars only, so nothing from another site is needed. */
@@ -743,12 +766,12 @@ function wrappedCard(r){
   x.fillStyle=g;x.fillRect(0,0,1080,1350);
   const text=(t,y,size,weight,color)=>{x.font=`${weight} ${size}px system-ui,sans-serif`;x.fillStyle=color;x.fillText(t,80,y,920);};
   text('GAMELEDGER WRAPPED',140,30,600,'rgba(255,255,255,.75)');
-  text(`My ${r.year} in games`,220,64,700,'#fff');
+  text(tx('My {year} in games',{year:r.year}),220,64,700,'#fff');
   text(fmtH(r.minutes),400,160,800,'#fff');
-  text(`of play over ${fmtInt(r.days_played)} day${r.days_played===1?'':'s'}`,470,38,500,'rgba(255,255,255,.8)');
-  const top=r.top_games[0];const rows=[['Top game',top.name||'Unknown game'],
-    ['Longest streak',r.longest_streak?`${r.longest_streak.days} day${r.longest_streak.days===1?'':'s'}`:'—'],
-    ['Achievements',fmtInt(r.achievements)],...(r.genres.length?[['Top genre',r.genres[0].name]]:[])];
+  text(tn(r.days_played,'of play over {n} day','of play over {n} days'),470,38,500,'rgba(255,255,255,.8)');
+  const top=r.top_games[0];const rows=[[tx('Top game'),top.name||tx('Unknown game')],
+    [tx('Longest streak'),r.longest_streak?tn(r.longest_streak.days,'{n} day','{n} days'):'—'],
+    [tx('Achievements'),fmtInt(r.achievements)],...(r.genres.length?[[tx('Top genre'),r.genres[0].name]]:[])];
   rows.forEach(([k,v],i)=>{text(k,600+i*110,30,500,'rgba(255,255,255,.65)');text(v,645+i*110,44,700,'#fff');});
   const peak=Math.max(...r.months);
   r.months.forEach((m,i)=>{const hgt=Math.max(4,m/peak*150);x.fillStyle=m===peak?accent:'rgba(255,255,255,.35)';x.fillRect(80+i*76,1260-hgt,56,hgt);});
@@ -765,14 +788,14 @@ function renderTop(){
   const mode=state.top||(rangeCount>=3?'range':'life');
   document.querySelectorAll('#f-top button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===mode)));
   if(mode==='range'){const rows=dailyRows(rangeStart());const m=new Map();
-    for(const r of rows){const g=D.games.find(x=>x.platform===r.platform&&x.id===r.id)||{platform:r.platform,id:r.id,name:r.name||'Unknown game'};
+    for(const r of rows){const g=D.games.find(x=>x.platform===r.platform&&x.id===r.id)||{platform:r.platform,id:r.id,name:r.name||tx('Unknown game')};
       const k=gameKey(g);const e=m.get(k)||{name:g.name,items:new Map(),...Object.fromEntries(PLATS.map(p=>[p,0]))};e[r.platform]+=r.minutes;e.items.set(g.platform+g.id,g);m.set(k,e);}
     list=[...m.values()].map(e=>({...e,items:[...e.items.values()]}));
-    $('#top-sub').textContent=(state.range==='all'?'all recorded history':`last ${state.range} days`)+(state.est==='on'&&rows.some(r=>r.est)?', incl. estimates':'');
+    $('#top-sub').textContent=(state.range==='all'?tx('all recorded history'):tx('last {n} days',{n:state.range}))+(state.est==='on'&&rows.some(r=>r.est)?tx(', incl. estimates'):'');
   }else{list=mergedGames().map(e=>({name:e.name,items:e.items,...Object.fromEntries(PLATS.map(p=>[p,e.items.filter(i=>i.platform===p).reduce((a,i)=>a+(i.minutes||0),0)]))}));
-    $('#top-sub').textContent='all-time totals';}
+    $('#top-sub').textContent=tx('all-time totals');}
   list=list.filter(e=>ptot(e)>0).sort((a,b)=>ptot(b)-ptot(a)).slice(0,8);
-  if(!list.length){el.append(h('div',{class:'empty',text:mode==='range'?'Nothing tracked in this range yet. Try Lifetime.':'No play time yet.'}));return;}
+  if(!list.length){el.append(h('div',{class:'empty',text:mode==='range'?tx('Nothing tracked in this range yet. Try Lifetime.'):tx('No play time yet.')}));return;}
   const max=ptot(list[0]);
   for(const e of list){const g=e.items.find(i=>hasImg(i,'cover'))||e.items[0];
     const bar=h('div',{class:'hbar',style:{width:Math.max(2,(ptot(e))/max*100)+'%'}},...ps.filter(p=>e[p]>0).map(p=>h('div',{style:{background:C[p],flex:String(e[p])}})));
@@ -789,18 +812,18 @@ function achCard(a,withGame){
   if(icon.tagName==='IMG')icon.onerror=()=>icon.replaceWith(h('div',{class:'ph'}));
   const meta=h('div',{class:'m'});
   if(withGame)meta.append(h('span',{class:'badge '+a.platform},h('i'),PL[a.platform]));
-  if(a.unlocked_at)meta.append(h('span',{text:withGame?ago(a.unlocked_at):new Date(a.unlocked_at*1000).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}));
-  if(a.rarity!=null){if(a.rarity<=1)meta.append(h('span',{class:'pill ultra',text:'Ultra rare '+a.rarity.toFixed(1)+'%'}));
-    else if(a.rarity<=10)meta.append(h('span',{class:'pill rare',text:'Rare '+a.rarity.toFixed(1)+'%'}));
-    else meta.append(h('span',{text:a.rarity.toFixed(0)+'% of players'}));}
-  if(a.tier)meta.append(h('span',{class:'pill tier '+a.tier,text:TIERS[a.tier]||a.tier}));
+  if(a.unlocked_at)meta.append(h('span',{text:withGame?ago(a.unlocked_at):new Date(a.unlocked_at*1000).toLocaleDateString(LOC,{month:'short',day:'numeric',year:'numeric'})}));
+  if(a.rarity!=null){if(a.rarity<=1)meta.append(h('span',{class:'pill ultra',text:tx('Ultra rare {pct}%',{pct:a.rarity.toFixed(1)})}));
+    else if(a.rarity<=10)meta.append(h('span',{class:'pill rare',text:tx('Rare {pct}%',{pct:a.rarity.toFixed(1)})}));
+    else meta.append(h('span',{text:tx('{pct}% of players',{pct:a.rarity.toFixed(0)})}));}
+  if(a.tier)meta.append(h('span',{class:'pill tier '+a.tier,text:TIERS[a.tier]?tx(TIERS[a.tier]):a.tier}));
   else if(a.score)meta.append(h('span',{class:'pill',text:a.score+' G'}));
-  return h('div',{class:'ach'+(a.unlocked===0?' locked':'')},icon,h('div',{style:{minWidth:0}},h('b',{text:a.name||'Achievement'}),withGame?h('div',{class:'g',text:a.game}):null,a.description?h('div',{class:'d',text:a.description}):null,meta));
+  return h('div',{class:'ach'+(a.unlocked===0?' locked':'')},icon,h('div',{style:{minWidth:0}},h('b',{text:a.name||tx('Achievement')}),withGame?h('div',{class:'g',text:a.game}):null,a.description?h('div',{class:'d',text:a.description}):null,meta));
 }
 function renderRecent(){
   const el=$('#recent');const list=D.recent.filter(a=>pOk(a.platform)).slice(0,7);
-  $('#recent-sub').textContent=list.length?'latest unlocks':'';
-  if(!list.length){el.replaceChildren(h('div',{class:'empty',text:'No achievements synced yet.'}));return;}
+  $('#recent-sub').textContent=list.length?tx('latest unlocks'):'';
+  if(!list.length){el.replaceChildren(h('div',{class:'empty',text:tx('No achievements synced yet.')}));return;}
   el.replaceChildren(...list.map(a=>{const c=achCard(a,true);c.onclick=()=>{const g=D.games.find(x=>x.platform===a.platform&&x.id===a.game_id);if(g)openGame([g]);};return c;}));
 }
 
@@ -809,28 +832,28 @@ function avatar(f){
   const box=h('span',{class:'av'});const ini=()=>h('span',{class:'ini',text:f.name.slice(0,1).toUpperCase()});
   if(f.avatar){const i=img(f.avatar,'');i.onerror=()=>i.replaceWith(ini());box.append(i);}else box.append(ini());
   const playing=f.playing||!!f.game_name;
-  box.append(h('i',{class:'st'+(playing?' play':f.online?' on':''),title:playing?'In game':f.online?'Online':'Offline'}));
+  box.append(h('i',{class:'st'+(playing?' play':f.online?' on':''),title:playing?tx('In game'):f.online?tx('Online'):tx('Offline')}));
   return box;
 }
 function fStatus(f){
-  if(f.game_name)return 'Playing '+f.game_name;
-  if(f.online)return f.status||'Online';
-  return f.last_seen?'Last online '+ago(f.last_seen):'Offline';
+  if(f.game_name)return tx('Playing {game}',{game:f.game_name});
+  if(f.online)return f.status||tx('Online');
+  return f.last_seen?tx('Last online {ago}',{ago:ago(f.last_seen)}):tx('Offline');
 }
 function renderFriends(){
   const card=$('#friends-card');const all=D.friends.filter(f=>pOk(f.platform));card.hidden=!all.length;
   if(!all.length)return;
   const q=norm(state.fq);const list=q?all.filter(f=>norm(f.name).includes(q)):all;
   const on=all.filter(f=>f.online).length,playing=all.filter(f=>f.game_name).length;
-  $('#friends-sub').textContent=`${all.length} friend${all.length>1?'s':''} · ${on} online`+(playing?` · ${playing} in game`:'');
+  $('#friends-sub').textContent=tn(all.length,'{n} friend','{n} friends')+tx(' · {n} online',{n:on})+(playing?tx(' · {n} in game',{n:playing}):'');
   const shown=state.friendsAll?list:list.slice(0,12);
-  $('#friends').replaceChildren(...(list.length?shown.map(friendCard):[h('div',{class:'empty',text:'No friends match your search.'})]));
+  $('#friends').replaceChildren(...(list.length?shown.map(friendCard):[h('div',{class:'empty',text:tx('No friends match your search.')})]));
   $('#fmore').hidden=state.friendsAll||list.length<=12;
 }
 function friendCard(f){
   const meta=h('div',{class:'m'},h('span',{class:'badge '+f.platform},h('i'),PL[f.platform]));
-  if(f.private)meta.append(h('span',{text:'Library private'}));
-  else{if(f.shared)meta.append(h('span',{text:f.shared+' in common'}));
+  if(f.private)meta.append(h('span',{text:tx('Library private')}));
+  else{if(f.shared)meta.append(h('span',{text:tx('{n} in common',{n:f.shared})}));
     if(f.minutes)meta.append(h('span',{text:fmtH(f.minutes)}));else if(f.score)meta.append(h('span',{text:fmtInt(f.score)+' G'}));}
   const b=h('button',{class:'friend','aria-label':`${f.name}, ${fStatus(f)}`},avatar(f),
     h('div',{style:{minWidth:0}},h('b',{text:f.name}),h('div',{class:'s'+(f.game_name?' play':''),text:fStatus(f)}),meta));
@@ -841,46 +864,46 @@ async function openFriend(f){
   let det=null;try{det=await ws('friend',{platform:f.platform,friend_id:f.id});}catch(e){}
   const modal=h('div',{class:'modal'});
   const hero=h('div',{class:'m-hero',style:{background:`linear-gradient(120deg,${C[f.platform]}66,${surf()} 75%)`}});
-  hero.append(h('button',{class:'btn m-close','aria-label':'Close',text:'✕',onclick:()=>dlg.close()}));
+  hero.append(h('button',{class:'btn m-close','aria-label':tx('Close'),text:'✕',onclick:()=>dlg.close()}));
   const big=avatar(f);big.classList.add('big');
   const head=h('div',{class:'m-head'},big,h('div',{},h('h2',{text:f.name}),
     h('div',{class:'hero-meta'},h('span',{class:'badge '+f.platform},h('i'),PL[f.platform]),h('span',{class:f.game_name?'live':'',text:fStatus(f)}))));
   const body=h('div',{class:'m-body'});
-  if(!det)body.append(h('p',{class:'err',text:'Could not load this friend. Try again after the next sync.'}));
+  if(!det)body.append(h('p',{class:'err',text:tx('Could not load this friend. Try again after the next sync.')}));
   else{
     const F=det.friend,t=det.totals,xbox=f.platform==='xbox';const you=D.summary.profiles.xbox;
     body.append(h('div',{class:'m-stats'},
-      h('div',{},h('b',{text:fmtInt(det.shared.length)}),h('span',{text:'games in common'})),
-      h('div',{},h('b',{text:F.private?'Private':fmtInt(t.owned)}),h('span',{text:xbox?'games they played':'games they own'})),
-      xbox?h('div',{},h('b',{text:F.score?fmtInt(F.score)+' G':'—'}),h('span',{text:'their gamerscore'}))
-        :h('div',{},h('b',{text:t.minutes?fmtH(t.minutes):'—'}),h('span',{text:'their play time'})),
-      xbox?h('div',{},h('b',{text:you&&you.score?fmtInt(you.score)+' G':'—'}),h('span',{text:'your gamerscore'}))
-        :h('div',{},h('b',{text:fmtH(det.mine.minutes)}),h('span',{text:'your play time'})),
-      F.since?h('div',{},h('b',{text:new Date(F.since*1000).toLocaleDateString(undefined,{month:'short',year:'numeric'})}),h('span',{text:'friends since'})):null));
-    if(F.private)body.append(h('p',{class:'muted',text:`${f.name} keeps their game library private, so only their status shows here.`}));
-    else if(!F.synced)body.append(h('p',{class:'muted',text:`${f.name}'s library syncs within the next hour.`}));
-    else if(!det.shared.length&&!det.theirs.length)body.append(h('p',{class:'muted',text:'No games in common yet.'}));
-    if(det.shared.length)body.append(h('h4',{text:`Games in common (${det.shared.length})`}),compareList(det.shared,f));
-    if(det.theirs.length)body.append(h('h4',{text:`${f.name} plays, you don't`}),theirsGrid(det.theirs,f.platform));
+      h('div',{},h('b',{text:fmtInt(det.shared.length)}),h('span',{text:tx('games in common')})),
+      h('div',{},h('b',{text:F.private?tx('Private'):fmtInt(t.owned)}),h('span',{text:xbox?tx('games they played'):tx('games they own')})),
+      xbox?h('div',{},h('b',{text:F.score?fmtInt(F.score)+' G':'—'}),h('span',{text:tx('their gamerscore')}))
+        :h('div',{},h('b',{text:t.minutes?fmtH(t.minutes):'—'}),h('span',{text:tx('their play time')})),
+      xbox?h('div',{},h('b',{text:you&&you.score?fmtInt(you.score)+' G':'—'}),h('span',{text:tx('your gamerscore')}))
+        :h('div',{},h('b',{text:fmtH(det.mine.minutes)}),h('span',{text:tx('your play time')})),
+      F.since?h('div',{},h('b',{text:new Date(F.since*1000).toLocaleDateString(LOC,{month:'short',year:'numeric'})}),h('span',{text:tx('friends since')})):null));
+    if(F.private)body.append(h('p',{class:'muted',text:tx('{name} keeps their game library private, so only their status shows here.',{name:f.name})}));
+    else if(!F.synced)body.append(h('p',{class:'muted',text:tx("{name}'s library syncs within the next hour.",{name:f.name})}));
+    else if(!det.shared.length&&!det.theirs.length)body.append(h('p',{class:'muted',text:tx('No games in common yet.')}));
+    if(det.shared.length)body.append(h('h4',{text:tx('Games in common ({n})',{n:det.shared.length})}),compareList(det.shared,f));
+    if(det.theirs.length)body.append(h('h4',{text:tx("{name} plays, you don't",{name:f.name})}),theirsGrid(det.theirs,f.platform));
   }
   modal.append(hero,head,body);dlg.replaceChildren(modal);if(!dlg.open)dlg.showModal();
 }
 function compareList(rows,f){
   // Xbox never reports a friend's minutes: compare achievements there.
   const metric=rows.some(r=>r.them.minutes)?'minutes':'ach_unlocked';
-  const fmt=v=>metric==='minutes'?fmtH(v):fmtInt(v)+' ach.';
+  const fmt=v=>metric==='minutes'?fmtH(v):tx('{n} ach.',{n:fmtInt(v)});
   const max=Math.max(1,...rows.flatMap(r=>[r.me[metric]||0,r.them[metric]||0]));
-  const legendEl=h('div',{class:'legend'},h('span',{},h('i',{class:'sw',style:{background:C[f.platform]}}),'You'),
-    h('span',{},h('i',{class:'sw',style:{background:FC[f.platform]}}),f.name),h('span',{text:metric==='minutes'?'play time':'achievements unlocked'}));
+  const legendEl=h('div',{class:'legend'},h('span',{},h('i',{class:'sw',style:{background:C[f.platform]}}),tx('You')),
+    h('span',{},h('i',{class:'sw',style:{background:FC[f.platform]}}),f.name),h('span',{text:metric==='minutes'?tx('play time'):tx('achievements unlocked')}));
   const list=h('div',{class:'cmp'});let shown=12;
-  const more=h('button',{class:'btn',text:`Show all ${rows.length}`,onclick:()=>{shown=rows.length;draw();}});
+  const more=h('button',{class:'btn',text:tx('Show all {n}',{n:rows.length}),onclick:()=>{shown=rows.length;draw();}});
   const draw=()=>{list.replaceChildren(...rows.slice(0,shown).map(r=>{
     const me=r.me[metric]||0,them=r.them[metric]||0;
     const bars=h('div',{class:'cmp-bars'},h('div',{style:{width:me/max*100+'%',background:C[f.platform]}}),h('div',{style:{width:them/max*100+'%',background:FC[f.platform]}}));
-    const row=h('div',{class:'cmp-row',tabindex:0,role:'button','aria-label':`${r.name}: you ${fmt(me)}, ${f.name} ${fmt(them)}`},
+    const row=h('div',{class:'cmp-row',tabindex:0,role:'button','aria-label':tx('{game}: you {mine}, {name} {theirs}',{game:r.name,mine:fmt(me),name:f.name,theirs:fmt(them)})},
       cover(r,r.name),h('div',{style:{minWidth:0}},h('div',{class:'name',text:r.name}),bars),
-      h('div',{class:'v'},h('div',{},h('b',{text:fmt(me)}),' you'),h('div',{},h('b',{text:fmt(them)}),' '+f.name)));
-    const show=ev=>showTip(ev,r.name,[{color:C[f.platform],value:fmt(me),label:'You'},{color:FC[f.platform],value:fmt(them),label:f.name}],bars);
+      h('div',{class:'v'},h('div',{},h('b',{text:fmt(me)}),' '+tx('you')),h('div',{},h('b',{text:fmt(them)}),' '+f.name)));
+    const show=ev=>showTip(ev,r.name,[{color:C[f.platform],value:fmt(me),label:tx('You')},{color:FC[f.platform],value:fmt(them),label:f.name}],bars);
     bars.addEventListener('pointermove',show);bars.addEventListener('pointerleave',hideTip);
     const go=()=>{const g=D.games.find(x=>x.platform===f.platform&&x.id===r.id);if(g)openGame([g]);};
     row.onclick=go;row.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();go();}};
@@ -904,7 +927,7 @@ function renderLibrary(){
   // Genres known so far (from games whose store details have been fetched); the filter shows only when there are some.
   const genres=[...new Set(all.flatMap(e=>e.genres))].sort((a,b)=>a.localeCompare(b));const gsel=$('#genre');
   if(state.genre&&!genres.includes(state.genre))state.genre='';
-  gsel.replaceChildren(h('option',{value:'',text:'Any genre'}),...genres.map(x=>h('option',{value:x,text:x})));gsel.value=state.genre;gsel.hidden=!genres.length;
+  gsel.replaceChildren(h('option',{value:'',text:tx('Any genre')}),...genres.map(x=>h('option',{value:x,text:x})));gsel.value=state.genre;gsel.hidden=!genres.length;
   let list=all.filter(SHOW[state.show]);
   // Each platform has its own status: a game matches when any of them does (and has no status when none has one).
   if(state.status)list=list.filter(e=>state.status==='none'?!e.statuses.length:e.statuses.includes(state.status));
@@ -913,11 +936,11 @@ function renderLibrary(){
   const sorts={recent:(a,b)=>b.last-a.last||b.minutes-a.minutes,hours:(a,b)=>b.minutes-a.minutes,
     completion:(a,b)=>((b.tot?b.unl/b.tot:-1)-(a.tot?a.unl/a.tot:-1))||b.minutes-a.minutes,name:(a,b)=>a.name.localeCompare(b.name)};
   list.sort(sorts[state.sort]);
-  $('#lib-count').textContent=`${list.length}${list.length!==total?' of '+total:''}`;
+  $('#lib-count').textContent=list.length!==total?tx('{n} of {of}',{n:list.length,of:total}):String(list.length);
   for(const b of $('#view').children)b.setAttribute('aria-pressed',String(b.dataset.v===state.view));
   const el=$('#library');el.classList.toggle('as-list',state.view==='list');
   libList=list;const keep=Math.max(LIB_CHUNK,state.shown);state.shown=0;el.replaceChildren();
-  if(!list.length&&total)el.append(h('div',{class:'lib-empty muted'},'No games match these filters. ',h('button',{class:'btn',text:'Clear filters',onclick:clearLibrary})));
+  if(!list.length&&total)el.append(h('div',{class:'lib-empty muted'},tx('No games match these filters.')+' ',h('button',{class:'btn',text:tx('Clear filters'),onclick:clearLibrary})));
   moreLibrary(keep);
 }
 // Adds the next games to the library rather than drawing it all again, so long libraries stay smooth.
@@ -931,20 +954,20 @@ function clearLibrary(){
   $('#show').value='all';$('#status').value='';$('#q').value='';renderLibrary();
 }
 function libItem(e){
-  const pct=e.tot?e.unl/e.tot:null;const st=e.status?STATUS_LABEL[e.status]:'';
+  const pct=e.tot?e.unl/e.tot:null;const st=e.status?tx(STATUS_LABEL[e.status]):'';
   const badges=h('div',{class:'badges'},...[...new Set(e.items.map(i=>i.platform))].map(p=>h('span',{class:'badge '+p},h('i'),PL[p])));
   let t;
   if(state.view==='list'){
     t=h('button',{class:'lrow','aria-label':e.name},cover(e.primary,e.name),h('div',{class:'ln'},h('div',{class:'t',text:e.name}),badges),
-      h('div',{class:'lh',text:e.minutes?fmtH(e.minutes):'Not played'}),h('div',{class:'lc',text:pct!=null?Math.round(pct*100)+'%':'—'}),
-      h('div',{class:'lp',text:e.last?ago(e.last):'never played'}),h('div',{class:'ls',text:st}));
+      h('div',{class:'lh',text:e.minutes?fmtH(e.minutes):tx('Not played')}),h('div',{class:'lc',text:pct!=null?Math.round(pct*100)+'%':'—'}),
+      h('div',{class:'lp',text:e.last?ago(e.last):tx('never played')}),h('div',{class:'ls',text:st}));
   }else{
     const cv=cover(e.primary,e.name);cv.append(badges);
-    const over=h('div',{class:'over'},h('div',{class:'h',text:e.minutes?fmtH(e.minutes):'Not played'}));
-    if(pct!=null){over.append(h('div',{class:'prog'+(pct>=1?' done':''),title:`${e.unl}/${e.tot} achievements`},h('div',{style:{width:(pct*100).toFixed(1)+'%'}})));}
+    const over=h('div',{class:'over'},h('div',{class:'h',text:e.minutes?fmtH(e.minutes):tx('Not played')}));
+    if(pct!=null){over.append(h('div',{class:'prog'+(pct>=1?' done':''),title:tx('{n}/{of} achievements',{n:e.unl,of:e.tot})},h('div',{style:{width:(pct*100).toFixed(1)+'%'}})));}
     cv.append(over);
     t=h('button',{class:'tile','aria-label':e.name},cv,h('div',{class:'t',text:e.name}),
-      h('div',{class:'lp',text:[st,pct!=null?Math.round(pct*100)+'%':'',e.last?ago(e.last):'never played'].filter(Boolean).join(' · ')}));
+      h('div',{class:'lp',text:[st,pct!=null?Math.round(pct*100)+'%':'',e.last?ago(e.last):tx('never played')].filter(Boolean).join(' · ')}));
   }
   t.onclick=()=>openGame(e.items);return t;
 }
@@ -985,38 +1008,37 @@ function findRows(q){
   const games=mergedGames().filter(e=>!nq||e.key.includes(nq))
     .sort((a,b)=>nq?rank(a.key)-rank(b.key)||b.minutes-a.minutes:b.last-a.last).slice(0,nq?8:6);
   const friends=nq?D.friends.filter(f=>norm(f.name).includes(nq)).slice(0,5):[];
-  return [[nq?'Games':'Recently played',games.map(e=>({icon:cover(e.primary,e.name),title:e.name,
-      sub:[[...new Set(e.items.map(i=>PL[i.platform]))].join(', '),e.minutes?fmtH(e.minutes):'not played'].join(' · '),go:()=>openGame(e.items)}))],
-    ['Friends',friends.map(f=>({icon:avatar(f),title:f.name,sub:PL[f.platform]+' · '+fStatus(f),go:()=>openFriend(f)}))]];
+  return [[nq?tx('Games'):tx('Recently played'),games.map(e=>({icon:cover(e.primary,e.name),title:e.name,
+      sub:[[...new Set(e.items.map(i=>PL[i.platform]))].join(', '),e.minutes?fmtH(e.minutes):tx('not played')].join(' · '),go:()=>openGame(e.items)}))],
+    [tx('Friends'),friends.map(f=>({icon:avatar(f),title:f.name,sub:PL[f.platform]+' · '+fStatus(f),go:()=>openFriend(f)}))]];
 }
 function achRow(a){
-  return {icon:a.icon_url?img(a.icon_url,''):h('div',{class:'ph'}),title:a.name||'Hidden achievement',
-    sub:[a.game,PL[a.platform],a.unlocked?'unlocked':'locked',a.rarity!=null?(a.rarity<10?a.rarity.toFixed(1):a.rarity.toFixed(0))+'% of players':''].filter(Boolean).join(' · '),
+  return {icon:a.icon_url?img(a.icon_url,''):h('div',{class:'ph'}),title:a.name||tx('Hidden achievement'),
+    sub:[a.game,PL[a.platform],a.unlocked?tx('unlocked'):tx('locked'),a.rarity!=null?tx('{pct}% of players',{pct:a.rarity<10?a.rarity.toFixed(1):a.rarity.toFixed(0)}):''].filter(Boolean).join(' · '),
     go:()=>openGame([D.games.find(g=>g.platform===a.platform&&g.id===a.game_id)||{platform:a.platform,id:a.game_id,name:a.game}])};
 }
 /* ---------- Play history import (admins, Steam) ---------- */
 const IMPORT_MAX=3000000; // the server's limit; Home Assistant's websocket takes 4 MiB
-const SOURCES={steam_log:"Steam's log"}; // where an imported session came from
+const SOURCES={steam_log:N("Steam's log")}; // where an imported session came from
 function historyImport(){
   if(!(HASS.user&&HASS.user.is_admin)||!(D.summary&&D.summary.configured&&D.summary.configured.steam))return null;
   const out=h('p',{class:'muted look-note',role:'status','aria-live':'polite'});
-  const input=h('input',{type:'file',accept:'.txt,text/plain','aria-label':'Steam process log',onchange:async()=>{
+  const input=h('input',{type:'file',accept:'.txt,text/plain','aria-label':tx('Steam process log'),onchange:async()=>{
     const f=input.files[0];if(!f)return;input.value='';
-    if(f.size>IMPORT_MAX){out.textContent='That file is too large: 3 MB at most.';return;}
-    out.textContent='Importing '+f.name+'…';
+    if(f.size>IMPORT_MAX){out.textContent=tx('That file is too large: 3 MB at most.');return;}
+    out.textContent=tx('Importing {file}…',{file:f.name});
     try{
       const r=await ws('import_steam_log',{text:await f.text(),time_zone:Intl.DateTimeFormat().resolvedOptions().timeZone});
-      const n=x=>x+' session'+(x===1?'':'s');
       const parts=[];
-      if(r.overlapping)parts.push(n(r.overlapping)+' already tracked');
-      if(r.not_in_library)parts.push(n(r.not_in_library)+' of tools or games not in your library');
-      out.textContent=(r.added?'Added '+n(r.added)+(r.first?' from '+new Date(r.first*1000).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):''):
-        (r.found?'Nothing new to add':'No finished game sessions in that file'))+(parts.length?' · skipped '+parts.join(', '):'')+'.';
+      if(r.overlapping)parts.push(tn(r.overlapping,'{n} session already tracked','{n} sessions already tracked'));
+      if(r.not_in_library)parts.push(tn(r.not_in_library,'{n} session of tools or games not in your library','{n} sessions of tools or games not in your library'));
+      out.textContent=(r.added?(r.first?tn(r.added,'Added {n} session from {date}','Added {n} sessions from {date}',{date:new Date(r.first*1000).toLocaleDateString(LOC,{month:'short',day:'numeric',year:'numeric'})}):tn(r.added,'Added {n} session','Added {n} sessions')):
+        (r.found?tx('Nothing new to add'):tx('No finished game sessions in that file')))+(parts.length?tx(' · skipped {list}',{list:parts.join(', ')}):'')+'.';
       if(r.added)load();
-    }catch(e){out.textContent='Import failed: '+((e&&e.message)||String(e));}
+    }catch(e){out.textContent=tx('Import failed: {error}',{error:(e&&e.message)||String(e)});}
   }});
-  return h('section',{},h('h4',{text:'Play history'}),
-    h('p',{class:'muted look-note',text:'Add real Steam sessions from before tracking began. Steam keeps a log of every game it starts and stops on a computer, usually covering the last few weeks or months: logs/gameprocess_log.txt in the Steam folder (~/.local/share/Steam on Linux, C:\\Program Files (x86)\\Steam on Windows). Choose it here; importing it again adds nothing twice.'}),
+  return h('section',{},h('h4',{text:tx('Play history')}),
+    h('p',{class:'muted look-note',text:tx('Add real Steam sessions from before tracking began. Steam keeps a log of every game it starts and stops on a computer, usually covering the last few weeks or months: logs/gameprocess_log.txt in the Steam folder (~/.local/share/Steam on Linux, C:\\Program Files (x86)\\Steam on Windows). Choose it here; importing it again adds nothing twice.')}),
     h('div',{class:'look-row'},input),out);
 }
 
@@ -1024,31 +1046,31 @@ function historyImport(){
 const AVATAR_PX=256,AVATAR_MAX=200000; // the server takes pictures up to 200 kB
 // An uploaded picture, cropped to a centred square and redrawn at 256 px so only plain pixels are sent.
 async function shrinkPicture(file){
-  if(!/^image\/(png|jpeg|webp)$/.test(file.type))throw new Error('Pick a PNG, JPEG or WebP picture.');
+  if(!/^image\/(png|jpeg|webp)$/.test(file.type))throw new Error(tx('Pick a PNG, JPEG or WebP picture.'));
   const bitmap=await createImageBitmap(file);const side=Math.min(bitmap.width,bitmap.height);
   const canvas=h('canvas',{width:AVATAR_PX,height:AVATAR_PX});
   canvas.getContext('2d').drawImage(bitmap,(bitmap.width-side)/2,(bitmap.height-side)/2,side,side,0,0,AVATAR_PX,AVATAR_PX);
   let url=canvas.toDataURL('image/webp',0.85);
   if(!url.startsWith('data:image/webp'))url=canvas.toDataURL('image/png'); // browsers without WebP encoding
-  if(url.length>AVATAR_MAX)throw new Error('That picture is too detailed to store; try a simpler one.');
+  if(url.length>AVATAR_MAX)throw new Error(tx('That picture is too detailed to store; try a simpler one.'));
   return url;
 }
 function platformSync(p){
   const jobs=Object.entries(D.summary.status).filter(([k,v])=>(k===p||k.startsWith(p+'_'))&&v.error!=='not configured');
   const bad=jobs.find(([,v])=>v.ok===false);
-  if(bad)return {bad:true,text:'Sync issue: '+bad[1].error};
+  if(bad)return {bad:true,text:tx('Sync issue: {error}',{error:bad[1].error})};
   const last=Math.max(0,...jobs.map(([,v])=>v.last_ok||0));
-  return {bad:false,text:last?'Synced '+ago(last):'Waiting for first sync'};
+  return {bad:false,text:last?tx('Synced {ago}',{ago:ago(last)}):tx('Waiting for first sync')};
 }
 // Options, as Home Assistant's options form has them; admins only. Saving reloads GameLedger.
 const OPTION_HELP={
-  idle_minutes:'When Steam reports you Away while a game is open for this long, that time is not counted.',
-  track_friends:'Turning this off deletes every stored friend.',
-  weekly_report:'Every Monday, sum up last week; on the first of each month, the month before. Each fires an event for automations.',
-  person:'When they sign in, the Games page opens on their stats, and Assist answers for them.',
-  workday:'Off on days off, such as one from the Workday integration. Without one, Saturday and Sunday count as days off.',
-  chores:'Each item ticked off adds bonus time for today, once per item.',
-  devices:'On while a Steam Deck or a streaming client is in use. Sessions played then are named after it.'};
+  idle_minutes:N('When Steam reports you Away while a game is open for this long, that time is not counted.'),
+  track_friends:N('Turning this off deletes every stored friend.'),
+  weekly_report:N('Every Monday, sum up last week; on the first of each month, the month before. Each fires an event for automations.'),
+  person:N('When they sign in, the Games page opens on their stats, and Assist answers for them.'),
+  workday:N('Off on days off, such as one from the Workday integration. Without one, Saturday and Sunday count as days off.'),
+  chores:N('Each item ticked off adds bonus time for today, once per item.'),
+  devices:N('On while a Steam Deck or a streaming client is in use. Sessions played then are named after it.')};
 const DEVICE_DOMAINS=['binary_sensor','switch','input_boolean','media_player'];
 const entityName=id=>{const st=HASS.states&&HASS.states[id];return (st&&st.attributes&&st.attributes.friendly_name)||id;};
 const entitiesIn=domains=>Object.keys(HASS.states).filter(id=>domains.includes(id.split('.')[0]))
@@ -1061,48 +1083,48 @@ async function whenReloaded(){
 }
 function optionsSection(){
   if(!(HASS.user&&HASS.user.is_admin))return null;
-  const box=h('div',{class:'opts'},h('p',{class:'muted',text:'Loading options…'}));
+  const box=h('div',{class:'opts'},h('p',{class:'muted',text:tx('Loading options…')}));
   const status=h('p',{class:'muted look-note',role:'status','aria-live':'polite'});
-  const help=k=>OPTION_HELP[k]?h('small',{class:'muted',text:OPTION_HELP[k]}):null;
+  const help=k=>OPTION_HELP[k]?h('small',{class:'muted',text:tx(OPTION_HELP[k])}):null;
   const draw=o=>{
     const check=(k,label)=>h('label',{class:'opt check'},h('input',{type:'checkbox',checked:o[k],onchange:e=>{o[k]=e.target.checked;}}),
       h('span',{},h('b',{text:label}),help(k)));
     const minutes=(k,label,min,max)=>h('label',{class:'opt'},h('span',{},h('b',{text:label}),help(k)),
       h('span',{class:'num'},h('input',{type:'number',min,max,step:5,value:o[k],'aria-label':label,
-        onchange:e=>{o[k]=Math.min(max,Math.max(min,Math.round((+e.target.value||min)/5)*5));e.target.value=o[k];}}),' min'));
+        onchange:e=>{o[k]=Math.min(max,Math.max(min,Math.round((+e.target.value||min)/5)*5));e.target.value=o[k];}}),' '+tx('min')));
     const pick=(k,label,domains)=>{
-      const sel=h('select',{'aria-label':label,onchange:e=>{o[k]=e.target.value||null;}},h('option',{value:'',text:'None'}),
+      const sel=h('select',{'aria-label':label,onchange:e=>{o[k]=e.target.value||null;}},h('option',{value:'',text:tx('None')}),
         ...entitiesIn(domains).map(id=>h('option',{value:id,text:entityName(id)})));
-      if(o[k]&&!sel.querySelector(`option[value="${CSS.escape(o[k])}"]`))sel.append(h('option',{value:o[k],text:o[k]+' (missing)'}));
+      if(o[k]&&!sel.querySelector(`option[value="${CSS.escape(o[k])}"]`))sel.append(h('option',{value:o[k],text:tx('{entity} (missing)',{entity:o[k]})}));
       sel.value=o[k]||'';
       return h('label',{class:'opt'},h('span',{},h('b',{text:label}),help(k)),sel);
     };
     const chips=h('div',{class:'chips'});
-    const add=h('select',{'aria-label':'Add a handheld or streaming device',onchange:e=>{
+    const add=h('select',{'aria-label':tx('Add a handheld or streaming device'),onchange:e=>{
       if(e.target.value&&o.devices.length<20&&!o.devices.includes(e.target.value))o.devices.push(e.target.value);drawDevices();}});
     const drawDevices=()=>{
       chips.replaceChildren(...o.devices.map(id=>h('span',{class:'chip'},entityName(id),
-        h('button',{class:'btn icon-btn','aria-label':'Remove '+entityName(id),text:'✕',onclick:()=>{o.devices=o.devices.filter(x=>x!==id);drawDevices();}}))));
-      add.replaceChildren(h('option',{value:'',text:'Add…'}),...entitiesIn(DEVICE_DOMAINS).filter(id=>!o.devices.includes(id)).map(id=>h('option',{value:id,text:entityName(id)})));
+        h('button',{class:'btn icon-btn','aria-label':tx('Remove {name}',{name:entityName(id)}),text:'✕',onclick:()=>{o.devices=o.devices.filter(x=>x!==id);drawDevices();}}))));
+      add.replaceChildren(h('option',{value:'',text:tx('Add…')}),...entitiesIn(DEVICE_DOMAINS).filter(id=>!o.devices.includes(id)).map(id=>h('option',{value:id,text:entityName(id)})));
     };
     drawDevices();
     box.replaceChildren(
-      check('show_panel','Show Games in the sidebar'),
-      check('track_friends','Track friends'),
-      check('weekly_report','Weekly and monthly reports'),
-      minutes('idle_minutes','Idle after',5,60),
-      pick('person','Person',['person']),
-      pick('workday','Workday sensor',['binary_sensor']),
-      pick('chores','Chore list',['todo']),
-      minutes('chore_minutes','Minutes per chore',5,120),
-      h('div',{class:'opt'},h('span',{},h('b',{text:'Handhelds and streaming'}),help('devices')),h('div',{class:'devs'},chips,add)),
-      h('div',{class:'look-row'},h('button',{class:'btn primary',text:'Save options',onclick:async()=>{
-        status.textContent='Saving…';
-        try{await ws('set_options',o);status.textContent='Saved. GameLedger is restarting with the new options.';whenReloaded();}
-        catch(e){status.textContent='Not saved: '+e.message;}}}),status));
+      check('show_panel',tx('Show Games in the sidebar')),
+      check('track_friends',tx('Track friends')),
+      check('weekly_report',tx('Weekly and monthly reports')),
+      minutes('idle_minutes',tx('Idle after'),5,60),
+      pick('person',tx('Person'),['person']),
+      pick('workday',tx('Workday sensor'),['binary_sensor']),
+      pick('chores',tx('Chore list'),['todo']),
+      minutes('chore_minutes',tx('Minutes per chore'),5,120),
+      h('div',{class:'opt'},h('span',{},h('b',{text:tx('Handhelds and streaming')}),help('devices')),h('div',{class:'devs'},chips,add)),
+      h('div',{class:'look-row'},h('button',{class:'btn primary',text:tx('Save options'),onclick:async()=>{
+        status.textContent=tx('Saving…');
+        try{await ws('set_options',o);status.textContent=tx('Saved. GameLedger is restarting with the new options.');whenReloaded();}
+        catch(e){status.textContent=tx('Not saved: {error}',{error:e.message});}}}),status));
   };
-  ws('options').then(r=>draw(r.options),e=>box.replaceChildren(h('p',{class:'err',text:'Could not read the options: '+e.message})));
-  return h('section',{},h('h4',{text:'Options'}),box);
+  ws('options').then(r=>draw(r.options),e=>box.replaceChildren(h('p',{class:'err',text:tx('Could not read the options: {error}',{error:e.message})})));
+  return h('section',{},h('h4',{text:tx('Options')}),box);
 }
 
 /* ---------- Export: the player's history as JSON, or one table as CSV ---------- */
@@ -1120,14 +1142,14 @@ function csvCell(v){
 // With a byte order mark, so Excel reads accented names as UTF-8.
 const csv=(head,rows)=>'\ufeff'+[head,...rows].map(r=>r.map(csvCell).join(',')).join('\r\n')+'\r\n';
 const EXPORT_CSV={
-  games:['Games',x=>csv(['Platform','Game id','Game','Minutes played','Last played','Achievements','Of','Score','Of score','First seen'],
+  games:[N('Games'),x=>csv(['Platform','Game id','Game','Minutes played','Last played','Achievements','Of','Score','Of score','First seen'],
     x.games.map(g=>[PL[g.platform]||g.platform,g.game_id,g.name,g.minutes_total,localTime(g.last_played),g.ach_unlocked,g.ach_total,g.score_unlocked,g.score_total,localTime(g.first_seen)]))],
-  days:['Play per day',x=>csv(['Day','Platform','Game id','Game','Minutes','Kind'],
+  days:[N('Play per day'),x=>csv(['Day','Platform','Game id','Game','Minutes','Kind'],
     [...x.daily.map(r=>[r.day,r.platform,r.game_id,r.minutes,'tracked']),...x.estimates.map(r=>[r.day,r.platform,r.game_id,r.minutes,'estimated'])]
       .sort((a,b)=>a[0].localeCompare(b[0])).map(([day,p,id,m,kind])=>[day,PL[p]||p,id,names(x)[p+'/'+id]||'',Math.round(m*10)/10,kind]))],
-  sessions:['Sessions',x=>csv(['Start','End','Minutes','Platform','Game id','Game','Device','Source'],
+  sessions:[N('Sessions'),x=>csv(['Start','End','Minutes','Platform','Game id','Game','Device','Source'],
     x.sessions.map(r=>[localTime(r.start),localTime(r.end),Math.round((r.end-r.start)/60),PL[r.platform]||r.platform,r.game_id,r.name,r.device,r.source]))],
-  achievements:['Achievements',x=>csv(['Platform','Game id','Game','Achievement','Description','Unlocked','Unlocked at','Rarity %','Score','Tier'],
+  achievements:[N('Achievements'),x=>csv(['Platform','Game id','Game','Achievement','Description','Unlocked','Unlocked at','Rarity %','Score','Tier'],
     x.achievements.map(a=>[PL[a.platform]||a.platform,a.game_id,names(x)[a.platform+'/'+a.game_id]||'',a.name,a.description,a.unlocked?'yes':'no',localTime(a.unlocked_at),a.rarity,a.score,a.tier]))],
 };
 const namesCache=new WeakMap();
@@ -1141,16 +1163,16 @@ function exportSection(){
   const status=h('p',{class:'muted look-note',role:'status','aria-live':'polite'});
   const stamp=()=>{const d=new Date();return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;};
   const get=async(label,fn)=>{
-    status.textContent='Preparing '+label+'…';
-    try{const x=await ws('export');fn(x);status.textContent='Downloaded '+label+'.';}
-    catch(e){status.textContent='Export failed: '+e.message;}
+    status.textContent=tx('Preparing {what}…',{what:label});
+    try{const x=await ws('export');fn(x);status.textContent=tx('Downloaded {what}.',{what:label});}
+    catch(e){status.textContent=tx('Export failed: {error}',{error:e.message});}
   };
   const file=(x,part,ext)=>`gameledger-${String(x.player||'history').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'history'}-${part}-${stamp()}.${ext}`;
-  return h('section',{},h('h4',{text:'Export'}),
-    h('p',{class:'muted look-note',text:'Your games, play per day (tracked and estimated), sessions, achievements and notes. JSON has everything; each CSV is one table, in your local time.'}),
+  return h('section',{},h('h4',{text:tx('Export')}),
+    h('p',{class:'muted look-note',text:tx('Your games, play per day (tracked and estimated), sessions, achievements and notes. JSON has everything; each CSV is one table, in your local time.')}),
     h('div',{class:'look-row'},
-      h('button',{class:'btn',text:'Everything (JSON)',onclick:()=>get('JSON',x=>download(file(x,'all','json'),JSON.stringify(x,null,1),'application/json'))}),
-      ...Object.entries(EXPORT_CSV).map(([k,[label,make]])=>h('button',{class:'btn',text:label+' (CSV)',onclick:()=>get(label+' CSV',x=>download(file(x,k,'csv'),make(x),'text/csv'))}))),
+      h('button',{class:'btn',text:tx('Everything (JSON)'),onclick:()=>get('JSON',x=>download(file(x,'all','json'),JSON.stringify(x,null,1),'application/json'))}),
+      ...Object.entries(EXPORT_CSV).map(([k,[label,make]])=>h('button',{class:'btn',text:tx('{what} (CSV)',{what:tx(label)}),onclick:()=>get(tx('{what} CSV',{what:tx(label)}),x=>download(file(x,k,'csv'),make(x),'text/csv'))}))),
     status);
 }
 
@@ -1173,39 +1195,38 @@ function restoreParts(x){
 function restoreSection(){
   if(!(HASS.user&&HASS.user.is_admin))return null;
   const out=h('p',{class:'muted look-note',role:'status','aria-live':'polite'});
-  const input=h('input',{type:'file',accept:'.json,application/json','aria-label':'GameLedger export',onchange:async()=>{
+  const input=h('input',{type:'file',accept:'.json,application/json','aria-label':tx('GameLedger export'),onchange:async()=>{
     const f=input.files[0];if(!f)return;input.value='';
     let x;
     try{x=JSON.parse(await f.text());}catch(e){x=null;}
-    if(!x||x.format!=='gameledger'||x.version!==1){out.textContent='That is not a GameLedger export (JSON).';return;}
+    if(!x||x.format!=='gameledger'||x.version!==1){out.textContent=tx('That is not a GameLedger export (JSON).');return;}
     const parts=restoreParts(x);const total={games:0,days:0,sessions:0,achievements:0,notes:0,skipped:0};
     try{
       for(let i=0;i<parts.length;i++){
-        out.textContent=`Importing ${f.name}… ${Math.round(i/parts.length*100)}%`;
+        out.textContent=tx('Importing {file}… {pct}%',{file:f.name,pct:Math.round(i/parts.length*100)});
         const r=await ws('import_history',parts[i]);
         for(const k in total)total[k]+=r[k];
       }
       await ws('import_history',{finish:true});
-    }catch(e){out.textContent='Import failed: '+e.message;return;}
-    const n=(v,one,many)=>v+' '+(v===1?one:many);
-    const got=[n(total.games,'game','games'),n(total.days,'day','days'),n(total.sessions,'session','sessions'),
-      n(total.achievements,'achievement','achievements'),n(total.notes,'note','notes')].filter(t=>!t.startsWith('0 '));
-    out.textContent=(got.length?'Added '+got.join(', '):'Nothing new to add')+(total.skipped?` · skipped ${total.skipped} already recorded or for games not here`:'')+'.';
+    }catch(e){out.textContent=tx('Import failed: {error}',{error:e.message});return;}
+    const got=[[total.games,'{n} game','{n} games'],[total.days,'{n} day','{n} days'],[total.sessions,'{n} session','{n} sessions'],
+      [total.achievements,'{n} achievement','{n} achievements'],[total.notes,'{n} note','{n} notes']].filter(([v])=>v).map(([v,one,many])=>tn(v,one,many));
+    out.textContent=(got.length?tx('Added {list}',{list:got.join(', ')}):tx('Nothing new to add'))+(total.skipped?tx(' · skipped {n} already recorded or for games not here',{n:total.skipped}):'')+'.';
     load();
   }});
-  return h('section',{},h('h4',{text:'Restore from an export'}),
-    h('p',{class:'muted look-note',text:'Add the history in a GameLedger export (JSON), for example after reinstalling. Nothing already recorded is changed, so importing the same file again adds nothing.'}),
+  return h('section',{},h('h4',{text:tx('Restore from an export')}),
+    h('p',{class:'muted look-note',text:tx('Add the history in a GameLedger export (JSON), for example after reinstalling. Nothing already recorded is changed, so importing the same file again adds nothing.')}),
     h('div',{class:'look-row'},input),out);
 }
 
 function openSettings(){
-  const dlg=$('#settings');dlg.setAttribute('aria-label','Settings');const close=()=>dlg.close();
+  const dlg=$('#settings');dlg.setAttribute('aria-label',tx('Settings'));const close=()=>dlg.close();
   const status=h('p',{class:'muted look-note',role:'status','aria-live':'polite'});
   const accounts=h('div',{class:'accounts'});
   const save=async(platform,extra)=>{
-    status.textContent='Saving…';
-    try{const r=await ws('set_avatar',{platform,...extra});D.summary.profiles=r.profiles;status.textContent='Picture saved.';renderHero();draw();}
-    catch(e){status.textContent='Not saved: '+e.message;}
+    status.textContent=tx('Saving…');
+    try{const r=await ws('set_avatar',{platform,...extra});D.summary.profiles=r.profiles;status.textContent=tx('Picture saved.');renderHero();draw();}
+    catch(e){status.textContent=tx('Not saved: {error}',{error:e.message});}
   };
   const draw=()=>{
     const profiles=D.summary.profiles;
@@ -1215,11 +1236,11 @@ function openSettings(){
       const pr=profiles[p]||{};const sync=platformSync(p);
       const pic=pr.avatar_url?img(pr.avatar_url,''):h('div',{class:'ph'});
       if(pic.tagName==='IMG')pic.onerror=()=>pic.replaceWith(h('div',{class:'ph'}));
-      const choice=h('select',{'aria-label':'Picture for '+PL[p],onchange:e=>{const v=e.target.value;
+      const choice=h('select',{'aria-label':tx('Picture for {platform}',{platform:PL[p]}),onchange:e=>{const v=e.target.value;
         if(v==='upload')return;save(p,v==='own'?{}:{use:v});}},
-        h('option',{value:'own',text:pr.own_avatar_url?'Its own picture':'No picture'}),
-        ...others(p).map(o=>h('option',{value:o,text:PL[o]+"'s picture"})),
-        pr.avatar==='upload'?h('option',{value:'upload',text:'Uploaded picture'}):null);
+        h('option',{value:'own',text:pr.own_avatar_url?tx('Its own picture'):tx('No picture')}),
+        ...others(p).map(o=>h('option',{value:o,text:tx("{platform}'s picture",{platform:PL[o]})})),
+        pr.avatar==='upload'?h('option',{value:'upload',text:tx('Uploaded picture')}):null);
       choice.value=pr.avatar||'own';
       const file=h('input',{type:'file',accept:'image/png,image/jpeg,image/webp',hidden:true,onchange:async()=>{
         const f=file.files[0];if(!f)return;file.value='';
@@ -1227,32 +1248,32 @@ function openSettings(){
       return h('div',{class:'account'},h('div',{class:'account-pic'},pic),
         h('div',{class:'account-main'},h('b',{text:pr.name||PL[p]}),
           h('span',{class:'badge '+p},h('i'),PL[p]),h('small',{class:sync.bad?'err':'muted',text:sync.text})),
-        h('div',{class:'account-pick'},choice,file,h('button',{class:'btn',text:'Upload…','aria-label':'Upload a picture for '+PL[p],onclick:()=>file.click()})));
+        h('div',{class:'account-pick'},choice,file,h('button',{class:'btn',text:tx('Upload…'),'aria-label':tx('Upload a picture for {platform}',{platform:PL[p]}),onclick:()=>file.click()})));
     }));
-    if(!configured.length)accounts.append(h('p',{class:'muted',text:'No accounts yet.'}));
+    if(!configured.length)accounts.append(h('p',{class:'muted',text:tx('No accounts yet.')}));
   };
   draw();
   dlg.replaceChildren(h('div',{class:'modal look'},
-    h('div',{class:'look-head'},h('h2',{text:'Settings'}),h('button',{class:'btn','aria-label':'Close',text:'✕',onclick:close})),
+    h('div',{class:'look-head'},h('h2',{text:tx('Settings')}),h('button',{class:'btn','aria-label':tx('Close'),text:'✕',onclick:close})),
     h('div',{class:'m-body'},
-      h('section',{},h('h4',{text:'Accounts'}),accounts,status,
-        h('p',{class:'muted look-note',text:"Pictures show on this page and the dashboard cards. Epic Games has no picture of its own: use another account's or upload one."})),
+      h('section',{},h('h4',{text:tx('Accounts')}),accounts,status,
+        h('p',{class:'muted look-note',text:tx("Pictures show on this page and the dashboard cards. Epic Games has no picture of its own: use another account's or upload one.")})),
       historyImport(),
       exportSection(),
       restoreSection(),
       optionsSection(),
-      h('section',{},h('h4',{text:'Accounts and sign-ins'}),
-        h('p',{class:'muted look-note'},'Add or remove accounts and sign in again from ',
-          h('a',{href:'/config/integrations/integration/game_ledger',text:'Settings → Devices & services → GameLedger'}),'.'))),
-    h('div',{class:'look-foot'},h('span',{class:'grow'}),h('button',{class:'btn primary',text:'Done',onclick:close}))));
+      h('section',{},h('h4',{text:tx('Accounts and sign-ins')}),
+        h('p',{class:'muted look-note'},tx('Add or remove accounts and sign in again from '),
+          h('a',{href:'/config/integrations/integration/game_ledger',text:tx('Settings → Devices & services → GameLedger')}),'.'))),
+    h('div',{class:'look-foot'},h('span',{class:'grow'}),h('button',{class:'btn primary',text:tx('Done'),onclick:close}))));
   dlg.onclose=null;dlg.showModal();
 }
 
 function openFind(){
   const dlg=$('#find-dlg');if(dlg.open)return;
   const input=h('input',{class:'search find-q',type:'search',role:'combobox','aria-expanded':'true','aria-controls':'find-list',
-    'aria-autocomplete':'list','aria-label':'Search everywhere',placeholder:'Search games, friends and achievements'});
-  const list=h('div',{id:'find-list',role:'listbox','aria-label':'Results'});
+    'aria-autocomplete':'list','aria-label':tx('Search everywhere'),placeholder:tx('Search games, friends and achievements')});
+  const list=h('div',{id:'find-list',role:'listbox','aria-label':tx('Results')});
   let items=[],active=0,timer=null;
   const setActive=i=>{active=i;items.forEach((it,j)=>it.el.setAttribute('aria-selected',String(j===i)));
     if(items[i]){input.setAttribute('aria-activedescendant','find-'+i);items[i].el.scrollIntoView({block:'nearest'});}else input.removeAttribute('aria-activedescendant');};
@@ -1262,51 +1283,51 @@ function openFind(){
       for(const r of rows){const i=items.length;const el=h('div',{class:'find-row',role:'option',id:'find-'+i,'aria-selected':'false',
           onclick:()=>pick(i),onpointermove:()=>{if(active!==i)setActive(i);}},h('span',{class:'find-ic'},r.icon),h('div',{class:'find-t'},h('b',{text:r.title}),h('span',{class:'muted',text:r.sub})));
         items.push({...r,el});list.append(el);}}
-    if(!items.length)list.append(h('p',{class:'muted find-none',text:'Nothing found.'}));
+    if(!items.length)list.append(h('p',{class:'muted find-none',text:tx('Nothing found.')}));
     setActive(0);};
   const search=()=>{const q=input.value.trim();const seq=++findSeq;const base=findRows(q);draw(base);clearTimeout(timer);
     if(q.length<2)return;
     timer=setTimeout(async()=>{let r;try{r=await ws('search',{query:q});}catch(e){return;}
-      if(seq===findSeq)draw([...base,['Achievements',r.achievements.map(achRow)]]);},200);};
+      if(seq===findSeq)draw([...base,[tx('Achievements'),r.achievements.map(achRow)]]);},200);};
   input.addEventListener('input',search);
   input.addEventListener('keydown',e=>{
     if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(items.length)setActive((active+(e.key==='ArrowDown'?1:-1)+items.length)%items.length);}
     else if(e.key==='Enter'){e.preventDefault();pick(active);}
     else if(e.key==='Escape'){e.preventDefault();dlg.close();}}); // a search field would only clear itself
   dlg.onclose=()=>{findSeq+=1;clearTimeout(timer);};
-  dlg.replaceChildren(h('div',{class:'find-box'},input,list,h('div',{class:'find-keys muted',text:'↑ ↓ to move · Enter to open · Esc to close'})));
+  dlg.replaceChildren(h('div',{class:'find-box'},input,list,h('div',{class:'find-keys muted',text:tx('↑ ↓ to move · Enter to open · Esc to close')})));
   dlg.showModal();input.focus();search();
 }
 
 /* ---------- your notes ---------- */
-const STATUS_LABEL={playing:'Playing',backlog:'Backlog',beaten:'Beaten',completed:'100%',dropped:'Dropped',wishlist:'Wishlist'};
+const STATUS_LABEL={playing:N('Playing'),backlog:N('Backlog'),beaten:N('Beaten'),completed:'100%',dropped:N('Dropped'),wishlist:N('Wishlist')};
 // Amounts in Home Assistant's currency when it has one.
 function money(v){const cur=HASS.config&&HASS.config.currency;
-  return cur?new Intl.NumberFormat(undefined,{style:'currency',currency:cur}).format(v):(Math.round(v*100)/100).toLocaleString();}
+  return cur?new Intl.NumberFormat(LOC,{style:'currency',currency:cur}).format(v):(Math.round(v*100)/100).toLocaleString(LOC);}
 // Status, rating, price paid and notes for one game, saved as they change (one save at a time, in order).
 function yourNotes(G,saved){
   const n={status:null,rating:null,notes:'',price:null,...saved};
   const out=h('span',{class:'muted look-note',role:'status'});let queue=Promise.resolve();
   const save=()=>{const msg={platform:G.platform,game_id:G.id,status:n.status,rating:n.rating,notes:n.notes,price:n.price};
-    queue=queue.then(async()=>{out.textContent='Saving…';
-      try{const r=await ws('set_notes',msg);out.textContent='Saved';
+    queue=queue.then(async()=>{out.textContent=tx('Saving…');
+      try{const r=await ws('set_notes',msg);out.textContent=tx('Saved');
         for(const g of D.games)if(g.platform===G.platform&&g.id===G.id)g.status=r.notes&&r.notes.status;}
-      catch(e){out.textContent=e.code==='unauthorized'?'Only this player or an admin can change these notes.':'Could not save. Try again.';}});};
-  const status=h('select',{class:'btn','aria-label':'Status',onchange:e=>{n.status=e.target.value||null;save();}},
-    h('option',{value:'',text:'No status'}),...Object.entries(STATUS_LABEL).map(([k,t])=>h('option',{value:k,text:t})));
+      catch(e){out.textContent=e.code==='unauthorized'?tx('Only this player or an admin can change these notes.'):tx('Could not save. Try again.');}});};
+  const status=h('select',{class:'btn','aria-label':tx('Status'),onchange:e=>{n.status=e.target.value||null;save();}},
+    h('option',{value:'',text:tx('No status')}),...Object.entries(STATUS_LABEL).map(([k,t])=>h('option',{value:k,text:tx(t)})));
   status.value=n.status||'';
-  const stars=h('div',{class:'stars',role:'group','aria-label':'Rating'});
+  const stars=h('div',{class:'stars',role:'group','aria-label':tx('Rating')});
   const drawStars=focus=>{stars.replaceChildren(...[1,2,3,4,5].map(i=>{const on=n.rating!=null&&i<=n.rating;
-      return h('button',{class:'star','aria-label':`${i} of 5`,'aria-pressed':String(on),text:on?'★':'☆',onclick:()=>{n.rating=n.rating===i?null:i;drawStars(i);save();}});}));
+      return h('button',{class:'star','aria-label':tx('{n} of {of}',{n:i,of:5}),'aria-pressed':String(on),text:on?'★':'☆',onclick:()=>{n.rating=n.rating===i?null:i;drawStars(i);save();}});}));
     if(focus)stars.children[focus-1].focus();};
   drawStars();
   const cph=h('span',{class:'muted'});
-  const drawCph=()=>{cph.textContent=n.price!=null&&G.minutes>=60?`${money(n.price/(G.minutes/60))} per hour played`:'';};drawCph();
-  const price=h('input',{type:'number',min:'0',step:'0.01',inputmode:'decimal','aria-label':'Price paid',placeholder:'Price paid',class:'search price',
+  const drawCph=()=>{cph.textContent=n.price!=null&&G.minutes>=60?tx('{price} per hour played',{price:money(n.price/(G.minutes/60))}):'';};drawCph();
+  const price=h('input',{type:'number',min:'0',step:'0.01',inputmode:'decimal','aria-label':tx('Price paid'),placeholder:tx('Price paid'),class:'search price',
     value:n.price!=null?String(n.price):'',onchange:e=>{const v=e.target.value.trim();n.price=v===''?null:+v;drawCph();save();}});
-  const notes=h('textarea',{'aria-label':'Notes',placeholder:'Notes: where you left off, tips, what you thought…',maxlength:'2000',
+  const notes=h('textarea',{'aria-label':tx('Notes'),placeholder:tx('Notes: where you left off, tips, what you thought…'),maxlength:'2000',
     onchange:e=>{n.notes=e.target.value.trim();save();}});notes.value=n.notes;
-  return h('section',{class:'your-notes'},h('h4',{text:'Your notes'}),h('div',{class:'look-row'},status,stars,price,cph,out),notes);
+  return h('section',{class:'your-notes'},h('h4',{text:tx('Your notes')}),h('div',{class:'look-row'},status,stars,price,cph,out),notes);
 }
 
 /* ---------- modal ---------- */
@@ -1321,11 +1342,11 @@ function splitRow(items,active,pick){
   const total=items.reduce((t,i)=>t+(i.minutes||0),0);
   const bar=total?h('div',{class:'split-bar',role:'img','aria-label':items.map(i=>`${PL[i.platform]} ${fmtH(i.minutes)}`).join(', ')},
     ...items.filter(i=>i.minutes>0).map(i=>h('div',{style:{flexGrow:String(i.minutes),background:C[i.platform]}}))):null;
-  return h('section',{class:'split'},h('h4',{text:`On ${items.length} platforms · ${fmtH(total)} in all`}),bar,
-    h('div',{class:'split-items',role:'group','aria-label':'Platform'},...items.map((it,i)=>h('button',{class:'split-item','aria-pressed':String(i===active),onclick:()=>pick(i)},
+  return h('section',{class:'split'},h('h4',{text:tx('On {n} platforms · {time} in all',{n:items.length,time:fmtH(total)})}),bar,
+    h('div',{class:'split-items',role:'group','aria-label':tx('Platform')},...items.map((it,i)=>h('button',{class:'split-item','aria-pressed':String(i===active),onclick:()=>pick(i)},
       h('i',{class:'sw',style:{background:C[it.platform]}}),h('b',{text:PL[it.platform]}),
       h('span',{class:'muted',text:[fmtH(it.minutes)+(total?` (${Math.round((it.minutes||0)/total*100)}%)`:''),
-        it.ach_total?`${it.ach_unlocked||0}/${it.ach_total} ${achWord(it.platform).toLowerCase()}`:''].filter(Boolean).join(' · ')})))));
+        it.ach_total?`${it.ach_unlocked||0}/${it.ach_total} ${achLower(it.platform)}`:''].filter(Boolean).join(' · ')})))));
 }
 async function openGame(items,start=0,fromRoute=false){
   const dlg=$('#modal');let active=start,refocus=null;
@@ -1338,37 +1359,37 @@ async function openGame(items,start=0,fromRoute=false){
     try{det=await api(`api/game/${g.platform}/${encodeURIComponent(g.id)}`);}catch(e){det={game:g,achievements:[],daily:[],sessions:[],friends:[]};}
     const G={...det.game,name:det.game.name||g.name};const modal=h('div',{class:'modal'});
     const hero=h('div',{class:'m-hero'});if(hasImg(G,'hero'))hero.style.backgroundImage=`url(${JSON.stringify(G.hero[0])})`;
-    hero.append(h('button',{class:'btn m-close','aria-label':'Close',text:'✕',onclick:()=>dlg.close()}));
+    hero.append(h('button',{class:'btn m-close','aria-label':tx('Close'),text:'✕',onclick:()=>dlg.close()}));
     const store=storeLink(G);
     const head=h('div',{class:'m-head'},cover(G,G.name),h('div',{},h('h2',{text:G.name}),h('div',{class:'hero-meta'},...items.map((it,i)=>h('span',{class:'badge '+it.platform,style:{cursor:items.length>1?'pointer':'default',opacity:i===active?1:.55},onclick:()=>{active=i;render();}},h('i'),PL[it.platform]))),
       h('div',{class:'m-actions'},playLink(G),store)));
     const stats=h('div',{class:'m-stats'},
-      h('div',{},h('b',{text:fmtH(G.minutes)}),h('span',{text:'lifetime on '+PL[G.platform]})),
-      h('div',{},h('b',{text:G.last_played?ago(G.last_played):'—'}),h('span',{text:'last played'})),
-      h('div',{},h('b',{text:G.ach_total?`${G.ach_unlocked||0}/${G.ach_total}`:(G.ach_unlocked?fmtInt(G.ach_unlocked):'—')}),h('span',{text:G.ach_total?Math.round((G.ach_unlocked||0)/G.ach_total*100)+'% achievements':(G.ach_unlocked?'achievements unlocked':'no achievements')})),
-      G.score_total?h('div',{},h('b',{text:`${fmtInt(G.score_unlocked||0)}/${fmtInt(G.score_total)}`}),h('span',{text:G.platform==='psn'?'trophy points':'gamerscore'})):null);
-    const about=h('div',{},h('p',{class:'muted',text:'Loading game info…'}));const news=h('div');const achBox=h('div');
+      h('div',{},h('b',{text:fmtH(G.minutes)}),h('span',{text:tx('lifetime on {platform}',{platform:PL[G.platform]})})),
+      h('div',{},h('b',{text:G.last_played?ago(G.last_played):'—'}),h('span',{text:tx('last played')})),
+      h('div',{},h('b',{text:G.ach_total?`${G.ach_unlocked||0}/${G.ach_total}`:(G.ach_unlocked?fmtInt(G.ach_unlocked):'—')}),h('span',{text:G.ach_total?tx('{pct}% achievements',{pct:Math.round((G.ach_unlocked||0)/G.ach_total*100)}):(G.ach_unlocked?tx('achievements unlocked'):tx('no achievements'))})),
+      G.score_total?h('div',{},h('b',{text:`${fmtInt(G.score_unlocked||0)}/${fmtInt(G.score_total)}`}),h('span',{text:G.platform==='psn'?tx('trophy points'):tx('gamerscore')})):null);
+    const about=h('div',{},h('p',{class:'muted',text:tx('Loading game info…')}));const news=h('div');const achBox=h('div');
     const body=h('div',{class:'m-body'},items.length>1?splitRow(items,active,pick):null,stats,yourNotes(G,det.notes),about);
     const friends=det.friends||[];let cmp=null;
     const drawAch=()=>{
       achBox.replaceChildren();if(!det.achievements.length)return;
       if(!cmp){drawList();return;}
       const who=cmp.f.name,theirs=cmp.unlocks;
-      achBox.append(h('div',{class:'panel-head',style:{marginTop:'18px'}},h('h4',{style:{margin:0},text:`${achWord(G.platform)}: you and ${who}`}),
-        h('button',{class:'btn',style:{marginLeft:'auto'},text:'Stop comparing',onclick:()=>{cmp=null;drawAch();}})));
-      if(!theirs){achBox.append(h('p',{class:'muted',text:cmp.failed?`Could not load ${who}'s ${achWord(G.platform).toLowerCase()}. Try again later.`:`${who} keeps their ${achWord(G.platform).toLowerCase()} for this game private.`}));return;}
+      achBox.append(h('div',{class:'panel-head',style:{marginTop:'18px'}},h('h4',{style:{margin:0},text:tx(G.platform==='psn'?'Trophies: you and {name}':'Achievements: you and {name}',{name:who})}),
+        h('button',{class:'btn',style:{marginLeft:'auto'},text:tx('Stop comparing'),onclick:()=>{cmp=null;drawAch();}})));
+      if(!theirs){achBox.append(h('p',{class:'muted',text:cmp.failed?tx(G.platform==='psn'?"Could not load {name}'s trophies. Try again later.":"Could not load {name}'s achievements. Try again later.",{name:who}):tx(G.platform==='psn'?'{name} keeps their trophies for this game private.':'{name} keeps their achievements for this game private.',{name:who})}));return;}
       const has=a=>!!theirs[a.ach_id];
       const keep={all:()=>true,both:a=>a.unlocked&&has(a),you:a=>a.unlocked&&!has(a),them:a=>!a.unlocked&&has(a)};
-      const label={all:'All',both:'Both',you:'Only you',them:'Only '+who};
-      const seg=h('div',{class:'seg',role:'group','aria-label':'Compare filter'},...Object.keys(keep).map(k=>h('button',{'aria-pressed':String(cmp.filter===k),onclick:()=>{cmp.filter=k;drawAch();}},
+      const label={all:tx('All'),both:tx('Both'),you:tx('Only you'),them:tx('Only {name}',{name:who})};
+      const seg=h('div',{class:'seg',role:'group','aria-label':tx('Compare filter')},...Object.keys(keep).map(k=>h('button',{'aria-pressed':String(cmp.filter===k),onclick:()=>{cmp.filter=k;drawAch();}},
         `${label[k]} (${det.achievements.filter(keep[k]).length})`)));
       const shown=det.achievements.filter(keep[cmp.filter]);
       achBox.append(seg,h('div',{class:'ach-list',style:{marginTop:'10px'}},...shown.map(a=>{
         const card=achCard({...a,platform:G.platform,game_id:G.id},false);const t=theirs[a.ach_id];
-        card.lastChild.append(h('div',{class:'cmpl'},h('span',{class:a.unlocked?'yes':'nope',text:(a.unlocked?'✓ You':'✗ You')+(a.unlocked_at?' · '+shortDate(a.unlocked_at):'')}),
+        card.lastChild.append(h('div',{class:'cmpl'},h('span',{class:a.unlocked?'yes':'nope',text:(a.unlocked?'✓ ':'✗ ')+tx('You')+(a.unlocked_at?' · '+shortDate(a.unlocked_at):'')}),
           h('span',{class:t?'yes':'nope',text:(t?'✓ ':'✗ ')+who+(t>1?' · '+shortDate(t):'')})));
         if(t)card.classList.add('them');return card;})));
-      if(!shown.length)achBox.append(h('p',{class:'muted',text:'None.'}));
+      if(!shown.length)achBox.append(h('p',{class:'muted',text:tx('None.')}));
     };
     // The list on its own: highlights by rarity (where the platform reports it), filters and a rarest-first sort.
     const drawList=()=>{
@@ -1378,39 +1399,39 @@ async function openGame(items,start=0,fromRoute=false){
       const hi=h('div',{class:'ach-hi'});
       const rarest=all.filter(a=>a.unlocked&&a.rarity!=null).sort((a,b)=>a.rarity-b.rarity)[0];
       const chase=all.filter(a=>!a.unlocked&&a.rarity!=null).sort((a,b)=>b.rarity-a.rarity).slice(0,3);
-      if(rarest)hi.append(h('div',{},h('h5',{text:'Rarest you have'}),card(rarest)));
-      if(chase.length)hi.append(h('div',{},h('h5',{text:'Next to chase: most players have these'}),h('div',{class:'ach-col'},...chase.map(card))));
+      if(rarest)hi.append(h('div',{},h('h5',{text:tx('Rarest you have')}),card(rarest)));
+      if(chase.length)hi.append(h('div',{},h('h5',{text:tx('Next to chase: most players have these')}),h('div',{class:'ach-col'},...chase.map(card))));
       if(hi.childNodes.length)achBox.append(hi);
       const keep={all:()=>true,unlocked:a=>!!a.unlocked,locked:a=>!a.unlocked,rare:a=>a.rarity!=null&&a.rarity<=10};
-      const label={all:'All',unlocked:'Unlocked',locked:'Locked',rare:'Rare (10% or less)'};
-      const seg=h('div',{class:'seg',role:'group','aria-label':word+' filter'},...Object.keys(keep).filter(k=>k!=='rare'||rated).map(k=>
+      const label={all:tx('All'),unlocked:tx('Unlocked'),locked:tx('Locked'),rare:tx('Rare (10% or less)')};
+      const seg=h('div',{class:'seg',role:'group','aria-label':tx(G.platform==='psn'?'Trophies filter':'Achievements filter')},...Object.keys(keep).filter(k=>k!=='rare'||rated).map(k=>
         h('button',{'aria-pressed':String(view.filter===k),onclick:()=>{view.filter=k;drawAch();}},`${label[k]} (${all.filter(keep[k]).length})`)));
-      const sort=rated?h('button',{class:'btn','aria-pressed':String(view.rarest),text:'Rarest first',onclick:()=>{view.rarest=!view.rarest;drawAch();}}):null;
+      const sort=rated?h('button',{class:'btn','aria-pressed':String(view.rarest),text:tx('Rarest first'),onclick:()=>{view.rarest=!view.rarest;drawAch();}}):null;
       let shown=all.filter(keep[view.filter]);
       if(view.rarest)shown=[...shown].sort((a,b)=>(a.rarity??101)-(b.rarity??101)); // unrated last
       achBox.append(h('div',{class:'ach-tools'},seg,sort),h('div',{class:'ach-list'},...shown.map(card)));
-      if(!shown.length)achBox.append(h('p',{class:'muted',text:'None.'}));
+      if(!shown.length)achBox.append(h('p',{class:'muted',text:tx('None.')}));
     };
     const view={filter:'all',rarest:false};
     const compare=async f=>{let res=null;try{res=await ws('unlocks',{platform:G.platform,game_id:G.id,friend_id:f.id});}catch(e){}
       cmp={f,unlocks:res&&res.unlocks,failed:!res,filter:'all'};drawAch();achBox.scrollIntoView({block:'start'});};
     if(friends.length){const canCmp=G.platform!=='epic'&&det.achievements.length>0;
-      body.append(h('h4',{text:`Friends who play (${friends.length})`}),h('div',{class:'who'},...friends.map(f=>{
-        const val=f.minutes?fmtH(f.minutes):f.ach_unlocked!=null?`${f.ach_unlocked}${f.ach_total?'/'+f.ach_total:''} achievements`:'';
-        const when=f.playing?'Playing now':f.last_played?'Played '+ago(f.last_played):'Not played yet';
+      body.append(h('h4',{text:tx('Friends who play ({n})',{n:friends.length})}),h('div',{class:'who'},...friends.map(f=>{
+        const val=f.minutes?fmtH(f.minutes):f.ach_unlocked!=null?tx('{n} achievements',{n:`${f.ach_unlocked}${f.ach_total?'/'+f.ach_total:''}`}):'';
+        const when=f.playing?tx('Playing now'):f.last_played?tx('Played {ago}',{ago:ago(f.last_played)}):tx('Not played yet');
         return h('div',{class:'who-row'},avatar(f),h('div',{style:{minWidth:0}},h('b',{text:f.name}),
           h('div',{class:'sub'},h('span',{class:f.playing?'play':'',text:when}),val?' · '+val:'')),
-          canCmp?h('button',{class:'btn','aria-label':`Compare ${achWord(G.platform).toLowerCase()} with ${f.name}`,text:'Compare',onclick:()=>compare(f)}):null);})));}
-    if(det.daily.filter(eOk).length){body.append(h('h4',{text:'Play history'+(det.daily.some(r=>r.est)&&state.est==='on'?' (hatched = estimated)':'')}));body.append(miniBars(det.daily,G.platform));}
+          canCmp?h('button',{class:'btn','aria-label':tx(G.platform==='psn'?'Compare trophies with {name}':'Compare achievements with {name}',{name:f.name}),text:tx('Compare'),onclick:()=>compare(f)}):null);})));}
+    if(det.daily.filter(eOk).length){body.append(h('h4',{text:tx('Play history')+(det.daily.some(r=>r.est)&&state.est==='on'?' '+tx('(hatched = estimated)'):'')}));body.append(miniBars(det.daily,G.platform));}
     // Sessions over every tracked one (session_stats), and streaks from the days played (estimates as the page shows).
     const st=det.session_stats;const sk=streaks([...new Set(det.daily.filter(x=>eOk(x)&&x.minutes>0).map(x=>x.day))].sort());const tiles=[];
-    if(st&&st.count)tiles.push([fmtInt(st.count),st.count===1?'session tracked':'sessions tracked'],[fmtDur(st.seconds/60/st.count),'average session'],
-      [fmtDur((st.longest.end-st.longest.start)/60),'longest, '+shortDate(st.longest.start)]);
-    if(sk.best>1)tiles.push([sk.best+' days','longest streak']);
-    if(sk.current>1)tiles.push([sk.current+' days','current streak']);
-    if(tiles.length)body.append(h('h4',{text:'Sessions and streaks'}),h('div',{class:'m-sessions'},...tiles.map(([b,t])=>h('div',{},h('b',{text:b}),h('span',{text:t})))));
-    if(det.sessions.length){body.append(h('h4',{text:'Recent sessions'}),h('div',{class:'sessions'},...det.sessions.slice(0,8).map(s=>h('span',{title:SOURCES[s.source]?'Imported from '+SOURCES[s.source]:null,
-      text:new Date(s.start*1000).toLocaleDateString(undefined,{month:'short',day:'numeric'})+' · '+fmtDur((s.end-s.start)/60)+(s.device?' · '+s.device:'')+(SOURCES[s.source]?' · '+SOURCES[s.source]:'')}))));}
+    if(st&&st.count)tiles.push([fmtInt(st.count),st.count===1?tx('session tracked'):tx('sessions tracked')],[fmtDur(st.seconds/60/st.count),tx('average session')],
+      [fmtDur((st.longest.end-st.longest.start)/60),tx('longest, {date}',{date:shortDate(st.longest.start)})]);
+    if(sk.best>1)tiles.push([tn(sk.best,'{n} day','{n} days'),tx('longest streak')]);
+    if(sk.current>1)tiles.push([tn(sk.current,'{n} day','{n} days'),tx('current streak')]);
+    if(tiles.length)body.append(h('h4',{text:tx('Sessions and streaks')}),h('div',{class:'m-sessions'},...tiles.map(([b,t])=>h('div',{},h('b',{text:b}),h('span',{text:t})))));
+    if(det.sessions.length){body.append(h('h4',{text:tx('Recent sessions')}),h('div',{class:'sessions'},...det.sessions.slice(0,8).map(s=>h('span',{title:SOURCES[s.source]?tx('Imported from {source}',{source:tx(SOURCES[s.source])}):null,
+      text:new Date(s.start*1000).toLocaleDateString(LOC,{month:'short',day:'numeric'})+' · '+fmtDur((s.end-s.start)/60)+(s.device?' · '+s.device:'')+(SOURCES[s.source]?' · '+tx(SOURCES[s.source]):'')}))));}
     body.append(news,achBox);drawAch();
     modal.append(hero,head,body);dlg.replaceChildren(modal);
     if(refocus!=null){modal.querySelectorAll('.split-item')[refocus].focus();refocus=null;}
@@ -1422,19 +1443,19 @@ async function openGame(items,start=0,fromRoute=false){
 document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='modal'&&e.detail<2)e.target.close();});
 const fmtRelease=s=>/^\d{4}-\d{2}-\d{2}$/.test(s)?fmtDay(s,{month:'short',day:'numeric',year:'numeric'}):s;
 // Play opens the launcher on this device; only numeric ids become launcher links.
-const LAUNCH={steam:['steam://run/','▶ Play','Opens Steam on this device (installs the game if needed)'],
-  gog:['goggalaxy://openGameView/','▶ Open in GOG Galaxy','Opens GOG Galaxy on this device']};
+const LAUNCH={steam:['steam://run/',N('▶ Play'),N('Opens Steam on this device (installs the game if needed)')],
+  gog:['goggalaxy://openGameView/',N('▶ Open in GOG Galaxy'),N('Opens GOG Galaxy on this device')]};
 function playLink(G){
   const id=String(G.id);
   if(!Object.hasOwn(LAUNCH,G.platform)||!/^\d+$/.test(id))return null;
   const l=LAUNCH[G.platform];
-  return h('a',{class:'btn primary',href:l[0]+id,title:l[2],text:l[1]});
+  return h('a',{class:'btn primary',href:l[0]+id,title:tx(l[2]),text:tx(l[1])});
 }
 // The store page: Steam's at once, others once the game's details say where.
 function storeLink(G){
-  const a=ext('https://store.steampowered.com/','Store ↗');a.className='btn';
+  const a=ext('https://store.steampowered.com/',tx('Store ↗'));a.className='btn';
   if(G.platform==='steam'&&/^\d+$/.test(String(G.id)))a.href=`https://store.steampowered.com/app/${G.id}/`;
-  else if(G.platform==='retro'&&/^\d+$/.test(String(G.id))){a.href=`https://retroachievements.org/game/${G.id}`;a.textContent='RetroAchievements ↗';}
+  else if(G.platform==='retro'&&/^\d+$/.test(String(G.id))){a.href=`https://retroachievements.org/game/${G.id}`;a.textContent=tx('RetroAchievements ↗');}
   else a.hidden=true;
   return a;
 }
@@ -1442,39 +1463,39 @@ function fillAbout(r,about,newsBox,hero,G,store){
   const d=r.details;about.replaceChildren();
   if(d&&safe(d.store_url)){store.href=d.store_url;store.hidden=false;}
   if(d){
-    const facts=h('div',{class:'facts'});const rel=d.release_date?fmtRelease(d.release_date):d.coming_soon?'Coming soon':null;
-    if(rel)facts.append(h('span',{},'Released ',h('b',{text:rel})));
-    if(d.developers.length)facts.append(h('span',{},'Developer ',h('b',{text:d.developers.join(', ')})));
-    if(d.publishers.length&&d.publishers.join()!==d.developers.join())facts.append(h('span',{},'Publisher ',h('b',{text:d.publishers.join(', ')})));
+    const facts=h('div',{class:'facts'});const rel=d.release_date?fmtRelease(d.release_date):d.coming_soon?tx('Coming soon'):null;
+    if(rel)facts.append(h('span',{},tx('Released')+' ',h('b',{text:rel})));
+    if(d.developers.length)facts.append(h('span',{},tx('Developer')+' ',h('b',{text:d.developers.join(', ')})));
+    if(d.publishers.length&&d.publishers.join()!==d.developers.join())facts.append(h('span',{},tx('Publisher')+' ',h('b',{text:d.publishers.join(', ')})));
     if(d.score!=null){const sc=h('span',{class:'score'+(d.score<50?' low':d.score<75?' mid':''),text:String(d.score)});
       facts.append(h('span',{},'Metacritic ',safe(d.score_url)?ext(d.score_url,null,sc):sc));}
     const parts=[];
     if(facts.childNodes.length)parts.push(facts);
     if(d.genres.length)parts.push(h('div',{class:'chips'},...d.genres.map(x=>h('span',{class:'chip',text:x}))));
     if(d.description)parts.push(h('p',{class:'desc',text:d.description}));
-    const links=[[d.website,'Official website ↗']].filter(([u])=>safe(u));
+    const links=[[d.website,tx('Official website ↗')]].filter(([u])=>safe(u));
     if(links.length)parts.push(h('div',{class:'links'},...links.map(([u,t])=>ext(u,t))));
-    if(parts.length)about.append(h('h4',{text:'About'}),...parts);
-    if(d.screenshots.length)about.append(h('h4',{text:`Screenshots (${d.screenshots.length})`}),h('div',{class:'shots'},...d.screenshots.map((x,i)=>
+    if(parts.length)about.append(h('h4',{text:tx('About')}),...parts);
+    if(d.screenshots.length)about.append(h('h4',{text:tx('Screenshots ({n})',{n:d.screenshots.length})}),h('div',{class:'shots'},...d.screenshots.map((x,i)=>
       h('button',{class:'shot','aria-label':`Screenshot ${i+1} of ${d.screenshots.length}`,onclick:()=>openShot(d.screenshots,i)},img(x.thumb,'')))));
     if(!hasImg(G,'hero')&&d.background)hero.style.backgroundImage=`url(${JSON.stringify(d.background)})`;
   }
   const items=r.news||[];if(!items.length)return;
   let all=false;const list=h('div',{class:'news'});
-  const more=h('button',{class:'btn',text:`Show all ${items.length}`,onclick:()=>{all=true;draw();}});
+  const more=h('button',{class:'btn',text:tx('Show all {n}',{n:items.length}),onclick:()=>{all=true;draw();}});
   const draw=()=>{list.replaceChildren(...(all?items:items.slice(0,3)).map(n=>{
-    const meta=h('div',{class:'nm'});if(n.patch)meta.append(h('span',{class:'pill patch',text:'Patch notes'}));if(n.date)meta.append(h('span',{text:shortDate(n.date)}));
+    const meta=h('div',{class:'nm'});if(n.patch)meta.append(h('span',{class:'pill patch',text:tx('Patch notes')}));if(n.date)meta.append(h('span',{text:shortDate(n.date)}));
     return h('div',{class:'news-item'},meta,h('b',{},safe(n.url)?ext(n.url,n.title):n.title),n.excerpt?h('p',{text:n.excerpt}):null);}));
     more.hidden=all||items.length<=3;};
-  draw();newsBox.append(h('h4',{text:'News and patch notes'}),list,h('div',{class:'more'},more));
+  draw();newsBox.append(h('h4',{text:tx('News and patch notes')}),list,h('div',{class:'more'},more));
 }
 function openShot(list,at){
   const dlg=$('#shot');
   const go=n=>{at=(at+n+list.length)%list.length;draw();};
   const draw=()=>{const many=list.length>1;dlg.replaceChildren(h('div',{class:'lb'},img(list[at].full,`Screenshot ${at+1} of ${list.length}`),
-    h('button',{class:'btn m-close','aria-label':'Close screenshot',text:'✕',onclick:()=>dlg.close()}),
-    many?h('button',{class:'btn nav prev','aria-label':'Previous screenshot',text:'‹',onclick:()=>go(-1)}):null,
-    many?h('button',{class:'btn nav next','aria-label':'Next screenshot',text:'›',onclick:()=>go(1)}):null,
+    h('button',{class:'btn m-close','aria-label':tx('Close screenshot'),text:'✕',onclick:()=>dlg.close()}),
+    many?h('button',{class:'btn nav prev','aria-label':tx('Previous screenshot'),text:'‹',onclick:()=>go(-1)}):null,
+    many?h('button',{class:'btn nav next','aria-label':tx('Next screenshot'),text:'›',onclick:()=>go(1)}):null,
     h('span',{class:'count',text:`${at+1} / ${list.length}`})));};
   shotGo=go;draw();dlg.showModal();
 }
@@ -1497,7 +1518,7 @@ function miniBars(daily,platform){
   const svg=S('svg',{viewBox:`0 0 ${W} ${H}`,height:H,preserveAspectRatio:'none'});svg.append(S('defs',{},hatch('hatch-m-'+platform,C[platform])));
   const max=Math.max(...bks.map(b=>b.m),30);const band=W/bks.length;
   svg.append(S('line',{x1:0,x2:W,y1:H-1,y2:H-1,stroke:C.axis}));
-  const lbl=b=>mode==='day'?fmtDay(b.k,{weekday:'short',month:'short',day:'numeric',year:'numeric'}):mode==='week'?'Week of '+fmtDay(b.k,{month:'short',day:'numeric',year:'numeric'}):parseDay(b.first).toLocaleDateString(undefined,{month:'long',year:'numeric'});
+  const lbl=b=>mode==='day'?fmtDay(b.k,{weekday:'short',month:'short',day:'numeric',year:'numeric'}):mode==='week'?tx('Week of {date}',{date:fmtDay(b.k,{month:'short',day:'numeric',year:'numeric'})}):parseDay(b.first).toLocaleDateString(LOC,{month:'long',year:'numeric'});
   bks.forEach((b,i)=>{if(!b.m)return;const hh=Math.max(2,b.m/max*(H-6));const est=b.e>=b.m/2;
     const r=S('rect',{x:i*band+band*.15,y:H-1-hh,width:Math.max(1,band*.7),height:hh,rx:Math.min(2,band*.3),fill:est?`url(#hatch-m-${platform})`:C[platform]});
     r.addEventListener('pointermove',ev=>showTip(ev,lbl(b),[{color:C[platform],value:fmtDur(b.m),label:PL[platform]+(b.e>=1?` (~${fmtDur(b.e)} estimated)`:'')}]));
@@ -1531,7 +1552,7 @@ function renderPlayers(){
 function choosePlayer(id){
   if(id===(state.player||D.summary.player))return; // compare with a switch still loading
   state.player=id;remember('gsPlayer',id);
-  $('#sync').replaceChildren(h('span',{class:'dot'}),h('span',{text:'Loading…'}));
+  $('#sync').replaceChildren(h('span',{class:'dot'}),h('span',{text:tx('Loading…')}));
   load();
 }
 let loadSeq=0;
@@ -1546,18 +1567,18 @@ async function load(){
     if(!state.player&&ps.length>1&&HASS.user){ // open on the signed-in person's own stats
       const me=ps.find(p=>p.user_id&&p.user_id===HASS.user.id);
       if(me&&me.entry_id!==summary.player){state.player=me.entry_id;return load();}}
-    Object.assign(D,{summary,games:games.map(g=>({...g,name:g.name||'Unknown game'})),daily,timeline,recent,sessions,friends,loadedDays:days});renderAll();renderPlayers();
+    Object.assign(D,{summary,games:games.map(g=>({...g,name:g.name||tx('Unknown game')})),daily,timeline,recent,sessions,friends,loadedDays:days});renderAll();renderPlayers();
     if(!routeLoaded){routeLoaded=true;routeChanged();} // a shared game address
   }catch(e){
     if(seq!==loadSeq)return;
     if(state.player){state.player=null;delete localStorage.gsPlayer;return load();} // that player was removed
-    $('#sync').replaceChildren(h('span',{class:'dot bad'}),h('span',{class:'err',text:'GameLedger is not loaded. Check Settings → Devices & services.'}));}
+    $('#sync').replaceChildren(h('span',{class:'dot bad'}),h('span',{class:'err',text:tx('GameLedger is not loaded. Check Settings → Devices & services.')}));}
 }
 async function refreshLive(){try{D.summary=await api('api/summary');renderSync();renderHero();}catch(e){}}
 syncSeg('f-range','range');syncSeg('f-platform','platform');syncSeg('f-top','top');syncSeg('f-est','est');
 $('#q').addEventListener('input',e=>{state.q=e.target.value;state.shown=0;renderLibrary();});
 $('#sort').addEventListener('change',e=>{state.sort=e.target.value;renderLibrary();});
-$('#status').append(h('option',{value:'',text:'Any status'}),...Object.entries(STATUS_LABEL).map(([k,t])=>h('option',{value:k,text:t})),h('option',{value:'none',text:'No status'}));
+$('#status').append(h('option',{value:'',text:tx('Any status')}),...Object.entries(STATUS_LABEL).map(([k,t])=>h('option',{value:k,text:t})),h('option',{value:'none',text:tx('No status')}));
 for(const [id,k] of [['show','show'],['status','status'],['genre','genre']])$('#'+id).addEventListener('change',e=>{state[k]=e.target.value;state.shown=0;renderLibrary();});
 $('#view').addEventListener('click',e=>{const v=e.target.closest('button');if(!v)return;state.view=v.dataset.v;remember('gsView',state.view);state.shown=0;renderLibrary();});
 $('#more').onclick=()=>moreLibrary();
@@ -1569,13 +1590,13 @@ $('#fq').addEventListener('input',e=>{state.fq=e.target.value;renderFriends();})
 $('#fmore').onclick=()=>{state.friendsAll=true;renderFriends();};
 $('#look').onclick=openLook;
 $('#prefs').onclick=openSettings;
-$('#refresh').onclick=async()=>{const b=$('#refresh');b.disabled=true;b.textContent='Syncing…';
+$('#refresh').onclick=async()=>{const b=$('#refresh');b.disabled=true;b.textContent=tx('Syncing…');
   try{await api('api/sync');}catch(e){}
-  setTimeout(async()=>{await load();b.disabled=false;b.textContent='Sync now';},12000);};
+  setTimeout(async()=>{await load();b.disabled=false;b.textContent=tx('Sync now');},12000);};
 let rT;new ResizeObserver(()=>{clearTimeout(rT);rT=setTimeout(()=>{if(D.summary){renderDaily();renderAch();renderHeat();}},120);}).observe(document.querySelector('.wrap'));
 
   return {
-    start() { load(); setInterval(refreshLive, 60000); setInterval(load, 300000); },
+    start() { applyLanguage(); load(); setInterval(refreshLive, 60000); setInterval(load, 300000); },
     hass: hassChanged,
     route: routeChanged,
   };

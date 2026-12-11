@@ -62,6 +62,8 @@ window.hass = {
   themes: cfg.themes,
   config: cfg.config ?? {},
   states: cfg.states ?? {},
+  ...(cfg.language ? { language: cfg.language } : {}),
+  ...(cfg.locale ? { locale: cfg.locale } : {}),
   callWS: async (msg) => {
     window.calls.push(msg);
     const kind = msg.type.split("/")[1];

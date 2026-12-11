@@ -76,7 +76,7 @@ Records and recaps first, since the yearly recap builds on them.
 ## 1.0: polish and reach
 
 - [x] The dashboard cards translated (German, Spanish, French).
-- [ ] The Games page translated (German, Spanish, French first).
+- [x] The Games page translated (German, Spanish, French).
 - [x] Accessibility checks in the browser tests, full keyboard use, phone layouts checked at 360 px.
 - [x] Export (CSV and JSON).
 - [x] Import of a GameLedger export.

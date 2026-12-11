@@ -47,6 +47,8 @@ npx playwright test                             # Node 24; fails below 100% pane
 5. **Never block the event loop.** SQLite and file work go through `hass.async_add_executor_job` / `ledger.db`.
 6. **User-facing text** lives in `strings.json` (copied to `translations/en.json`). Keep German, Spanish and French
    keys in step: `tests/test_translations.py` checks keys, placeholders and code spans.
+   On the Games page, wrap text in `tx('…')` (or `tn(n, one, many)` for counts, `N('…')` in tables) and add it to
+   `tools/panel-text.json`; on the cards, use `t("…")` and the `TEXT` table. Their tests fail on any missing key.
 7. **Charts follow the palette.** Platform colours are fixed and validated for colour-blind separation and 3:1
    contrast on every theme surface; never add a hue or reuse one for something else.
 8. **Accessibility**: real buttons and labels, visible focus, `aria-pressed` for toggles, and reduced motion respected.
