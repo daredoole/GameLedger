@@ -12,6 +12,7 @@ All notable changes to GameLedger are listed here. The format follows
 
 ### Added
 
+- Weekend and holiday limits, and bonus time: a *Weekend and holiday play limit* (following the daily limit until set), an optional workday sensor so holidays count as days off, an *Add 15 minutes of play* button and the `game_ledger.add_bonus_time` action. Time left, over limit and the Games page use today's limit.
 - Wrapped: a year in review (this year so far, or last year) to scroll through from the Year on year section, with top games, months, streak and longest session, genres and time of day, achievements and the rarest unlock, and a 1080×1350 card to save or share as an image. Estimates count, and the first slide says how much of the year they make up. Also as the `game_ledger/wrapped` websocket command.
 - Year on year on the Games page: the share of play per genre and per time of day (morning, afternoon, evening, night) this year so far against last year, following the platform filter. A background job looks up store details for the most played games a few each hour, so genres are known for more of the library; a game without a store page is tried again a week later.
 - Goals: hours of play per week and games finished per year, set on the GameLedger device. Progress shows on the Games page and as two sensors, and meeting a goal fires `game_ledger_goal_reached` once per period, with a device trigger and a Logbook line.

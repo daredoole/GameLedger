@@ -40,7 +40,7 @@ hours per day and week, what you're playing now, achievements, friends and lifet
 - **Wrapped.** Your year in games to scroll through: hours and days played, top games, your busiest month and day, streak and longest session, genres and time of day, achievements and the rarest one, and a card to save or share as an image (numbers and game names only).
 - **Weekly and monthly reports.** Every Monday morning: last week's play time and how it compares, the most played game, the busiest day and achievements, sent to your phone by a blueprint; on the first of the month, the same for last month.
 - **Voice.** Ask Assist how long you've played today or what a friend is playing.
-- **Screen time.** A daily limit and a curfew, with time-left and over-limit sensors and a blueprint that warns, then acts.
+- **Screen time.** A daily limit, a separate one for weekends and holidays, bonus time at the press of a button, and a curfew, with time-left and over-limit sensors and a blueprint that warns, then acts.
 - **Nintendo Switch.** Play per game from Home Assistant's own Nintendo Switch parental controls integration: daily history, lifetime totals and what is being played now. No extra sign-in.
 - **Any PC game.** Point GameLedger at a process sensor per game (System Monitor, HASS.Agent, IoTLink or any on/off entity) and it times every session, whatever the launcher.
 - **GOG** (preview). Your GOG library with lifetime play time, last session and unlocked achievements per game, from your GOG profile.
@@ -203,6 +203,9 @@ Add GameLedger again (**Settings → Devices & services → Add integration → 
 ## Screen time
 
 Set a **Daily play limit** (minutes, 0 for none) and a **Curfew** window on the GameLedger device. The Games page shows today's play against the limit, and the curfew when it applies.
+
+- **Weekends and holidays**: set a **Weekend and holiday play limit**. Until you do, the daily limit applies on those days too. Saturday and Sunday count as days off. To add holidays, pick a **Workday sensor** in the options: a binary sensor that is off on days off, such as one from Home Assistant's Workday integration with your country's holidays and any school breaks added.
+- **Bonus time**: press **Add 15 minutes of play**, or call `game_ledger.add_bonus_time` with any number of minutes (up to 12 hours a day), for example from a notification action. Bonus time adds to today's limit and ends at midnight; it does nothing on a day without a limit.
 
 [![Import the screen-time blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fdaredoole%2FGameLedger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fgame_ledger%2Fscreen_time.yaml)
 

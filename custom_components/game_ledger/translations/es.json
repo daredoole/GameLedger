@@ -137,13 +137,15 @@
           "idle_minutes": "Inactivo tras",
           "track_friends": "Seguir a amigos",
           "weekly_report": "Informe semanal",
-          "person": "Persona"
+          "person": "Persona",
+          "workday": "Sensor de día laborable"
         },
         "data_description": {
           "idle_minutes": "Si Steam te muestra como Ausente durante este tiempo con un juego abierto, ese tiempo no cuenta (por ejemplo, un juego que se colgó y dejó abierto su lanzador).",
           "track_friends": "Muestra a tus amigos de Steam, Xbox y PlayStation, a qué juegan y cómo se comparan vuestro tiempo de juego y vuestros logros. Desactivarlo borra todos los amigos guardados.",
           "weekly_report": "Cada lunes a las 9:00, un resumen de la semana anterior: tiempo de juego y comparación, el juego más jugado, el día más activo y los logros. Lanza un evento para automatizaciones; el blueprint **GameLedger weekly report** lo envía a un teléfono.",
-          "person": "La persona a la que pertenecen estos juegos. Cuando inicia sesión, la página Games se abre con sus estadísticas y Assist responde por ella a «cuánto he jugado»."
+          "person": "La persona a la que pertenecen estos juegos. Cuando inicia sesión, la página Games se abre con sus estadísticas y Assist responde por ella a «cuánto he jugado».",
+          "workday": "Un sensor binario que está apagado los días libres, como uno de la integración Workday con tus festivos. Esos días se aplica el límite de fines de semana y festivos. Sin él, sábado y domingo cuentan como días libres."
         }
       }
     }
@@ -239,6 +241,20 @@
           "description": "1 es el mes pasado, 0 es este mes hasta ahora."
         }
       }
+    },
+    "add_bonus_time": {
+      "name": "Añadir tiempo de juego extra",
+      "description": "Da tiempo de juego extra hoy, además del límite de hoy. Termina a medianoche.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Jugador",
+          "description": "El jugador del hogar. Déjalo vacío para el primero."
+        },
+        "minutes": {
+          "name": "Minutos",
+          "description": "Cuántos minutos añadir (hasta 720 en un día)."
+        }
+      }
     }
   },
   "exceptions": {
@@ -317,6 +333,9 @@
     "button": {
       "sync": {
         "name": "Sincronizar ahora"
+      },
+      "bonus_time": {
+        "name": "Añadir 15 minutos de juego"
       }
     },
     "calendar": {
@@ -378,6 +397,9 @@
       },
       "goal_yearly_finished": {
         "name": "Juegos por terminar este año"
+      },
+      "weekend_limit": {
+        "name": "Límite de juego en fines de semana y festivos"
       }
     },
     "switch": {

@@ -57,6 +57,7 @@ STATIC_URL: Final = "/game_ledger_static"
 DB_FILE: Final = "game_ledger.db"
 CONF_DB: Final = "db_file"  # set on every player after the first, who keeps DB_FILE
 CONF_PERSON: Final = "person"
+CONF_WORKDAY: Final = "workday"  # a binary sensor that is off on weekends and holidays
 
 STEAM_KEY_URL: Final = "https://steamcommunity.com/dev/apikey"
 STEAM_PRIVACY_URL: Final = "https://steamcommunity.com/my/edit/settings"
@@ -98,6 +99,8 @@ def event_signal(entry_id: str) -> str:
 # Fired every Monday morning for the week before, on the overall device.
 WEEKLY_REPORT: Final = "weekly_report"
 MONTHLY_REPORT: Final = "monthly_report"
+ADD_BONUS_TIME: Final = "add_bonus_time"
+BONUS_MAX: Final = 720  # minutes of bonus time in one day
 RECORD_BROKEN: Final = "record_broken"
 MILESTONE_REACHED: Final = "milestone_reached"
 GOAL_REACHED: Final = "goal_reached"

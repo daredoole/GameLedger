@@ -60,7 +60,7 @@ Records and recaps first, since the yearly recap builds on them.
 
 ## 0.8: family
 
-- [ ] Weekday, weekend and holiday limits; a bonus-time button.
+- [x] Weekday, weekend and holiday limits; a bonus-time button.
 - [ ] Ask for more time from a phone; a parent approves from the notification.
 - [ ] Earn time by finishing chores in a Home Assistant to-do list.
 - [ ] Pause through the console's own integration instead of cutting power.

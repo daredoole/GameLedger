@@ -25,7 +25,12 @@ async def async_setup_entry(
     """Add the limit and the goals."""
     coordinator = entry.runtime_data.coordinator
     async_add_entities(
-        [DailyLimit(coordinator), Goal(coordinator, "weekly_hours", 168), Goal(coordinator, "yearly_finished", 365)]
+        [
+            DailyLimit(coordinator),
+            WeekendLimit(coordinator),
+            Goal(coordinator, "weekly_hours", 168),
+            Goal(coordinator, "yearly_finished", 365),
+        ]
     )
 
 
@@ -52,6 +57,19 @@ class DailyLimit(ScreenTimeControl, NumberEntity):
     async def async_set_native_value(self, value: float) -> None:
         """Save a new limit."""
         await self._save(int(value))
+
+
+class WeekendLimit(DailyLimit):
+    """Minutes allowed on weekends and holidays; until set, the daily limit applies then too."""
+
+    def __init__(self, coordinator: object) -> None:
+        ScreenTimeControl.__init__(self, coordinator, "weekend_limit")
+
+    @property
+    def native_value(self) -> float | None:
+        """The weekend limit, or the daily limit it follows."""
+        minutes: float | None = self.setting
+        return minutes if minutes is not None else (self.values.get("screen_time") or {}).get("limit")
 
 
 class Goal(GameLedgerEntity, NumberEntity):
