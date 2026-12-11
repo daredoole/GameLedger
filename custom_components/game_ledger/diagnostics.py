@@ -11,6 +11,7 @@ from .const import (
     CONF_EPIC_TOKEN,
     CONF_GOG_TOKEN,
     CONF_NINTENDO_PLAYER,
+    CONF_PLAYNITE_WEBHOOK,
     CONF_PSN_TOKEN,
     CONF_RETRO_KEY,
     CONF_RETRO_USER,
@@ -23,6 +24,7 @@ if TYPE_CHECKING:
     from . import GameLedgerConfigEntry
 
 REDACT = {
+    CONF_PLAYNITE_WEBHOOK,
     CONF_STEAM_API_KEY,
     CONF_STEAM_ID,
     CONF_XBOX_API_KEY,

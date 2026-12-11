@@ -47,7 +47,7 @@ async def two_players(hass: HomeAssistant, alex_options: dict[str, Any] | None =
 
 
 async def test_a_second_player_is_named_and_gets_their_own_database(hass: HomeAssistant):
-    hass.config.components.update({"http", "frontend", "panel_custom", "websocket_api"})
+    hass.config.components.update({"http", "frontend", "panel_custom", "webhook", "websocket_api"})
     MockConfigEntry(domain=DOMAIN, title="GameLedger", unique_id=DOMAIN, data=DATA).add_to_hass(hass)
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
     assert result["step_id"] == "player"

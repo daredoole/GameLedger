@@ -59,10 +59,15 @@
       },
       "pc": {
         "title": "Jeux PC",
-        "description": "Choisissez une entité par jeu, allumée tant que le jeu tourne : un capteur de processus de System Monitor (par exemple `binary_sensor.system_monitor_process_eldenring_exe`), un capteur de processus HASS.Agent ou IoTLink, ou n'importe quel capteur binaire, interrupteur ou entrée. Un nombre supérieur à zéro compte comme en cours.\n\nLe jeu prend le nom de l'entité, sans les mots comme Process ou .exe ; renommez l'entité pour le changer. GameLedger compte le temps de jeu chaque minute.",
+        "description": "Choisissez une entité par jeu, allumée tant que le jeu tourne : un capteur de processus de System Monitor (par exemple `binary_sensor.system_monitor_process_eldenring_exe`), un capteur de processus HASS.Agent ou IoTLink, ou n'importe quel capteur binaire, interrupteur ou entrée. Un nombre supérieur à zéro compte comme en cours.\n\nLe jeu prend le nom de l'entité, sans les mots comme Process ou .exe ; renommez l'entité pour le changer. GameLedger compte le temps de jeu chaque minute.\n\nPlaynite peut aussi signaler ici, pour EA, Ubisoft, Battle.net, Amazon, itch.io et les émulateurs : active **Playnite signale ici**, et aucune entité n’est nécessaire.",
         "data": {
-          "pc_games": "Entités des jeux"
+          "pc_games": "Entités des jeux",
+          "playnite": "Playnite signale ici"
         }
+      },
+      "playnite": {
+        "title": "Playnite",
+        "description": "1. Installe l’[extension GameLedger pour Playnite]({addon_url}).\n2. Dans Playnite, ouvre **Extensions → Paramètres des extensions → GameLedger** et colle cette adresse :\n\n`{playnite_url}`\n\nL’adresse ne fonctionne que depuis ton réseau domestique et elle est secrète : qui la connaît peut ajouter du temps de jeu à ton historique. Playnite signale les jeux au démarrage et à l’arrêt, et le temps de jeu de chaque jeu à son ouverture. Pour une nouvelle adresse, désactive puis réactive Playnite ici."
       },
       "gog": {
         "title": "GOG (aperçu)",
@@ -131,7 +136,8 @@
       "nintendo_failed": "L'intégration Nintendo n'a pas pu indiquer le temps de jeu de cette Switch. Vérifiez que la Switch est en ligne, puis réessayez.",
       "nintendo_no_players": "Aucun joueur de cette Switch n'a encore de temps de jeu. Jouez à quelque chose dessus, puis réessayez.",
       "cannot_connect": "Impossible de joindre le service. Réessayez dans un instant.",
-      "retro_auth": "RetroAchievements n'a pas accepté ce nom d'utilisateur et cette clé d'API web. Copiez à nouveau la clé depuis vos paramètres RetroAchievements."
+      "retro_auth": "RetroAchievements n'a pas accepté ce nom d'utilisateur et cette clé d'API web. Copiez à nouveau la clé depuis vos paramètres RetroAchievements.",
+      "pc_empty": "Choisis au moins une entité de jeu, ou active Playnite."
     },
     "abort": {
       "already_configured": "GameLedger est déjà configuré.",

@@ -340,7 +340,7 @@ async def test_retro_games_become_entities(hass: HomeAssistant, deps, clock):
 
 @pytest.fixture
 def loaded(hass: HomeAssistant) -> None:
-    hass.config.components.update({"frontend", "panel_custom"})
+    hass.config.components.update({"frontend", "panel_custom", "webhook"})
 
 
 async def test_setup_step(hass: HomeAssistant, loaded):

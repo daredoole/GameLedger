@@ -261,7 +261,7 @@ async def test_gog_games_become_entities(hass: HomeAssistant, deps):
 
 @pytest.fixture
 def loaded(hass: HomeAssistant) -> None:
-    hass.config.components.update({"frontend", "panel_custom"})
+    hass.config.components.update({"frontend", "panel_custom", "webhook"})
 
 
 async def test_setup_and_reconfigure(hass: HomeAssistant, loaded):

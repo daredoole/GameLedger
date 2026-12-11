@@ -15,7 +15,21 @@ import time
 from typing import Any
 
 from . import records
-from .const import BONUS_MAX, CHORES_KEPT, EPIC, GOG, MIN_VALID_TS, NINTENDO, PC, PSN, REQUEST_WAIT, RETRO, STEAM, XBOX
+from .const import (
+    BONUS_MAX,
+    CHORES_KEPT,
+    EPIC,
+    GOG,
+    MIN_VALID_TS,
+    NINTENDO,
+    PC,
+    PLAYNITE_PREFIX,
+    PSN,
+    REQUEST_WAIT,
+    RETRO,
+    STEAM,
+    XBOX,
+)
 from .parsers import steam_art
 
 SCHEMA = """
@@ -663,6 +677,25 @@ class Store:
                 )
                 added_total += added
             return added_total
+
+    def apply_playnite(self, games: list[dict[str, Any]], ts: int) -> int:
+        """Playnite games among the PC games: names, launcher, last played and lifetime minutes.
+
+        A game's first play time is its baseline; growth after it is placed just before `ts`.
+        """
+        with self.lock:
+            for game in games:
+                key = (PC, PLAYNITE_PREFIX + game["id"].lower())
+                self.upsert_game(*key, name=game["name"], devices=[game["source"]] if game.get("source") else None)
+                if game.get("last_played"):
+                    self.run(
+                        "UPDATE games SET last_played=MAX(COALESCE(last_played,0),?) WHERE platform=? AND game_id=?",
+                        game["last_played"],
+                        *key,
+                    )
+                if game.get("minutes") is not None:
+                    self.record_total(*key, game["minutes"], ts)
+        return len(games)
 
     def apply_retro_titles(self, titles: list[dict[str, Any]]) -> int:
         """RetroAchievements games: names, icons, consoles, achievements earned and possible, and last played."""

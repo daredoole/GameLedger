@@ -224,7 +224,7 @@ async def test_setup_uses_the_xbox_integration(hass: HomeAssistant, deps, client
 
 @pytest.fixture
 def loaded(hass: HomeAssistant) -> None:
-    hass.config.components.update({"frontend", "panel_custom"})
+    hass.config.components.update({"frontend", "panel_custom", "webhook"})
 
 
 async def start_xbox(hass: HomeAssistant) -> dict[str, Any]:

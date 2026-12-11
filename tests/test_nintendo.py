@@ -182,7 +182,7 @@ async def switch_play(hass: HomeAssistant, report: dict[str, Any], clock: dict[s
 @pytest.fixture(autouse=True)
 def loaded(hass: HomeAssistant) -> None:
     """GameLedger's dependencies, marked loaded (no frontend build in tests)."""
-    hass.config.components.update({"frontend", "panel_custom"})
+    hass.config.components.update({"frontend", "panel_custom", "webhook"})
 
 
 async def flow_to_nintendo(hass: HomeAssistant) -> dict[str, Any]:

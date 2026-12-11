@@ -4,7 +4,7 @@
   "after_dependencies": ["diagnostics", "nintendo_parental_controls", "recorder", "xbox"],
   "codeowners": ["@daredoole"],
   "config_flow": true,
-  "dependencies": ["frontend", "http", "panel_custom", "websocket_api"],
+  "dependencies": ["frontend", "http", "panel_custom", "webhook", "websocket_api"],
   "documentation": "https://github.com/daredoole/GameLedger",
   "integration_type": "service",
   "iot_class": "cloud_polling",
