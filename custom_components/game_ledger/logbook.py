@@ -12,6 +12,7 @@ from .const import (
     ACHIEVEMENT_UNLOCKED,
     DOMAIN,
     MILESTONE_REACHED,
+    MONTHLY_REPORT,
     NAME,
     RECORD_BROKEN,
     SESSION_ENDED,
@@ -41,10 +42,11 @@ def describe(event: Event) -> dict[str, str]:
     data = event.data
     game = data.get("game") or "a game"
     kind = str(event.event_type).removeprefix(f"{DOMAIN}_")
-    if kind == WEEKLY_REPORT:
+    if kind in (WEEKLY_REPORT, MONTHLY_REPORT):
+        which = "weekly" if kind == WEEKLY_REPORT else "monthly"
         return {
             LOGBOOK_ENTRY_NAME: data.get("player") or NAME,
-            LOGBOOK_ENTRY_MESSAGE: f"weekly report: {duration(data.get('minutes'))} of play",
+            LOGBOOK_ENTRY_MESSAGE: f"{which} report: {duration(data.get('minutes'))} of play",
         }
     if kind in (RECORD_BROKEN, MILESTONE_REACHED):
         return {LOGBOOK_ENTRY_NAME: data.get("platform_name") or NAME, LOGBOOK_ENTRY_MESSAGE: achievement(kind, data)}
@@ -94,6 +96,14 @@ def async_describe_events(
     hass: HomeAssistant,
     async_describe_event: Callable[[str, str, Callable[[Event], dict[str, str]]], None],
 ) -> None:
-    """Describe session, achievement, weekly report, record and milestone events."""
-    for kind in (SESSION_STARTED, SESSION_ENDED, ACHIEVEMENT_UNLOCKED, WEEKLY_REPORT, RECORD_BROKEN, MILESTONE_REACHED):
+    """Describe session, achievement, report, record and milestone events."""
+    for kind in (
+        SESSION_STARTED,
+        SESSION_ENDED,
+        ACHIEVEMENT_UNLOCKED,
+        WEEKLY_REPORT,
+        MONTHLY_REPORT,
+        RECORD_BROKEN,
+        MILESTONE_REACHED,
+    ):
         async_describe_event(DOMAIN, f"{DOMAIN}_{kind}", describe)

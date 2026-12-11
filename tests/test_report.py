@@ -249,7 +249,7 @@ async def test_the_action_returns_any_players_week(hass: HomeAssistant, deps, cl
         await hass.services.async_call(DOMAIN, WEEKLY_REPORT, {}, blocking=True, return_response=True)
 
 
-NEW_OVERALL = ["record_broken", "milestone_reached"]
+NEW_OVERALL = ["monthly_report", "record_broken", "milestone_reached"]
 
 
 async def test_the_overall_device_offers_the_report_trigger(hass: HomeAssistant, deps, clients):

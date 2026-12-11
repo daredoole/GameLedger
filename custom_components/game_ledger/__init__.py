@@ -42,6 +42,7 @@ from .const import (
     DOMAIN,
     EPIC,
     GOG,
+    MONTHLY_REPORT,
     NINTENDO,
     PC,
     PSN,
@@ -54,7 +55,7 @@ from .coordinator import GameLedgerCoordinator
 from .intents import async_remove_intents, async_setup_intents
 from .ledger import Ledger
 from .panel import async_register_cards, async_register_panel, async_unregister_cards, async_unregister_panel
-from .report import async_build, async_send_weekly
+from .report import async_build, async_build_month, async_send_monthly, async_send_weekly
 from .statistics import STATISTICS_MINUTE, async_update_statistics
 from .store import Store
 from .websocket_api import async_register_commands
@@ -79,6 +80,12 @@ REPORT_SCHEMA = vol.Schema(
         vol.Optional("weeks_ago", default=1): vol.All(vol.Coerce(int), vol.Range(min=0, max=52)),
     }
 )
+MONTH_SCHEMA = vol.Schema(
+    {
+        vol.Optional("config_entry_id"): vol.All(str, vol.Length(min=1, max=64)),
+        vol.Optional("months_ago", default=1): vol.All(vol.Coerce(int), vol.Range(min=0, max=24)),
+    }
+)
 
 
 @dataclass
@@ -98,16 +105,25 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Register the panel's websocket commands and the weekly report action."""
     async_register_commands(hass)
 
-    async def weekly_report(call: ServiceCall) -> ServiceResponse:
+    def loaded(call: ServiceCall) -> GameLedgerConfigEntry:
         entries = hass.config_entries.async_loaded_entries(DOMAIN)
         wanted = call.data.get("config_entry_id")
         entry = next((e for e in entries if e.entry_id == wanted), None) if wanted else next(iter(entries), None)
         if entry is None:
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="not_loaded")
-        return await async_build(hass, entry, call.data["weeks_ago"])
+        return entry
+
+    async def weekly_report(call: ServiceCall) -> ServiceResponse:
+        return await async_build(hass, loaded(call), call.data["weeks_ago"])
+
+    async def monthly_report(call: ServiceCall) -> ServiceResponse:
+        return await async_build_month(hass, loaded(call), call.data["months_ago"])
 
     hass.services.async_register(
         DOMAIN, WEEKLY_REPORT, weekly_report, schema=REPORT_SCHEMA, supports_response=SupportsResponse.ONLY
+    )
+    hass.services.async_register(
+        DOMAIN, MONTHLY_REPORT, monthly_report, schema=MONTH_SCHEMA, supports_response=SupportsResponse.ONLY
     )
     return True
 
@@ -162,6 +178,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: GameLedgerConfigEntry) -
 
         async def weekly(now: datetime) -> None:
             await async_send_weekly(hass, entry, now)
+            await async_send_monthly(hass, entry, now)
 
         entry.async_on_unload(async_track_time_change(hass, weekly, hour=REPORT_HOUR, minute=0, second=0))
     entry.async_create_background_task(hass, tick(), "GameLedger first sync")

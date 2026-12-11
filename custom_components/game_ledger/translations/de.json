@@ -206,7 +206,8 @@
       "achievement_unlocked": "Ein Erfolg oder eine Trophäe wurde freigeschaltet",
       "weekly_report": "Der Wochenbericht ist fertig",
       "record_broken": "Ein persönlicher Rekord wird gebrochen",
-      "milestone_reached": "Ein Meilenstein wird erreicht"
+      "milestone_reached": "Ein Meilenstein wird erreicht",
+      "monthly_report": "Der Monatsbericht ist fertig"
     }
   },
   "services": {
@@ -221,6 +222,20 @@
         "weeks_ago": {
           "name": "Wochen zurück",
           "description": "1 ist letzte Woche (Montag bis Sonntag), 0 ist die laufende Woche."
+        }
+      }
+    },
+    "monthly_report": {
+      "name": "Monatsbericht",
+      "description": "Fasst einen Kalendermonat zusammen: Spielzeit und Vergleich mit dem Vormonat, Plattformen, meistgespielte Spiele, aktivster Tag, längste Sitzung, Erfolge und erstmals gespielte Spiele, mit fertigem Titel und Text für eine Benachrichtigung.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Spieler",
+          "description": "Der Haushaltsspieler. Leer lassen für den ersten."
+        },
+        "months_ago": {
+          "name": "Monate zurück",
+          "description": "1 ist der letzte Monat, 0 der laufende Monat bisher."
         }
       }
     }
