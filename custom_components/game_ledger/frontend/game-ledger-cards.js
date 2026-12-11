@@ -14,7 +14,139 @@ const PLATFORMS = [
 ];
 const NAME = Object.fromEntries(PLATFORMS.map(([k, n]) => [k, n]));
 const REFRESH_MS = 60000;
-const fmtInt = (n) => Math.round(n).toLocaleString();
+// Text in the dashboard's language: German, Spanish and French, English otherwise.
+// Keys are the English text; {name} marks a value. tests/test_card_translations.py keeps them complete.
+const TEXT = /* translations */ {
+  "de": {
+    "Title": "Titel",
+    "Player (leave empty for the first)": "Spieler (leer lassen für den ersten)",
+    "Days": "Tage",
+    "just now": "gerade eben",
+    "{n} min ago": "vor {n} Min.",
+    "{n} h ago": "vor {n} Std.",
+    "{n} days ago": "vor {n} Tagen",
+    "Daily limit reached": "Tageslimit erreicht",
+    "{time} left today": "heute noch {time}",
+    "of {time}": "von {time}",
+    "Play time used today": "Heute genutzte Spielzeit",
+    "GameLedger isn't set up for this player.": "GameLedger ist für diesen Spieler nicht eingerichtet.",
+    "Couldn't load GameLedger.": "GameLedger konnte nicht geladen werden.",
+    "Nothing played yet.": "Noch nichts gespielt.",
+    "Playing on {platform} · {time}": "Spielt auf {platform} · {time}",
+    "Last played on {platform} · {ago}": "Zuletzt gespielt auf {platform} · {ago}",
+    "Unknown game": "Unbekanntes Spiel",
+    "this week": "diese Woche",
+    "last {n} days": "letzte {n} Tage",
+    "{label} on {platform}": "{label} auf {platform}",
+    "Same as the period before": "Gleich wie im Zeitraum davor",
+    "{time} vs the period before": "{time} gegenüber dem Zeitraum davor",
+    "Play time per day, {label}": "Spielzeit pro Tag, {label}",
+    "{n} days": "{n} Tage",
+    "Player": "Spieler",
+    "Level {n}": "Stufe {n}",
+    "{played} of {games} games played": "{played} von {games} Spielen gespielt",
+    "Today": "Heute",
+    "Last 7 days": "Letzte 7 Tage",
+    "Lifetime": "Insgesamt",
+    "Achievements": "Erfolge",
+    "Playing {game} on {platform}": "Spielt {game} auf {platform}",
+    "a game": "ein Spiel",
+    "GameLedger: now playing": "GameLedger: Läuft gerade",
+    "What you're playing right now, or last played, with today's time left.": "Was du gerade spielst oder zuletzt gespielt hast, mit der heute verbleibenden Zeit.",
+    "GameLedger: play time per day": "GameLedger: Spielzeit pro Tag",
+    "Play time per day for the last 7, 14 or 30 days, by platform.": "Spielzeit pro Tag der letzten 7, 14 oder 30 Tage, nach Plattform.",
+    "GameLedger: gamer card": "GameLedger: Spielerkarte",
+    "Your profile, play time, achievements and today's limit at a glance.": "Dein Profil, deine Spielzeit, Erfolge und das heutige Limit auf einen Blick."
+  },
+  "es": {
+    "Title": "Título",
+    "Player (leave empty for the first)": "Jugador (déjalo vacío para el primero)",
+    "Days": "Días",
+    "just now": "justo ahora",
+    "{n} min ago": "hace {n} min",
+    "{n} h ago": "hace {n} h",
+    "{n} days ago": "hace {n} días",
+    "Daily limit reached": "Límite diario alcanzado",
+    "{time} left today": "quedan {time} hoy",
+    "of {time}": "de {time}",
+    "Play time used today": "Tiempo de juego usado hoy",
+    "GameLedger isn't set up for this player.": "GameLedger no está configurado para este jugador.",
+    "Couldn't load GameLedger.": "No se pudo cargar GameLedger.",
+    "Nothing played yet.": "Aún no has jugado a nada.",
+    "Playing on {platform} · {time}": "Jugando en {platform} · {time}",
+    "Last played on {platform} · {ago}": "Última partida en {platform} · {ago}",
+    "Unknown game": "Juego desconocido",
+    "this week": "esta semana",
+    "last {n} days": "últimos {n} días",
+    "{label} on {platform}": "{label} en {platform}",
+    "Same as the period before": "Igual que el periodo anterior",
+    "{time} vs the period before": "{time} frente al periodo anterior",
+    "Play time per day, {label}": "Tiempo de juego por día, {label}",
+    "{n} days": "{n} días",
+    "Player": "Jugador",
+    "Level {n}": "Nivel {n}",
+    "{played} of {games} games played": "{played} de {games} juegos jugados",
+    "Today": "Hoy",
+    "Last 7 days": "Últimos 7 días",
+    "Lifetime": "Total",
+    "Achievements": "Logros",
+    "Playing {game} on {platform}": "Jugando a {game} en {platform}",
+    "a game": "un juego",
+    "GameLedger: now playing": "GameLedger: jugando ahora",
+    "What you're playing right now, or last played, with today's time left.": "Lo que juegas ahora o jugaste por última vez, con el tiempo que te queda hoy.",
+    "GameLedger: play time per day": "GameLedger: tiempo de juego por día",
+    "Play time per day for the last 7, 14 or 30 days, by platform.": "Tiempo de juego por día de los últimos 7, 14 o 30 días, por plataforma.",
+    "GameLedger: gamer card": "GameLedger: tarjeta de jugador",
+    "Your profile, play time, achievements and today's limit at a glance.": "Tu perfil, tiempo de juego, logros y el límite de hoy de un vistazo."
+  },
+  "fr": {
+    "Title": "Titre",
+    "Player (leave empty for the first)": "Joueur (laisser vide pour le premier)",
+    "Days": "Jours",
+    "just now": "à l’instant",
+    "{n} min ago": "il y a {n} min",
+    "{n} h ago": "il y a {n} h",
+    "{n} days ago": "il y a {n} jours",
+    "Daily limit reached": "Limite quotidienne atteinte",
+    "{time} left today": "encore {time} aujourd’hui",
+    "of {time}": "sur {time}",
+    "Play time used today": "Temps de jeu utilisé aujourd’hui",
+    "GameLedger isn't set up for this player.": "GameLedger n’est pas configuré pour ce joueur.",
+    "Couldn't load GameLedger.": "Impossible de charger GameLedger.",
+    "Nothing played yet.": "Rien joué pour l’instant.",
+    "Playing on {platform} · {time}": "En jeu sur {platform} · {time}",
+    "Last played on {platform} · {ago}": "Dernière partie sur {platform} · {ago}",
+    "Unknown game": "Jeu inconnu",
+    "this week": "cette semaine",
+    "last {n} days": "{n} derniers jours",
+    "{label} on {platform}": "{label} sur {platform}",
+    "Same as the period before": "Comme la période précédente",
+    "{time} vs the period before": "{time} par rapport à la période précédente",
+    "Play time per day, {label}": "Temps de jeu par jour, {label}",
+    "{n} days": "{n} jours",
+    "Player": "Joueur",
+    "Level {n}": "Niveau {n}",
+    "{played} of {games} games played": "{played} jeux joués sur {games}",
+    "Today": "Aujourd’hui",
+    "Last 7 days": "7 derniers jours",
+    "Lifetime": "Au total",
+    "Achievements": "Succès",
+    "Playing {game} on {platform}": "Joue à {game} sur {platform}",
+    "a game": "un jeu",
+    "GameLedger: now playing": "GameLedger : en cours",
+    "What you're playing right now, or last played, with today's time left.": "Ce que vous jouez en ce moment, ou la dernière partie, avec le temps restant aujourd’hui.",
+    "GameLedger: play time per day": "GameLedger : temps de jeu par jour",
+    "Play time per day for the last 7, 14 or 30 days, by platform.": "Temps de jeu par jour sur les 7, 14 ou 30 derniers jours, par plateforme.",
+    "GameLedger: gamer card": "GameLedger : carte de joueur",
+    "Your profile, play time, achievements and today's limit at a glance.": "Votre profil, votre temps de jeu, vos succès et la limite du jour en un coup d’œil."
+  }
+} /* end translations */;
+let LANG = String(document.documentElement.lang || "en");
+function t(key, vars = {}) {
+  const text = (TEXT[LANG.split("-")[0]] || {})[key] || key;
+  return text.replace(/\{(\w+)\}/g, (_, k) => vars[k]);
+}
+const fmtInt = (n) => Math.round(n).toLocaleString(LANG);
 const LABELS = { title: "Title", entry_id: "Player (leave empty for the first)", days: "Days" };
 
 /** Images may come from https, Home Assistant itself or an inline image. */
@@ -55,10 +187,10 @@ function lastDays(n, summary) {
 /** "just now", "5 min ago", "3 h ago", "2 days ago". */
 function ago(seconds) {
   const s = Math.max(0, seconds);
-  if (s < 90) return "just now";
-  if (s < 5400) return `${Math.round(s / 60)} min ago`;
-  if (s < 129600) return `${Math.round(s / 3600)} h ago`;
-  return `${Math.round(s / 86400)} days ago`;
+  if (s < 90) return t("just now");
+  if (s < 5400) return t("{n} min ago", { n: Math.round(s / 60) });
+  if (s < 129600) return t("{n} h ago", { n: Math.round(s / 3600) });
+  return t("{n} days ago", { n: Math.round(s / 86400) });
 }
 
 
@@ -84,17 +216,17 @@ function cover(game, platform) {
 function meter(st) {
   if (!st || !st.limit) return null;
   const used = Math.min(1, st.today / st.limit);
-  const label = st.over_limit ? "Daily limit reached" : `${duration(st.remaining)} left today`;
+  const label = st.over_limit ? t("Daily limit reached") : t("{time} left today", { time: duration(st.remaining) });
   return h(
     "div",
     { class: `meter${st.over_limit ? " over" : ""}` },
-    h("div", { class: "meter-text" }, h("span", {}, label), h("span", { class: "dim" }, `of ${duration(st.limit)}`)),
+    h("div", { class: "meter-text" }, h("span", {}, label), h("span", { class: "dim" }, t("of {time}", { time: duration(st.limit) }))),
     h(
       "div",
       {
         class: "track",
         role: "progressbar",
-        "aria-label": "Play time used today",
+        "aria-label": t("Play time used today"),
         "aria-valuemin": 0,
         "aria-valuemax": st.limit,
         "aria-valuenow": Math.round(st.today),
@@ -178,7 +310,7 @@ class LedgerCard extends HTMLElement {
         { name: "title", selector: { text: {} } },
         { name: "entry_id", selector: { config_entry: { integration: "game_ledger" } } },
       ],
-      computeLabel: (s) => LABELS[s.name],
+      computeLabel: (s) => t(LABELS[s.name]),
     };
   }
 
@@ -194,6 +326,7 @@ class LedgerCard extends HTMLElement {
 
   set hass(hass) {
     this._hass = hass;
+    LANG = String((hass.locale && hass.locale.language) || hass.language || LANG);
     this._kick();
   }
 
@@ -229,7 +362,7 @@ class LedgerCard extends HTMLElement {
       body = h(
         "div",
         { class: "empty" },
-        err && err.code === "not_loaded" ? "GameLedger isn't set up for this player." : "Couldn't load GameLedger.",
+        err && err.code === "not_loaded" ? t("GameLedger isn't set up for this player.") : t("Couldn't load GameLedger."),
       );
     }
     if (seq !== this._seq) return; // a newer load (new settings) has started
@@ -250,16 +383,16 @@ class NowPlayingCard extends LedgerCard {
   render({ summary, games }) {
     const live = summary.live[0];
     const shown = live || summary.last;
-    if (!shown) return h("div", { class: "empty" }, "Nothing played yet.");
+    if (!shown) return h("div", { class: "empty" }, t("Nothing played yet."));
     const game = games.find((g) => g.platform === shown.platform && g.id === shown.game_id);
     const status = live
       ? h(
           "div",
           { class: "status" },
           h("i", { class: "live", "aria-hidden": "true" }),
-          `Playing on ${NAME[live.platform]} · ${duration((summary.now - live.start) / 60)}`,
+          t("Playing on {platform} · {time}", { platform: NAME[live.platform], time: duration((summary.now - live.start) / 60) }),
         )
-      : h("div", { class: "status" }, `Last played on ${NAME[shown.platform]} · ${ago(summary.now - shown.last_played)}`);
+      : h("div", { class: "status" }, t("Last played on {platform} · {ago}", { platform: NAME[shown.platform], ago: ago(summary.now - shown.last_played) }));
     return h(
       "div",
       {},
@@ -267,7 +400,7 @@ class NowPlayingCard extends LedgerCard {
         "div",
         { class: "row" },
         cover(game || { name: shown.name }, shown.platform),
-        h("div", {}, h("div", { class: "game" }, shown.name || "Unknown game"), status),
+        h("div", {}, h("div", { class: "game" }, shown.name || t("Unknown game")), status),
       ),
       meter(summary.screen_time),
     );
@@ -291,9 +424,9 @@ class WeekCard extends LedgerCard {
         select: {
           mode: "dropdown",
           options: [
-            { value: "7", label: "7 days" },
-            { value: "14", label: "14 days" },
-            { value: "30", label: "30 days" },
+            { value: "7", label: t("{n} days", { n: 7 }) },
+            { value: "14", label: t("{n} days", { n: 14 }) },
+            { value: "30", label: t("{n} days", { n: 30 }) },
           ],
         },
       },
@@ -323,14 +456,15 @@ class WeekCard extends LedgerCard {
     const total = shown.reduce((t, k) => t + sum(k), 0);
     const before = keys.slice(0, n).reduce((t, k) => t + sum(k), 0);
     const used = PLATFORMS.filter(([p]) => shown.some((k) => per.get(k)[p] > 0));
-    const label = (n === 7 ? "this week" : `last ${n} days`) + (used.length === 1 ? ` on ${used[0][1]}` : "");
+    const period = n === 7 ? t("this week") : t("last {n} days", { n });
+    const label = used.length === 1 ? t("{label} on {platform}", { label: period, platform: used[0][1] }) : period;
     const diff = total - before;
     const delta =
       before > 0 || total > 0
         ? h(
             "span",
             { class: "delta dim" },
-            Math.abs(diff) < 1 ? "Same as the period before" : `${diff > 0 ? "▲" : "▼"} ${duration(Math.abs(diff))} vs the period before`,
+            Math.abs(diff) < 1 ? t("Same as the period before") : `${diff > 0 ? "▲" : "▼"} ${t("{time} vs the period before", { time: duration(Math.abs(diff)) })}`,
           )
         : null;
 
@@ -338,7 +472,7 @@ class WeekCard extends LedgerCard {
     const slot = (W - 2) / n;
     const bw = Math.max(4, Math.min(28, slot * 0.62));
     const tip = h("div", { class: "tip", hidden: true, role: "tooltip" });
-    const svg = h("svg:svg", { viewBox: `0 0 ${W} ${H + PAD}`, role: "group", "aria-label": `Play time per day, ${label}` });
+    const svg = h("svg:svg", { viewBox: `0 0 ${W} ${H + PAD}`, role: "group", "aria-label": t("Play time per day, {label}", { label }) });
     svg.append(h("svg:line", { class: "base", x1: 0, x2: W, y1: H + 0.5, y2: H + 0.5 }));
     const every = n === 7 ? 1 : n === 14 ? 2 : 5;
     shown.forEach((k, i) => {
@@ -357,8 +491,8 @@ class WeekCard extends LedgerCard {
         y = top;
       });
       const date = new Date(`${k}T12:00:00`);
-      const day = date.toLocaleDateString(undefined, { weekday: "short" });
-      const long = date.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+      const day = date.toLocaleDateString(LANG, { weekday: "short" });
+      const long = date.toLocaleDateString(LANG, { weekday: "short", month: "short", day: "numeric" });
       if (i % every === 0 || i === n - 1) {
         svg.append(
           h("svg:text", { class: "axis", x: cx, y: H + 14, "text-anchor": "middle" }, n === 7 ? day : String(date.getDate())),
@@ -403,7 +537,7 @@ class WeekCard extends LedgerCard {
     const table = h(
       "table",
       { class: "sr" },
-      h("caption", {}, `Play time per day, ${label}`),
+      h("caption", {}, t("Play time per day, {label}", { label })),
       ...shown.map((k) => h("tr", {}, h("th", { scope: "row" }, k), h("td", {}, duration(sum(k))))),
     );
     return h(
@@ -443,19 +577,19 @@ class GamerCard extends LedgerCard {
     const me = profiles.find((p) => safeUrl(p.avatar_url)) || profiles[0];
     // With one player the entry title is just "GameLedger": use the gaming profile's name instead.
     const player = summary.players.length > 1 && summary.players.find((p) => p.entry_id === summary.player);
-    const name = (player && player.name) || (me && me.name) || "Player";
+    const name = (player && player.name) || (me && me.name) || t("Player");
     const avatar =
       me && safeUrl(me.avatar_url) ? h("img", { class: "avatar", src: me.avatar_url, alt: "" }) : h("div", { class: "avatar" });
     if (avatar.tagName === "IMG") avatar.addEventListener("error", () => avatar.replaceWith(h("div", { class: "avatar" })));
     const chips = PLATFORMS.filter(([p]) => summary.configured[p]).map(([p, label, color]) => {
       const score = summary.profiles[p] && summary.profiles[p].score;
-      const extra = score ? (p === "xbox" ? ` · ${fmtInt(score)} G` : p === "psn" ? ` · Level ${fmtInt(score)}` : "") : "";
+      const extra = score ? (p === "xbox" ? ` · ${fmtInt(score)} G` : p === "psn" ? ` · ${t("Level {n}", { n: fmtInt(score) })}` : "") : "";
       return h("span", { class: "chip" }, h("i", { style: `background:${color}` }), label + extra);
     });
     const today = summary.screen_time ? summary.screen_time.today : 0;
     const days = new Set(lastDays(7, summary));
     const week = daily.filter((r) => !r.est && days.has(r.day)).reduce((t, r) => t + r.minutes, 0);
-    const t = summary.totals;
+    const tot = summary.totals;
     const stat = (value, label) => h("div", { class: "stat" }, h("b", {}, value), h("span", {}, label));
     const live = summary.live[0];
     return h(
@@ -469,24 +603,24 @@ class GamerCard extends LedgerCard {
           "div",
           {},
           h("div", { class: "name" }, name),
-          h("div", { class: "sub dim" }, `${fmtInt(t.played)} of ${fmtInt(t.games)} games played`),
+          h("div", { class: "sub dim" }, t("{played} of {games} games played", { played: fmtInt(tot.played), games: fmtInt(tot.games) })),
           h("div", { class: "chips" }, chips),
         ),
       ),
       h(
         "div",
         { class: "stats" },
-        stat(short(today), "Today"),
-        stat(short(week), "Last 7 days"),
-        stat(short(t.minutes), "Lifetime"),
-        stat(fmtInt(t.achievements), "Achievements"),
+        stat(short(today), t("Today")),
+        stat(short(week), t("Last 7 days")),
+        stat(short(tot.minutes), t("Lifetime")),
+        stat(fmtInt(tot.achievements), t("Achievements")),
       ),
       live
         ? h(
             "div",
             { class: "now" },
             h("i", { class: "live", "aria-hidden": "true" }),
-            `Playing ${live.name || "a game"} on ${NAME[live.platform]}`,
+            t("Playing {game} on {platform}", { game: live.name || t("a game"), platform: NAME[live.platform] }),
           )
         : null,
       meter(summary.screen_time),
@@ -503,5 +637,5 @@ window.customCards = window.customCards || [];
 for (const [tag, cls, name, description] of CARDS) {
   if (customElements.get(tag)) continue;
   customElements.define(tag, cls);
-  window.customCards.push({ type: tag, name, description, preview: true, documentationURL: "https://github.com/daredoole/GameLedger#dashboard-cards" });
+  window.customCards.push({ type: tag, name: t(name), description: t(description), preview: true, documentationURL: "https://github.com/daredoole/GameLedger#dashboard-cards" });
 }

@@ -21,6 +21,8 @@ window.hass = {
     return cfg.data[kind];
   },
 };
+if ("lang" in cfg) document.documentElement.lang = cfg.lang; // the dashboard's language before any card loads
+Object.assign(window.hass, cfg.hass || {}); // language or locale, as Home Assistant gives them
 window.mountCard = (tag, config, where = "#cards") => {
   const el = document.createElement(tag);
   el.setConfig(config);
