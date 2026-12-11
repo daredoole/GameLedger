@@ -341,9 +341,9 @@ automation:
 
 ## Playnite
 
-[Playnite](https://playnite.link/) is a free Windows launcher that brings EA, Ubisoft, Battle.net, Amazon, itch.io, emulators and other libraries into one place. Its GameLedger add-on reports to Home Assistant, and the games join the PC games account.
+[Playnite](https://playnite.link/) is a free Windows launcher that brings EA, Ubisoft, Battle.net, Amazon, itch.io, emulators and other libraries into one place. It reports to Home Assistant (a GameLedger add-on for it is planned), and the games join the PC games account.
 
-1. In GameLedger, reconfigure (or add) **PC games** and turn on **Playnite reports here**. The next screen shows an address.
+1. In GameLedger, reconfigure (or add) **PC games** and turn on **Playnite reports here**. The next screen shows an address. If it starts with `/api/webhook/`, Home Assistant does not know its own local address: put it in front, such as `https://homeassistant.local:8123/api/webhook/…`. Use your HTTPS address if Home Assistant has one: over plain HTTP, anyone watching your home network could read the secret id.
 2. Report to that address. The GameLedger add-on for Playnite is on the [roadmap](docs/ROADMAP.md); until it is out, anything that can send a web request (a Playnite script extension, a scheduled task) can report with the format below.
 
 The address works only from your home network and is a secret: anyone with it can add play to your history. To get a new one, turn Playnite off and on again in the PC games step.
