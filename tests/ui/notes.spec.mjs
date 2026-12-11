@@ -36,6 +36,9 @@ test("status, rating, price and notes save as they change and come back when reo
   });
 
   await page.keyboard.press("Escape");
+  const tile = page.locator("#library .tile", { hasText: "Starfall Tactics" });
+  await expect(tile.locator(".lp")).toContainText("Playing");
+  await expect(tile).toBeFocused();
   await openGame(page, "Starfall Tactics");
   await expect(section(page).getByLabel("Status")).toHaveValue("playing");
   await expect(section(page).getByLabel("Price paid")).toHaveValue("29");
@@ -97,5 +100,31 @@ test("notes are text, never markup", async ({ page }) => {
   await expect(section(page).getByLabel("Notes")).toHaveValue(xss);
   expect(await page.evaluate(() => window.pwned)).toBeUndefined();
   await expect(section(page).locator("img")).toHaveCount(0);
+  await noErrors(page);
+});
+
+test("a status edit updates the filtered list on return and keeps focus when the game drops out", async ({ page }) => {
+  await open(page);
+  await page.fill("#q", "Starfall Tactics");
+  await page.selectOption("#status", "none");
+  await openGame(page, "Starfall Tactics");
+  await section(page).getByLabel("Status").selectOption("Playing");
+  await expect(status(page)).toHaveText("Saved");
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".lib-empty button")).toBeFocused();
+  await page.selectOption("#status", "playing");
+  await expect(page.locator("#library .lp")).toContainText("Playing");
+  await noErrors(page);
+});
+
+test("a slow status save updates the library even after leaving the page", async ({ page }) => {
+  await open(page, { delay: { set_notes: 1500 } });
+  await openGame(page, "Starfall Tactics");
+  await section(page).getByLabel("Status").selectOption("Playing");
+  await page.keyboard.press("Escape");
+  await page.locator("#q").focus();
+  await page.clock.fastForward(1600);
+  await expect(page.locator("#library .tile", { hasText: "Starfall Tactics" }).locator(".lp")).toContainText("Playing");
+  await expect(page.locator("#q")).toBeFocused();
   await noErrors(page);
 });

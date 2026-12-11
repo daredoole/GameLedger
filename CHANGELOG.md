@@ -8,9 +8,17 @@ All notable changes to GameLedger are listed here. The format follows
 
 ### Added
 
+- Zoom, pan and expand play time, achievements, the calendar, hourly activity and individual game histories. Chart controls work with a keyboard and on touchscreens.
+
+- Game details link to the stores for each tracked copy. When a product page is unavailable, a labeled search opens the matching store with the game title filled in.
+
 - A [documentation site](https://daredoole.github.io/GameLedger/) with a demo: the Games page running in your browser on made-up play history, in English, German, Spanish or French. It is rebuilt from each release, so the demo matches what HACS installs.
 
 ### Changed
+
+- Browse game pages in your filtered Library order. Grid and list views show platform, play time and progress on desktop and mobile. Game pages bring play history and notes together and add shortcuts to notes and achievements.
+
+- The Games page puts the current game and play trends up front. Jump straight to Activity, Library or Friends and open the featured game from the keyboard.
 
 - The icon and logo are trimmed to the artwork, as Home Assistant's brand rules ask, so they show larger and sharper in Settings and the Marketplace.
 

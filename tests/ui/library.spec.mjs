@@ -179,3 +179,56 @@ test("show more loads the next games by keyboard or pointer", async ({ page }) =
   await expect(tiles(page)).toHaveCount(100);
   await noErrors(page);
 });
+
+test("game pages follow the filtered list and leave one way back to the selected row", async ({ page }) => {
+  await open(page, { route: "" });
+  await page.click('#f-platform button:text-is("Steam")');
+  await page.selectOption("#sort", "name");
+  await page.click('#view button:text-is("List")');
+  const order = await names(page).allTextContents();
+  expect(order.length).toBeGreaterThan(2);
+  await tiles(page).first().press("Enter");
+  const modal = page.locator("#modal");
+  const prev = modal.locator(".step-prev"), next = modal.locator(".step-next");
+  await expect(prev).toBeDisabled();
+  for (const [i, name] of order.entries()) {
+    if (i) await next.press("Enter");
+    await expect(modal.locator("h2")).toHaveText(name);
+    await expect(modal.locator(".library-step span")).toHaveText((i + 1) + " / " + order.length);
+    if (i) await expect(i === order.length - 1 ? prev : next).toBeFocused();
+  }
+  await expect(next).toBeDisabled();
+  await prev.press("Enter");
+  await expect(modal.locator("h2")).toHaveText(order.at(-2));
+  expect(await page.evaluate(() => window.navigations.map(n => n.replace))).toEqual([false, ...order.map(() => true)]);
+  const bar = modal.locator(".game-bar");
+  await bar.getByRole("button", { name: "Achievements", exact: true }).click();
+  await expect(modal.locator('.m-body > div[tabindex="-1"]')).toBeFocused();
+  await expect(bar).toBeInViewport();
+  await bar.getByRole("button", { name: "Your notes" }).click();
+  await expect(modal.locator(".your-notes")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect.poll(() => page.evaluate(() => window.navigations.at(-1))).toEqual({ back: true, path: "" });
+  await expect(tiles(page).first()).toBeFocused();
+  await expect(names(page)).toHaveText(order);
+  await noErrors(page);
+});
+
+test("a single result keeps its details at phone width even without artwork", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  await open(page, { data: library });
+  await page.fill("#q", "zed playing");
+  await expect(tiles(page)).toHaveCount(1);
+  await expect(tiles(page).locator(".fallback")).toBeVisible();
+  await page.click('#view button:text-is("List")');
+  await expect(tiles(page).locator(".lc")).toHaveText("20%");
+  await expect(tiles(page).locator(".ls")).toHaveText("Playing");
+  await tiles(page).click();
+  await expect(page.locator("#modal h2")).toHaveText("Zed Playing");
+  await expect(page.locator("#modal .library-step")).toHaveCount(0);
+  await expect(page.locator("#modal .game-bar .jump")).toHaveCount(1);
+  for (const area of ["#library", "#modal .game-detail", "#modal .game-bar"]) {
+    expect(await page.locator(area).evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  }
+  await noErrors(page);
+});

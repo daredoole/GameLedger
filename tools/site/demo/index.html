@@ -8,16 +8,22 @@
 <link rel="icon" href="../images/brand/mark.svg" type="image/svg+xml">
 <style>
   body{margin:0}
-  .demo-bar{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:8px 16px;
-    background:#1f2430;color:#e8eaf0;font:14px/1.4 system-ui,sans-serif;border-bottom:1px solid #2e3442}
+  .demo-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:5px max(3.6vw,calc((100% - 1400px)/2));
+    background:#101218;color:#c5c9d7;font:12px/1.4 system-ui,sans-serif;border-bottom:1px solid #ffffff12}
   .demo-bar a{color:#9cc4ff}
   .demo-bar label{margin-left:auto;display:flex;align-items:center;gap:6px}
   .demo-bar select{font:inherit;background:#12151c;color:inherit;border:1px solid #3a4152;border-radius:6px;padding:2px 6px}
+  @media(max-width:550px){
+    .demo-bar{gap:6px}
+    .demo-bar label{font-size:0}
+    .demo-bar select{font-size:12px}
+    .demo-bar a{display:none}
+  }
 </style>
 </head>
 <body>
 <div class="demo-bar" role="note">
-  <span><b>Demo</b>: made-up play history, nothing is saved. <a href="../">About GameLedger</a></span>
+  <span><b>Demo</b> · Fictional data · Read only</span> <a href="../">About GameLedger</a>
   <label>Language
     <select id="lang" aria-label="Language">
       <option value="en">English</option><option value="de">Deutsch</option><option value="es">Español</option><option value="fr">Français</option>
@@ -38,6 +44,45 @@ select.addEventListener("change", () => {
 });
 
 const demo = await (await fetch("demo.json")).json();
+// A second, unplayed copy lets visitors compare platforms and try both store links.
+const secondCopy = { platform: "xbox", id: "STARX", name: "Starfall Tactics", minutes: 0, genres: [], hero: [] };
+demo.games.push(secondCopy);
+demo.game["xbox/STARX"] = { game: secondCopy, achievements: [], daily: [], sessions: [] };
+
+// Artwork belongs to the fictional catalog only. Match by game ID across list and detail responses.
+const covers = [
+  "1A2B3C4D", "900001", "Lighthouse", "2B3C4D5E",
+  "PPSA10001", "900002", "900003", "Quarry",
+  "900004", "3C4D5E6F", "CUSA20002", "PPSA10003",
+];
+for (const game of demo.games) {
+  // Fictional app IDs can coincide with real products. Offer name searches only.
+  game.sample = true;
+  const index = covers.indexOf(game.id === "STARX" ? "900001" : game.id);
+  if (index < 0) continue;
+  const file = String(index).padStart(2, "0");
+  game.cover = [new URL(`../images/demo/cover-${file}.webp`, location.href).href];
+  const banner = index === 1 ? "starfall" : "scene-" + file;
+  game.hero = [new URL(`../images/demo/${banner}.webp`, location.href).href];
+  const detail = demo.game[`${game.platform}/${game.id}`];
+  if (detail) Object.assign(detail.game, { sample: true, cover: game.cover, hero: game.hero });
+}
+// Keep the gallery local and remove placeholder links to example.com.
+const starfall = demo.details["steam/900001"];
+starfall.details.screenshots = [0, 1, 2, 3].map(index => {
+  const url = new URL(`../images/demo/starfall-${index}.webp`, location.href).href;
+  return { thumb: url, full: url };
+});
+starfall.details.description = "Command a fleet across a collapsing star cluster in turn-based battles.";
+starfall.details.website = null;
+starfall.details.score_url = null;
+for (const item of starfall.news) item.url = null;
+demo.details["xbox/STARX"] = { details: starfall.details, news: null };
+
+// Use the fictional covers for profile pictures in the demo.
+for (const [platform, file] of Object.entries({ steam: "01", xbox: "00", psn: "04", epic: "02" })) {
+  demo.summary.profiles[platform].avatar_url = new URL(`../images/demo/cover-${file}.webp`, location.href).href;
+}
 const NOT_SAVED = { code: "demo", message: "the demo does not save changes" };
 const WRITES = new Set(["set_notes", "set_avatar", "set_options", "import_steam_log", "import_history", "request_time"]);
 const OPTIONS = {
@@ -64,6 +109,14 @@ function answer(msg) {
 await import("./game-ledger-panel.js");
 const panel = document.createElement("game-ledger-panel");
 document.body.append(panel);
+// The panel loads after the browser's initial jump to the fragment.
+if (location.hash === "#collection") {
+  const ready = new MutationObserver(() => {
+    ready.disconnect();
+    panel.querySelector('button[aria-controls="collection"]').click();
+  });
+  ready.observe(panel.querySelector("#library"), { childList: true });
+}
 panel.hass = {
   language: lang,
   locale: { language: lang },

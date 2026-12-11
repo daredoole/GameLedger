@@ -21,3 +21,15 @@ test("renders every section from the synced data", async ({ page }) => {
   expect((await calls(page, "daily"))[0].days).toBe(371);
   await noErrors(page);
 });
+
+test("section shortcuts move keyboard focus without changing the Home Assistant route", async ({ page }) => {
+  await open(page);
+  const route = page.url();
+  for (const [name, id] of [["Library", "collection"], ["Friends", "friends-card"], ["Activity", "activity"]]) {
+    const shortcut = page.getByRole("navigation").getByRole("button", { name });
+    await shortcut.press("Enter");
+    await expect(page.locator(`#${id}`)).toBeFocused();
+    await expect(page.locator(`#${id}`)).toBeInViewport();
+    await expect(page).toHaveURL(route);
+  }
+});

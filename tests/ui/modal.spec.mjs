@@ -1,4 +1,4 @@
-import { NOW, data, expect, noErrors, open, test } from "./fixtures.mjs";
+import { NOW, calls, data, expect, noErrors, open, test } from "./fixtures.mjs";
 
 const dialog = (page) => page.locator("#modal");
 
@@ -158,6 +158,7 @@ test("the header offers Play and the store page where they exist", async ({ page
   await page.locator("#library .tile", { hasText: "Starfall Tactics" }).click();
   await expect(play).toHaveText("▶ Play");
   await expect(play).toHaveAttribute("href", "steam://run/900001");
+  await expect(store).toHaveText("Steam Store ↗");
   await expect(store).toHaveAttribute("href", "https://store.steampowered.com/app/900001/");
   await expect(store).toHaveAttribute("target", "_blank");
   await page.keyboard.press("Escape");
@@ -168,9 +169,11 @@ test("the header offers Play and the store page where they exist", async ({ page
   await expect(store).toBeVisible(); // once the details say where
   await page.keyboard.press("Escape");
 
-  await page.locator("#library .tile", { hasText: "Signal Bay" }).click(); // Epic, no store address: none
+  await page.locator("#library .tile", { hasText: "Signal Bay" }).click(); // The catalog has no product slug.
   await expect(dlg.locator(".facts")).toBeVisible();
-  await expect(dlg.locator(".m-actions a:visible")).toHaveCount(0);
+  await expect(dlg.getByRole("link", { name: "Search Epic Games ↗" })).toHaveAttribute(
+    "href", "https://store.epicgames.com/browse?q=Signal%20Bay",
+  );
   await page.keyboard.press("Escape");
 
   await page.fill("#q", "moonlit");
@@ -179,6 +182,9 @@ test("the header offers Play and the store page where they exist", async ({ page
   await expect(play).toHaveAttribute("href", "goggalaxy://openGameView/1207658924");
   await expect(dlg.locator(".facts")).toBeVisible();
   await expect(store).toBeHidden(); // an unsafe store address is never linked
+  await expect(dlg.getByRole("link", { name: "Search GOG ↗" })).toHaveAttribute(
+    "href", "https://www.gog.com/en/games?query=Moonlit%20Archive",
+  );
   await noErrors(page);
 });
 
@@ -330,4 +336,118 @@ test("a game on several platforms never played has no split bar", async ({ page 
   await expect(dialog(page).locator(".split h4")).toHaveText("On 2 platforms · 0 h in all");
   await expect(dialog(page).locator(".split-bar")).toHaveCount(0);
   await expect(dialog(page).locator(".split-item").nth(1)).toHaveText("GOG0 h");
+});
+
+test("every tracked store is available from the hero, library and filtered search", async ({ page }) => {
+  const copies = data((d) => {
+    const base = d.games.find((g) => g.id === "900001");
+    for (const [platform, id, url] of [
+      ["psn", "PPSA99887", "https://store.playstation.com/concept/99009900"],
+      ["xbox", "XB1", "https://www.xbox.com/games/store/x/9EXAMPLE9999"],
+      ["epic", "Example", "https://store.epicgames.com/p/starfall-tactics"],
+      ["nintendo", "SW1", null],
+    ]) {
+      const game = { ...base, platform, id, minutes: 5 };
+      d.games.push(game);
+      d.game[platform + "/" + id] = { game, achievements: [], daily: [], sessions: [] };
+      d.details[platform + "/" + id] = {
+        details: { ...d.details["steam/900001"].details, store_url: url },
+      };
+    }
+  });
+  await open(page, { data: copies });
+  const links = dialog(page).locator(".store-link");
+  const checkStores = async () => {
+    await expect(links).toHaveCount(5);
+    for (const [name, href] of [
+      ["Steam Store", "https://store.steampowered.com/app/900001/"],
+      ["PlayStation Store", "https://store.playstation.com/concept/99009900"],
+      ["Xbox Store", "https://www.xbox.com/games/store/x/9EXAMPLE9999"],
+      ["Epic Games Store", "https://store.epicgames.com/p/starfall-tactics"],
+      ["Search Nintendo", "https://www.nintendo.com/us/search/#q=Starfall%20Tactics"],
+    ]) {
+      const link = links.filter({ hasText: name });
+      await expect(link).toHaveAttribute("href", href);
+      await expect(link).toHaveAttribute("target", "_blank");
+      await expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    }
+  };
+  await page.getByRole("button", { name: "View game" }).click();
+  await checkStores();
+  await page.keyboard.press("Escape");
+  await page.locator("#library .tile", { hasText: "Starfall Tactics" }).click();
+  await checkStores();
+  const psn = dialog(page).locator(".m-head .psn");
+  await psn.press("Enter");
+  await expect(psn).toBeFocused();
+  await expect(psn).toHaveAttribute("aria-pressed", "true");
+  await expect(dialog(page).locator(".m-stats")).toContainText("lifetime on PlayStation");
+  await checkStores();
+  expect((await calls(page, "details")).filter((call) => call.platform === "psn")).toHaveLength(2);
+  await page.keyboard.press("Escape");
+  await page.click('#f-platform button:text-is("Xbox")');
+  await page.fill("#q", "starfall");
+  await page.locator("#library .tile").click();
+  await checkStores();
+  await noErrors(page);
+});
+
+test("a missing, foreign or malformed product URL keeps the store search", async ({ page }) => {
+  const games = data((d) => {
+    const name = "Moon & Sun: #1 + 2?";
+    d.games.find((g) => g.id === "1A2B3C4D").name = name;
+    d.game["xbox/1A2B3C4D"].game.name = name;
+    d.details["xbox/1A2B3C4D"].details.store_url = "https://www.xbox.com.example.org/games/store/x/999";
+    d.details["epic/Lighthouse"].details.store_url = "https://store.epicgames.com/p/../redirect";
+  });
+  await open(page, { data: games });
+  await page.locator("#library .tile", { hasText: "Moon & Sun" }).click();
+  const store = dialog(page).locator(".store-link");
+  await expect(dialog(page).locator(".facts")).toBeVisible();
+  await expect(store).toHaveAttribute("href", "https://www.xbox.com/search/results?q=Moon%20%26%20Sun%3A%20%231%20%2B%202%3F");
+  await page.keyboard.press("Escape");
+  await page.locator("#library .tile", { hasText: "Signal Bay" }).click();
+  await expect(dialog(page).locator(".facts")).toBeVisible();
+  await expect(store).toHaveAttribute("href", "https://store.epicgames.com/browse?q=Signal%20Bay");
+  await page.keyboard.press("Escape");
+  await page.locator("#library .tile", { hasText: "Tidebreaker" }).click();
+  await expect(store).toHaveAttribute("href", "https://store.playstation.com/search/Tidebreaker");
+  await noErrors(page);
+});
+
+test("a slow platform switch cannot replace a more recent selection or reopen a closed game", async ({ page }) => {
+  const copies = data((d) => {
+    const other = { ...d.games.find((g) => g.id === "900001"), platform: "xbox", id: "STARX", minutes: 2 };
+    d.games.push(other);
+    d.game["xbox/STARX"] = { game: other, achievements: [], daily: [], sessions: [] };
+  });
+  await open(page, { data: copies });
+  await page.locator("#library .tile", { hasText: "Starfall Tactics" }).click();
+  const xbox = dialog(page).locator(".m-head .xbox");
+  await page.evaluate(() => { window.__GL__.delay.game = 2000; });
+  await xbox.click();
+  await page.evaluate(() => { window.__GL__.delay.game = 0; });
+  const steam = dialog(page).locator(".m-head .steam");
+  await steam.click();
+  await expect(steam).toBeFocused();
+  await page.clock.runFor(2500);
+  await expect(dialog(page).locator(".m-stats")).toContainText("lifetime on Steam");
+  await page.evaluate(() => { window.__GL__.delay.game = 2000; });
+  await xbox.click();
+  await page.keyboard.press("Escape");
+  await page.clock.runFor(2500);
+  await expect(dialog(page)).toBeHidden();
+  await noErrors(page);
+});
+
+test("fictional catalog IDs open searches and never launch an installed game", async ({ page }) => {
+  const samples = data((d) => {
+    d.game["steam/900001"].game.sample = true;
+    d.game["steam/900001"].game.cover = ["http://img.test/poster.png"];
+  });
+  await open(page, { data: samples });
+  await page.getByRole("button", { name: "View game" }).click();
+  await expect(dialog(page).locator(".m-actions a")).toHaveCount(1);
+  await expect(dialog(page).locator(".store-link")).toHaveAttribute("href", "https://store.steampowered.com/search/?term=Starfall%20Tactics");
+  await noErrors(page);
 });

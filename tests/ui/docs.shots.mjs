@@ -1,6 +1,7 @@
 // Screenshots for the README, from the synthetic demo data. Run with `npm run screenshots`.
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { serve } from "./site-server.mjs";
 import { expect, open, test } from "./fixtures.mjs";
 
 const ROOT = resolve(import.meta.dirname, "../..");
@@ -15,9 +16,9 @@ const demo = (edit) => {
 
 test("records and goals", async ({ page }) => {
   await open(page, { data: demo(), now });
-  const kpis = page.locator("#kpis");
-  await expect(kpis.locator(".records")).toBeVisible();
-  await kpis.screenshot({ path: OUT("insights"), animations: "disabled" });
+  const highlights = page.locator("#highlights");
+  await expect(highlights.locator(".records")).toBeVisible();
+  await highlights.screenshot({ path: OUT("insights"), animations: "disabled" });
 });
 
 test("year on year", async ({ page }) => {
@@ -57,4 +58,32 @@ test("screen time", async ({ page }) => {
   const hero = page.locator("#hero");
   await expect(hero.locator(".limit")).toBeVisible();
   await hero.screenshot({ path: OUT("screen-time"), animations: "disabled" });
+});
+
+test("Games, Library and game details on desktop and mobile", async ({ page }) => {
+  const { missing, errors } = await serve(page, "tools/preview/demo.json");
+  await page.clock.install({ time: now });
+  await page.goto("http://site.test/demo/");
+  await expect(page.locator("#library .tile")).toHaveCount(12);
+  await page.addStyleTag({ content: ".demo-bar { display: none }" });
+  const capture = async (name, target) => {
+    await page.evaluate(async () => {
+      await Promise.all([...document.images].filter(img => img.loading !== "lazy").map(img => img.decode()));
+    });
+    await target.screenshot({ path: OUT(name), animations: "disabled" });
+  };
+  await page.setViewportSize({ width: 1280, height: 1060 });
+  await capture("overview", page);
+  await page.locator("#collection").scrollIntoViewIfNeeded();
+  await capture("library", page.locator("#collection"));
+  await page.locator("#library .tile", { hasText: "Starfall Tactics" }).click();
+  await expect(page.locator(".m-actions .store-link")).toHaveCount(2);
+  await capture("game", page.locator("#modal"));
+  await page.keyboard.press("Escape");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('#view [data-v="list"]').click();
+  await page.locator("#collection").evaluate(el => el.scrollIntoView());
+  await capture("phone", page);
+  expect(missing).toEqual([]);
+  expect(errors).toEqual([]);
 });
