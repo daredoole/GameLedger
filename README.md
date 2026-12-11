@@ -391,6 +391,7 @@ To add or remove an account or replace a key, use **⋮ → Reconfigure**. If a 
 - Keys and the Epic and PlayStation sign-ins are stored in Home Assistant's config entry, like any other integration's credentials. They are only sent to the service they belong to.
 - A Steam log you import is read in Home Assistant and not kept: only the game sessions found in it are stored.
 - Play history and your notes on games are kept in `game_ledger.db` in your config folder and never leave Home Assistant. Removing the integration deletes it.
+- **Settings → Export** downloads your games, play per day (tracked and estimated), sessions, achievements and notes: everything as JSON, or one table at a time as CSV in your local time. Friends are left out, since that is other people's data. A player linked to a person can export only their own history, unless they are an admin.
 - Downloaded diagnostics leave out every key, token and account id. The NPSSO value is used once to sign in and never stored.
 - Cover art and avatars load straight from Steam, Xbox, PlayStation and Epic's image servers in your browser.
 - The **Now playing cover** image is the exception: Home Assistant fetches the cover itself (only from a public `https` address, once per game) so it can be shown in notifications and on any dashboard.

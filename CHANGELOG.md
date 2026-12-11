@@ -6,6 +6,10 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Export from **Settings**: your games, play per day, sessions, achievements and notes as JSON, or each table as a CSV that spreadsheets open in your local time. Cells that a spreadsheet would run as a formula are kept as text.
+
 ## [0.10.0] - 2026-12-11
 
 ### Added

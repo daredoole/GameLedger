@@ -130,6 +130,7 @@ def async_register_commands(hass: HomeAssistant) -> None:
         ws_set_avatar,
         ws_options,
         ws_set_options,
+        ws_export,
     ):
         websocket_api.async_register_command(hass, command)
 
@@ -501,3 +502,16 @@ async def ws_set_options(hass: HomeAssistant, connection: Any, msg: dict[str, An
     entry = data.ledger.entry
     hass.config_entries.async_update_entry(entry, options=options)
     connection.send_result(msg["id"], {"options": current_options(entry.options)})
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/export", **ENTRY})
+@websocket_api.async_response
+@_guard
+async def ws_export(hass: HomeAssistant, connection: Any, msg: dict[str, Any], data: GameLedgerData) -> None:
+    """The player's whole history, for this player or an admin to download."""
+    if not await may_change_notes(hass, data.ledger.entry, connection.user.id):
+        connection.send_error(msg["id"], "unauthorized", "Only this player or an admin can export their history")
+        return
+    export = await hass.async_add_executor_job(data.store.export)
+    export["player"] = data.ledger.entry.title
+    connection.send_result(msg["id"], export)
