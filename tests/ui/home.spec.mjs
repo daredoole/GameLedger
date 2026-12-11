@@ -1,0 +1,81 @@
+import { data, expect, noErrors, open, test } from "./fixtures.mjs";
+
+test("continue playing scrolls, opens games, friends and recent unlocks", async ({ page }) => {
+  await open(page);
+  const first = page.locator(".home-game").first();
+  await expect(first).toContainText("Velocity Circuit");
+  await page.locator("#rail-next").click();
+  await expect(page.locator("#rail-back")).toBeEnabled();
+  await page.locator("#rail-back").click();
+  await expect(first).toBeInViewport();
+  for (const selector of [".home-game", ".home-friend", ".home-unlock", ".pick-game"]) {
+    await page.locator(selector).first().click();
+    await expect(page.locator("#modal")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#modal")).toBeHidden();
+  }
+  await noErrors(page);
+});
+
+test("suggestions use median length, mood, genre, history and saved status", async ({ page }) => {
+  const fixture = data((d) => {
+    const [a, b, c, e, f, g] = d.games;
+    d.recent[0].name = null;
+    a.ach_unlocked = a.ach_total - 1;
+    a.hero = ["http://img.test/hero"];
+    delete a.cover;
+    b.status = "backlog";
+    b.genres = ["Racing", "Strategy"];
+    c.status = "playing";
+    c.ach_total = 10;
+    c.ach_unlocked = 8;
+    e.status = "dropped";
+    f.status = "wishlist";
+    g.status = "beaten";
+    Object.assign(d.games[6], {minutes: 0, last_played: 0, ach_unlocked: 0});
+    d.sessions[371] = [20, 40, 120, 10].map((n,i) => ({
+      platform: i===3 ? b.platform : a.platform, game_id: i===3 ? b.id : a.id,
+      start: d.generated_at-100000*(i+1), end: d.generated_at-100000*(i+1)+60*n,
+    }));
+  });
+  await open(page, { data: fixture });
+  const results = page.locator("#pick-results");
+  await expect(page.locator(".home-unlock").first()).toContainText("Achievement");
+  await expect(results).toContainText("In your backlog");
+  await expect(page.locator("#continue")).not.toContainText("Ember Keep");
+  await page.selectOption("#pick-genre", "Racing");
+  await expect(results).toContainText("You play Racing");
+  await page.selectOption("#pick-time", "30");
+  await expect(results).not.toContainText("Velocity Circuit");
+  await expect(results).toContainText("Typical session · 10m");
+  await page.selectOption("#pick-time", "60");
+  await expect(results).toContainText("Typical session · 40m");
+  await page.selectOption("#pick-mood", "finish");
+  await expect(results).toContainText("1 achievement left");
+  await page.selectOption("#pick-genre", "");
+  await expect(results).toContainText("No session history");
+  await page.selectOption("#pick-mood", "familiar");
+  await expect(results).toContainText("No session history");
+  await page.selectOption("#pick-mood", "new");
+  await page.selectOption("#pick-time", "0");
+  await expect(results).toContainText("Never played");
+  await page.selectOption("#pick-genre", "Strategy");
+  await page.selectOption("#pick-mood", "finish");
+  await expect(results).toContainText("No matches");
+  await page.locator('#f-platform [data-v="steam"]').click();
+  await expect(page.locator("#pick-genre")).toHaveValue("Strategy");
+  await noErrors(page);
+});
+
+test("Home fits a phone and respects hidden sections", async ({page}) => {
+  await page.setViewportSize({width:360,height:780});
+  await open(page, {data: data(d => {
+    d.games.forEach(g => {g.last_played=0;g.genres=[];});
+    d.friends=[];d.recent=[{platform:"pc",game_id:"missing"}];
+  })});
+  await expect(page.locator("#continue-row")).toBeHidden();
+  await expect(page.locator("#pick-genre")).toBeHidden();
+  await expect(page.locator(".pick-game").first()).toBeVisible();
+  expect(await page.evaluate(()=>document.body.scrollWidth)).toBeLessThanOrEqual(360);
+  await noErrors(page);
+});

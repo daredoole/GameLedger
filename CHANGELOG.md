@@ -6,6 +6,11 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Continue playing from a row of recent games and open online friends and recent unlocks from the top of Games.
+- Pick a game by time, mood and genre. Suggestions explain why a game fits and use recorded session lengths.
+
 ## [0.14.0] - 2026-12-11
 
 ### Changed

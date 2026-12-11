@@ -1234,6 +1234,76 @@ body:has(#modal[open] .game-detail){overflow:hidden}
   .game-detail .star{transition:background-color .16s,transform .16s}
   .game-detail .star:hover{transform:translateY(-2px)}
 }
+/* Gaming home */
+#hero[data-off]+#home,.wrap:has(#collection[data-off]) #home,
+.wrap:has(#friends-card[data-off]) .home-friend,.wrap:has([data-section=recent][data-off]) .home-unlock{display:none}
+.home-head,.home-strip,.pick-controls,.home-signal,.pick-game{display:flex;align-items:center;gap:12px}
+.home-head{margin:22px 0 8px;flex-wrap:wrap}
+.home-head h2{font-size:clamp(19px,2vw,24px);font-weight:680;letter-spacing:-.035em;margin:0 auto 0 0}
+.home-head .rail-step{display:grid;place-items:center;border-radius:50%;width:38px;height:38px;padding:0}
+.home-head .rail-step:disabled{opacity:.45;cursor:default}
+.home-rail{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 56px)/5);gap:14px;
+  scroll-snap-type:x mandatory;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:6px 4px;margin-inline:-4px}
+.home-game,.pick-game,.home-signal{color:var(--text);text-align:left;border:0;background:none;min-width:0;padding:0;cursor:pointer}
+.home-game{scroll-snap-align:start;display:block;border-radius:12px;padding-bottom:4px;scroll-margin-inline:4px}
+.home-game .cover{width:100%;aspect-ratio:1.82;border-radius:12px;isolation:isolate;background:var(--surface-2)}
+.home-game .cover img,.pick-game .cover img{width:100%;height:100%;object-fit:cover;display:block}
+.home-game .cover:after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 1px #ffffff21;border-radius:inherit}
+.home-game .fallback{font-size:9cqw}
+.home-game b,.home-game small,.home-copy b,.home-copy small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.home-game b{margin:10px 2px 3px;font-size:15px;letter-spacing:-.015em}
+.home-game small,.home-copy small{font-size:12.5px;color:var(--text-2)}
+.home-game small{display:flex;align-items:center;gap:6px;margin-left:2px}
+.home-game i{width:7px;height:7px;border-radius:50%}
+.home-game:hover b,.home-signal:hover b,.pick-game:hover b{color:var(--link)}
+.home-strip{padding:12px 0;gap:20px;border-block:1px solid var(--ring);margin-top:9px}
+.home-strip:empty{display:none}
+.home-signal{flex:1;max-width:50%}
+.home-copy{min-width:0;font-size:14px;line-height:1.55}
+.home-signal .av,.home-signal>.symbol{width:32px;height:32px}
+.home-signal>.symbol{color:var(--gold);padding:4px}
+.home-signal .st{border-color:var(--bg)}
+.home-signal .home-copy{line-height:1.4}
+.home-signal b{max-width:100%}
+#pick-results{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+.pick-game{background:rgba(var(--card-a),var(--glass));box-shadow:inset 0 0 0 1px var(--ring);padding:10px;border-radius:13px;gap:14px}
+.pick-game .cover{width:58px;aspect-ratio:2/3;border-radius:7px;flex:none}
+.pick-game .home-copy{flex:1}
+.pick-game b{font-size:16px;letter-spacing:-.02em}
+.pick-game .symbol{color:var(--text-3)}
+.pick-game small:last-child{color:var(--link)}
+.pick-controls{gap:8px;flex-wrap:wrap;min-width:0}
+.pick-controls select{max-width:min(190px,100%);min-height:40px;text-overflow:ellipsis}
+#pick-results .empty{grid-column:1/-1;padding:12px}
+@media(prefers-reduced-motion:no-preference){
+  .home-rail{scroll-behavior:smooth}
+  .home-game img,.pick-game{transition:transform .24s ease}
+  .home-game:hover img{transform:scale(1.055)}
+  .pick-game:hover{transform:translateY(-3px)}
+}
+@media(max-width:1100px){
+  .home-rail{grid-auto-columns:27%}
+  .pick-game .symbol{display:none}
+}
+@media(max-width:850px){
+  .home-rail{grid-auto-columns:39%}
+  #pick-results{grid-template-columns:minmax(0,1fr)}
+  .pick-game .symbol{display:block}
+  .pick-game .cover{width:43px}
+  .pick-game .home-copy small{display:inline}
+  .pick-game small+small:before{content:" · "}
+}
+@media(max-width:570px){
+  .home-rail{grid-auto-columns:63%}
+  .home-head{gap:7px}
+  .home-strip{gap:12px}
+  .home-signal{gap:7px;max-width:100%}
+  .home-signal:nth-child(3){display:none}
+  .pick-controls{display:grid;grid-template-columns:1fr 1fr;width:100%}
+  .pick-controls select{width:100%;min-width:0;max-width:none}
+  #pick-genre{grid-column:1/-1}
+}
+
 </style>
 </head>
 <body>
@@ -1265,6 +1335,33 @@ body:has(#modal[open] .game-detail){overflow:hidden}
   </div>
   <div class="actions" id="action" hidden></div>
   <section class="card hero" id="hero"><div class="hero-main"><span class="eyebrow">Loading</span></div></section>
+  <div id="home" hidden>
+    <section id="continue-row">
+      <div class="home-head"><h2>Continue playing</h2>
+        <button id="rail-back" class="btn rail-step" aria-label="Previous games" aria-controls="continue"></button>
+        <button id="rail-next" class="btn rail-step" aria-label="More games" aria-controls="continue"></button>
+      </div>
+      <div class="home-rail" id="continue"></div>
+    </section>
+    <div class="home-strip" id="home-strip"></div>
+    <section id="picks">
+      <div class="home-head"><h2>What should I play?</h2>
+        <div class="pick-controls">
+          <select class="btn" id="pick-time" aria-label="Time available">
+            <option value="0">Any time</option><option value="15">15 min</option><option value="30">30 min</option>
+            <option value="60">60 min</option><option value="120">120 min</option>
+          </select>
+          <select class="btn" id="pick-mood" aria-label="Mood">
+            <option value="">For you</option><option value="new">Try something new</option>
+            <option value="familiar">Revisit a favorite</option><option value="finish">Chase achievements</option>
+          </select>
+          <select class="btn" id="pick-genre" aria-label="Genre preference"></select>
+        </div>
+      </div>
+      <div id="pick-results" aria-live="polite"></div>
+    </section>
+  </div>
+
   <div class="filters" id="activity" tabindex="-1" role="toolbar" aria-label="Filters">
     <h2>Activity</h2>
     <div class="seg" id="f-range" aria-label="Time range">
@@ -2687,6 +2784,108 @@ function theirsGrid(rows,platform){
     return platform==='steam'?ext(`https://store.steampowered.com/app/${encodeURIComponent(r.id)}/`,null,...kids):h('div',{},...kids);}));
 }
 
+/* Gaming home. Use the same merged copies as Library, independent of its search. */
+function homeGame(e,list,i,start=0){
+  return ()=>openGame(e.items,start,false,i,list);
+}
+function renderHome(){
+  const home=$('#home'),all=mergedGames();
+  home.hidden=!all.length;
+  if(home.hidden)return;
+  const games=all.filter(e=>!['dropped','wishlist'].includes(e.status));
+  const recent=games.filter(e=>e.last&&!['beaten','completed'].includes(e.status))
+    .sort((a,b)=>b.last-a.last).slice(0,12);
+  const rail=$('#continue');
+  $('#continue-row').hidden=!recent.length;
+  rail.replaceChildren(...recent.map((e,i)=>{
+    const wide=e.items.find(g=>hasImg(g,'hero'));
+    const art=cover(wide?{cover:wide.hero.concat(e.primary.cover??[])}:e.primary,e.name);
+    art.setAttribute('aria-hidden','true');
+    const platform=e.items.find(g=>g.last_played===e.last).platform;
+    return h('button',{class:'home-game',onclick:homeGame(e,recent,i,e.items.findIndex(g=>g.last_played===e.last))},art,
+      h('b',{text:e.name}),h('small',{},h('i',{style:{background:C[platform]}}),PL[platform]+' · '+ago(e.last)));
+  }));
+  railState();
+  const signals=$('#home-strip');
+  signals.replaceChildren();
+  function signal(kind,icon,title,detail,go){
+    signals.append(h('button',{class:'home-signal '+kind,onclick:go},icon,
+      h('span',{class:'home-copy'},h('b',{text:title}),h('small',{text:detail}))));
+  }
+  const friend=D.friends.find(f=>pOk(f.platform)&&(f.game_name||f.online));
+  if(friend)signal('home-friend',avatar(friend),friend.name,fStatus(friend),()=>openFriend(friend));
+  const latest=D.recent.filter(a=>pOk(a.platform)).slice(0,2);
+  for(const a of latest){
+    const g=D.games.find(x=>x.platform===a.platform&&x.id===a.game_id);
+    if(g)signal('home-unlock',symbol('trophy'),a.name||tx('Achievement'),a.game,()=>openGame([g]));
+  }
+  const genres=[...new Set(games.flatMap(e=>e.genres))].sort();
+  const menu=$('#pick-genre'),selected=menu.value;
+  menu.replaceChildren(h('option',{value:'',text:tx('Any genre')}),...genres.map(x=>h('option',{text:x})));
+  menu.value=genres.includes(selected)?selected:'';
+  menu.hidden=!genres.length;
+  const draw=()=>renderPicks(games);
+  for(const select of document.querySelectorAll('.pick-controls select'))select.onchange=draw;
+  draw();
+}
+const shelf=$('#continue');
+function railState(){
+  $('#rail-back').disabled=shelf.scrollLeft<1;
+  $('#rail-next').disabled=shelf.scrollLeft+shelf.clientWidth>=shelf.scrollWidth-1;
+}
+new ResizeObserver(railState).observe(shelf);
+shelf.onscroll=railState;
+for(const [id,dir] of [['back',-1],['next',1]]){
+  const button=$('#rail-'+id);
+  button.append(symbol(dir<0?'prev':'next'));
+  button.onclick=()=>shelf.scrollBy({left:dir*shelf.clientWidth*.85});
+}
+
+// Choose by actual session length, never by estimated hours or a guessed time to beat.
+function renderPicks(games){
+  const limit=Number($('#pick-time').value),mood=$('#pick-mood').value,genre=$('#pick-genre').value;
+  const samples=new Map(),affinity=new Map();
+  for(const s of D.sessions){
+    const key=s.platform+'/'+s.game_id;
+    if(!samples.has(key))samples.set(key,[]);
+    samples.get(key).push((s.end-s.start)/60);
+  }
+  for(const e of games)for(const g of e.genres)affinity.set(g,(affinity.get(g)||0)+e.minutes);
+  const ranked=[];
+  for(const e of games){
+    if(genre&&!e.genres.includes(genre))continue;
+    const fresh=e.status==='backlog'||(!e.minutes&&!e.last&&!e.unl);
+    if(mood==='new'&&!fresh||mood==='familiar'&&!e.minutes||mood==='finish'&&!SHOW.nearly(e))continue;
+    if(!mood&&['completed','beaten'].includes(e.status))continue;
+    const minutes=e.items.flatMap(g=>samples.get(g.platform+'/'+g.id)||[]).sort((a,b)=>a-b);
+    const mid=Math.floor(minutes.length/2);
+    const typical=minutes.length?Math.ceil((minutes[mid]+minutes[Math.floor((minutes.length-1)/2)])/2):0;
+    if(limit&&typical>limit)continue;
+    const favourite=e.genres.slice().sort((a,b)=>affinity.get(b)-affinity.get(a))[0];
+    const genreTime=favourite?affinity.get(favourite)-e.minutes:0;
+    const days=Math.floor((D.summary.now-e.last)/86400);
+    const revisit=e.last&&days>=7;
+    const reason=mood==='finish'?tn(e.tot-e.unl,'{n} achievement left','{n} achievements left'):
+      limit?typical?tx('Typical session · {time}',{time:fmtDur(typical)}):tx('No session history'):
+      e.status==='backlog'?tx('In your backlog'):fresh?tx('Never played'):
+      revisit?tx('Back after {days} days',{days}):genreTime?tx('You play {genre}',{genre:favourite}):tx('{time} total',{time:fmtH(e.minutes)});
+    const score=(limit&&typical?100:0)+(e.status==='backlog'?8:fresh?4:0)+(e.status==='playing'?5:0)
+      +(revisit?4:0)+Math.log1p(genreTime)+Math.log1p(e.minutes)/3;
+    ranked.push({e,score,reason,typical});
+  }
+  const best=ranked.sort((a,b)=>b.score-a.score).slice(0,3),list=best.map(r=>r.e);
+  const result=$('#pick-results');
+  result.replaceChildren(...best.map(({e,reason,typical},i)=>{
+    const art=cover(e.primary,e.name);
+    art.setAttribute('aria-hidden','true');
+    const detail=limit&&mood==='finish'?typical?fmtDur(typical):tx('No session history'):e.genres.join(' · ');
+    return h('button',{class:'pick-game',onclick:homeGame(e,list,i)},art,
+      h('span',{class:'home-copy'},h('b',{text:e.name}),
+        h('small',{text:[PL[e.primary.platform],detail].filter(Boolean).join(' · ')}),h('small',{text:reason})),symbol('next'));
+  }));
+  if(!best.length)result.append(h('div',{class:'empty',text:tx('No matches. Try a different mood, time or genre.')}));
+}
+
 /* ---------- library ---------- */
 const LIB_CHUNK=60;
 // What the Show filter keeps: "played" hides games never started (Xbox lists only games played, so they stay).
@@ -2700,7 +2899,7 @@ function refreshSavedStatus(){
   libraryDirty=false;
   const index=Array.from(document.querySelectorAll('#library > button')).indexOf(document.activeElement);
   const original=libList[index];
-  renderLibrary();
+  renderHome();renderLibrary();
   if(original){
     const position=libList.findIndex(e=>e.key===original.key);
     const buttons=document.querySelectorAll('#library button');
@@ -3453,7 +3652,7 @@ function renderAll(){
   for(const p of ['nintendo','gog','retro','pc'])document.querySelector(`#f-platform [data-v="${p}"]`).hidden=!hasP(p);
   if(!D.summary)return;
   hideTip();
-  renderSync();renderHero();renderKpis();renderDaily();renderAch();renderHeat();renderTod();renderMix();renderTop();renderRecent();renderFriends();renderLibrary();
+  renderSync();renderHero();renderKpis();renderDaily();renderAch();renderHeat();renderTod();renderMix();renderTop();renderRecent();renderFriends();renderHome();renderLibrary();
 }
 function renderPlayers(){
   const el=$('#players'),ps=(D.summary&&D.summary.players)||[];

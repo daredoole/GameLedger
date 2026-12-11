@@ -32,6 +32,8 @@ hours per day and week, what you're playing now, achievements, friends and lifet
 ## What you get
 
 - **A Games page in the sidebar.** Zoom, pan or expand charts of play time and achievements. Explore your play calendar, busiest hours, year-on-year trends and recent unlocks.
+- **Continue playing.** Browse recently played games, see an online friend and open recent unlocks below the now-playing banner.
+- **What should I play?** Pick a time budget, mood or genre. The picker uses your library, backlog, achievements and typical session lengths. It compares the median recorded session in the loaded history against your time budget, labels games without session history and never assumes how long finishing a game will take. Suggestions run locally in the Games page.
 - **A searchable library.** Switch between grid and list views. Filter by platform, play time, completion, status or genre. Open a game and use the arrows to browse your results in order. Back returns to the list.
 - **Game details.** See sessions, streaks and achievements. Save your status, rating, notes and price paid. Open a tracked copy in its store or search the store by title if a product link is unavailable. **Play** starts Steam or GOG Galaxy on your device. Bookmark a game to come back to it.
 - **Dashboard cards.** Now playing, play time per day and a gamer card, ready in the card picker with a visual editor. They follow your theme, light or dark.
