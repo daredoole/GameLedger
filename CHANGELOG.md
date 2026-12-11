@@ -6,6 +6,8 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-11
+
 ### Added
 
 - Accessibility checks in the browser tests: every view, dialog and dashboard card is scanned with axe for WCAG 2.2 AA in dark and light themes and at 360 px, and keyboard use (open, close, focus returning, visible focus rings) is tested.
