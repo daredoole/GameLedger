@@ -338,7 +338,7 @@ class WeekCard extends LedgerCard {
     const slot = (W - 2) / n;
     const bw = Math.max(4, Math.min(28, slot * 0.62));
     const tip = h("div", { class: "tip", hidden: true, role: "tooltip" });
-    const svg = h("svg:svg", { viewBox: `0 0 ${W} ${H + PAD}`, role: "img", "aria-label": `Play time per day, ${label}` });
+    const svg = h("svg:svg", { viewBox: `0 0 ${W} ${H + PAD}`, role: "group", "aria-label": `Play time per day, ${label}` });
     svg.append(h("svg:line", { class: "base", x1: 0, x2: W, y1: H + 0.5, y2: H + 0.5 }));
     const every = n === 7 ? 1 : n === 14 ? 2 : 5;
     shown.forEach((k, i) => {
@@ -372,6 +372,7 @@ class WeekCard extends LedgerCard {
         width: slot,
         height: H,
         tabindex: 0,
+        role: "img",
         "aria-label": `${long}: ${duration(sum(k))}${breakdown ? ` (${breakdown})` : ""}`,
       });
       const show = () => {

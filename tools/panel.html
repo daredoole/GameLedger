@@ -9,7 +9,7 @@
   color-scheme:dark;
   --bg:#08090d; --surface:#14161c; --surface-2:#1b1e26; --surface-3:#232733;
   --ring:rgba(255,255,255,.08); --grid:#2a2d36; --axis:#474747;
-  --text:#efefef; --text-2:#9c9c9c; --text-3:#6f7380;
+  --text:#efefef; --text-2:#9c9c9c; --text-3:#8a8e99;
   --steam:#338ced; --xbox:#0aac23; --psn:#7b61ff; --epic:#e24d8b; --nintendo:#e67700; --gog:#00a3a3; --retro:#b8860b; --pc:#8b8f98; --gold:#fbb315;
   --r:16px; --gap:16px;
   /* Look and feel: every theme sets these. Triplets feed rgba() so alphas stay per use. */
@@ -33,7 +33,7 @@
 :root[data-theme=forest]{--bg:#070d0a;--surface:#111a15;--surface-2:#17231c;--surface-3:#1f2e25;--grid:#24332a;
   --accent:#5fd38d;--shade:9,14,11;--deep:6,11,8;--card-a:25,37,30;--card-b:16,25,20;--glow-1:40,170,100;--glow-2:180,200,80;--glow-3:20,120,110;--title-2:#bdf0cf;--title-3:#e3f59a}
 :root[data-theme=light]{color-scheme:light;--bg:#eef0f4;--surface:#ffffff;--surface-2:#f1f3f6;--surface-3:#e6e9ef;
-  --ring:rgba(16,24,40,.10);--grid:#e3e6eb;--axis:#a9adb5;--text:#16181d;--text-2:#50545c;--text-3:#6b6f78;
+  --ring:rgba(16,24,40,.10);--grid:#e3e6eb;--axis:#a9adb5;--text:#16181d;--text-2:#50545c;--text-3:#62666f;
   --steam:#2a78d6;--xbox:#0a8a1c;--psn:#6b4ee6;--epic:#d0336f;--nintendo:#c25e00;--gog:#00918c;--retro:#94700a;--pc:#6f737c;
   --accent:#2a78d6;--shade:244,245,248;--deep:236,238,243;--card-a:255,255,255;--card-b:250,251,253;
   --glow-1:42,120,214;--glow-2:10,138,28;--glow-3:107,78,230;--title-1:#16181d;--title-2:#1f63c4;--title-3:#0a7a2a;
@@ -123,7 +123,7 @@ button,select,input{font:inherit;color:inherit}
 
 /* filters */
 .filters{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:18px 0 14px}
-.seg{display:inline-flex;background:var(--surface);border:1px solid var(--ring);border-radius:11px;padding:3px}
+.seg{display:inline-flex;flex-wrap:wrap;max-width:100%;background:var(--surface);border:1px solid var(--ring);border-radius:11px;padding:3px}
 .seg button{background:none;border:0;padding:6px 12px;border-radius:8px;cursor:pointer;color:var(--text-2);font-weight:550}
 .seg button:hover{color:var(--text)}
 .players{display:inline-flex;gap:2px}.players[hidden]{display:none}
@@ -179,7 +179,7 @@ button,select,input{font:inherit;color:inherit}
 .chart svg{display:block;width:100%;overflow:visible}
 .axis text{fill:var(--text-2);font-size:11px;font-variant-numeric:tabular-nums}
 .empty{color:var(--text-2);padding:28px 8px;text-align:center}
-details.table{margin-top:8px;color:var(--text-2);font-size:12.5px}
+details.table{margin-top:8px;color:var(--text-2);font-size:12.5px;max-width:100%;overflow-x:auto}
 details.table summary{cursor:pointer;width:max-content}
 details.table table{width:100%;border-collapse:collapse;margin-top:8px;font-variant-numeric:tabular-nums}
 details.table td,details.table th{padding:4px 8px;border-bottom:1px solid var(--grid);text-align:right}
@@ -322,8 +322,9 @@ dialog::backdrop{background:rgba(4,5,8,.72);backdrop-filter:blur(4px)}
 .split-item .sw{width:10px;height:10px;border-radius:3px}
 .split-item:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .find{display:inline-flex;align-items:center;gap:8px}.find svg{width:16px;height:16px}
-.find kbd{font:inherit;font-size:11px;color:var(--text-3);border:1px solid var(--ring);border-radius:5px;padding:0 5px}
+.find kbd{font:inherit;font-size:11px;color:var(--text-2);border:1px solid var(--ring);border-radius:5px;padding:0 5px}
 @media (max-width:700px){.find span,.find kbd{display:none}}
+@media (max-width:560px){.top{flex-wrap:wrap;gap:8px}.top h1{flex:1 1 calc(100% - 56px);font-size:21px}.top .sync{flex:1 1 auto;min-width:0}}
 #find-dlg{width:min(640px,94vw);margin:10vh auto auto;padding:0;border:1px solid var(--ring);border-radius:16px;background:var(--surface);color:var(--text)}
 #find-dlg::backdrop{background:rgba(0,0,0,.5)}
 .find-box{display:flex;flex-direction:column;max-height:70vh}
@@ -342,7 +343,7 @@ dialog::backdrop{background:rgba(4,5,8,.72);backdrop-filter:blur(4px)}
 .your-notes .look-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
 .your-notes textarea{width:100%;min-height:70px;margin-top:10px;background:var(--surface-2);border:1px solid var(--ring);border-radius:10px;padding:8px 10px;resize:vertical;font:inherit;color:inherit}
 .your-notes .price{width:130px}
-.stars{display:inline-flex}.star{background:none;border:0;padding:2px 3px;font-size:20px;line-height:1;cursor:pointer;color:var(--warn)}
+.stars{display:inline-flex}.star{background:none;border:0;padding:2px 3px;min-width:28px;min-height:28px;font-size:20px;line-height:1;cursor:pointer;color:var(--warn)}
 .star:focus-visible{outline:2px solid var(--accent);outline-offset:1px;border-radius:4px}
 .ach-hi{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:12px;margin-bottom:14px}
 .ach-hi h5{margin:0 0 8px;font-size:12px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--text-2)}
@@ -626,10 +627,10 @@ h4{margin:18px 0 10px;font-size:14px;font-weight:650}
 </div>
 <dialog id="modal" aria-label="Details"></dialog>
 <dialog id="shot" aria-label="Screenshot"></dialog>
-<dialog id="settings" aria-label="Look and feel"></dialog>
+<dialog id="settings" aria-label="Settings"></dialog>
 <dialog id="find-dlg" aria-label="Search everywhere"></dialog>
 <dialog id="wrapped" aria-label="Wrapped"></dialog>
-<div class="tip" id="tip" role="tooltip"></div>
+<div class="tip" id="tip" role="tooltip" aria-hidden="true"></div>
 <script>
 'use strict';
 const NS='http://www.w3.org/2000/svg';
@@ -798,7 +799,7 @@ async function saveLook(L){
   try{await HASS.callWS({type:'frontend/set_user_data',key:LOOK_KEY,value:L});return true;}catch(e){return false;}
 }
 function openLook(){
-  const dlg=$('#settings');let draft=structuredClone(look);let saved=false;
+  const dlg=$('#settings');dlg.setAttribute('aria-label','Look and feel');let draft=structuredClone(look);let saved=false;
   const set=o=>{draft=cleanLook({...draft,...o});applyLook(draft);sync();};
   const slider=(label,key,min,max,unit)=>{const out=h('output');const i=h('input',{type:'range',min,max,'aria-label':label,
     oninput:e=>{set({[key]:+e.target.value});}});i.dataset.k=key;i.dataset.u=unit;
@@ -924,12 +925,12 @@ function hassChanged(){const d=isDark();if(d===lastDark)return;lastDark=d;if(sho
 const tip=$('#tip');
 function showTip(ev,title,rows,anchor){
   tip.replaceChildren(h('div',{class:'tt',text:title}),...rows.map(r=>h('div',{class:'row'},r.color?h('i',{class:'k',style:{background:r.color}}):null,h('b',{text:r.value}),h('span',{text:r.label||''}))));
-  tip.classList.add('on');
+  tip.classList.add('on');tip.removeAttribute('aria-hidden');
   let x,y;if(ev&&ev.clientX!=null&&ev.type!=='focus'){x=ev.clientX;y=ev.clientY;}else{const b=anchor.getBoundingClientRect();x=b.left+b.width/2;y=b.top;}
   const w=tip.offsetWidth,hh=tip.offsetHeight;let left=x+14,top=y-hh-12;
   if(left+w>innerWidth-8)left=x-w-14;if(top<8)top=y+16;tip.style.left=Math.max(8,left)+'px';tip.style.top=top+'px';
 }
-function hideTip(){tip.classList.remove('on');}
+function hideTip(){tip.classList.remove('on');tip.setAttribute('aria-hidden','true');}
 
 /* ---------- derived data ---------- */
 function rangeStart(){
@@ -1401,7 +1402,7 @@ function renderTop(){
   const max=ptot(list[0]);
   for(const e of list){const g=e.items.find(i=>hasImg(i,'cover'))||e.items[0];
     const bar=h('div',{class:'hbar',style:{width:Math.max(2,(ptot(e))/max*100)+'%'}},...ps.filter(p=>e[p]>0).map(p=>h('div',{style:{background:C[p],flex:String(e[p])}})));
-    const row=h('div',{class:'top-row',tabindex:0,role:'button','aria-label':`${e.name}, ${fmtH(ptot(e))}`},cover(g,e.name),h('div',{style:{minWidth:0}},h('div',{class:'name',text:e.name}),bar),h('div',{class:'hrs',text:fmtH(ptot(e))}));
+    const row=h('div',{class:'top-row',tabindex:0,role:'button','aria-label':`${e.name} ${fmtH(ptot(e))}`},cover(g,e.name),h('div',{style:{minWidth:0}},h('div',{class:'name',text:e.name}),bar),h('div',{class:'hrs',text:fmtH(ptot(e))}));
     const show=ev=>showTip(ev,e.name,ps.filter(p=>e[p]>0).map(p=>({color:C[p],value:fmtDur(e[p]),label:PL[p]})),bar);
     bar.addEventListener('pointermove',show);bar.addEventListener('pointerleave',hideTip);
     row.onclick=()=>openGame(e.items);row.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();openGame(e.items);}};
@@ -1731,7 +1732,7 @@ function optionsSection(){
 }
 
 function openSettings(){
-  const dlg=$('#settings');const close=()=>dlg.close();
+  const dlg=$('#settings');dlg.setAttribute('aria-label','Settings');const close=()=>dlg.close();
   const status=h('p',{class:'muted look-note',role:'status','aria-live':'polite'});
   const accounts=h('div',{class:'accounts'});
   const save=async(platform,extra)=>{

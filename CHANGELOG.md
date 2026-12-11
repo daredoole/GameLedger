@@ -8,6 +8,7 @@ All notable changes to GameLedger are listed here. The format follows
 
 ### Added
 
+- Accessibility checks in the browser tests: every view, dialog and dashboard card is scanned with axe for WCAG 2.2 AA in dark and light themes and at 360 px, and keyboard use (open, close, focus returning, visible focus rings) is tested.
 - Admins can change every option from **Settings** on the Games page (sidebar, idle time, friends, reports, person, workday sensor, chore list, handhelds and streaming), checked the same way as Home Assistant's options form; GameLedger restarts with them and the page reloads.
 - A **Settings** button on the Games page: every account with its picture, name and sync state in one place, the Steam play history import (moved here from Look and feel, where it was hard to find), and a link to change accounts and sign-ins.
 - Profile pictures: give any account another account's picture (Epic Games has none of its own) or upload one; uploads are shrunk to 256 px in the browser and only real PNG, JPEG or WebP images are kept.
@@ -18,6 +19,10 @@ All notable changes to GameLedger are listed here. The format follows
 
 ### Fixed
 
+- The Games page fits a 320 px phone: the header buttons and the filters wrap instead of pushing the page sideways, and the play time table scrolls on its own.
+- The rating stars are bigger targets for touch.
+- Muted text is easier to read: it now meets WCAG AA contrast in dark and light themes.
+- Screen readers: the Settings dialog is announced as Settings (not Look and feel), the empty chart tooltip is hidden from them, and each day's bar in the play time card is announced with its total.
 - Look and feel no longer runs off the right edge on narrow phones.
 
 ## [0.9.0] - 2026-12-11
