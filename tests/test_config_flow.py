@@ -242,4 +242,5 @@ async def test_options(hass, sources):
         CONF_IDLE_MINUTES: 15,
         CONF_TRACK_FRIENDS: False,
         "weekly_report": True,  # on unless turned off
+        "chore_minutes": 15,
     }

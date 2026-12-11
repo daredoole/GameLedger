@@ -100,6 +100,10 @@ def event_signal(entry_id: str) -> str:
 WEEKLY_REPORT: Final = "weekly_report"
 MONTHLY_REPORT: Final = "monthly_report"
 ADD_BONUS_TIME: Final = "add_bonus_time"
+CONF_CHORES: Final = "chores"  # a to-do list whose finished items earn bonus time
+CONF_CHORE_MINUTES: Final = "chore_minutes"
+DEFAULT_CHORE_MINUTES: Final = 15
+CHORES_KEPT: Final = 1000  # finished chore ids remembered
 REQUEST_MORE_TIME: Final = "request_more_time"
 ANSWER_TIME_REQUEST: Final = "answer_time_request"
 TIME_REQUESTED: Final = "time_requested"

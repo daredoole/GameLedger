@@ -101,13 +101,15 @@
     "step": {
       "init": {
         "title": "GameLedger options",
-        "data": { "show_panel": "Show Games in the sidebar", "idle_minutes": "Idle after", "track_friends": "Track friends", "weekly_report": "Weekly and monthly reports", "person": "Person", "workday": "Workday sensor" },
+        "data": { "show_panel": "Show Games in the sidebar", "idle_minutes": "Idle after", "track_friends": "Track friends", "weekly_report": "Weekly and monthly reports", "person": "Person", "workday": "Workday sensor", "chores": "Chore list", "chore_minutes": "Minutes per chore" },
         "data_description": {
           "idle_minutes": "When Steam reports you Away while a game is open for this long, that time is not counted (for example a crashed game whose launcher stayed open).",
           "track_friends": "Show your Steam, Xbox and PlayStation friends, what they are playing and how your play time and achievements compare. Turning this off deletes every stored friend.",
           "weekly_report": "Every Monday at 9:00, sum up last week: play time and how it compares, the most played game, the busiest day and achievements. On the first of each month, sum up the month before the same way. Each fires an event for automations; the **GameLedger weekly report** blueprint sends the weekly one to a phone.",
           "person": "The person these games belong to. When they sign in, the Games page opens on their stats, and Assist answers \"how long have I played\" for them.",
-          "workday": "A binary sensor that is off on days off, such as one from the Workday integration with your holidays. On those days the weekend and holiday limit applies. Without one, Saturday and Sunday count as days off."
+          "workday": "A binary sensor that is off on days off, such as one from the Workday integration with your holidays. On those days the weekend and holiday limit applies. Without one, Saturday and Sunday count as days off.",
+          "chores": "A to-do list of chores. Each item ticked off adds bonus time for today, once per item. Items already done when you pick the list do not count.",
+          "chore_minutes": "Bonus time for each chore finished."
         }
       }
     }

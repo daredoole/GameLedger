@@ -138,14 +138,18 @@
           "track_friends": "Freunde verfolgen",
           "weekly_report": "Wochenbericht",
           "person": "Person",
-          "workday": "Arbeitstag-Sensor"
+          "workday": "Arbeitstag-Sensor",
+          "chores": "Aufgabenliste",
+          "chore_minutes": "Minuten pro Aufgabe"
         },
         "data_description": {
           "idle_minutes": "Wenn Steam dich so lange als Abwesend meldet, während ein Spiel offen ist, wird diese Zeit nicht gezählt (zum Beispiel ein abgestürztes Spiel, dessen Launcher offen geblieben ist).",
           "track_friends": "Zeigt deine Steam-, Xbox- und PlayStation-Freunde, was sie spielen und wie sich eure Spielzeit und Erfolge vergleichen. Beim Ausschalten werden alle gespeicherten Freunde gelöscht.",
           "weekly_report": "Jeden Montag um 9:00 eine Zusammenfassung der letzten Woche: Spielzeit und Vergleich, das meistgespielte Spiel, der aktivste Tag und Erfolge. Es löst ein Ereignis für Automatisierungen aus; die Blueprint **GameLedger weekly report** schickt es an ein Telefon.",
           "person": "Die Person, der diese Spiele gehören. Wenn sie sich anmeldet, öffnet die Seite Games ihre Statistiken, und Assist beantwortet „wie lange habe ich gespielt“ für sie.",
-          "workday": "Ein Binärsensor, der an freien Tagen aus ist, etwa von der Workday-Integration mit deinen Feiertagen. An diesen Tagen gilt das Limit für Wochenenden und Feiertage. Ohne Sensor zählen Samstag und Sonntag als freie Tage."
+          "workday": "Ein Binärsensor, der an freien Tagen aus ist, etwa von der Workday-Integration mit deinen Feiertagen. An diesen Tagen gilt das Limit für Wochenenden und Feiertage. Ohne Sensor zählen Samstag und Sonntag als freie Tage.",
+          "chores": "Eine To-do-Liste mit Aufgaben. Jeder abgehakte Eintrag gibt heute Bonuszeit, einmal pro Eintrag. Einträge, die beim Auswählen der Liste schon erledigt sind, zählen nicht.",
+          "chore_minutes": "Bonuszeit für jede erledigte Aufgabe."
         }
       }
     }

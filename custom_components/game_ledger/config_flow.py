@@ -42,6 +42,8 @@ from .api import (
     XboxLiveClient,
 )
 from .const import (
+    CONF_CHORE_MINUTES,
+    CONF_CHORES,
     CONF_DB,
     CONF_EPIC_CODE,
     CONF_EPIC_TOKEN,
@@ -63,6 +65,7 @@ from .const import (
     CONF_WORKDAY,
     CONF_XBOX_API_KEY,
     CONF_XBOX_ENTRY,
+    DEFAULT_CHORE_MINUTES,
     DEFAULT_IDLE_MINUTES,
     DOMAIN,
     EPIC,
@@ -513,6 +516,8 @@ class GameLedgerOptionsFlow(OptionsFlow):
                     CONF_WEEKLY_REPORT: user_input[CONF_WEEKLY_REPORT],
                     **({CONF_PERSON: user_input[CONF_PERSON]} if user_input.get(CONF_PERSON) else {}),
                     **({CONF_WORKDAY: user_input[CONF_WORKDAY]} if user_input.get(CONF_WORKDAY) else {}),
+                    **({CONF_CHORES: user_input[CONF_CHORES]} if user_input.get(CONF_CHORES) else {}),
+                    CONF_CHORE_MINUTES: int(user_input[CONF_CHORE_MINUTES]),
                 }
             )
         options = self.config_entry.options
@@ -533,6 +538,14 @@ class GameLedgerOptionsFlow(OptionsFlow):
                 ),
                 vol.Optional(CONF_WORKDAY, description={"suggested_value": options.get(CONF_WORKDAY)}): EntitySelector(
                     EntitySelectorConfig(domain="binary_sensor")
+                ),
+                vol.Optional(CONF_CHORES, description={"suggested_value": options.get(CONF_CHORES)}): EntitySelector(
+                    EntitySelectorConfig(domain="todo")
+                ),
+                vol.Required(
+                    CONF_CHORE_MINUTES, default=options.get(CONF_CHORE_MINUTES, DEFAULT_CHORE_MINUTES)
+                ): NumberSelector(
+                    NumberSelectorConfig(min=5, max=120, step=5, unit_of_measurement="min", mode=NumberSelectorMode.BOX)
                 ),
             }
         )

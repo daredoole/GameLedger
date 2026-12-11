@@ -138,14 +138,18 @@
           "track_friends": "Seguir a amigos",
           "weekly_report": "Informe semanal",
           "person": "Persona",
-          "workday": "Sensor de día laborable"
+          "workday": "Sensor de día laborable",
+          "chores": "Lista de tareas",
+          "chore_minutes": "Minutos por tarea"
         },
         "data_description": {
           "idle_minutes": "Si Steam te muestra como Ausente durante este tiempo con un juego abierto, ese tiempo no cuenta (por ejemplo, un juego que se colgó y dejó abierto su lanzador).",
           "track_friends": "Muestra a tus amigos de Steam, Xbox y PlayStation, a qué juegan y cómo se comparan vuestro tiempo de juego y vuestros logros. Desactivarlo borra todos los amigos guardados.",
           "weekly_report": "Cada lunes a las 9:00, un resumen de la semana anterior: tiempo de juego y comparación, el juego más jugado, el día más activo y los logros. Lanza un evento para automatizaciones; el blueprint **GameLedger weekly report** lo envía a un teléfono.",
           "person": "La persona a la que pertenecen estos juegos. Cuando inicia sesión, la página Games se abre con sus estadísticas y Assist responde por ella a «cuánto he jugado».",
-          "workday": "Un sensor binario que está apagado los días libres, como uno de la integración Workday con tus festivos. Esos días se aplica el límite de fines de semana y festivos. Sin él, sábado y domingo cuentan como días libres."
+          "workday": "Un sensor binario que está apagado los días libres, como uno de la integración Workday con tus festivos. Esos días se aplica el límite de fines de semana y festivos. Sin él, sábado y domingo cuentan como días libres.",
+          "chores": "Una lista de tareas pendientes. Cada elemento marcado añade tiempo extra para hoy, una vez por elemento. Los que ya estaban hechos al elegir la lista no cuentan.",
+          "chore_minutes": "Tiempo extra por cada tarea terminada."
         }
       }
     }

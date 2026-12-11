@@ -19,11 +19,14 @@ from homeassistant.helpers.typing import ConfigType
 from homeassistant.util import dt as dt_util
 import voluptuous as vol
 
+from . import chores
 from .api import EpicClient, GogClient, NintendoClient, PcClient, PsnClient, SteamClient, XboxClient, XboxLiveClient
 from .const import (
     ADD_BONUS_TIME,
     ANSWER_TIME_REQUEST,
     BONUS_MAX,
+    CONF_CHORE_MINUTES,
+    CONF_CHORES,
     CONF_DB,
     CONF_EPIC_TOKEN,
     CONF_GOG_TOKEN,
@@ -41,6 +44,7 @@ from .const import (
     CONF_XBOX_API_KEY,
     CONF_XBOX_ENTRY,
     DB_FILE,
+    DEFAULT_CHORE_MINUTES,
     DEFAULT_IDLE_MINUTES,
     DOMAIN,
     EPIC,
@@ -240,6 +244,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: GameLedgerConfigEntry) -
         await ledger.async_tick(coordinator.async_refresh)
 
     entry.async_on_unload(async_track_time_interval(hass, tick, TICK, name="GameLedger sync"))
+    if todo := entry.options.get(CONF_CHORES):
+        minutes = entry.options.get(CONF_CHORE_MINUTES, DEFAULT_CHORE_MINUTES)
+        entry.async_on_unload(chores.watch(hass, store, coordinator, todo, minutes))
     if entry.options.get(CONF_WEEKLY_REPORT, True):
 
         async def weekly(now: datetime) -> None:

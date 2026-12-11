@@ -15,7 +15,7 @@ import time
 from typing import Any
 
 from . import records
-from .const import BONUS_MAX, EPIC, GOG, MIN_VALID_TS, NINTENDO, PC, PSN, REQUEST_WAIT, STEAM, XBOX
+from .const import BONUS_MAX, CHORES_KEPT, EPIC, GOG, MIN_VALID_TS, NINTENDO, PC, PSN, REQUEST_WAIT, STEAM, XBOX
 from .parsers import steam_art
 
 SCHEMA = """
@@ -1816,6 +1816,23 @@ class Store:
                 self.add_bonus(current["minutes"])
             self.set_meta("time_request", current)
         return current
+
+    def earn_chores(self, done: list[str], minutes: int) -> int:
+        """Bonus time for chores completed since the last look; the first look only remembers what is done.
+
+        A chore counts once: unticking and ticking it again earns nothing more.
+        """
+        with self.lock:
+            seen = self.meta("chores")
+            known = set(seen["seen"]) if seen else set()
+            new = [uid for uid in done if uid not in known]
+            # Remember what is done now, then what was seen before, so the list cannot grow forever.
+            keep = list(dict.fromkeys([*done, *(seen["seen"] if seen else [])]))[:CHORES_KEPT]
+            self.set_meta("chores", {"seen": keep})
+            if seen is None or not new:
+                return 0
+            before = self.bonus_today(datetime.fromtimestamp(now(), self.tz))
+            return self.add_bonus(minutes * len(new)) - before
 
     def bonus_today(self, at: datetime) -> int:
         """Bonus minutes given for the day of `at`."""
