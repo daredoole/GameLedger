@@ -74,6 +74,8 @@ CREATE TABLE IF NOT EXISTS game_notes(
   status_since INTEGER, PRIMARY KEY(platform, game_id));
 """
 
+EXPORT_FORMAT = "gameledger"
+EXPORT_VERSION = 1
 EST_DAY_CAP = 300  # minutes per game per day; overflow stays undated
 EST_GAP_DAYS = 14  # days between two evidence days that may share the time
 EST_GAP_WEIGHT = 0.25  # weight of an in-between day relative to an evidence day
@@ -346,6 +348,42 @@ class Store:
             score,
             now(),
         )
+
+    def export(self) -> dict[str, Any]:
+        """The player's history as plain data, for keeping or taking elsewhere.
+
+        Games, tracked and estimated play per day, finished sessions, achievements and notes.
+        Friends (other people's data), caches and internal readings are left out.
+        """
+        return {
+            "format": EXPORT_FORMAT,
+            "version": EXPORT_VERSION,
+            "exported_at": now(),
+            "games": self.q(
+                "SELECT platform, game_id, name, minutes_total, last_played, ach_unlocked, ach_total, "
+                "score_unlocked, score_total, first_seen FROM games ORDER BY platform, game_id"
+            ),
+            "daily": self.q(
+                "SELECT platform, game_id, day, minutes, source FROM daily WHERE minutes > 0 "
+                "ORDER BY day, platform, game_id"
+            ),
+            "estimates": self.q(
+                "SELECT platform, game_id, day, minutes, kind FROM estimates WHERE minutes > 0 "
+                "ORDER BY day, platform, game_id"
+            ),
+            "sessions": self.q(
+                "SELECT platform, game_id, name, start, end, source, device FROM sessions "
+                "WHERE open=0 AND end IS NOT NULL ORDER BY start"
+            ),
+            "achievements": self.q(
+                "SELECT platform, game_id, ach_id, name, description, unlocked, unlocked_at, rarity, score, tier "
+                "FROM achievements ORDER BY platform, game_id, ach_id"
+            ),
+            "notes": self.q(
+                "SELECT platform, game_id, status, rating, notes, price, status_since, updated FROM game_notes "
+                "ORDER BY platform, game_id"
+            ),
+        }
 
     def profiles(self) -> dict[str, dict[str, Any]]:
         """Each account's profile with the picture chosen for it.

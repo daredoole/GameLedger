@@ -1731,6 +1731,55 @@ function optionsSection(){
   return h('section',{},h('h4',{text:'Options'}),box);
 }
 
+/* ---------- Export: the player's history as JSON, or one table as CSV ---------- */
+const pad2=n=>String(n).padStart(2,'0');
+// Local time, as a spreadsheet reads it: 2026-12-11 20:05:00.
+const localTime=t=>{if(t==null)return '';const d=new Date(t*1000);
+  return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;};
+// A CSV cell: quoted when needed, and never read as a formula (names come from game stores).
+function csvCell(v){
+  if(v==null)return '';
+  let s=String(v);
+  if(typeof v==='string'&&/^[=+\-@\t\r]/.test(s))s="'"+s;
+  return /[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
+}
+// With a byte order mark, so Excel reads accented names as UTF-8.
+const csv=(head,rows)=>'\ufeff'+[head,...rows].map(r=>r.map(csvCell).join(',')).join('\r\n')+'\r\n';
+const EXPORT_CSV={
+  games:['Games',x=>csv(['Platform','Game id','Game','Minutes played','Last played','Achievements','Of','Score','Of score','First seen'],
+    x.games.map(g=>[PL[g.platform]||g.platform,g.game_id,g.name,g.minutes_total,localTime(g.last_played),g.ach_unlocked,g.ach_total,g.score_unlocked,g.score_total,localTime(g.first_seen)]))],
+  days:['Play per day',x=>csv(['Day','Platform','Game id','Game','Minutes','Kind'],
+    [...x.daily.map(r=>[r.day,r.platform,r.game_id,r.minutes,'tracked']),...x.estimates.map(r=>[r.day,r.platform,r.game_id,r.minutes,'estimated'])]
+      .sort((a,b)=>a[0].localeCompare(b[0])).map(([day,p,id,m,kind])=>[day,PL[p]||p,id,names(x)[p+'/'+id]||'',Math.round(m*10)/10,kind]))],
+  sessions:['Sessions',x=>csv(['Start','End','Minutes','Platform','Game id','Game','Device','Source'],
+    x.sessions.map(r=>[localTime(r.start),localTime(r.end),Math.round((r.end-r.start)/60),PL[r.platform]||r.platform,r.game_id,r.name,r.device,r.source]))],
+  achievements:['Achievements',x=>csv(['Platform','Game id','Game','Achievement','Description','Unlocked','Unlocked at','Rarity %','Score','Tier'],
+    x.achievements.map(a=>[PL[a.platform]||a.platform,a.game_id,names(x)[a.platform+'/'+a.game_id]||'',a.name,a.description,a.unlocked?'yes':'no',localTime(a.unlocked_at),a.rarity,a.score,a.tier]))],
+};
+const namesCache=new WeakMap();
+function names(x){if(!namesCache.has(x))namesCache.set(x,Object.fromEntries(x.games.map(g=>[g.platform+'/'+g.game_id,g.name])));return namesCache.get(x);}
+function download(name,text,type){
+  const url=URL.createObjectURL(new Blob([text],{type}));
+  const a=h('a',{href:url,download:name});document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function exportSection(){
+  const status=h('p',{class:'muted look-note',role:'status','aria-live':'polite'});
+  const stamp=()=>{const d=new Date();return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;};
+  const get=async(label,fn)=>{
+    status.textContent='Preparing '+label+'…';
+    try{const x=await ws('export');fn(x);status.textContent='Downloaded '+label+'.';}
+    catch(e){status.textContent='Export failed: '+e.message;}
+  };
+  const file=(x,part,ext)=>`gameledger-${String(x.player||'history').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'history'}-${part}-${stamp()}.${ext}`;
+  return h('section',{},h('h4',{text:'Export'}),
+    h('p',{class:'muted look-note',text:'Your games, play per day (tracked and estimated), sessions, achievements and notes. JSON has everything; each CSV is one table, in your local time.'}),
+    h('div',{class:'look-row'},
+      h('button',{class:'btn',text:'Everything (JSON)',onclick:()=>get('JSON',x=>download(file(x,'all','json'),JSON.stringify(x,null,1),'application/json'))}),
+      ...Object.entries(EXPORT_CSV).map(([k,[label,make]])=>h('button',{class:'btn',text:label+' (CSV)',onclick:()=>get(label+' CSV',x=>download(file(x,k,'csv'),make(x),'text/csv'))}))),
+    status);
+}
+
 function openSettings(){
   const dlg=$('#settings');dlg.setAttribute('aria-label','Settings');const close=()=>dlg.close();
   const status=h('p',{class:'muted look-note',role:'status','aria-live':'polite'});
@@ -1771,6 +1820,7 @@ function openSettings(){
       h('section',{},h('h4',{text:'Accounts'}),accounts,status,
         h('p',{class:'muted look-note',text:"Pictures show on this page and the dashboard cards. Epic Games has no picture of its own: use another account's or upload one."})),
       historyImport(),
+      exportSection(),
       optionsSection(),
       h('section',{},h('h4',{text:'Accounts and sign-ins'}),
         h('p',{class:'muted look-note'},'Add or remove accounts and sign in again from ',
