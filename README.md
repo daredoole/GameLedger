@@ -215,6 +215,8 @@ Set a **Daily play limit** (minutes, 0 for none) and a **Curfew** window on the 
 
 The **GameLedger screen time** blueprint warns when time is running low. When the limit is reached or the curfew starts during play, it waits a grace period to save and quit. If a game is still running after that, it runs your actions: a notification, or pausing or turning off the console through its own integration or a smart plug. Today's play counts every connected account. For Xbox and PlayStation, time between syncs is counted from live presence.
 
+To stop play without cutting power, pick **Consoles to pause** in the blueprint: when time is up or the curfew starts, and the game is still running after the grace period, it pauses the game (or puts the console in standby, if you choose) through the console's own Home Assistant integration, such as Xbox or PlayStation. A console that is asleep or refuses does not stop the other actions.
+
 ## Goals
 
 Set a **Weekly play goal** (hours) and **Games to finish this year** on the GameLedger device; 0 means no goal. The Games page shows each goal's progress, and the **Weekly play goal** and **Yearly finished games goal** sensors give it as a percentage, with the target, the amount so far and the period as attributes. A game counts as finished when its status becomes *Beaten* or *Completed* during the year. Each goal fires `game_ledger_goal_reached` once per week or year when it is met, also as a device trigger and on the *Records and milestones* event entity.

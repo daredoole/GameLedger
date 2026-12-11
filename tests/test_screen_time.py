@@ -9,12 +9,16 @@ import shutil
 from typing import Any
 
 from homeassistant.components import automation
-from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util, yaml as yaml_util
 import pytest
-from pytest_homeassistant_custom_component.common import async_capture_events, async_fire_time_changed
+from pytest_homeassistant_custom_component.common import (
+    async_capture_events,
+    async_fire_time_changed,
+    async_mock_service,
+)
 import voluptuous as vol
 
 from custom_components.game_ledger.const import CONF_WORKDAY, DOMAIN
@@ -143,7 +147,7 @@ PLAYING, LEFT, OVER, CURFEW, NOW = (
 )
 
 
-async def run_blueprint(hass: HomeAssistant, grace: int = 0) -> None:
+async def run_blueprint(hass: HomeAssistant, grace: int = 0, **inputs: Any) -> None:
     target = Path(hass.config.path("blueprints/automation/game_ledger/screen_time.yaml"))
     target.parent.mkdir(parents=True, exist_ok=True)
     await hass.async_add_executor_job(shutil.copy, BLUEPRINT, target)
@@ -168,7 +172,8 @@ async def run_blueprint(hass: HomeAssistant, grace: int = 0) -> None:
                             {"event": "warned", "event_data": {"left": "{{ minutes_left }}", "game": "{{ game }}"}}
                         ],
                         "limit_actions": [{"event": "stopped", "event_data": {"reason": "{{ reason }}"}}],
-                    },
+                    }
+                    | inputs,
                 }
             }
         },
@@ -184,7 +189,15 @@ def test_the_blueprint_is_valid():
         yaml_util.load_yaml(BLUEPRINT), expected_domain="automation", schema=AUTOMATION_BLUEPRINT_SCHEMA
     )
     assert blueprint.name == "GameLedger screen time"
-    assert set(blueprint.inputs) >= {"playing", "remaining", "warning_actions", "limit_actions", "grace_minutes"}
+    assert set(blueprint.inputs) >= {
+        "playing",
+        "remaining",
+        "warning_actions",
+        "limit_actions",
+        "grace_minutes",
+        "consoles",
+        "console_action",
+    }
 
 
 async def test_blueprint_warns_while_playing(hass: HomeAssistant):
@@ -313,3 +326,43 @@ async def test_weekend_limit_workday_sensor_and_bonus(hass: HomeAssistant, deps,
 def test_free_day_without_a_sensor(hass: HomeAssistant):
     assert free_day(hass, None) is None
     assert free_day(hass, "binary_sensor.missing") is None
+
+
+@pytest.mark.parametrize(
+    ("action", "service"), [(None, "media_pause"), ("pause", "media_pause"), ("turn_off", "turn_off")]
+)
+async def test_blueprint_pauses_the_console(hass: HomeAssistant, action, service):
+    calls = async_mock_service(hass, "media_player", service)
+    extra = {"console_action": action} if action else {}
+    await run_blueprint(hass, consoles=["media_player.xbox", "media_player.ps5"], **extra)
+    stopped = async_capture_events(hass, "stopped")
+    hass.states.async_set(PLAYING, "on")
+    await hass.async_block_till_done()
+    hass.states.async_set(OVER, "on")
+    await hass.async_block_till_done()
+    assert [c.data["entity_id"] for c in calls] == [["media_player.xbox", "media_player.ps5"]]
+    assert len(stopped) == 1
+
+
+async def test_blueprint_goes_on_when_a_console_refuses(hass: HomeAssistant):
+    async def refuse(call: ServiceCall) -> None:
+        raise HomeAssistantError("the console is asleep")
+
+    hass.services.async_register("media_player", "media_pause", refuse)
+    await run_blueprint(hass, consoles=["media_player.xbox"])
+    stopped = async_capture_events(hass, "stopped")
+    hass.states.async_set(PLAYING, "on")
+    await hass.async_block_till_done()
+    hass.states.async_set(OVER, "on")
+    await hass.async_block_till_done()
+    assert len(stopped) == 1
+
+
+async def test_blueprint_without_consoles_pauses_nothing(hass: HomeAssistant):
+    calls = async_mock_service(hass, "media_player", "media_pause")
+    await run_blueprint(hass)
+    hass.states.async_set(PLAYING, "on")
+    await hass.async_block_till_done()
+    hass.states.async_set(OVER, "on")
+    await hass.async_block_till_done()
+    assert calls == []
