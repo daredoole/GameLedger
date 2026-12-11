@@ -1087,7 +1087,38 @@ class Store:
         today = datetime.fromtimestamp(at, self.tz).date()
         start = today - timedelta(days=today.weekday() + 7 * weeks_ago)
         end = start + timedelta(days=6)
-        before = start - timedelta(days=7)
+        report = self.period_report(start, end, start - timedelta(days=7), at)
+        return {"week_start": start.isoformat(), "week_end": end.isoformat(), **report}
+
+    def month_report(self, months_ago: int = 1, at: float | None = None) -> dict[str, Any]:
+        """The week report's figures for one calendar month (0: the month of `at`, now) and its first-played games."""
+        at = at or now()
+        today = datetime.fromtimestamp(at, self.tz).date()
+        index = today.year * 12 + today.month - 1 - months_ago
+        start = date(index // 12, index % 12 + 1, 1)
+        end = date((index + 1) // 12, (index + 1) % 12 + 1, 1) - timedelta(days=1)
+        before = date((index - 1) // 12, (index - 1) % 12 + 1, 1)
+        report = self.period_report(start, end, before, at)
+        first_played = self.q(
+            "SELECT d.platform, d.game_id, g.name, MIN(d.day) AS first FROM daily d "
+            "LEFT JOIN games g ON g.platform=d.platform AND g.game_id=d.game_id "
+            "WHERE d.minutes>=0.5 GROUP BY d.platform, d.game_id HAVING first BETWEEN ? AND ? ORDER BY first",
+            start.isoformat(),
+            end.isoformat(),
+        )
+        new_games = [{"platform": g["platform"], "game_id": g["game_id"], "name": g["name"]} for g in first_played]
+        return {
+            "month": start.strftime("%Y-%m"),
+            "month_start": start.isoformat(),
+            "month_end": end.isoformat(),
+            **report,
+            "new_games": new_games[:10],
+            "new_games_count": len(new_games),
+        }
+
+    def period_report(self, start: date, end: date, before: date, at: float) -> dict[str, Any]:
+        """Tracked play from `start` to `end` (inclusive), compared with `before` up to `start`."""
+        today = datetime.fromtimestamp(at, self.tz).date()
         rows = self.daily((today - before).days + 1, estimates=False, at=at)
         previous = sum(r["minutes"] for r in rows if before.isoformat() <= r["day"] < start.isoformat())
         platforms: dict[str, float] = {}
@@ -1116,8 +1147,6 @@ class Store:
         busiest = max(days.items(), key=lambda kv: kv[1], default=None)
         total = sum(days.values())
         return {
-            "week_start": start.isoformat(),
-            "week_end": end.isoformat(),
             "minutes": round(total),
             "previous_minutes": round(previous),
             "change_minutes": round(total) - round(previous),

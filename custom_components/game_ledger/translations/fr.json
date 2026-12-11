@@ -206,7 +206,8 @@
       "achievement_unlocked": "Un succès ou un trophée a été débloqué",
       "weekly_report": "Le rapport hebdomadaire est prêt",
       "record_broken": "Un record personnel est battu",
-      "milestone_reached": "Un palier est atteint"
+      "milestone_reached": "Un palier est atteint",
+      "monthly_report": "Le rapport mensuel est prêt"
     }
   },
   "services": {
@@ -221,6 +222,20 @@
         "weeks_ago": {
           "name": "Il y a combien de semaines",
           "description": "1 correspond à la semaine dernière (du lundi au dimanche), 0 à la semaine en cours."
+        }
+      }
+    },
+    "monthly_report": {
+      "name": "Rapport mensuel",
+      "description": "Résume un mois civil de jeu : temps total et comparaison avec le mois précédent, plateformes, jeux les plus joués, jour le plus actif, session la plus longue, succès et jeux lancés pour la première fois, avec un titre et un message prêts pour une notification.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Joueur",
+          "description": "Le joueur du foyer. Laisser vide pour le premier."
+        },
+        "months_ago": {
+          "name": "Mois en arrière",
+          "description": "1 correspond au mois dernier, 0 au mois en cours."
         }
       }
     }

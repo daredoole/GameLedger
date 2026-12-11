@@ -235,6 +235,7 @@ async def test_logbook_shows_events(hass: HomeAssistant):
         ENDED,
         UNLOCKED,
         f"{DOMAIN}_weekly_report",
+        f"{DOMAIN}_monthly_report",
         f"{DOMAIN}_record_broken",
         f"{DOMAIN}_milestone_reached",
     }
@@ -260,7 +261,7 @@ async def test_each_platform_device_offers_its_triggers(hass, deps, clients):
         t["type"]
         for t in await async_get_device_automations(hass, DeviceAutomationType.TRIGGER, overall.id)
         if t["domain"] == DOMAIN
-    ] == ["weekly_report", "record_broken", "milestone_reached"]
+    ] == ["weekly_report", "monthly_report", "record_broken", "milestone_reached"]
 
     from custom_components.game_ledger.device_trigger import async_get_triggers
 

@@ -11,3 +11,16 @@ weekly_report:
           min: 0
           max: 52
           mode: box
+monthly_report:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: game_ledger
+    months_ago:
+      default: 1
+      selector:
+        number:
+          min: 0
+          max: 24
+          mode: box

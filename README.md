@@ -207,7 +207,7 @@ Set a **Daily play limit** (minutes, 0 for none) and a **Curfew** window on the 
 
 The **GameLedger screen time** blueprint warns when time is running low. When the limit is reached or the curfew starts during play, it waits a grace period to save and quit. If a game is still running after that, it runs your actions: a notification, or pausing or turning off the console through its own integration or a smart plug. Today's play counts every connected account. For Xbox and PlayStation, time between syncs is counted from live presence.
 
-## Weekly report
+## Weekly and monthly reports
 
 Every Monday at 9:00, GameLedger sums up the week before for each player. The summary covers play time and how it compares with the week before, play time per platform, the top three games, the busiest day, the longest session, and achievements unlocked. It comes with a ready-made title and message, such as *Your gaming week: 12 h 30 min of play last week, 2 h more than the week before. Most played: Starfall Tactics (5 h 10 min). Busiest day: Saturday (3 h). 14 achievements unlocked.*
 
@@ -217,7 +217,11 @@ Every Monday at 9:00, GameLedger sums up the week before for each player. The su
 - **In your own automations:** use the **The weekly report is ready** trigger on the GameLedger device, or the `game_ledger_weekly_report` event.
 - **Any week, on demand:** the **GameLedger: Weekly report** action (`game_ledger.weekly_report`) returns the report as a response. Pass `weeks_ago: 0` for this week so far, and `config_entry_id` for a household player. Assistants that use an AI model can call it from a script.
 
-Turn it off with **Weekly report** in the options.
+### Monthly report
+
+On the first of each month at 9:00 the month before is summed up the same way, plus the games played for the first time that month, such as *Your gaming month: 42 h of play in November, 6 h more than the month before. Most played: Starfall Tactics (18 h). Busiest day: Saturday (5 h). 3 new games started.* Use the **The monthly report is ready** trigger, the `game_ledger_monthly_report` event, or the **GameLedger: Monthly report** action (`game_ledger.monthly_report`, with `months_ago: 0` for this month so far).
+
+Turn both off with **Weekly and monthly reports** in the options.
 
 ## Voice (Assist)
 
@@ -282,7 +286,7 @@ automation:
 
 - **Show Games in the sidebar**: turn the page off if you only want the entities.
 - **Idle after**: how long Steam must show you as Away, with a game open, before that time stops counting (default 10 minutes).
-- **Weekly report**: sum up last week every Monday at 9:00 (on by default).
+- **Weekly and monthly reports**: sum up last week every Monday at 9:00, and last month on the first (on by default).
 - **Track friends**: show your Steam, Xbox and PlayStation friends and compare games with them (on by default). Turning it off deletes the friend data GameLedger has stored.
 
 To add or remove an account or replace a key, use **⋮ → Reconfigure**. If a key stops working, the Epic sign-in expires (after about three weeks without Home Assistant running) or the PlayStation sign-in ends (about two months), Home Assistant asks you to sign in again.
