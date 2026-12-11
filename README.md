@@ -24,14 +24,16 @@ hours per day and week, what you're playing now, achievements, friends and lifet
 <a href="https://github.com/sponsors/daredoole"><img src="https://img.shields.io/badge/sponsor-%E2%9D%A4-db61a2" alt="Sponsor"></a>
 </p>
 
-![The Games page: last played, hours per week by platform, achievements over time and a play calendar](docs/images/overview.webp)
+![Games overview with recent play, totals and interactive charts](docs/images/overview.webp)
 
-<p align="center"><sub>Screenshots are from a real library. Names, avatars and play times are changed.</sub><br>
+<p align="center"><sub>Screenshots use fictional games or anonymized library data.</sub><br>
 <b><a href="https://daredoole.github.io/GameLedger/demo/">Try the Games page in your browser</a></b>, on made-up play history.</p>
 
 ## What you get
 
-- **A Games page in the sidebar.** Hours per day stacked by platform, cumulative achievements, a year-long play calendar, when in the day you play, your genre and time-of-day mix against last year, most-played games, records, milestones and goals, recent unlocks, and your whole library with cover art, as a grid or a list, filtered by play, completion, your status or genre. Tap any game for its history, sessions, streaks and achievements, your own status, rating, notes and price paid, with **Play** (opens Steam or GOG Galaxy on your device) and **Store** buttons; each game has its own address, so the back button closes it and you can bookmark or share it.
+- **A Games page in the sidebar.** Zoom, pan or expand charts of play time and achievements. Explore your play calendar, busiest hours, year-on-year trends and recent unlocks.
+- **A searchable library.** Switch between grid and list views. Filter by platform, play time, completion, status or genre. Open a game and use the arrows to browse your results in order. Back returns to the list.
+- **Game details.** See sessions, streaks and achievements. Save your status, rating, notes and price paid. Open a tracked copy in its store or search the store by title if a product link is unavailable. **Play** starts Steam or GOG Galaxy on your device. Bookmark a game to come back to it.
 - **Dashboard cards.** Now playing, play time per day and a gamer card, ready in the card picker with a visual editor. They follow your theme, light or dark.
 - **Entities for automations and dashboards.** Now playing (with cover art), playing on/off, play time today and this week, lifetime play time, achievements and Gamerscore.
 - **History from before you installed it.** Lifetime totals are placed on the days you were probably playing, using achievement unlock dates, last-played dates, Steam's two-week total and Steam Replay. These estimates are hatched in the charts, and you can hide them.
@@ -51,14 +53,16 @@ hours per day and week, what you're playing now, achievements, friends and lifet
 - **PlayStation trophies** (preview). Bronze, silver, gold and platinum on every trophy, trophy points per game, and your trophy level.
 - **No idle time.** If a game is left open (or crashes and its launcher hangs) while Steam shows you as Away, that time is not counted.
 
+![Library grid with covers, play time, platforms and achievement progress](docs/images/library.webp)
+
 ![Records and milestones, and progress towards weekly and yearly goals](docs/images/insights.webp)
 
 ![Year on year: genres and time of day, this year against last](docs/images/year-on-year.webp)
 
 <table>
 <tr>
-<td><img src="docs/images/game.webp" alt="A game's page: release date, developer, publisher, Metacritic score, genres, links and screenshots"></td>
-<td width="30%"><img src="docs/images/phone.webp" alt="The Games page on a phone"></td>
+<td><img src="docs/images/game.webp" alt="Starfall Tactics with platform links, achievements, play history and notes"></td>
+<td width="30%"><img src="docs/images/phone.webp" alt="The Library in list view on a phone"></td>
 </tr>
 </table>
 

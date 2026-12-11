@@ -1,44 +1,9 @@
 // The documentation site: its landing page, and the demo that runs the Games page on made-up data.
 // Served here as tools/build_site.sh lays it out in _site; these pages are not part of the panel's coverage.
-import { existsSync, readFileSync } from "node:fs";
-import { extname, join } from "node:path";
+import { serve } from "./site-server.mjs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { NOW } from "./fixtures.mjs";
-
-const ROOT = join(import.meta.dirname, "..", "..");
-const TYPES = {
-  ".html": "text/html",
-  ".js": "text/javascript",
-  ".json": "application/json",
-  ".svg": "image/svg+xml",
-  ".webp": "image/webp",
-};
-// The site's paths, mapped to the files tools/build_site.sh copies there.
-const SITE = [
-  [/^\/$/, "tools/site/index.html"],
-  [/^\/images\/(.+)$/, "docs/images/$1"],
-  [/^\/demo\/$/, "tools/site/demo/index.html"],
-  [/^\/demo\/demo\.json$/, "tests/ui/fixtures/demo.json"],
-  [/^\/demo\/game-ledger-panel\.js$/, "custom_components/game_ledger/frontend/game-ledger-panel.js"],
-];
-
-async function serve(page) {
-  const missing = [];
-  await page.route("http://site.test/**", (route) => {
-    const path = new URL(route.request().url()).pathname;
-    const hit = SITE.find(([re]) => re.test(path));
-    const file = hit && join(ROOT, path.replace(hit[0], hit[1]));
-    if (!file || !existsSync(file)) {
-      missing.push(path);
-      return route.fulfill({ status: 404, body: "" });
-    }
-    return route.fulfill({ body: readFileSync(file), contentType: TYPES[extname(file)] });
-  });
-  const errors = [];
-  page.on("pageerror", (e) => errors.push(String(e)));
-  return { missing, errors };
-}
 
 test("the landing page: every image loads, links to the demo, and passes axe", async ({ page }) => {
   const { missing, errors } = await serve(page);
@@ -62,8 +27,46 @@ test("the demo runs the Games page, changes its language, and saves nothing", as
   await expect(page.getByRole("heading", { name: "Library" })).toBeVisible();
   await expect(page.locator("#kpis .kpi").first()).toBeVisible();
 
-  // A change is refused, and says so.
+  await page.getByRole("button", { name: "View game" }).press("Enter");
+  await expect(page.locator("#modal h2")).toHaveText("Starfall Tactics");
+  await expect(page.locator("#modal .m-actions a")).toHaveCount(2);
+  await expect(page.getByRole("link", { name: "Search Steam ↗" })).toHaveAttribute("href", "https://store.steampowered.com/search/?term=Starfall%20Tactics");
+  await expect(page.getByRole("link", { name: "Search Xbox ↗" })).toHaveAttribute("href", "https://www.xbox.com/search/results?q=Starfall%20Tactics");
+  await expect(page.locator("#modal .m-hero")).toHaveCSS("background-image", /starfall\.webp/);
+  const shots = page.locator("#modal .shot img");
+  await expect(shots).toHaveCount(4);
+  for (const shot of await shots.all()) {
+    await shot.scrollIntoViewIfNeeded();
+    await expect.poll(() => shot.evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
+  }
+  const desktop = page.viewportSize();
+  await page.setViewportSize({ width: 320, height: 780 });
+  for (const area of [".game-detail", ".m-actions", ".ach-list"]) {
+    await expect.poll(() => page.locator("#modal " + area).evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  }
+  await page.setViewportSize(desktop);
+  await page.locator("#modal .m-head .xbox").click();
+  await expect(page.locator("#modal .m-stats")).toContainText("lifetime on Xbox");
+  await expect(page.locator("#modal .m-actions a")).toHaveCount(2);
+  await page.locator("#modal .m-head .steam").click();
+  await expect(page.locator("#modal .m-stats")).toContainText("lifetime on Steam");
+  await page.keyboard.press("Escape");
+
+  // Browsing the library keeps the artwork, chart controls and store links.
   await page.locator("#library button").first().click();
+  await expect(page.locator("#modal .m-hero")).toHaveCSS("background-image", /scene-00\.webp/);
+  const zoom = page.locator("#modal .mini .plus .symbol");
+  await expect(zoom).toBeVisible();
+  expect((await zoom.boundingBox()).height).toBeLessThan(24);
+  await page.locator("#modal .step-next").click();
+  await expect(page.locator("#modal h2")).toHaveText("Starfall Tactics");
+  await expect(page.locator("#modal .m-actions a")).toHaveCount(2);
+  await page.locator("#modal .m-head .xbox").click();
+  await expect(page.locator("#modal .m-stats")).toContainText("lifetime on Xbox");
+  await page.locator("#modal .step-prev").click();
+  await expect(page.locator("#modal .m-hero")).toHaveCSS("background-image", /scene-00\.webp/);
+
+  // A change is refused, and says so.
   await page.locator(".your-notes").getByRole("combobox", { name: "Status" }).selectOption("playing");
   await expect(page.locator(".your-notes [role=status]")).toHaveText("Could not save. Try again.");
   await page.keyboard.press("Escape");
@@ -88,4 +91,11 @@ test("the demo picks a language it has from the address or the browser, else Eng
   await page.goto("http://site.test/demo/?lang=nl");
   await expect(page.getByRole("heading", { name: "Library" })).toBeVisible();
   await expect(page.getByRole("combobox", { name: "Language" })).toHaveValue("en");
+});
+
+test("a link to the library lands on the collection after the demo loads", async ({ page }) => {
+  await serve(page);
+  await page.goto("http://site.test/demo/#collection");
+  await expect(page.locator("#library button").first()).toBeInViewport();
+  await expect(page.locator("#collection")).toBeFocused();
 });
