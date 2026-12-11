@@ -2,13 +2,29 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from typing import Any
 
 from homeassistant.components.logbook import LOGBOOK_ENTRY_MESSAGE, LOGBOOK_ENTRY_NAME
 from homeassistant.core import Event, HomeAssistant, callback
 
-from .const import ACHIEVEMENT_UNLOCKED, DOMAIN, NAME, SESSION_ENDED, SESSION_STARTED, WEEKLY_REPORT
+from .const import (
+    ACHIEVEMENT_UNLOCKED,
+    DOMAIN,
+    MILESTONE_REACHED,
+    NAME,
+    RECORD_BROKEN,
+    SESSION_ENDED,
+    SESSION_STARTED,
+    WEEKLY_REPORT,
+)
+
+RECORDS = {
+    "longest_session": "longest session",
+    "best_day": "most play in a day",
+    "longest_streak": "longest streak",
+    "best_unlock_day": "most achievements in a day",
+}
 
 
 def duration(minutes: Any) -> str:
@@ -30,6 +46,8 @@ def describe(event: Event) -> dict[str, str]:
             LOGBOOK_ENTRY_NAME: data.get("player") or NAME,
             LOGBOOK_ENTRY_MESSAGE: f"weekly report: {duration(data.get('minutes'))} of play",
         }
+    if kind in (RECORD_BROKEN, MILESTONE_REACHED):
+        return {LOGBOOK_ENTRY_NAME: data.get("platform_name") or NAME, LOGBOOK_ENTRY_MESSAGE: achievement(kind, data)}
     if kind == SESSION_STARTED:
         message = f"started playing {game}"
     elif kind == SESSION_ENDED:
@@ -42,11 +60,40 @@ def describe(event: Event) -> dict[str, str]:
     return {LOGBOOK_ENTRY_NAME: data.get("platform_name") or NAME, LOGBOOK_ENTRY_MESSAGE: message}
 
 
+def amount(value: Any, unit: str | None) -> str:
+    """A record's value in its unit."""
+    if unit == "min":
+        return duration(value)
+    count = int(value or 0)
+    if unit == "days":
+        return f"{count} day{'' if count == 1 else 's'}"
+    return f"{count:,} achievement{'' if count == 1 else 's'}"
+
+
+def achievement(kind: str, data: Mapping[str, Any]) -> str:
+    """A record broken or a milestone reached, in words."""
+    value = data.get("value")
+    if kind == RECORD_BROKEN:
+        name = RECORDS.get(str(data.get("record")), "a record")
+        where = f" in {data['game']}" if data.get("game") else ""
+        unit = data.get("unit")
+        return f"new record, {name}: {amount(value, unit)}{where} (was {amount(data.get('previous'), unit)})"
+    count = int(value or 0)
+    milestone = data.get("milestone")
+    if milestone == "game_hours":
+        return f"reached {count:,} hours in {data.get('game') or 'a game'}"
+    if milestone == "achievements":
+        return f"reached {count:,} achievements unlocked"
+    if milestone == "completed_games":
+        return f"completed {count:,} game{'' if count == 1 else 's'}"
+    return f"reached {count:,} hours played"
+
+
 @callback
 def async_describe_events(
     hass: HomeAssistant,
     async_describe_event: Callable[[str, str, Callable[[Event], dict[str, str]]], None],
 ) -> None:
-    """Describe session, achievement and weekly report events."""
-    for kind in (SESSION_STARTED, SESSION_ENDED, ACHIEVEMENT_UNLOCKED, WEEKLY_REPORT):
+    """Describe session, achievement, weekly report, record and milestone events."""
+    for kind in (SESSION_STARTED, SESSION_ENDED, ACHIEVEMENT_UNLOCKED, WEEKLY_REPORT, RECORD_BROKEN, MILESTONE_REACHED):
         async_describe_event(DOMAIN, f"{DOMAIN}_{kind}", describe)

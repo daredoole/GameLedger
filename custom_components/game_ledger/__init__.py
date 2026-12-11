@@ -155,8 +155,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: GameLedgerConfigEntry) -
     entry.runtime_data = GameLedgerData(store, ledger, coordinator, dict(entry.options))
 
     async def tick(_now: datetime | None = None) -> None:
-        if await ledger.async_tick():
-            await coordinator.async_refresh()
+        await ledger.async_tick(coordinator.async_refresh)
 
     entry.async_on_unload(async_track_time_interval(hass, tick, TICK, name="GameLedger sync"))
     if entry.options.get(CONF_WEEKLY_REPORT, True):
@@ -226,7 +225,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: GameLedgerConfigEntry) 
             async_unregister_panel(hass)
         if not others:
             async_unregister_cards(hass)
-        await hass.async_add_executor_job(entry.runtime_data.store.close)
+        await entry.runtime_data.ledger.async_close()
     return unloaded
 
 

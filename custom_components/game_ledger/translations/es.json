@@ -204,7 +204,9 @@
       "session_started": "Empezó un juego",
       "session_ended": "Terminó un juego",
       "achievement_unlocked": "Se desbloqueó un logro o trofeo",
-      "weekly_report": "El informe semanal está listo"
+      "weekly_report": "El informe semanal está listo",
+      "record_broken": "Se supera un récord personal",
+      "milestone_reached": "Se alcanza un hito"
     }
   },
   "services": {
@@ -318,6 +320,17 @@
           "event_type": {
             "state": {
               "achievement_unlocked": "Desbloqueado"
+            }
+          }
+        }
+      },
+      "records": {
+        "name": "Récords e hitos",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "record_broken": "Récord superado",
+              "milestone_reached": "Hito alcanzado"
             }
           }
         }

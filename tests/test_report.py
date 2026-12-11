@@ -249,12 +249,15 @@ async def test_the_action_returns_any_players_week(hass: HomeAssistant, deps, cl
         await hass.services.async_call(DOMAIN, WEEKLY_REPORT, {}, blocking=True, return_response=True)
 
 
+NEW_OVERALL = ["record_broken", "milestone_reached"]
+
+
 async def test_the_overall_device_offers_the_report_trigger(hass: HomeAssistant, deps, clients):
     entry = await setup(hass)
     registry = dr.async_get(hass)
     overall = next(d for d in dr.async_entries_for_config_entry(registry, entry.entry_id) if not d.via_device_id)
     triggers = await async_get_device_automations(hass, DeviceAutomationType.TRIGGER, overall.id)
-    assert [t["type"] for t in triggers if t["domain"] == DOMAIN] == [WEEKLY_REPORT]
+    assert [t["type"] for t in triggers if t["domain"] == DOMAIN] == [WEEKLY_REPORT, *NEW_OVERALL]
     calls: list[ServiceCall] = async_mock_service(hass, "test", "report")
     assert await async_setup_component(
         hass,

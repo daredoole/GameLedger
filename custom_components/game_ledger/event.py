@@ -1,4 +1,4 @@
-"""GameLedger events: play sessions starting and ending, and achievements unlocked, as event entities."""
+"""GameLedger events as event entities: sessions, achievements unlocked, records and milestones."""
 
 from __future__ import annotations
 
@@ -9,7 +9,14 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import ACHIEVEMENT_UNLOCKED, SESSION_ENDED, SESSION_STARTED, event_signal
+from .const import (
+    ACHIEVEMENT_UNLOCKED,
+    MILESTONE_REACHED,
+    RECORD_BROKEN,
+    SESSION_ENDED,
+    SESSION_STARTED,
+    event_signal,
+)
 from .entity import GameLedgerEntity
 
 if TYPE_CHECKING:
@@ -17,7 +24,11 @@ if TYPE_CHECKING:
     from .coordinator import GameLedgerCoordinator
 
 PARALLEL_UPDATES = 0  # pushed by the ledger
-KINDS = {"session": [SESSION_STARTED, SESSION_ENDED], "achievement": [ACHIEVEMENT_UNLOCKED]}
+KINDS = {
+    "session": [SESSION_STARTED, SESSION_ENDED],
+    "achievement": [ACHIEVEMENT_UNLOCKED],
+    "records": [RECORD_BROKEN, MILESTONE_REACHED],
+}
 
 
 async def async_setup_entry(

@@ -204,7 +204,9 @@
       "session_started": "Ein Spiel wurde gestartet",
       "session_ended": "Ein Spiel wurde beendet",
       "achievement_unlocked": "Ein Erfolg oder eine Trophäe wurde freigeschaltet",
-      "weekly_report": "Der Wochenbericht ist fertig"
+      "weekly_report": "Der Wochenbericht ist fertig",
+      "record_broken": "Ein persönlicher Rekord wird gebrochen",
+      "milestone_reached": "Ein Meilenstein wird erreicht"
     }
   },
   "services": {
@@ -318,6 +320,17 @@
           "event_type": {
             "state": {
               "achievement_unlocked": "Freigeschaltet"
+            }
+          }
+        }
+      },
+      "records": {
+        "name": "Rekorde und Meilensteine",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "record_broken": "Rekord gebrochen",
+              "milestone_reached": "Meilenstein erreicht"
             }
           }
         }

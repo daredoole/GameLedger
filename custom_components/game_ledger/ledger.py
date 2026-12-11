@@ -19,6 +19,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.util import dt as dt_util
 
+from . import records
 from .api import (
     ApiError,
     AuthError,
@@ -74,6 +75,8 @@ ISSUE_URLS = {
 }
 PC_POLL = 60
 NINTENDO_POLL = 300
+RECORDS_EVERY = 600  # seconds between looks for new records and milestones
+RECORDS_WARM_UP = 86400  # at most this long after the first look, records wait for the first history
 NINTENDO_GAP = 900  # no growth for this long ends the session; Nintendo's count can lag a report
 DETAILS_TTL = 7 * 86400  # store pages rarely change
 NEWS_TTL = 6 * 3600
@@ -125,6 +128,8 @@ class Ledger:
         self.lock = asyncio.Lock()
         self.reauth_requested = False
         self.nintendo_playing: dict[str, Any] | None = None
+        self._records_at = 0
+        self.closed = False
         self.jobs: dict[str, Job] = {}
         if steam:
             self._add("steam_presence", 60, self.steam_presence)
@@ -174,17 +179,33 @@ class Ledger:
         return {name: job.status for name, job in self.jobs.items()}
 
     # ---- scheduling -------------------------------------------------------------
-    async def async_tick(self) -> bool:
-        """Run every job that is due; returns whether anything ran."""
-        if self.lock.locked():
+    async def async_tick(self, after: Callable[[], Awaitable[None]] | None = None) -> bool:
+        """Run every job that is due, then `after` and the records check; returns whether anything ran."""
+        if self.lock.locked() or self.closed:
             return False
         async with self.lock:
             ran = False
             for job in list(self.jobs.values()):
+                if self.is_closed():
+                    return ran  # unloading: the store is about to close
                 if time.time() >= job.due:
                     await self.run_job(job)
                     ran = True
+            if ran:
+                if after:
+                    await after()
+                await self.check_records()
             return ran
+
+    def is_closed(self) -> bool:
+        """Whether the entry is unloading (a method, since it changes while a sync awaits)."""
+        return self.closed
+
+    async def async_close(self) -> None:
+        """Stop syncing and wait for a sync in progress, so the store can close under no one."""
+        self.closed = True
+        async with self.lock:
+            await self.db(self.store.close)
 
     def request_sync(self) -> None:
         """Make every job due now."""
@@ -225,19 +246,47 @@ class Ledger:
         job.due = time.time() + interval
 
     # ---- events -----------------------------------------------------------------------
-    def _fire(self, kind: str, platform: str, data: dict[str, Any]) -> None:
-        """Fire game_ledger_<kind> with the platform's device, so device triggers can match it."""
+    def _fire(self, kind: str, platform: str | None, data: dict[str, Any]) -> None:
+        """Fire game_ledger_<kind> with the platform's device (None: the overall one) for device triggers."""
         device = platform_device(self.hass, self.entry.entry_id, platform)
-        payload = {
-            "entry_id": self.entry.entry_id,
-            "platform": platform,
-            "platform_name": SOURCE_NAMES[platform],
-            **data,
-        }
+        payload: dict[str, Any] = {"entry_id": self.entry.entry_id}
+        if platform:
+            payload |= {"platform": platform, "platform_name": SOURCE_NAMES[platform]}
+        payload |= data
         if device:
             payload["device_id"] = device.id
         self.hass.bus.async_fire(f"{DOMAIN}_{kind}", payload)
         async_dispatcher_send(self.hass, event_signal(self.entry.entry_id), kind, payload)
+
+    async def check_records(self) -> int:
+        """Fire record_broken and milestone_reached for what changed since the last check; returns events fired.
+
+        The first check only remembers where things stand, so years of history do not arrive as events.
+        """
+        ts = now()
+        if ts - self._records_at < RECORDS_EVERY:
+            return 0
+        self._records_at = ts
+        found = await self.db(records.compute, self.store)
+        seen = await self.db(self.store.meta, "records")
+        events = records.changes(seen, found) if seen and await self._settled(seen, ts) else []
+        for kind, data in events:
+            self._fire(kind, None, data)
+        merged = records.merge(seen, found) if seen else found
+        await self.db(self.store.set_meta, "records", {**merged, "since": (seen or {}).get("since", ts)})
+        return len(events)
+
+    async def _settled(self, seen: dict[str, Any], ts: int) -> bool:
+        """Whether the first history has arrived: until then, records and levels only move the baseline.
+
+        Every job has succeeded once (or waits on the user) and no played game awaits its first
+        achievement load; after RECORDS_WARM_UP, a source that keeps failing no longer holds events back.
+        """
+        if ts - seen.get("since", ts) >= RECORDS_WARM_UP:
+            return True
+        if any(not (job.status.get("last_ok") or job.status.get("action")) for job in self.jobs.values()):
+            return False
+        return not await self.db(self.store.pending_achievement_loads)
 
     def _fire_sessions(self, changes: list[tuple[str, dict[str, Any]]]) -> None:
         for kind, row in changes:

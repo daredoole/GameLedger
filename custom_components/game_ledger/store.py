@@ -459,6 +459,16 @@ class Store:
                     left[game["game_id"]] = max(0.0, discount - grew)
             return {k: v for k, v in left.items() if v > 0}
 
+    def pending_achievement_loads(self) -> int:
+        """Played games whose achievements were never loaded (Steam loads them a batch at a time)."""
+        row = self.one(
+            "SELECT COUNT(*) n FROM games WHERE platform IN (?,?,?) AND minutes_total>0 AND ach_synced_at IS NULL",
+            STEAM,
+            XBOX,
+            PSN,
+        )
+        return int((row or {}).get("n") or 0)
+
     def steam_achievement_queue(self, limit: int) -> list[dict[str, Any]]:
         """Played Steam games whose achievements changed or are a week old."""
         return self.q(

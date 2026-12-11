@@ -204,7 +204,9 @@
       "session_started": "Un jeu a démarré",
       "session_ended": "Un jeu s'est arrêté",
       "achievement_unlocked": "Un succès ou un trophée a été débloqué",
-      "weekly_report": "Le rapport hebdomadaire est prêt"
+      "weekly_report": "Le rapport hebdomadaire est prêt",
+      "record_broken": "Un record personnel est battu",
+      "milestone_reached": "Un palier est atteint"
     }
   },
   "services": {
@@ -318,6 +320,17 @@
           "event_type": {
             "state": {
               "achievement_unlocked": "Débloqué"
+            }
+          }
+        }
+      },
+      "records": {
+        "name": "Records et paliers",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "record_broken": "Record battu",
+              "milestone_reached": "Palier atteint"
             }
           }
         }

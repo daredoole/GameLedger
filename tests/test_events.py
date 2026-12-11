@@ -192,6 +192,32 @@ async def test_unlocks_fire_once_each_and_are_capped(hass, entry, store: Store):
             "unlocked the gold trophy “Gold” in Gamma",
         ),
         ("achievement_unlocked", {}, "unlocked the achievement “an achievement” in a game"),
+        (
+            "record_broken",
+            {"record": "longest_session", "value": 245, "unit": "min", "previous": 200, "game": "Ember Vale"},
+            "new record, longest session: 4 h 5 min in Ember Vale (was 3 h 20 min)",
+        ),
+        (
+            "record_broken",
+            {"record": "longest_streak", "value": 12, "unit": "days", "previous": 1},
+            "new record, longest streak: 12 days (was 1 day)",
+        ),
+        (
+            "record_broken",
+            {"record": "best_unlock_day", "value": 1200, "unit": "achievements", "previous": 1},
+            "new record, most achievements in a day: 1,200 achievements (was 1 achievement)",
+        ),
+        ("record_broken", {}, "new record, a record: 0 achievements (was 0 achievements)"),
+        ("milestone_reached", {"milestone": "total_hours", "value": 1000}, "reached 1,000 hours played"),
+        (
+            "milestone_reached",
+            {"milestone": "game_hours", "value": 100, "game": "Starfall"},
+            "reached 100 hours in Starfall",
+        ),
+        ("milestone_reached", {"milestone": "game_hours", "value": 10}, "reached 10 hours in a game"),
+        ("milestone_reached", {"milestone": "achievements", "value": 500}, "reached 500 achievements unlocked"),
+        ("milestone_reached", {"milestone": "completed_games", "value": 1}, "completed 1 game"),
+        ("milestone_reached", {"milestone": "completed_games", "value": 5}, "completed 5 games"),
     ],
 )
 def test_logbook_lines(kind, data, message):
@@ -204,7 +230,14 @@ def test_logbook_lines(kind, data, message):
 async def test_logbook_shows_events(hass: HomeAssistant):
     described: dict[str, Any] = {}
     logbook.async_describe_events(hass, lambda domain, kind, fn: described.setdefault(kind, (domain, fn)))
-    assert set(described) == {STARTED, ENDED, UNLOCKED, f"{DOMAIN}_weekly_report"}
+    assert set(described) == {
+        STARTED,
+        ENDED,
+        UNLOCKED,
+        f"{DOMAIN}_weekly_report",
+        f"{DOMAIN}_record_broken",
+        f"{DOMAIN}_milestone_reached",
+    }
     assert all(domain == DOMAIN and fn is logbook.describe for domain, fn in described.values())
 
 
@@ -223,11 +256,11 @@ async def test_each_platform_device_offers_its_triggers(hass, deps, clients):
     ]
     assert {t["type"] for t in triggers} == {"session_started", "session_ended", "achievement_unlocked"}
     assert all(t["device_id"] == steam.id and t["domain"] == DOMAIN for t in triggers)
-    assert [  # the overall device offers the weekly report instead
+    assert [  # the overall device offers the weekly report, records and milestones instead
         t["type"]
         for t in await async_get_device_automations(hass, DeviceAutomationType.TRIGGER, overall.id)
         if t["domain"] == DOMAIN
-    ] == ["weekly_report"]
+    ] == ["weekly_report", "record_broken", "milestone_reached"]
 
     from custom_components.game_ledger.device_trigger import async_get_triggers
 

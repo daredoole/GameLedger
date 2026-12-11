@@ -228,7 +228,7 @@ Ask *"How long have I played today?"*, *"How much did I play this week on Xbox?"
 
 ## Events and automation triggers
 
-GameLedger fires these events. Each Steam, Xbox and PlayStation device offers the game events as triggers, and the GameLedger device offers the weekly report, in the automation editor (**Device → GameLedger**), and the Logbook shows each one as a single line, such as *Steam started playing Starfall Tactics* or *PlayStation unlocked the gold trophy “Lift Off” in Astro Trail*.
+GameLedger fires these events. Each Steam, Xbox and PlayStation device offers the game events as triggers, and the GameLedger device offers the weekly report, records and milestones, in the automation editor (**Device → GameLedger**), and the Logbook shows each one as a single line, such as *Steam started playing Starfall Tactics* or *PlayStation unlocked the gold trophy “Lift Off” in Astro Trail*.
 
 | Event | Data |
 |---|---|
@@ -236,8 +236,12 @@ GameLedger fires these events. Each Steam, Xbox and PlayStation device offers th
 | `game_ledger_session_ended` | The same, plus `ended_at` and `minutes` |
 | `game_ledger_weekly_report` | `entry_id`, `player`, `title`, `message`, `week_start`, `week_end`, `minutes`, `previous_minutes`, `change_minutes`, `days_played`, `platforms`, `top_games`, `busiest_day`, `achievements`, `longest_session`, `device_id` (the GameLedger device) |
 | `game_ledger_achievement_unlocked` | `entry_id`, `platform`, `platform_name`, `game_id`, `game`, `achievement`, `description`, `icon`, `rarity`, `score`, `tier` (PlayStation), `unlocked_at`, `device_id` |
+| `game_ledger_record_broken` | `entry_id`, `record` (`longest_session`, `best_day`, `longest_streak`, `best_unlock_day`), `value`, `unit` (`min`, `days` or `achievements`), `previous`, `day`; for the longest session also `platform`, `platform_name`, `game_id`, `game`; `device_id` (the GameLedger device) |
+| `game_ledger_milestone_reached` | `entry_id`, `milestone` (`total_hours`, `game_hours`, `achievements`, `completed_games`), `value` (the threshold reached, such as 100 hours); for hours in one game also `platform`, `platform_name`, `game_id`, `game`; `device_id` (the GameLedger device) |
 
-The session and achievement events are also the **Play session** and **Achievement** event entities of each player, carrying the same data (without `device_id`), so they show in the logbook and history and can be used as entity state triggers.
+Records come from tracked play only (never estimates), and are checked after syncs, at most every 10 minutes. The first check after installing only notes where things stand, so years of history do not arrive as events. Milestones are lifetime hours (10, 25, 50, 100, 250, 500, 1,000 and up), hours in one game (from 10), achievements unlocked (from 10) and games completed (from 1).
+
+The session, achievement, record and milestone events are also the **Play session**, **Achievement** and **Records and milestones** event entities of each player, carrying the same data (without `device_id`), so they show in the logbook and history and can be used as entity state triggers.
 
 Unlocks are reported only for achievements GameLedger has already seen locked. The first sync of a game never floods your automations with old unlocks, and at most 25 unlocks are reported per game per sync.
 
