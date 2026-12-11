@@ -81,7 +81,7 @@ Records and recaps first, since the yearly recap builds on them.
 - [x] Export (CSV and JSON).
 - [x] Import of a GameLedger export.
 - [ ] Import from other trackers' files.
-- [ ] A documentation site with screenshots from a built-in demo mode.
+- [x] A documentation site with screenshots from a built-in demo mode.
 - [ ] Home Assistant brands entry; HACS default listing (submitted).
 - [x] A Settings page on the Games page: every account and player in one place, every option changeable there (not only in Home Assistant's integration settings), and the Steam play history import where it can be found.
 - [x] Profile pictures: upload your own, or use one account's picture for another (Epic Games has none to set).

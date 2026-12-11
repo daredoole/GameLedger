@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Try GameLedger's Games page on made-up play history, without Home Assistant.">
+<title>GameLedger demo</title>
+<link rel="icon" href="../images/brand/mark.svg" type="image/svg+xml">
+<style>
+  body{margin:0}
+  .demo-bar{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:8px 16px;
+    background:#1f2430;color:#e8eaf0;font:14px/1.4 system-ui,sans-serif;border-bottom:1px solid #2e3442}
+  .demo-bar a{color:#9cc4ff}
+  .demo-bar label{margin-left:auto;display:flex;align-items:center;gap:6px}
+  .demo-bar select{font:inherit;background:#12151c;color:inherit;border:1px solid #3a4152;border-radius:6px;padding:2px 6px}
+</style>
+</head>
+<body>
+<div class="demo-bar" role="note">
+  <span><b>Demo</b>: made-up play history, nothing is saved. <a href="../">About GameLedger</a></span>
+  <label>Language
+    <select id="lang" aria-label="Language">
+      <option value="en">English</option><option value="de">Deutsch</option><option value="es">Español</option><option value="fr">Français</option>
+    </select>
+  </label>
+</div>
+<script type="module">
+// A stand-in for Home Assistant: the panel's websocket commands are answered from demo.json, and changes are refused.
+const params = new URLSearchParams(location.search);
+const LANGS = ["en", "de", "es", "fr"];
+const asked = (params.get("lang") || navigator.language || "en").split("-")[0];
+const lang = LANGS.includes(asked) ? asked : "en";
+const select = document.getElementById("lang");
+select.value = lang;
+select.addEventListener("change", () => {
+  params.set("lang", select.value);
+  location.search = params.toString(); // the page picks its language once, when it starts
+});
+
+const demo = await (await fetch("demo.json")).json();
+const NOT_SAVED = { code: "demo", message: "the demo does not save changes" };
+const WRITES = new Set(["set_notes", "set_avatar", "set_options", "import_steam_log", "import_history", "request_time"]);
+const OPTIONS = {
+  show_panel: true, track_friends: true, weekly_report: true, idle_minutes: 15,
+  person: null, workday: null, chores: null, chore_minutes: 15, devices: [],
+};
+function answer(msg) {
+  const [domain, kind] = msg.type.split("/");
+  if (domain === "frontend") return kind === "get_user_data" ? { value: null } : null;
+  if (WRITES.has(kind)) throw NOT_SAVED;
+  if (kind === "daily" || kind === "sessions") return demo[kind][String(msg.days)] ?? demo[kind]["371"];
+  if (kind === "game") return demo.game[`${msg.platform}/${msg.game_id}`];
+  if (kind === "details") return demo.details[`${msg.platform}/${msg.game_id}`] ?? { details: null, news: null };
+  if (kind === "friend") return demo.friend[`${msg.platform}/${msg.friend_id}`];
+  if (kind === "unlocks") return demo.unlocks[`${msg.platform}/${msg.game_id}/${msg.friend_id}`] ?? { unlocks: {} };
+  if (kind === "wrapped") return demo.wrapped[String(msg.year)] ?? null;
+  if (kind === "search") return { achievements: [] };
+  if (kind === "backgrounds") return msg.source === "steam" ? { equipped: null, shop: [] } : { items: [], pages: 0 };
+  if (kind === "options") return { options: OPTIONS };
+  if (kind === "sync") return { ok: true };
+  if (kind === "export") return { format: "gameledger", version: 1, player: "Demo", games: [], daily: [], estimates: [], sessions: [], achievements: [], notes: [] };
+  return demo[kind];
+}
+await import("./game-ledger-panel.js");
+const panel = document.createElement("game-ledger-panel");
+document.body.append(panel);
+panel.hass = {
+  language: lang,
+  locale: { language: lang },
+  user: { id: "demo", name: "Demo", is_admin: true },
+  config: { currency: "USD" },
+  states: {},
+  callWS: async (msg) => structuredClone(answer(msg)),
+};
+document.body.dataset.ready = "1";
+</script>
+</body>
+</html>
