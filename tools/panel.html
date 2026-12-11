@@ -472,7 +472,7 @@ h4{margin:18px 0 10px;font-size:14px;font-weight:650}
 .lb .prev{left:10px}.lb .next{right:10px}
 .lb .count{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);font-size:12px;background:rgba(var(--shade),.7);padding:2px 10px;border-radius:999px}
 .icon-btn{display:inline-flex;align-items:center;padding:7px 9px}.icon-btn svg{width:18px;height:18px;display:block}
-.look{width:min(760px,96vw)}
+.look{width:min(760px,96vw);max-width:100%}
 .look [hidden]{display:none!important}
 .look .seg{flex-wrap:wrap}
 .bg-pick em{position:absolute;top:6px;right:6px;font-style:normal;font-size:11px;font-weight:650;padding:1px 7px;border-radius:999px;background:rgba(var(--shade),.8)}
@@ -487,6 +487,16 @@ h4{margin:18px 0 10px;font-size:14px;font-weight:650}
 .swatch i{width:14px;height:14px;border-radius:50%;flex:none;box-shadow:0 0 0 1px rgba(127,127,127,.55)} /* mid-grey: shows on dark and light swatches */
 .swatch span{flex:1;font-weight:600}
 .look-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+.accounts{display:grid;gap:10px}
+.account{display:grid;grid-template-columns:48px 1fr auto;gap:12px;align-items:center;padding:10px;border-radius:12px;background:var(--surface-2)}
+.account-pic img,.account-pic .ph{width:48px;height:48px;border-radius:50%;object-fit:cover;display:block;background:var(--surface-3)}
+.account-main{display:flex;flex-direction:column;gap:4px;min-width:0}
+.account-main b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.account-main .badge{align-self:flex-start}
+.account-main small.err{color:var(--bad)}
+.account-pick{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.account-pick select{background:var(--surface);color:var(--text);border:1px solid var(--ring);border-radius:8px;padding:6px 8px;font:inherit}
+@media (max-width:520px){.account{grid-template-columns:48px 1fr}.account-pick{grid-column:1/-1;justify-content:flex-start}}
 .look-row label{display:flex;align-items:center;gap:10px}
 .look input[type=color]{width:44px;height:32px;padding:0;border:1px solid var(--ring);border-radius:8px;background:none;cursor:pointer}
 .look input[type=range]{width:180px;accent-color:var(--accent)}
@@ -525,7 +535,8 @@ h4{margin:18px 0 10px;font-size:14px;font-weight:650}
         <a role="menuitem" href="https://github.com/daredoole/GameLedger" target="_blank" rel="noopener noreferrer"><b>Star on GitHub</b><span>Free, and it helps others find it</span></a>
       </div>
     </details>
-    <button class="btn icon-btn" id="look" aria-label="Look and feel" title="Look and feel"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 15.5A3.5 3.5 0 0 1 8.5 12 3.5 3.5 0 0 1 12 8.5a3.5 3.5 0 0 1 3.5 3.5 3.5 3.5 0 0 1-3.5 3.5m7.43-2.53c.04-.32.07-.64.07-.97s-.03-.66-.07-1l2.11-1.63c.19-.15.24-.42.12-.64l-2-3.46c-.12-.22-.39-.31-.61-.22l-2.49 1c-.52-.39-1.06-.73-1.69-.98l-.37-2.65A.506.506 0 0 0 14 2h-4c-.25 0-.46.18-.5.42l-.37 2.65c-.63.25-1.17.59-1.69.98l-2.49-1c-.22-.09-.49 0-.61.22l-2 3.46c-.13.22-.07.49.12.64L4.57 11c-.04.34-.07.67-.07 1s.03.65.07.97l-2.11 1.66c-.19.15-.25.42-.12.64l2 3.46c.12.22.39.3.61.22l2.49-1.01c.52.4 1.06.74 1.69.99l.37 2.65c.04.24.25.42.5.42h4c.25 0 .46-.18.5-.42l.37-2.65c.63-.26 1.17-.59 1.69-.99l2.49 1.01c.22.08.49 0 .61-.22l2-3.46c.12-.22.07-.49-.12-.64l-2.11-1.66Z"/></svg></button>
+    <button class="btn icon-btn" id="prefs" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.21,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.21,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.67 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z"/></svg></button>
+    <button class="btn icon-btn" id="look" aria-label="Look and feel" title="Look and feel"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.5,12A1.5,1.5 0 0,1 16,10.5A1.5,1.5 0 0,1 17.5,9A1.5,1.5 0 0,1 19,10.5A1.5,1.5 0 0,1 17.5,12M14.5,8A1.5,1.5 0 0,1 13,6.5A1.5,1.5 0 0,1 14.5,5A1.5,1.5 0 0,1 16,6.5A1.5,1.5 0 0,1 14.5,8M9.5,8A1.5,1.5 0 0,1 8,6.5A1.5,1.5 0 0,1 9.5,5A1.5,1.5 0 0,1 11,6.5A1.5,1.5 0 0,1 9.5,8M6.5,12A1.5,1.5 0 0,1 5,10.5A1.5,1.5 0 0,1 6.5,9A1.5,1.5 0 0,1 8,10.5A1.5,1.5 0 0,1 6.5,12M12,3A9,9 0 0,0 3,12A9,9 0 0,0 12,21A1.5,1.5 0 0,0 13.5,19.5C13.5,19.11 13.35,18.76 13.11,18.5C12.88,18.23 12.73,17.88 12.73,17.5A1.5,1.5 0 0,1 14.23,16H16A5,5 0 0,0 21,11C21,6.58 16.97,3 12,3Z"/></svg></button>
     <button class="btn" id="refresh" title="Sync every account now">Sync now</button>
   </div>
   <div class="actions" id="action" hidden></div>
@@ -873,7 +884,6 @@ function openLook(){
     const lk=draft.order.join()+'|'+draft.off.join();if(lk!==drawnLayout){drawnLayout=lk;drawLayout();}
   };
   const close=()=>dlg.close();
-  const history=historyImport();
   const modal=h('div',{class:'modal look'},
     h('div',{class:'look-head'},h('h2',{text:'Look and feel'}),h('button',{class:'btn','aria-label':'Close',text:'✕',onclick:close})),
     h('div',{class:'m-body'},
@@ -884,7 +894,6 @@ function openLook(){
       h('section',{},h('h4',{text:'Layout'}),density,
         h('label',{class:'look-row',style:{marginTop:'12px'}},heroBox,'Show what you are playing at the top'),layoutList,
         h('p',{class:'muted look-note',text:'Untick a section to hide it; the arrows move it up or down the page.'})),
-      history,
       h('section',{},h('h4',{text:'Custom CSS'}),css,h('p',{class:'muted look-note',text:'Styles this page for your user only, on every device. If it breaks the page, open it with ?safe at the end of the address and reset here.'}))),
     h('div',{class:'look-foot'},h('button',{class:'btn',text:'Reset to default',onclick:()=>{draft=cleanLook(null);applyLook(draft);sync();}}),status,
       h('button',{class:'btn',text:'Cancel',onclick:close}),
@@ -1625,6 +1634,73 @@ function historyImport(){
     h('div',{class:'look-row'},input),out);
 }
 
+/* ---------- Settings: every account, its picture and sync, and the play history import ---------- */
+const AVATAR_PX=256,AVATAR_MAX=200000; // the server takes pictures up to 200 kB
+// An uploaded picture, cropped to a centred square and redrawn at 256 px so only plain pixels are sent.
+async function shrinkPicture(file){
+  if(!/^image\/(png|jpeg|webp)$/.test(file.type))throw new Error('Pick a PNG, JPEG or WebP picture.');
+  const bitmap=await createImageBitmap(file);const side=Math.min(bitmap.width,bitmap.height);
+  const canvas=h('canvas',{width:AVATAR_PX,height:AVATAR_PX});
+  canvas.getContext('2d').drawImage(bitmap,(bitmap.width-side)/2,(bitmap.height-side)/2,side,side,0,0,AVATAR_PX,AVATAR_PX);
+  let url=canvas.toDataURL('image/webp',0.85);
+  if(!url.startsWith('data:image/webp'))url=canvas.toDataURL('image/png'); // browsers without WebP encoding
+  if(url.length>AVATAR_MAX)throw new Error('That picture is too detailed to store; try a simpler one.');
+  return url;
+}
+function platformSync(p){
+  const jobs=Object.entries(D.summary.status).filter(([k,v])=>(k===p||k.startsWith(p+'_'))&&v.error!=='not configured');
+  const bad=jobs.find(([,v])=>v.ok===false);
+  if(bad)return {bad:true,text:'Sync issue: '+bad[1].error};
+  const last=Math.max(0,...jobs.map(([,v])=>v.last_ok||0));
+  return {bad:false,text:last?'Synced '+ago(last):'Waiting for first sync'};
+}
+function openSettings(){
+  const dlg=$('#settings');const close=()=>dlg.close();
+  const status=h('p',{class:'muted look-note',role:'status','aria-live':'polite'});
+  const accounts=h('div',{class:'accounts'});
+  const save=async(platform,extra)=>{
+    status.textContent='Saving…';
+    try{const r=await ws('set_avatar',{platform,...extra});D.summary.profiles=r.profiles;status.textContent='Picture saved.';renderHero();draw();}
+    catch(e){status.textContent='Not saved: '+e.message;}
+  };
+  const draw=()=>{
+    const profiles=D.summary.profiles;
+    const configured=PLATS.filter(p=>D.summary.configured&&D.summary.configured[p]);
+    const others=p=>configured.filter(o=>o!==p&&profiles[o]&&profiles[o].own_avatar_url);
+    accounts.replaceChildren(...configured.map(p=>{
+      const pr=profiles[p]||{};const sync=platformSync(p);
+      const pic=pr.avatar_url?img(pr.avatar_url,''):h('div',{class:'ph'});
+      if(pic.tagName==='IMG')pic.onerror=()=>pic.replaceWith(h('div',{class:'ph'}));
+      const choice=h('select',{'aria-label':'Picture for '+PL[p],onchange:e=>{const v=e.target.value;
+        if(v==='upload')return;save(p,v==='own'?{}:{use:v});}},
+        h('option',{value:'own',text:pr.own_avatar_url?'Its own picture':'No picture'}),
+        ...others(p).map(o=>h('option',{value:o,text:PL[o]+"'s picture"})),
+        pr.avatar==='upload'?h('option',{value:'upload',text:'Uploaded picture'}):null);
+      choice.value=pr.avatar||'own';
+      const file=h('input',{type:'file',accept:'image/png,image/jpeg,image/webp',hidden:true,onchange:async()=>{
+        const f=file.files[0];if(!f)return;file.value='';
+        try{await save(p,{image:await shrinkPicture(f)});}catch(e){status.textContent=e.message;}}});
+      return h('div',{class:'account'},h('div',{class:'account-pic'},pic),
+        h('div',{class:'account-main'},h('b',{text:pr.name||PL[p]}),
+          h('span',{class:'badge '+p},h('i'),PL[p]),h('small',{class:sync.bad?'err':'muted',text:sync.text})),
+        h('div',{class:'account-pick'},choice,file,h('button',{class:'btn',text:'Upload…','aria-label':'Upload a picture for '+PL[p],onclick:()=>file.click()})));
+    }));
+    if(!configured.length)accounts.append(h('p',{class:'muted',text:'No accounts yet.'}));
+  };
+  draw();
+  dlg.replaceChildren(h('div',{class:'modal look'},
+    h('div',{class:'look-head'},h('h2',{text:'Settings'}),h('button',{class:'btn','aria-label':'Close',text:'✕',onclick:close})),
+    h('div',{class:'m-body'},
+      h('section',{},h('h4',{text:'Accounts'}),accounts,status,
+        h('p',{class:'muted look-note',text:"Pictures show on this page and the dashboard cards. Epic Games has no picture of its own: use another account's or upload one."})),
+      historyImport(),
+      h('section',{},h('h4',{text:'Sign-ins and options'}),
+        h('p',{class:'muted look-note'},'Add or remove accounts and sign in again from ',
+          h('a',{href:'/config/integrations/integration/game_ledger',text:'Settings → Devices & services → GameLedger'}),'.'))),
+    h('div',{class:'look-foot'},h('span',{class:'grow'}),h('button',{class:'btn primary',text:'Done',onclick:close}))));
+  dlg.onclose=null;dlg.showModal();
+}
+
 function openFind(){
   const dlg=$('#find-dlg');if(dlg.open)return;
   const input=h('input',{class:'search find-q',type:'search',role:'combobox','aria-expanded':'true','aria-controls':'find-list',
@@ -1945,6 +2021,7 @@ $('#sponsor').addEventListener('keydown',e=>{if(e.key==='Escape'){$('#sponsor').
 $('#fq').addEventListener('input',e=>{state.fq=e.target.value;renderFriends();});
 $('#fmore').onclick=()=>{state.friendsAll=true;renderFriends();};
 $('#look').onclick=openLook;
+$('#prefs').onclick=openSettings;
 $('#refresh').onclick=async()=>{const b=$('#refresh');b.disabled=true;b.textContent='Syncing…';
   try{await api('api/sync');}catch(e){}
   setTimeout(async()=>{await load();b.disabled=false;b.textContent='Sync now';},12000);};

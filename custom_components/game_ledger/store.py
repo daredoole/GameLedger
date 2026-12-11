@@ -347,6 +347,46 @@ class Store:
             now(),
         )
 
+    def profiles(self) -> dict[str, dict[str, Any]]:
+        """Each account's profile with the picture chosen for it.
+
+        `avatar_url` is what to show: the account's own picture, another account's, or an uploaded one.
+        `own_avatar_url` is the account's own, and `avatar` says which was chosen (`None` for its own).
+        An account with a chosen picture is listed even before its profile is known.
+        """
+        rows = {p["platform"]: p for p in self.q("SELECT * FROM profile")}
+        choices: dict[str, dict[str, str]] = self.meta("avatars", {})
+        out = {}
+        for platform in {*rows, *choices}:
+            row = rows.get(platform) or {"platform": platform, "name": None, "avatar_url": None, "score": None}
+            choice = choices.get(platform) or {}
+            if "image" in choice:
+                shown = choice["image"]
+            elif "use" in choice:
+                shown = (rows.get(choice["use"]) or {}).get("avatar_url") or row["avatar_url"]
+            else:
+                shown = row["avatar_url"]
+            out[platform] = {
+                **row,
+                "avatar_url": shown,
+                "own_avatar_url": row["avatar_url"],
+                "avatar": "upload" if "image" in choice else choice.get("use"),
+            }
+        return out
+
+    def set_avatar(self, platform: str, use: str | None = None, image: str | None = None) -> dict[str, dict[str, Any]]:
+        """Choose an account's picture: another account's (`use`), an uploaded image, or (neither) its own."""
+        with self.lock:
+            choices: dict[str, dict[str, str]] = self.meta("avatars", {})
+            if image:
+                choices[platform] = {"image": image}
+            elif use and use != platform:
+                choices[platform] = {"use": use}
+            else:
+                choices.pop(platform, None)
+            self.set_meta("avatars", choices)
+        return self.profiles()
+
     def forget_games(self, platform: str, game_ids: Iterable[str]) -> None:
         """Delete every trace of the given games."""
         with self.lock:
@@ -1201,7 +1241,7 @@ class Store:
         return {
             "now": now(),
             "tz": str(self.tz),
-            "profiles": {p["platform"]: p for p in self.q("SELECT * FROM profile")},
+            "profiles": self.profiles(),
             "live": self.live(),
             "last": last,
             "idle": self.meta("steam_idle"),

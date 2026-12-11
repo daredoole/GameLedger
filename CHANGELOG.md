@@ -6,6 +6,19 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- A **Settings** button on the Games page: every account with its picture, name and sync state in one place, the Steam play history import (moved here from Look and feel, where it was hard to find), and a link to change accounts and sign-ins.
+- Profile pictures: give any account another account's picture (Epic Games has none of its own) or upload one; uploads are shrunk to 256 px in the browser and only real PNG, JPEG or WebP images are kept.
+
+### Changed
+
+- Look and feel has a palette button; the gear now opens Settings.
+
+### Fixed
+
+- Look and feel no longer runs off the right edge on narrow phones.
+
 ## [0.9.0] - 2026-12-11
 
 ### Added

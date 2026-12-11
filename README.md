@@ -122,7 +122,7 @@ GameLedger keeps every reading and works out the change since the last one, so d
 
 ### Steam play from before you installed GameLedger
 
-The Steam client keeps a log of every game it starts and stops on a computer: `logs/gameprocess_log.txt` in the Steam folder (`~/.local/share/Steam` on Linux, `C:\Program Files (x86)\Steam` on Windows). Steam trims it as it grows, so it usually covers the last few weeks or months. An admin can add it under **Look and feel → Play history** on the Games page: its sessions become real tracked play, replacing estimates on those days. Only games in your Steam library are added, never over time already tracked, so importing the same file again adds nothing. Sessions shorter than a minute are left out, and relaunches a minute apart count as one.
+The Steam client keeps a log of every game it starts and stops on a computer: `logs/gameprocess_log.txt` in the Steam folder (`~/.local/share/Steam` on Linux, `C:\Program Files (x86)\Steam` on Windows). Steam trims it as it grows, so it usually covers the last few weeks or months. An admin can add it under **Settings → Play history** on the Games page (the gear button): its sessions become real tracked play, replacing estimates on those days. Only games in your Steam library are added, never over time already tracked, so importing the same file again adds nothing. Sessions shorter than a minute are left out, and relaunches a minute apart count as one.
 
 Polling Epic more often would not make it more precise: Epic only reports a lifetime total, updated when a game closes. Epic counts play through the Epic Games Launcher; games started from other launchers don't report time to Epic.
 
@@ -196,9 +196,15 @@ title: Gaming
 days: 14
 ```
 
+## Settings and profile pictures
+
+The gear button on the **Games** page opens **Settings**: every account with its picture, name and when it last synced (or what went wrong), the Steam play history import for admins, and a link to change accounts and sign-ins.
+
+Each account can show its own picture, another account's (Epic Games has no picture of its own, so it can borrow your Steam or Xbox one), or one you upload. Uploads are cropped to a square and shrunk to 256 px in your browser, and only PNG, JPEG or WebP pictures up to 200 kB are kept, in GameLedger's database. Pictures show on the Games page and the dashboard cards. A player linked to a person can change only their own pictures, unless they are an admin.
+
 ## Look and feel
 
-The gear button on the **Games** page opens **Look and feel**. Everything previews as you change it; **Save** keeps it for your Home Assistant user on every device, and **Cancel** puts it back.
+The palette button on the **Games** page opens **Look and feel**. Everything previews as you change it; **Save** keeps it for your Home Assistant user on every device, and **Cancel** puts it back.
 
 - **Themes**: Midnight (the default), Light, OLED black, Slate, Synthwave, Forest and Ember, or **Auto**, which follows Home Assistant's light or dark mode (Light or Midnight) and switches as soon as Home Assistant does. Each keeps every platform colour readable in the charts; Light has its own darker chart colours, checked for colour-blind separation like the dark ones.
 - **Accent colour** for highlights, focus rings and sliders.
