@@ -86,6 +86,7 @@ def async_register_commands(hass: HomeAssistant) -> None:
         ws_search,
         ws_import_steam_log,
         ws_sync,
+        ws_wrapped,
     ):
         websocket_api.async_register_command(hass, command)
 
@@ -102,6 +103,23 @@ async def ws_summary(hass: HomeAssistant, connection: Any, msg: dict[str, Any], 
     summary["players"] = _players(hass)
     summary["player"] = data.ledger.entry.entry_id
     connection.send_result(msg["id"], summary)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/wrapped",
+        **ENTRY,
+        vol.Required("year"): vol.All(int, vol.Range(min=2000, max=2100)),
+    }
+)
+@websocket_api.async_response
+@_guard
+async def ws_wrapped(hass: HomeAssistant, connection: Any, msg: dict[str, Any], data: GameLedgerData) -> None:
+    """A year in review; years after this one have nothing to show."""
+    if msg["year"] > dt_util.now().year:
+        connection.send_error(msg["id"], "not_found", "That year has not started")
+        return
+    connection.send_result(msg["id"], await hass.async_add_executor_job(data.store.year_review, msg["year"]))
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/games", **ENTRY})

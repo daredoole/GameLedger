@@ -56,7 +56,7 @@ Records and recaps first, since the yearly recap builds on them.
 - [x] Monthly recap alongside the weekly report.
 - [x] Goals with progress (games finished, hours per week).
 - [x] Genre and time-of-day mix, compared year on year.
-- [ ] Wrapped: a yearly recap to scroll through, shareable as an image.
+- [x] Wrapped: a yearly recap to scroll through, shareable as an image.
 
 ## 0.8: family
 

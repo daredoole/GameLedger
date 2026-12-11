@@ -37,6 +37,7 @@ hours per day and week, what you're playing now, achievements, friends and lifet
 - **Everything about a game.** Release date, developer and publisher, genres, Metacritic score, store and official links, a screenshot viewer, and the latest patch notes and news (Steam), with store info for Xbox and Epic games too.
 - **Your friends.** Who is online and what they're playing, games you have in common, play time (Steam, PlayStation) or achievements and Gamerscore (Xbox) side by side, and the games they play that you don't own. On any game, see which friends play it and compare achievements or trophies one by one.
 - **The whole household.** Add a player for each person, each with their own accounts, history, devices, daily limit and curfew. The Games page switches between them and opens on your own stats.
+- **Wrapped.** Your year in games to scroll through: hours and days played, top games, your busiest month and day, streak and longest session, genres and time of day, achievements and the rarest one, and a card to save or share as an image (numbers and game names only).
 - **Weekly and monthly reports.** Every Monday morning: last week's play time and how it compares, the most played game, the busiest day and achievements, sent to your phone by a blueprint; on the first of the month, the same for last month.
 - **Voice.** Ask Assist how long you've played today or what a friend is playing.
 - **Screen time.** A daily limit and a curfew, with time-left and over-limit sensors and a blueprint that warns, then acts.

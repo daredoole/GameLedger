@@ -216,6 +216,34 @@ details.table td:first-child,details.table th:first-child{text-align:left}
 .mix-key{display:flex;gap:12px;margin-left:auto;color:var(--text-2);font-size:12px}
 .mix-key .k{display:inline-flex;align-items:center;gap:5px}
 .mix-key i{width:10px;height:10px;border-radius:3px;display:inline-block}
+/* Wrapped */
+.wr-open{margin-left:12px}
+#wrapped{width:min(560px,100vw);height:min(900px,100dvh);max-height:100dvh;padding:0;border:0;border-radius:18px;overflow:hidden;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 32%,#0b0d12),#0b0d12 55%);color:var(--text)}
+.wr{position:relative;height:100%;display:flex;flex-direction:column}
+.wr-bar{display:flex;align-items:center;gap:8px;padding:12px 14px;position:absolute;inset:0 0 auto;z-index:1}
+.wr-bar .years{display:flex;gap:6px}
+.wr-bar .m-close{margin-left:auto}
+.wr-bar .years .btn[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);color:var(--text)}
+.wr-slides{flex:1;overflow-y:auto;scroll-snap-type:y mandatory;scroll-behavior:smooth;outline:none}
+.wr-slide{min-height:100%;scroll-snap-align:start;display:flex;flex-direction:column;justify-content:center;gap:10px;padding:64px 32px 40px;box-sizing:border-box}
+.wr-kicker{text-transform:uppercase;letter-spacing:.14em;font-size:12px;color:var(--text-2)}
+.wr-big{font-size:clamp(48px,14vw,84px);font-weight:800;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.wr-title{font-size:26px;font-weight:700;line-height:1.2;margin:0}
+.wr-sub{color:var(--text-2);font-size:15px}
+.wr-list{margin:8px 0 0;padding-left:22px;display:grid;gap:6px;font-size:15px}
+.wr-list span{color:var(--text-2);margin-left:6px}
+.wr-months{display:grid;grid-template-columns:repeat(12,1fr);gap:6px;align-items:end;height:160px;margin-top:12px}
+.wr-months div{display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+.wr-months .t{flex:1;width:100%;display:flex;align-items:flex-end}
+.wr-months i{width:100%;border-radius:4px 4px 0 0;background:color-mix(in srgb,var(--accent) 55%,transparent);min-height:2px}
+.wr-months .peak i{background:var(--accent)}
+.wr-months small{font-size:11px;color:var(--text-3)}
+.wr-pair{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.wr-pair .wr-big{font-size:clamp(36px,10vw,56px)}
+.wr-card{width:100%;max-width:360px;border-radius:12px;align-self:center;box-shadow:0 10px 40px rgba(0,0,0,.45)}
+.wr-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.wr-note{color:var(--text-3);font-size:12.5px}
 /* heatmap */
 .heat-legend{display:flex;align-items:center;gap:4px;justify-content:flex-end;color:var(--text-2);font-size:11.5px;margin-top:8px}
 .heat-legend i{width:11px;height:11px;border-radius:3px;display:inline-block}
@@ -534,7 +562,7 @@ h4{margin:18px 0 10px;font-size:14px;font-weight:650}
     <div id="tod"></div>
   </section>
   <section class="card panel" data-section="mix">
-    <div class="panel-head"><h3>Year on year</h3><span class="sub" id="mix-sub"></span><div class="mix-key" id="mix-key"></div></div>
+    <div class="panel-head"><h3>Year on year</h3><span class="sub" id="mix-sub"></span><div class="mix-key" id="mix-key"></div><button class="btn wr-open" id="wrapped-open" type="button">Wrapped</button></div>
     <div id="mix"></div>
   </section>
     <section class="card panel" data-section="top" data-half>
@@ -577,6 +605,7 @@ h4{margin:18px 0 10px;font-size:14px;font-weight:650}
 <dialog id="shot" aria-label="Screenshot"></dialog>
 <dialog id="settings" aria-label="Look and feel"></dialog>
 <dialog id="find-dlg" aria-label="Search everywhere"></dialog>
+<dialog id="wrapped" aria-label="Wrapped"></dialog>
 <div class="tip" id="tip" role="tooltip"></div>
 <script>
 'use strict';
@@ -1230,6 +1259,82 @@ function renderMix(){
   }
   box.append(h('div',{class:'mix'},...blocks));
 }
+
+/* ---------- Wrapped: a year in review to scroll through, and a card to share ---------- */
+const TOD_PLAYER={morning:'a morning player',afternoon:'an afternoon player',evening:'an evening player',night:'a night owl'};
+let wrappedAsk=0,wrappedFrom=null;
+async function openWrapped(year){
+  const dlg=$('#wrapped');const ask=++wrappedAsk;const thisYear=new Date().getFullYear();
+  if(!dlg.open){wrappedFrom=document.activeElement;dlg.showModal();}
+  const bar=h('div',{class:'wr-bar'},h('div',{class:'years',role:'group','aria-label':'Year'},
+      ...[thisYear,thisYear-1].map(y=>h('button',{class:'btn',type:'button','aria-pressed':String(y===year),text:String(y),onclick:()=>openWrapped(y)}))),
+    h('button',{class:'btn m-close',type:'button','aria-label':'Close Wrapped',text:'✕',onclick:()=>dlg.close()}));
+  const slides=h('div',{class:'wr-slides',tabindex:'0','aria-label':'Slides','aria-busy':'true'},h('section',{class:'wr-slide'},h('div',{class:'wr-sub',text:'Loading…'})));
+  dlg.setAttribute('aria-label',`Your ${year} in games`);
+  dlg.replaceChildren(h('div',{class:'wr'},bar,slides));
+  let r;try{r=await send({type:'game_ledger/wrapped',year});}catch(e){r=null;}
+  if(ask!==wrappedAsk)return; // closed, or another year asked for since
+  slides.removeAttribute('aria-busy');
+  slides.replaceChildren(...(r?wrappedSlides(r):[h('section',{class:'wr-slide'},h('p',{class:'wr-title',text:'Wrapped could not load.'}),h('div',{class:'wr-sub',text:'Try again in a moment.'}))]));
+}
+function wrappedSlides(r){
+  const slide=(...kids)=>h('section',{class:'wr-slide'},...kids);const kick=t=>h('div',{class:'wr-kicker',text:t});
+  if(!r.minutes)return [slide(kick('GameLedger Wrapped'),h('p',{class:'wr-title',text:`No play recorded in ${r.year}.`}),
+    h('div',{class:'wr-sub',text:'Play history fills in as GameLedger tracks, or when you import it.'}))];
+  const out=[];const change=r.previous_minutes?r.minutes-r.previous_minutes:null;
+  out.push(slide(kick('GameLedger Wrapped'),h('p',{class:'wr-title',text:`Your ${r.year} in games${r.partial?', so far':''}`}),
+    h('div',{class:'wr-big',text:fmtH(r.minutes)}),h('div',{class:'wr-sub',text:`of play over ${fmtInt(r.days_played)} day${r.days_played===1?'':'s'}`}),
+    change!==null?h('div',{class:'wr-sub',text:change?`${fmtH(Math.abs(change))} ${change>0?'more':'less'} than ${r.year-1}`:`as much as ${r.year-1}`}):null,
+    r.estimated_minutes?h('div',{class:'wr-note',text:`${fmtH(r.estimated_minutes)} of it estimated from lifetime totals.`}):null));
+  const [top,...rest]=r.top_games;
+  out.push(slide(kick('Your top game'),h('p',{class:'wr-title',text:top.name||'Unknown game'}),h('div',{class:'wr-big',text:fmtH(top.minutes)}),
+    rest.length?h('ol',{class:'wr-list',start:'2'},...rest.map(g=>h('li',null,g.name||'Unknown game',h('span',{text:fmtH(g.minutes)})))):null));
+  const peak=r.months.indexOf(Math.max(...r.months));const month=i=>new Date(r.year,i,1).toLocaleDateString(undefined,{month:'long'});
+  out.push(slide(kick('Month by month'),h('p',{class:'wr-title',text:`${month(peak)} was your busiest month`}),
+    h('div',{class:'wr-months','aria-hidden':'true'},...r.months.map((m,i)=>h('div',{class:i===peak?'peak':null},
+      h('span',{class:'t'},h('i',{style:{height:(m/r.months[peak]*100).toFixed(1)+'%'}})),h('small',{text:month(i).slice(0,1)})))),
+    h('div',{class:'wr-sub',text:`${fmtH(r.months[peak])} in ${month(peak)}`+(r.busiest_day?`; your biggest day was ${fmtDay(r.busiest_day.day,{weekday:'long',month:'short',day:'numeric'})} (${fmtDur(r.busiest_day.minutes)}).`:'.')})));
+  const streak=r.longest_streak,longest=r.longest_session;
+  out.push(slide(kick('Staying power'),h('div',{class:'wr-pair'},
+    h('div',null,h('div',{class:'wr-big',text:streak?String(streak.days):'—'}),h('div',{class:'wr-sub',text:streak&&streak.days===1?'day in a row':'days in a row'})),
+    h('div',null,h('div',{class:'wr-big',text:longest?fmtDur(longest.minutes):'—'}),h('div',{class:'wr-sub',text:longest?`longest session, ${longest.name||'a game'}`:'no tracked sessions'})))));
+  if(r.genres.length||r.time_of_day)out.push(slide(kick('Your style'),
+    r.genres.length?h('p',{class:'wr-title',text:'Mostly '+r.genres.map(g=>g.name).join(', ')}):null,
+    r.time_of_day?h('div',{class:'wr-sub',text:`You were ${TOD_PLAYER[r.time_of_day]}.`}):null));
+  out.push(slide(kick('Achievements'),h('div',{class:'wr-big',text:fmtInt(r.achievements)}),
+    h('div',{class:'wr-sub',text:`unlocked, and ${fmtInt(r.new_games)} game${r.new_games===1?'':'s'} played for the first time`}),
+    r.rarest?h('div',{class:'wr-sub',text:`Rarest: “${r.rarest.name}” in ${r.rarest.game||'a game'}, held by ${r.rarest.rarity}% of players.`}):null));
+  const card=wrappedCard(r);const name=`gameledger-wrapped-${r.year}.png`;
+  const preview=h('img',{class:'wr-card',alt:`Your ${r.year} in games: ${fmtH(r.minutes)} of play, top game ${top.name||'unknown'}`});
+  const save=h('a',{class:'btn',download:name,text:'Save image'});const share=h('button',{class:'btn',type:'button',text:'Share',hidden:true});
+  card.toBlob(blob=>{const url=URL.createObjectURL(blob);preview.src=url;save.href=url;
+    const file=new File([blob],name,{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){share.hidden=false;
+      share.onclick=()=>navigator.share({files:[file],title:`My ${r.year} in games`}).catch(()=>{});}},'image/png');
+  out.push(slide(kick('Share it'),preview,h('div',{class:'wr-actions'},save,share),h('div',{class:'wr-note',text:'The image has your numbers and game names, nothing else.'})));
+  return out;
+}
+/* The share card, drawn on a canvas: text and bars only, so nothing from another site is needed. */
+function wrappedCard(r){
+  const c=document.createElement('canvas');c.width=1080;c.height=1350;const x=c.getContext('2d');
+  const css=getComputedStyle(document.documentElement);const accent=css.getPropertyValue('--accent').trim();
+  const g=x.createLinearGradient(0,0,1080,1350);g.addColorStop(0,accent);g.addColorStop(.55,'#0b0d12');g.addColorStop(1,'#0b0d12');
+  x.fillStyle=g;x.fillRect(0,0,1080,1350);
+  const text=(t,y,size,weight,color)=>{x.font=`${weight} ${size}px system-ui,sans-serif`;x.fillStyle=color;x.fillText(t,80,y,920);};
+  text('GAMELEDGER WRAPPED',140,30,600,'rgba(255,255,255,.75)');
+  text(`My ${r.year} in games`,220,64,700,'#fff');
+  text(fmtH(r.minutes),400,160,800,'#fff');
+  text(`of play over ${fmtInt(r.days_played)} day${r.days_played===1?'':'s'}`,470,38,500,'rgba(255,255,255,.8)');
+  const top=r.top_games[0];const rows=[['Top game',top.name||'Unknown game'],
+    ['Longest streak',r.longest_streak?`${r.longest_streak.days} day${r.longest_streak.days===1?'':'s'}`:'—'],
+    ['Achievements',fmtInt(r.achievements)],...(r.genres.length?[['Top genre',r.genres[0].name]]:[])];
+  rows.forEach(([k,v],i)=>{text(k,600+i*110,30,500,'rgba(255,255,255,.65)');text(v,645+i*110,44,700,'#fff');});
+  const peak=Math.max(...r.months);
+  r.months.forEach((m,i)=>{const hgt=Math.max(4,m/peak*150);x.fillStyle=m===peak?accent:'rgba(255,255,255,.35)';x.fillRect(80+i*76,1260-hgt,56,hgt);});
+  return c;
+}
+document.getElementById('wrapped-open').addEventListener('click',()=>openWrapped(new Date().getFullYear()));
+document.getElementById('wrapped').addEventListener('close',()=>{wrappedAsk++;wrappedFrom.focus();});
 
 /* ---------- top games ---------- */
 function renderTop(){
