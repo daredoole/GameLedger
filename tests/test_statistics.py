@@ -67,6 +67,8 @@ async def stats(hass, sid: str, since: int) -> list[tuple[int, float, float]]:
 async def test_play_time_is_imported_and_kept_up_to_date(hass, deps, clients, clock):
     entry = await setup(hass)
     store = entry.runtime_data.store
+    await hass.async_block_till_done(wait_background_tasks=True)  # the first write at setup is done
+    await async_wait_recording_done(hass)
     await hass.async_add_executor_job(store.run, "DELETE FROM sessions")
     first = await hass.async_add_executor_job(add, store, STEAM, T0 - 30 * 86400, T0 - 30 * 86400 + 5400)
     await hass.async_add_executor_job(add, store, STEAM, T0 - 2 * H, T0 - H - 1800)
@@ -87,6 +89,8 @@ async def test_play_time_is_imported_and_kept_up_to_date(hass, deps, clients, cl
     # Two hours later: a new session, and the recent one turned out shorter. The last week is written
     # again, so the hour that is no longer played goes back to zero and the sums carry on.
     clock.tick(2 * H)
+    await hass.async_block_till_done(wait_background_tasks=True)  # a scheduled write finishes before the edits
+    await async_wait_recording_done(hass)
     await hass.async_add_executor_job(store.run, "UPDATE sessions SET end=? WHERE id!=?", T0 - 2 * H + 600, first)
     await hass.async_add_executor_job(add, store, STEAM, T0, T0 + 1800)
     await async_update_statistics(hass, entry, store)

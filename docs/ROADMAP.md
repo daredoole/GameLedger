@@ -54,7 +54,7 @@ Records and recaps first, since the yearly recap builds on them.
 - [x] Personal records and milestones, as events too.
 - [x] Records and milestones on the Games page.
 - [x] Monthly recap alongside the weekly report.
-- [ ] Goals with progress (games finished, hours per week).
+- [x] Goals with progress (games finished, hours per week).
 - [ ] Genre and time-of-day mix, compared year on year.
 - [ ] Wrapped: a yearly recap to scroll through, shareable as an image.
 

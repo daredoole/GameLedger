@@ -11,6 +11,7 @@ from homeassistant.core import Event, HomeAssistant, callback
 from .const import (
     ACHIEVEMENT_UNLOCKED,
     DOMAIN,
+    GOAL_REACHED,
     MILESTONE_REACHED,
     MONTHLY_REPORT,
     NAME,
@@ -48,6 +49,8 @@ def describe(event: Event) -> dict[str, str]:
             LOGBOOK_ENTRY_NAME: data.get("player") or NAME,
             LOGBOOK_ENTRY_MESSAGE: f"{which} report: {duration(data.get('minutes'))} of play",
         }
+    if kind == GOAL_REACHED:
+        return {LOGBOOK_ENTRY_NAME: NAME, LOGBOOK_ENTRY_MESSAGE: goal(data)}
     if kind in (RECORD_BROKEN, MILESTONE_REACHED):
         return {LOGBOOK_ENTRY_NAME: data.get("platform_name") or NAME, LOGBOOK_ENTRY_MESSAGE: achievement(kind, data)}
     if kind == SESSION_STARTED:
@@ -91,12 +94,20 @@ def achievement(kind: str, data: Mapping[str, Any]) -> str:
     return f"reached {count:,} hours played"
 
 
+def goal(data: Mapping[str, Any]) -> str:
+    """A goal reached, in words."""
+    target = data.get("target") or 0
+    if data.get("goal") == "weekly_hours":
+        return f"weekly goal reached: {target} h of play"
+    return f"yearly goal reached: {target} game{'' if target == 1 else 's'} finished"
+
+
 @callback
 def async_describe_events(
     hass: HomeAssistant,
     async_describe_event: Callable[[str, str, Callable[[Event], dict[str, str]]], None],
 ) -> None:
-    """Describe session, achievement, report, record and milestone events."""
+    """Describe session, achievement, report, record, milestone and goal events."""
     for kind in (
         SESSION_STARTED,
         SESSION_ENDED,
@@ -105,5 +116,6 @@ def async_describe_events(
         MONTHLY_REPORT,
         RECORD_BROKEN,
         MILESTONE_REACHED,
+        GOAL_REACHED,
     ):
         async_describe_event(DOMAIN, f"{DOMAIN}_{kind}", describe)
