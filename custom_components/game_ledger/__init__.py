@@ -19,7 +19,7 @@ from homeassistant.helpers.typing import ConfigType
 from homeassistant.util import dt as dt_util
 import voluptuous as vol
 
-from . import chores
+from . import chores, playnite
 from .api import (
     EpicClient,
     GogClient,
@@ -45,6 +45,7 @@ from .const import (
     CONF_NINTENDO_DEVICE,
     CONF_NINTENDO_PLAYER,
     CONF_PC_GAMES,
+    CONF_PLAYNITE_WEBHOOK,
     CONF_PSN_TOKEN,
     CONF_RETRO_KEY,
     CONF_RETRO_USER,
@@ -265,7 +266,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: GameLedgerConfigEntry) -
         if NINTENDO in sources
         else None,
         gog=GogClient(session, data.get(CONF_GOG_TOKEN), saver(CONF_GOG_TOKEN)) if GOG in sources else None,
-        pc=PcClient(hass, data[CONF_PC_GAMES]) if PC in sources else None,
+        pc=PcClient(hass, data.get(CONF_PC_GAMES) or []) if PC in sources else None,
         retro=RetroClient(session, data[CONF_RETRO_USER], data[CONF_RETRO_KEY]) if RETRO in sources else None,
         idle_minutes=entry.options.get(CONF_IDLE_MINUTES, DEFAULT_IDLE_MINUTES),
         friends=entry.options.get(CONF_TRACK_FRIENDS, True),
@@ -281,6 +282,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: GameLedgerConfigEntry) -
         await ledger.async_tick(coordinator.async_refresh)
 
     entry.async_on_unload(async_track_time_interval(hass, tick, TICK, name="GameLedger sync"))
+    if PC in sources and entry.data.get(CONF_PLAYNITE_WEBHOOK):
+        entry.async_on_unload(playnite.async_register(hass, entry))
     if todo := entry.options.get(CONF_CHORES):
         minutes = entry.options.get(CONF_CHORE_MINUTES, DEFAULT_CHORE_MINUTES)
         entry.async_on_unload(chores.watch(hass, store, coordinator, todo, minutes))

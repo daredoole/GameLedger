@@ -47,7 +47,7 @@ class Sources:
 @pytest.fixture(autouse=True)
 def loaded_dependencies(hass: HomeAssistant) -> None:
     """The flow never reaches setup; mark the integration's dependencies as loaded."""
-    hass.config.components.update({"http", "frontend", "panel_custom", "websocket_api"})
+    hass.config.components.update({"http", "frontend", "panel_custom", "webhook", "websocket_api"})
 
 
 @pytest.fixture

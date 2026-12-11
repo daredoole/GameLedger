@@ -44,7 +44,7 @@ hours per day and week, what you're playing now, achievements, friends and lifet
 - **Voice.** Ask Assist how long you've played today or what a friend is playing.
 - **Screen time.** A daily limit, a separate one for weekends and holidays, and a curfew, with time-left and over-limit sensors and a blueprint that warns, then pauses the console through its own integration. Bonus time at the press of a button, earned by ticking off chores, or asked for from the Games page and approved from a parent's phone.
 - **Nintendo Switch.** Play per game from Home Assistant's own Nintendo Switch parental controls integration: daily history, lifetime totals and what is being played now. No extra sign-in.
-- **Any PC game.** Point GameLedger at a process sensor per game (System Monitor, HASS.Agent, IoTLink or any on/off entity) and it times every session, whatever the launcher.
+- **Any PC game.** Point GameLedger at a process sensor per game (System Monitor, HASS.Agent, IoTLink or any on/off entity) and it times every session, whatever the launcher. Or let [Playnite](#playnite) report every game it knows: EA, Ubisoft, Battle.net, Amazon, itch.io and emulators at once.
 - **Retro games.** RetroAchievements: your emulator games with achievements, points and rarity, and live sessions from rich presence.
 - **GOG** (preview). Your GOG library with lifetime play time, last session and unlocked achievements per game, from your GOG profile.
 - **PlayStation trophies** (preview). Bronze, silver, gold and platinum on every trophy, trophy points per game, and your trophy level.
@@ -96,7 +96,7 @@ hours per day and week, what you're playing now, achievements, friends and lifet
    | Epic Games | A one-time code | The setup screen links to Epic's sign-in page. Copy the `authorizationCode` value, or paste the whole page. |
    | GOG (preview) | The address GOG shows after you sign in | The setup screen links to GOG's sign-in page. After signing in GOG shows a blank page: copy its whole address (it contains `code=`). |
    | RetroAchievements | Your username and Web API key | Your [RetroAchievements settings](https://retroachievements.org/settings), under **Authentication**. |
-   | PC games | Nothing | Pick one entity per game that is on while it runs, such as System Monitor's `binary_sensor.system_monitor_process_eldenring_exe`. The game takes the entity's name. |
+   | PC games | Nothing | Pick one entity per game that is on while it runs, such as System Monitor's `binary_sensor.system_monitor_process_eldenring_exe`. The game takes the entity's name. Or turn on **Playnite reports here** and copy the address it shows into the [Playnite add-on](#playnite); then no entities are needed. |
    | Nintendo Switch | Nothing | Set up Home Assistant's [Nintendo Switch parental controls](https://www.home-assistant.io/integrations/nintendo_parental_controls/) integration first (Home Assistant 2025.11 or later), then pick the Switch and the player. |
 
    Every key and code is checked as you enter it, so a typo shows up straight away.
@@ -117,6 +117,7 @@ GameLedger keeps every reading and works out the change since the last one, so d
 | GOG (preview) | Every 30 minutes | Daily and weekly totals from GOG's lifetime play time per game, which GOG Galaxy counts. Your GOG profile's game stats must be visible. |
 | RetroAchievements | Presence every 2 minutes, games hourly, achievements every 15 minutes | Sessions and totals while an emulator reports rich presence (RetroArch and other RetroAchievements emulators send it about every 2 minutes, so a session ends about 5 minutes after the last update). Play from before you add it is not known. |
 | PC games | Every minute | Sessions and totals to the minute while the entity is on. |
+| Playnite | As Playnite reports | Sessions while a game runs. Play time is Playnite's own count, added when the game stops; a game's play time from before is not spread over past days. |
 | Epic Games | Hourly | Daily and weekly totals. Epic uploads play time when you quit a game, so a long evening appears in one go at the end. |
 
 ### Steam play from before you installed GameLedger
@@ -337,6 +338,23 @@ automation:
 [![Import the backlog nudge blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fdaredoole%2FGameLedger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fgame_ledger%2Fbacklog_nudge.yaml)
 
 **GameLedger backlog nudge** suggests a random game from your **Backlog** list at a time and on days you choose (Friday to Sunday at 19:00 by default), unless a game is already being played.
+
+## Playnite
+
+[Playnite](https://playnite.link/) is a free Windows launcher that brings EA, Ubisoft, Battle.net, Amazon, itch.io, emulators and other libraries into one place. Its GameLedger add-on reports to Home Assistant, and the games join the PC games account.
+
+1. In GameLedger, reconfigure (or add) **PC games** and turn on **Playnite reports here**. The next screen shows an address.
+2. Install the GameLedger add-on in Playnite and paste the address into its settings.
+
+The address works only from your home network and is a secret: anyone with it can add play to your history. To get a new one, turn Playnite off and on again in the PC games step.
+
+The add-on posts small JSON bodies, so anything else can report the same way:
+
+```json
+{"event": "library", "games": [{"id": "6f2c1e0a-1b2c-4d5e-8f90-0123456789ab", "name": "Starfield Run", "source": "EA app", "minutes": 120, "last_played": 1796835600}]}
+```
+
+`event` is `library` (every game, when Playnite opens), `playing` (a game started, then every few minutes while it runs) or `stopped` (with the game's new `minutes`); `playing` and `stopped` carry one `game`. A game needs `id` (letters, digits and dashes) and `name`; `source`, `minutes` and `last_played` (Unix time) are optional. A session ends when `stopped` arrives, or 10 minutes after the last `playing`.
 
 ## Where you play
 

@@ -93,15 +93,19 @@ def test_the_weeks_top_game_and_unlocks(store: Store):
 
 
 async def test_the_sensors(hass, deps, clients):
+    # Not frozen: the coordinator reads the store in an executor thread, which the frozen clock does not reach.
     entry = await setup(hass)
     store = entry.runtime_data.store
+    await hass.async_block_till_done(wait_background_tasks=True)  # the first sync is done
+    today = datetime.now(TZ)
 
     def fill():
         store.run("DELETE FROM daily")
         store.run("DELETE FROM sessions")
         name(store, STEAM, "10", "Ember Vale")
-        played(store, 0, 45)
-        played(store, 1, 45)
+        for days_ago in (0, 1):
+            day = (today - timedelta(days=days_ago)).strftime("%Y-%m-%d")
+            store.run("INSERT INTO daily(platform, game_id, day, minutes) VALUES(?,?,?,45)", STEAM, "10", day)
 
     await hass.async_add_executor_job(fill)
     await entry.runtime_data.coordinator.async_refresh()
@@ -115,7 +119,8 @@ async def test_the_sensors(hass, deps, clients):
     assert streak.state == "2" and streak.attributes["unit_of_measurement"] == "d"
     top = state("most_played_week")
     assert top.state == "Ember Vale"
-    assert top.attributes["platform"] == STEAM and top.attributes["minutes"] == 90
+    week = 90 if today.weekday() else 45  # on a Monday, yesterday was last week
+    assert top.attributes["platform"] == STEAM and top.attributes["minutes"] == week
     assert state("achievements_week").state.isdigit()
 
     await hass.async_add_executor_job(store.run, "DELETE FROM daily")

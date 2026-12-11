@@ -59,10 +59,15 @@
       },
       "pc": {
         "title": "Juegos de PC",
-        "description": "Elige una entidad por juego que esté encendida mientras el juego se ejecuta: un sensor de proceso de System Monitor (por ejemplo `binary_sensor.system_monitor_process_eldenring_exe`), un sensor de proceso de HASS.Agent o IoTLink, o cualquier sensor binario, interruptor o ayudante. Un número mayor que cero cuenta como en ejecución.\n\nEl juego toma el nombre de la entidad, sin palabras como Process o .exe; cambia el nombre de la entidad para cambiarlo. GameLedger cuenta el tiempo de juego cada minuto.",
+        "description": "Elige una entidad por juego que esté encendida mientras el juego se ejecuta: un sensor de proceso de System Monitor (por ejemplo `binary_sensor.system_monitor_process_eldenring_exe`), un sensor de proceso de HASS.Agent o IoTLink, o cualquier sensor binario, interruptor o ayudante. Un número mayor que cero cuenta como en ejecución.\n\nEl juego toma el nombre de la entidad, sin palabras como Process o .exe; cambia el nombre de la entidad para cambiarlo. GameLedger cuenta el tiempo de juego cada minuto.\n\nPlaynite también puede informar aquí, cubriendo EA, Ubisoft, Battle.net, Amazon, itch.io y emuladores: activa **Playnite informa aquí** y no necesitarás entidades.",
         "data": {
-          "pc_games": "Entidades de juegos"
+          "pc_games": "Entidades de juegos",
+          "playnite": "Playnite informa aquí"
         }
+      },
+      "playnite": {
+        "title": "Playnite",
+        "description": "1. Instala el [complemento de GameLedger para Playnite]({addon_url}).\n2. En Playnite, abre **Complementos → Ajustes de extensiones → GameLedger** y pega esta dirección:\n\n`{playnite_url}`\n\nLa dirección solo funciona desde tu red doméstica y es secreta: quien la tenga puede añadir tiempo de juego a tu historial. Playnite informa de los juegos al empezar y al terminar, y del tiempo de cada juego al abrirse. Para obtener una dirección nueva, desactiva y vuelve a activar Playnite aquí."
       },
       "gog": {
         "title": "GOG (versión preliminar)",
@@ -131,7 +136,8 @@
       "nintendo_failed": "La integración de Nintendo no pudo informar del tiempo de juego de esta Switch. Comprueba que la Switch esté en línea y vuelve a intentarlo.",
       "nintendo_no_players": "Esta Switch aún no tiene jugadores con tiempo de juego registrado. Juega a algo en ella y vuelve a intentarlo.",
       "cannot_connect": "No se pudo contactar con el servicio. Vuelve a intentarlo en un momento.",
-      "retro_auth": "RetroAchievements no aceptó ese nombre de usuario y clave de la API web. Copia de nuevo la clave desde tus ajustes de RetroAchievements."
+      "retro_auth": "RetroAchievements no aceptó ese nombre de usuario y clave de la API web. Copia de nuevo la clave desde tus ajustes de RetroAchievements.",
+      "pc_empty": "Elige al menos una entidad de juego o activa Playnite."
     },
     "abort": {
       "already_configured": "GameLedger ya está configurado.",

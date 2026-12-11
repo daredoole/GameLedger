@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
 import re
+import secrets
 from typing import Any
 from uuid import uuid4
 
@@ -30,6 +31,7 @@ from homeassistant.helpers.selector import (
 )
 import voluptuous as vol
 
+from . import playnite
 from .api import (
     ApiError,
     AuthError,
@@ -57,6 +59,8 @@ from .const import (
     CONF_NINTENDO_PLAYER,
     CONF_PC_GAMES,
     CONF_PERSON,
+    CONF_PLAYNITE,
+    CONF_PLAYNITE_WEBHOOK,
     CONF_PSN_NPSSO,
     CONF_PSN_TOKEN,
     CONF_RETRO_KEY,
@@ -82,6 +86,7 @@ from .const import (
     NINTENDO_DOMAIN,
     NINTENDO_URL,
     PC,
+    PLAYNITE_ADDON_URL,
     PSN,
     PSN_NPSSO_URL,
     PSN_SIGN_IN_URL,
@@ -286,7 +291,7 @@ class GameLedgerConfigFlow(ConfigFlow, domain=DOMAIN):
             (NINTENDO, (CONF_NINTENDO_DEVICE, CONF_NINTENDO_PLAYER)),
             (GOG, (CONF_GOG_TOKEN,)),
             (RETRO, (CONF_RETRO_USER, CONF_RETRO_KEY)),
-            (PC, (CONF_PC_GAMES,)),
+            (PC, (CONF_PC_GAMES, CONF_PLAYNITE_WEBHOOK)),
         ):
             if source not in self.data[CONF_SOURCES]:
                 for key in keys:
@@ -470,19 +475,41 @@ class GameLedgerConfigFlow(ConfigFlow, domain=DOMAIN):
         )
 
     async def async_step_pc(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Entities that are on while a PC game runs, one per game."""
+        """Entities that are on while a PC game runs, one per game, and Playnite."""
+        errors: dict[str, str] = {}
         if user_input is not None:
-            self.data[CONF_PC_GAMES] = list(dict.fromkeys(user_input[CONF_PC_GAMES]))[:MAX_PC_GAMES]
-            self._done(PC)
-            return await self._next()
+            games = list(dict.fromkeys(user_input.get(CONF_PC_GAMES) or []))[:MAX_PC_GAMES]
+            if not games and not user_input.get(CONF_PLAYNITE):
+                errors["base"] = "pc_empty"
+            else:
+                self.data[CONF_PC_GAMES] = games
+                if user_input.get(CONF_PLAYNITE):
+                    self.data.setdefault(CONF_PLAYNITE_WEBHOOK, secrets.token_hex(32))
+                    return await self.async_step_playnite()
+                self.data.pop(CONF_PLAYNITE_WEBHOOK, None)
+                self._done(PC)
+                return await self._next()
         schema = vol.Schema(
             {
-                vol.Required(CONF_PC_GAMES, default=self.data.get(CONF_PC_GAMES, vol.UNDEFINED)): EntitySelector(
+                vol.Optional(CONF_PC_GAMES, default=self.data.get(CONF_PC_GAMES, vol.UNDEFINED)): EntitySelector(
                     EntitySelectorConfig(domain=["binary_sensor", "sensor", "switch", "input_boolean"], multiple=True)
-                )
+                ),
+                vol.Required(CONF_PLAYNITE, default=bool(self.data.get(CONF_PLAYNITE_WEBHOOK))): BooleanSelector(),
             }
         )
-        return self.async_show_form(step_id=PC, data_schema=schema)
+        return self.async_show_form(step_id=PC, data_schema=schema, errors=errors)
+
+    async def async_step_playnite(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """The address to paste into the GameLedger add-on for Playnite."""
+        if user_input is not None:
+            self._done(PC)
+            return await self._next()
+        url = playnite.webhook_url(self.hass, self.data[CONF_PLAYNITE_WEBHOOK])
+        return self.async_show_form(
+            step_id="playnite",
+            data_schema=vol.Schema({}),
+            description_placeholders={"playnite_url": url, "addon_url": PLAYNITE_ADDON_URL},
+        )
 
     async def async_step_nintendo(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """The Switch, from Home Assistant's Nintendo Switch parental controls integration."""

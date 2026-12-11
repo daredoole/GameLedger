@@ -61,6 +61,7 @@ from .const import (
 from .entity import platform_device
 from .importers import NINTENDO_HISTORY
 from .parsers import steam_device
+from .playnite import PLAYNITE_GAP, game_id as playnite_game_id
 from .store import Store, now
 
 _LOGGER = logging.getLogger(__name__)
@@ -136,6 +137,7 @@ class Ledger:
         self.pc = pc
         self.idle_after = idle_minutes * 60
         self.devices = devices or []
+        self.playnite_now: dict[str, Any] | None = None  # the game Playnite last reported as playing
         self.idle_state: dict[str, Any] = {}
         self.idle_minutes: dict[str, float] = {}
         self.lock = asyncio.Lock()
@@ -661,8 +663,21 @@ class Ledger:
         games, ts = self.pc.running(), now()
         await self.db(self.store.apply_running, PC, games, ts, 3 * PC_POLL)
         game_id, name = (games[0]["id"], games[0]["name"]) if games else (None, None)
-        await self._presence(PC, game_id, name, ts, 3 * PC_POLL)
+        playnite = self.playnite_now
+        if game_id is None and playnite and ts - playnite["at"] < PLAYNITE_GAP:
+            game_id, name = playnite_game_id(playnite["id"]), playnite["name"]
+        await self._presence(PC, game_id, name, ts, max(3 * PC_POLL, PLAYNITE_GAP if playnite else 0))
         return name
+
+    async def playnite_report(self, payload: dict[str, Any]) -> int:
+        """A report from the Playnite add-on: play times, and the game started or stopped."""
+        ts = now()
+        games = payload["games"] if payload["event"] == "library" else [payload["game"]]
+        stored = await self.db(self.store.apply_playnite, games, ts)
+        if payload["event"] != "library":
+            self.playnite_now = {**payload["game"], "at": ts} if payload["event"] == "playing" else None
+            await self.run_job(self.jobs["pc"])  # the webhook exists only with the PC games account
+        return stored
 
     # ---- GOG ----------------------------------------------------------------------------
     async def gog_sync(self) -> int:

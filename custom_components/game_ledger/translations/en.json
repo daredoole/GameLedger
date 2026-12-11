@@ -42,8 +42,12 @@
       },
       "pc": {
         "title": "PC games",
-        "description": "Pick one entity per game that is on while the game runs: a System Monitor process sensor (for example `binary_sensor.system_monitor_process_eldenring_exe`), a HASS.Agent or IoTLink process sensor, or any binary sensor, switch or helper. A number above zero counts as running.\n\nThe game takes the entity's name, without words like Process or .exe; rename the entity to change it. GameLedger counts play every minute.",
-        "data": { "pc_games": "Game entities" }
+        "description": "Pick one entity per game that is on while the game runs: a System Monitor process sensor (for example `binary_sensor.system_monitor_process_eldenring_exe`), a HASS.Agent or IoTLink process sensor, or any binary sensor, switch or helper. A number above zero counts as running.\n\nThe game takes the entity's name, without words like Process or .exe; rename the entity to change it. GameLedger counts play every minute.\n\nPlaynite can report here too, covering EA, Ubisoft, Battle.net, Amazon, itch.io and emulators: turn on **Playnite reports here**, and you need no entities.",
+        "data": { "pc_games": "Game entities", "playnite": "Playnite reports here" }
+      },
+      "playnite": {
+        "title": "Playnite",
+        "description": "1. Install the [GameLedger add-on for Playnite]({addon_url}).\n2. In Playnite, open **Add-ons → Extension settings → GameLedger** and paste this address:\n\n`{playnite_url}`\n\nThe address works only from your home network and is a secret: anyone with it can add play to your history. Playnite reports games as they start and stop, and every game's play time when it opens. To get a new address, turn Playnite off and on again here."
       },
       "gog": {
         "title": "GOG (preview)",
@@ -94,6 +98,7 @@
       "nintendo_missing": "The Nintendo Switch parental controls integration is not set up or not loaded.",
       "nintendo_failed": "The Nintendo integration could not report this Switch's play. Check that the Switch is online, then try again.",
       "nintendo_no_players": "This Switch has no players with play reported yet. Play a game on it, then try again.",
+      "pc_empty": "Pick at least one game entity, or turn on Playnite.",
       "retro_auth": "RetroAchievements did not accept that username and Web API key. Copy the key again from your RetroAchievements settings.",
       "cannot_connect": "Could not reach the service. Try again in a moment."
     },
