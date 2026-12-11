@@ -138,14 +138,18 @@
           "track_friends": "Suivre les amis",
           "weekly_report": "Rapport hebdomadaire",
           "person": "Personne",
-          "workday": "Capteur de jour ouvré"
+          "workday": "Capteur de jour ouvré",
+          "chores": "Liste de tâches",
+          "chore_minutes": "Minutes par tâche"
         },
         "data_description": {
           "idle_minutes": "Quand Steam vous indique Absent pendant cette durée alors qu'un jeu est ouvert, ce temps n'est pas compté (par exemple un jeu planté dont le lanceur est resté ouvert).",
           "track_friends": "Affiche vos amis Steam, Xbox et PlayStation, ce à quoi ils jouent et la comparaison de vos temps de jeu et succès. Le désactiver supprime tous les amis enregistrés.",
           "weekly_report": "Chaque lundi à 9 h, un résumé de la semaine passée : temps de jeu et comparaison, le jeu le plus joué, le jour le plus actif et les succès. Il déclenche un événement pour les automatisations ; le blueprint **GameLedger weekly report** l'envoie sur un téléphone.",
           "person": "La personne à qui appartiennent ces jeux. Quand elle se connecte, la page Games s'ouvre sur ses statistiques, et Assist répond pour elle à « combien de temps ai-je joué ».",
-          "workday": "Un capteur binaire éteint les jours de repos, comme celui de l'intégration Workday avec vos jours fériés. Ces jours-là, la limite des week-ends et jours fériés s'applique. Sans capteur, le samedi et le dimanche sont des jours de repos."
+          "workday": "Un capteur binaire éteint les jours de repos, comme celui de l'intégration Workday avec vos jours fériés. Ces jours-là, la limite des week-ends et jours fériés s'applique. Sans capteur, le samedi et le dimanche sont des jours de repos.",
+          "chores": "Une liste de tâches. Chaque élément coché ajoute du temps bonus pour aujourd'hui, une fois par élément. Ceux déjà faits quand vous choisissez la liste ne comptent pas.",
+          "chore_minutes": "Temps bonus pour chaque tâche terminée."
         }
       }
     }
