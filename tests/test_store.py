@@ -103,7 +103,7 @@ def test_migration_unwraps_double_encoded_meta(tmp_path):
     assert db.meta("xbox_base") == "https://example.invalid/"
     assert db.meta("xbox_xuid") == "2533274800000000"
     assert db.meta("number") == 7
-    assert db.one("PRAGMA user_version")["user_version"] == 4
+    assert db.one("PRAGMA user_version")["user_version"] == 5
     # Already migrated: a later value that looks double-encoded is left alone.
     db.set_meta("later", "[x]")
     db.close()

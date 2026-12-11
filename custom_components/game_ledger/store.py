@@ -31,7 +31,7 @@ CREATE TABLE IF NOT EXISTS daily(
   platform TEXT, game_id TEXT, day TEXT, minutes REAL, source TEXT, PRIMARY KEY(platform, game_id, day));
 CREATE TABLE IF NOT EXISTS sessions(
   id INTEGER PRIMARY KEY, platform TEXT, game_id TEXT, name TEXT,
-  start INTEGER, end INTEGER, open INTEGER DEFAULT 1, source TEXT DEFAULT 'live');
+  start INTEGER, end INTEGER, open INTEGER DEFAULT 1, source TEXT DEFAULT 'live', device TEXT);
 CREATE INDEX IF NOT EXISTS sessions_time ON sessions(start);
 CREATE TABLE IF NOT EXISTS achievements(
   platform TEXT, game_id TEXT, ach_id TEXT, name TEXT, description TEXT,
@@ -204,6 +204,12 @@ class Store:
                 if "source" not in columns:
                     self.db.execute("ALTER TABLE daily ADD COLUMN source TEXT")
                 self.db.execute("PRAGMA user_version=4")
+            if version < 5:
+                # The device a session was played on (a console, Steam Deck, a streaming client).
+                columns = {r[1] for r in self.db.execute("PRAGMA table_info(sessions)")}
+                if "device" not in columns:
+                    self.db.execute("ALTER TABLE sessions ADD COLUMN device TEXT")
+                self.db.execute("PRAGMA user_version=5")
 
     def close(self) -> None:
         """Close the connection."""
@@ -339,9 +345,12 @@ class Store:
 
     # ---- presence sessions --------------------------------------------------------
     def presence(
-        self, platform: str, game_id: str | None, name: str | None, ts: int, max_gap: int
+        self, platform: str, game_id: str | None, name: str | None, ts: int, max_gap: int, device: str | None = None
     ) -> list[tuple[str, dict[str, Any]]]:
-        """Extend, close or open the platform's live session; returns the sessions that ended or started."""
+        """Extend, close or open the platform's live session; returns the sessions that ended or started.
+
+        `device` is where the game is played when known; a session keeps the last one seen.
+        """
         changes: list[tuple[str, dict[str, Any]]] = []
         with self.lock:
             if game_id:
@@ -354,13 +363,23 @@ class Store:
             if game_id is None:
                 return changes
             if current:
-                self.db.execute("UPDATE sessions SET end=?, name=? WHERE id=?", (ts, name, current["id"]))
+                self.db.execute(
+                    "UPDATE sessions SET end=?, name=?, device=COALESCE(?, device) WHERE id=?",
+                    (ts, name, device, current["id"]),
+                )
             else:
                 self.db.execute(
-                    "INSERT INTO sessions(platform,game_id,name,start,end,open) VALUES(?,?,?,?,?,1)",
-                    (platform, game_id, name, ts, ts),
+                    "INSERT INTO sessions(platform,game_id,name,start,end,open,device) VALUES(?,?,?,?,?,1,?)",
+                    (platform, game_id, name, ts, ts, device),
                 )
-                started = {"platform": platform, "game_id": game_id, "name": name, "start": ts, "end": ts}
+                started = {
+                    "platform": platform,
+                    "game_id": game_id,
+                    "name": name,
+                    "start": ts,
+                    "end": ts,
+                    "device": device,
+                }
                 changes.append(("session_started", started))
         return changes
 
@@ -1113,7 +1132,8 @@ class Store:
     def live(self) -> list[dict[str, Any]]:
         """Open sessions seen in the last few minutes."""
         return self.q(
-            "SELECT platform, game_id, name, start, end FROM sessions WHERE open=1 AND end>=? ORDER BY start DESC",
+            "SELECT platform, game_id, name, start, end, device FROM sessions "
+            "WHERE open=1 AND end>=? ORDER BY start DESC",
             now() - LIVE_WINDOW,
         )
 
@@ -1158,6 +1178,7 @@ class Store:
             "records": self.records_summary(),
             "goals": self.current_goals(),
             "mix": self.year_mix(),
+            "devices": self.devices(365),
             "totals": {
                 "minutes": totals.get("m") or 0,
                 "games": totals.get("n") or 0,
@@ -1340,7 +1361,8 @@ class Store:
     def sessions(self, days: int) -> list[dict[str, Any]]:
         """Closed and open sessions that ended within `days`."""
         return self.q(
-            "SELECT platform, game_id, name, start, end FROM sessions WHERE end>=? AND end>start ORDER BY start",
+            "SELECT platform, game_id, name, start, end, device FROM sessions "
+            "WHERE end>=? AND end>start ORDER BY start",
             now() - days * 86400,
         )
 
@@ -1396,10 +1418,18 @@ class Store:
                 t = stop
         return out
 
+    def devices(self, days: int) -> list[dict[str, Any]]:
+        """Hours of tracked sessions per device over `days`, most first; sessions without one are left out."""
+        return self.q(
+            "SELECT device, COUNT(*) AS sessions, ROUND(SUM(end-start) / 3600.0, 1) AS hours FROM sessions "
+            "WHERE device IS NOT NULL AND end>start AND end>=? GROUP BY device ORDER BY SUM(end-start) DESC LIMIT 12",
+            now() - days * 86400,
+        )
+
     def sessions_between(self, start: float, end: float, limit: int = 5000) -> list[dict[str, Any]]:
         """Sessions that overlap [start, end), oldest first."""
         return self.q(
-            "SELECT id, platform, game_id, name, start, end FROM sessions "
+            "SELECT id, platform, game_id, name, start, end, device FROM sessions "
             "WHERE end>start AND start<? AND end>? ORDER BY start LIMIT ?",
             end,
             start,
@@ -1421,7 +1451,7 @@ class Store:
             ),
             "daily": [d for d in self.daily(9200) if d["platform"] == platform and d["id"] == game_id],
             "sessions": self.q(
-                "SELECT start, end, NULLIF(source, 'live') AS source FROM sessions "
+                "SELECT start, end, NULLIF(source, 'live') AS source, device FROM sessions "
                 "WHERE platform=? AND game_id=? ORDER BY start DESC LIMIT 20",
                 platform,
                 game_id,
@@ -1709,6 +1739,7 @@ class Store:
                 "playing": session["name"] if session else None,
                 "game_id": session["game_id"] if session else None,
                 "since": session["start"] if session else None,
+                "device": session["device"] if session else None,
                 "cover": (covers.get((platform, session["game_id"])) or [None])[0] if session else None,
                 "today": round(
                     sum(r["minutes"] for r in tracked if r["platform"] == platform and r["day"] == today_key)
@@ -1723,6 +1754,7 @@ class Store:
         out["playing"] = current["name"] if current else None
         out["playing_platform"] = current["platform"] if current else None
         out["since"] = current["start"] if current else None
+        out["device"] = current["device"] if current else None
         out["cover"] = out["platforms"][current["platform"]]["cover"] if current else None
         out["today"] = sum(p["today"] for p in out["platforms"].values())
         out["week"] = sum(p["week"] for p in out["platforms"].values())

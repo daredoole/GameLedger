@@ -244,3 +244,9 @@ async def test_options(hass, sources):
         "weekly_report": True,  # on unless turned off
         "chore_minutes": 15,
     }
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        {CONF_SHOW_PANEL: True, CONF_IDLE_MINUTES: 10, CONF_TRACK_FRIENDS: True, "devices": ["binary_sensor.deck"]},
+    )
+    assert entry.options["devices"] == ["binary_sensor.deck"]

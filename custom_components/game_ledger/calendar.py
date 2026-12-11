@@ -41,8 +41,10 @@ def _event(session: dict[str, Any], live: bool = False) -> CalendarEvent:
         start=start,
         end=played + timedelta(minutes=1) if live else played,
         summary=session["name"] or "Unknown game",
-        description=f"{platform} · {_minutes((played - start).total_seconds())}",
-        location=platform,
+        description=" · ".join(
+            filter(None, (platform, session.get("device"), _minutes((played - start).total_seconds())))
+        ),
+        location=session.get("device") or platform,
         uid=f"{session['platform']}-{session['id']}" if "id" in session else None,
     )
 

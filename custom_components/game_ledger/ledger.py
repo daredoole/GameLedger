@@ -60,6 +60,7 @@ from .const import (
 )
 from .entity import platform_device
 from .importers import NINTENDO_HISTORY
+from .parsers import steam_device
 from .store import Store, now
 
 _LOGGER = logging.getLogger(__name__)
@@ -80,6 +81,7 @@ ISSUE_URLS = {
 }
 PC_POLL = 60
 RETRO_POLL = 120  # rich presence updates about every two minutes while a game runs
+DEVICE_IN_USE = ("on", "playing", "paused")  # device entity states that mean it is being played on
 RETRO_LIVE = 300  # a presence update this recent means the game is still being played
 NINTENDO_POLL = 300
 RECORDS_EVERY = 600  # seconds between looks for new records and milestones
@@ -124,6 +126,7 @@ class Ledger:
         pc: PcClient | None = None,
         idle_minutes: int = 10,
         friends: bool = True,
+        devices: list[str] | None = None,
     ) -> None:
         """Clients are None for sources that are not set up."""
         self.hass, self.entry, self.store = hass, entry, store
@@ -132,6 +135,7 @@ class Ledger:
         self.wallhaven: WallhavenClient | None = None  # made on the first wallpaper search
         self.pc = pc
         self.idle_after = idle_minutes * 60
+        self.devices = devices or []
         self.idle_state: dict[str, Any] = {}
         self.idle_minutes: dict[str, float] = {}
         self.lock = asyncio.Lock()
@@ -350,13 +354,36 @@ class Ledger:
 
     def _fire_sessions(self, changes: list[tuple[str, dict[str, Any]]]) -> None:
         for kind, row in changes:
-            data = {"game_id": row["game_id"], "game": row["name"], "started_at": _iso(row["start"])}
+            data = {
+                "game_id": row["game_id"],
+                "game": row["name"],
+                "started_at": _iso(row["start"]),
+                "played_on": row.get("device"),
+            }
             if kind == SESSION_ENDED:
                 data |= {"ended_at": _iso(row["end"]), "minutes": round((row["end"] - row["start"]) / 60)}
             self._fire(kind, row["platform"], data)
 
-    async def _presence(self, platform: str, game_id: str | None, name: str | None, ts: int, max_gap: int) -> None:
-        self._fire_sessions(await self.db(self.store.presence, platform, game_id, name, ts, max_gap))
+    def device_in_use(self) -> str | None:
+        """The name of the first chosen device entity that is in use (a Steam Deck, a streaming client)."""
+        for entity_id in self.devices:
+            state = self.hass.states.get(entity_id)
+            if state and state.state in DEVICE_IN_USE:
+                return state.name
+        return None
+
+    async def _presence(
+        self,
+        platform: str,
+        game_id: str | None,
+        name: str | None,
+        ts: int,
+        max_gap: int,
+        device: str | None = None,
+    ) -> None:
+        """Session bookkeeping; a device entity in use names the device before what the platform reports."""
+        device = (self.device_in_use() or device) if game_id else None
+        self._fire_sessions(await self.db(self.store.presence, platform, game_id, name, ts, max_gap, device))
 
     async def _put_achievements(self, platform: str, game_id: str, items: list[dict[str, Any]]) -> None:
         for item in (await self.db(self.store.put_achievements, platform, game_id, items))[:MAX_UNLOCK_EVENTS]:
@@ -418,7 +445,7 @@ class Ledger:
             self._fire_sessions(await self.db(self.store.end_session, STEAM, idle["since"]))
             return None
         await self.db(self.store.set_meta, "steam_idle", None)
-        await self._presence(STEAM, game_id, name, ts, 300)
+        await self._presence(STEAM, game_id, name, ts, 300, steam_device(player.get("personastateflags")))
         return name
 
     async def steam_library(self) -> int:
@@ -541,8 +568,8 @@ class Ledger:
     async def xbox_presence(self) -> str | None:
         """Foreground title."""
         assert self.xbox
-        title_id, name = await self.xbox.presence(await self._xuid())
-        await self._presence(XBOX, title_id, name, now(), 900)
+        title_id, name, device = await self.xbox.presence(await self._xuid())
+        await self._presence(XBOX, title_id, name, now(), 900, device)
         return name
 
     async def xbox_achievements(self, limit: int = 12) -> int:
@@ -726,8 +753,8 @@ class Ledger:
     async def psn_presence(self) -> str | None:
         """The game being played, if any."""
         assert self.psn
-        title_id, name, _online = await self.psn.presence()
-        await self._presence(PSN, title_id, name, now(), 300)
+        title_id, name, _online, device = await self.psn.presence()
+        await self._presence(PSN, title_id, name, now(), 300, device)
         return name
 
     async def psn_trophies(self, limit: int = 10) -> int:

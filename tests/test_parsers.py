@@ -281,18 +281,30 @@ def test_xbox_presence():
             {
                 "devices": [
                     {
+                        "type": "Scarlett",
                         "titles": [
                             {"id": "1", "name": "Home", "placement": "Full"},
                             {"id": "2", "name": "Snapped", "placement": "Snapped"},
                             {"titleId": "3", "name": "Halo", "placement": "Fill"},
-                        ]
+                        ],
                     }
                 ]
             }
         ]
     }
-    assert p.parse_xbox_presence(data) == ("3", "Halo")
-    assert p.parse_xbox_presence({"titles": "nope"}) == (None, None)
+    assert p.parse_xbox_presence(data) == ("3", "Halo", "Xbox Series X|S")
+    assert p.parse_xbox_presence({"titles": "nope"}) == (None, None, None)
+    for kind, device in (("Android", "Phone or tablet"), ("WindowsOneCore", "PC"), ("Toaster", None), (None, None)):
+        one = {"devices": [{"type": kind, "titles": [{"id": "3", "name": "Halo", "placement": "Full"}]}]}
+        assert p.parse_xbox_presence(one) == ("3", "Halo", device)
+
+
+def test_steam_device():
+    assert p.steam_device(2048 | 1024) == "VR"
+    assert p.steam_device(1024 | 4096 | 8192) == "Steam Deck or Big Picture"
+    assert p.steam_device(8) == "Remote Play Together"
+    for flags in (0, 1, 2, None, "1024", True):
+        assert p.steam_device(flags) is None
 
 
 def test_epic_library():

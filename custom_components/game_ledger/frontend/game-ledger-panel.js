@@ -670,6 +670,16 @@ function renderMix(){
       ...TOD.map(([k,label,hours])=>row(label,hours,pct(now.t[k]||0,now.tTotal),both?pct(prev.t[k]||0,prev.tTotal):0)),
       h('div',{class:'mix-note',text:'From tracked and imported sessions.'})));
   }
+  // Hours per device over the last 12 months, every account: a Steam Deck, a console, a streaming client.
+  const devices=(D.summary.devices||[]).filter(d=>d.hours>0);
+  if(devices.length){const most=devices[0].hours;
+    blocks.push(h('div',{class:'mix-block'},h('h4',{text:'Where you play'}),...devices.map(d=>{
+      const hint=d.sessions===1?'1 session':d.sessions+' sessions',value=fmtDur(d.hours*60);
+      const el=h('div',{class:'mix-row',tabindex:'0'},h('div',{class:'ml'},h('span',{text:d.device}),h('small',{text:hint})),
+        h('div',{class:'mb'},h('div',{class:'bar now'},h('i',{style:{width:(d.hours/most*100).toFixed(1)+'%'}}))),h('div',{class:'mv'},h('b',{text:value})));
+      const show=ev=>showTip(ev,d.device,[{value,label:'last 12 months'},{value:hint,label:'tracked'}],el);
+      el.addEventListener('pointermove',show);el.addEventListener('focus',show);el.addEventListener('pointerleave',hideTip);el.addEventListener('blur',hideTip);return el;}),
+      h('div',{class:'mix-note',text:'Last 12 months, every account, where the device is known.'})));}
   box.append(h('div',{class:'mix'},...blocks));
 }
 
@@ -1174,7 +1184,7 @@ async function openGame(items,start=0,fromRoute=false){
     if(sk.current>1)tiles.push([sk.current+' days','current streak']);
     if(tiles.length)body.append(h('h4',{text:'Sessions and streaks'}),h('div',{class:'m-sessions'},...tiles.map(([b,t])=>h('div',{},h('b',{text:b}),h('span',{text:t})))));
     if(det.sessions.length){body.append(h('h4',{text:'Recent sessions'}),h('div',{class:'sessions'},...det.sessions.slice(0,8).map(s=>h('span',{title:SOURCES[s.source]?'Imported from '+SOURCES[s.source]:null,
-      text:new Date(s.start*1000).toLocaleDateString(undefined,{month:'short',day:'numeric'})+' · '+fmtDur((s.end-s.start)/60)+(SOURCES[s.source]?' · '+SOURCES[s.source]:'')}))));}
+      text:new Date(s.start*1000).toLocaleDateString(undefined,{month:'short',day:'numeric'})+' · '+fmtDur((s.end-s.start)/60)+(s.device?' · '+s.device:'')+(SOURCES[s.source]?' · '+SOURCES[s.source]:'')}))));}
     body.append(news,achBox);drawAch();
     modal.append(hero,head,body);dlg.replaceChildren(modal);
     if(refocus!=null){modal.querySelectorAll('.split-item')[refocus].focus();refocus=null;}

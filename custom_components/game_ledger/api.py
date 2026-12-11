@@ -393,8 +393,8 @@ class XboxClient:
         }
         return parse_xbox_minutes(await self.call("/player/stats", "POST", body))
 
-    async def presence(self, xuid: str) -> tuple[str | None, str | None]:
-        """Foreground title, if any."""
+    async def presence(self, xuid: str) -> tuple[str | None, str | None, str | None]:
+        """Foreground title, if any, and the device it runs on."""
         return parse_xbox_presence(await self.call(f"/{xuid}/presence"))
 
     async def achievements(self, xuid: str, title_id: str, x360: bool) -> list[dict[str, Any]]:
@@ -1200,8 +1200,8 @@ class PsnClient:
                 break
         return out
 
-    async def presence(self) -> tuple[str | None, str | None, bool]:
-        """(title id, title name, online)."""
+    async def presence(self) -> tuple[str | None, str | None, bool, str | None]:
+        """(title id, title name, online, device)."""
         return parse_psn_presence(
             await self.get(f"{self.API}/userProfile/v1/internal/users/{self.account_id}/basicPresences", type="primary")
         )

@@ -152,7 +152,8 @@
           "person": "Person",
           "workday": "Arbeitstag-Sensor",
           "chores": "Aufgabenliste",
-          "chore_minutes": "Minuten pro Aufgabe"
+          "chore_minutes": "Minuten pro Aufgabe",
+          "devices": "Handhelds und Streaming"
         },
         "data_description": {
           "idle_minutes": "Wenn Steam dich so lange als Abwesend meldet, während ein Spiel offen ist, wird diese Zeit nicht gezählt (zum Beispiel ein abgestürztes Spiel, dessen Launcher offen geblieben ist).",
@@ -161,7 +162,8 @@
           "person": "Die Person, der diese Spiele gehören. Wenn sie sich anmeldet, öffnet die Seite Games ihre Statistiken, und Assist beantwortet „wie lange habe ich gespielt“ für sie.",
           "workday": "Ein Binärsensor, der an freien Tagen aus ist, etwa von der Workday-Integration mit deinen Feiertagen. An diesen Tagen gilt das Limit für Wochenenden und Feiertage. Ohne Sensor zählen Samstag und Sonntag als freie Tage.",
           "chores": "Eine To-do-Liste mit Aufgaben. Jeder abgehakte Eintrag gibt heute Bonuszeit, einmal pro Eintrag. Einträge, die beim Auswählen der Liste schon erledigt sind, zählen nicht.",
-          "chore_minutes": "Bonuszeit für jede erledigte Aufgabe."
+          "chore_minutes": "Bonuszeit für jede erledigte Aufgabe.",
+          "devices": "Entitäten, die an sind, solange ein Steam Deck oder ein Streaming-Client (Moonlight, GeForce NOW, Steam Link) benutzt wird. Eine Sitzung, während eine davon an ist, trägt ihren Namen."
         }
       }
     }

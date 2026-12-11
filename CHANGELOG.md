@@ -8,6 +8,7 @@ All notable changes to GameLedger are listed here. The format follows
 
 ### Added
 
+- Where you play: each session records its device when known. Xbox reports the console, PC, phone or browser; PlayStation PS5 or PS4; Steam Big Picture (and so a Steam Deck), VR or Remote Play Together. A new **Handhelds and streaming** option names sessions after an entity that is on, such as a Steam Deck or a Moonlight, Steam Link or GeForce NOW client. Shown in a game's sessions, the session calendar, the `played_on` attribute and event data, and as hours per device on the Games page.
 - RetroAchievements: games played on emulators with achievements, points and rarity, a Points sensor, and live sessions and play time from rich presence. Set up with your username and Web API key.
 
 ## [0.8.0] - 2026-12-10

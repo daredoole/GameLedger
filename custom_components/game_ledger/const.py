@@ -108,6 +108,7 @@ ADD_BONUS_TIME: Final = "add_bonus_time"
 CONF_CHORES: Final = "chores"  # a to-do list whose finished items earn bonus time
 CONF_CHORE_MINUTES: Final = "chore_minutes"
 DEFAULT_CHORE_MINUTES: Final = 15
+CONF_DEVICES: Final = "devices"  # entities that are on while a handheld or streaming client is in use
 CHORES_KEPT: Final = 1000  # finished chore ids remembered
 REQUEST_MORE_TIME: Final = "request_more_time"
 ANSWER_TIME_REQUEST: Final = "answer_time_request"

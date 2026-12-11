@@ -204,7 +204,7 @@ async def test_xbox_endpoints():
     assert (await client.titles())[0]["name"] == "Halo"
     assert await client.minutes("x", ["1"]) == {"1": 9}
     assert session.calls[-1][0] == "POST" and session.calls[-1][2]["json"]["xuids"] == ["x"]
-    assert await client.presence("x") == ("1", "Halo")
+    assert await client.presence("x") == ("1", "Halo", None)
     assert (await client.achievements("x", "1", True))[0]["unlocked"] is True
     assert (await client.achievements("x", "1", False))[0]["id"] == "2"
 

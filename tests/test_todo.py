@@ -219,7 +219,7 @@ def test_a_050_database_gets_the_backlog_date(tmp_path, clock):
     db.close()
     store = Store(path, TZ)
     assert store.one("SELECT status_since FROM game_notes")["status_since"] == 1234
-    assert store.one("PRAGMA user_version")["user_version"] == 4
+    assert store.one("PRAGMA user_version")["user_version"] == 5
     store.close()
 
 
@@ -234,5 +234,5 @@ def test_a_060_database_gets_the_day_source(tmp_path):
     db.close()
     store = Store(path, TZ)
     assert store.one("SELECT source FROM daily") == {"source": None}  # tracked
-    assert store.one("PRAGMA user_version")["user_version"] == 4
+    assert store.one("PRAGMA user_version")["user_version"] == 5
     store.close()
