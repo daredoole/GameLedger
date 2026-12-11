@@ -47,6 +47,12 @@ for (const [name, opts] of [
   });
 }
 
+test("no sideways scrolling at 320 px, with room for wider fonts than these", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  await open(page, { user: ADMIN });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
 test("a 360 px phone: no sideways scrolling, and axe passes", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
   await open(page, { user: ADMIN });

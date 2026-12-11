@@ -19,7 +19,8 @@ All notable changes to GameLedger are listed here. The format follows
 
 ### Fixed
 
-- The Games page fits a 360 px phone: the header buttons wrap instead of pushing the page sideways, and the play time table scrolls on its own.
+- The Games page fits a 320 px phone: the header buttons and the filters wrap instead of pushing the page sideways, and the play time table scrolls on its own.
+- The rating stars are bigger targets for touch.
 - Muted text is easier to read: it now meets WCAG AA contrast in dark and light themes.
 - Screen readers: the Settings dialog is announced as Settings (not Look and feel), the empty chart tooltip is hidden from them, and each day's bar in the play time card is announced with its total.
 - Look and feel no longer runs off the right edge on narrow phones.
