@@ -6,6 +6,8 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-10
+
 ### Changed
 
 - The README covers every action, event, entity and option, with new screenshots of records and goals, year on year, Wrapped and screen time. A test keeps it that way.
