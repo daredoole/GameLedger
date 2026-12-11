@@ -6,6 +6,8 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-11
+
 ### Added
 
 - Playnite reports to Home Assistant: turn on **Playnite reports here** in the PC games step and paste the address it shows into the Playnite add-on. Games from every Playnite library (EA, Ubisoft, Battle.net, Amazon, itch.io, emulators) join the PC games account, with live sessions and Playnite's play time. The address is a local-only webhook with a secret id.
