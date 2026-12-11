@@ -80,5 +80,7 @@ Records and recaps first, since the yearly recap builds on them.
 - [ ] Export (CSV and JSON), import of older history, database migrations.
 - [ ] A documentation site with screenshots from a built-in demo mode.
 - [ ] Home Assistant brands entry; HACS default listing (submitted).
+- [ ] A Settings page on the Games page: every account and player in one place, every option changeable there (not only in Home Assistant's integration settings), and the Steam play history import where it can be found.
+- [ ] Profile pictures: upload your own, or use one account's picture for another (Epic Games has none to set).
 
 Not planned: free-game and deal alerts; scraping sites without an API (such as HowLongToBeat).

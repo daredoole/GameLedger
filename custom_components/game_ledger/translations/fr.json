@@ -67,7 +67,7 @@
       },
       "playnite": {
         "title": "Playnite",
-        "description": "1. Installe l’[extension GameLedger pour Playnite]({addon_url}).\n2. Dans Playnite, ouvre **Extensions → Paramètres des extensions → GameLedger** et colle cette adresse :\n\n`{playnite_url}`\n\nL’adresse ne fonctionne que depuis ton réseau domestique et elle est secrète : qui la connaît peut ajouter du temps de jeu à ton historique. Playnite signale les jeux au démarrage et à l’arrêt, et le temps de jeu de chaque jeu à son ouverture. Pour une nouvelle adresse, désactive puis réactive Playnite ici."
+        "description": "1. Vois [comment signaler depuis Playnite]({addon_url}) : l’extension GameLedger pour Playnite arrive, et en attendant tout ce qui peut envoyer une requête web peut signaler.\n2. Utilise cette adresse :\n\n`{playnite_url}`\n\nL’adresse ne fonctionne que depuis ton réseau domestique et elle est secrète : qui la connaît peut ajouter du temps de jeu à ton historique. Playnite signale les jeux au démarrage et à l’arrêt, et le temps de jeu de chaque jeu à son ouverture. Pour une nouvelle adresse, désactive puis réactive Playnite ici."
       },
       "gog": {
         "title": "GOG (aperçu)",
