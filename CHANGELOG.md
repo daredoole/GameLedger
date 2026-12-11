@@ -6,6 +6,8 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-11
+
 ### Added
 
 - The dashboard cards in German, Spanish and French, following the language in your profile, with dates and numbers to match.
