@@ -11,7 +11,8 @@
       "goal_yearly_finished": { "default": "mdi:flag-checkered" },
       "lifetime_play_time": { "default": "mdi:history" },
       "achievements": { "default": "mdi:trophy" },
-      "gamerscore": { "default": "mdi:star-circle" }
+      "gamerscore": { "default": "mdi:star-circle" },
+      "points": { "default": "mdi:star-four-points-circle" }
     },
     "binary_sensor": {
       "playing": { "default": "mdi:controller-off", "state": { "on": "mdi:controller" } }

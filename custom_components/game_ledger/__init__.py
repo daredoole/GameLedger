@@ -20,7 +20,17 @@ from homeassistant.util import dt as dt_util
 import voluptuous as vol
 
 from . import chores
-from .api import EpicClient, GogClient, NintendoClient, PcClient, PsnClient, SteamClient, XboxClient, XboxLiveClient
+from .api import (
+    EpicClient,
+    GogClient,
+    NintendoClient,
+    PcClient,
+    PsnClient,
+    RetroClient,
+    SteamClient,
+    XboxClient,
+    XboxLiveClient,
+)
 from .const import (
     ADD_BONUS_TIME,
     ANSWER_TIME_REQUEST,
@@ -35,6 +45,8 @@ from .const import (
     CONF_NINTENDO_PLAYER,
     CONF_PC_GAMES,
     CONF_PSN_TOKEN,
+    CONF_RETRO_KEY,
+    CONF_RETRO_USER,
     CONF_SHOW_PANEL,
     CONF_SOURCES,
     CONF_STEAM_API_KEY,
@@ -56,6 +68,7 @@ from .const import (
     PSN,
     REPORT_HOUR,
     REQUEST_MORE_TIME,
+    RETRO,
     STEAM,
     WEEKLY_REPORT,
     XBOX,
@@ -252,6 +265,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: GameLedgerConfigEntry) -
         else None,
         gog=GogClient(session, data.get(CONF_GOG_TOKEN), saver(CONF_GOG_TOKEN)) if GOG in sources else None,
         pc=PcClient(hass, data[CONF_PC_GAMES]) if PC in sources else None,
+        retro=RetroClient(session, data[CONF_RETRO_USER], data[CONF_RETRO_KEY]) if RETRO in sources else None,
         idle_minutes=entry.options.get(CONF_IDLE_MINUTES, DEFAULT_IDLE_MINUTES),
         friends=entry.options.get(CONF_TRACK_FRIENDS, True),
     )

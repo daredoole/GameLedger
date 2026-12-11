@@ -36,6 +36,10 @@ from .parsers import (
     parse_psn_trophies,
     parse_psn_trophy_level,
     parse_psn_unlocks,
+    parse_retro_achievements,
+    parse_retro_profile,
+    parse_retro_progress,
+    parse_retro_recent,
     parse_steam_achievements,
     parse_steam_assets,
     parse_steam_background,
@@ -894,6 +898,66 @@ class GogClient:
             titles += batch
             page += 1
         return titles
+
+
+# ---- RetroAchievements -----------------------------------------------------------------
+class RetroClient:
+    """RetroAchievements' Web API: profile and rich presence, games with progress, and achievements.
+
+    Authenticated with the player's username and Web API key (sent as the `y` parameter, so URLs are never logged).
+    Requests use the account's ULID once known, since usernames can change.
+    """
+
+    API = "https://retroachievements.org/API/API_{name}.php"
+
+    def __init__(self, session: aiohttp.ClientSession, username: str, key: str, ulid: str | None = None) -> None:
+        """Username and Web API key from the RetroAchievements control panel."""
+        self.session, self.username, self.key, self.ulid = session, username, key, ulid
+
+    async def get(self, name: str, **params: str) -> Any:
+        """One API call; AuthError for a rejected key or an unknown user."""
+        query = {"y": self.key, "u": self.ulid or self.username, **params}
+        try:
+            async with self.session.get(self.API.format(name=name), params=query, timeout=TIMEOUT) as resp:
+                status, data = resp.status, await resp.json(content_type=None) if resp.status == 200 else None
+        except NETWORK_ERRORS as err:
+            raise ApiError(f"RetroAchievements: {type(err).__name__}") from None
+        if status in (401, 403):
+            raise AuthError("RetroAchievements rejected the Web API key")
+        if status in (404, 422):
+            raise AuthError("RetroAchievements does not know that user")
+        if status != 200:
+            raise ApiError(f"RetroAchievements HTTP {status}")
+        return data
+
+    async def profile(self) -> dict[str, Any]:
+        """Name, ULID, avatar, points and rich presence; remembers the ULID for later calls."""
+        profile = parse_retro_profile(await self.get("GetUserProfile"))
+        if profile is None:
+            raise AuthError("RetroAchievements does not know that user")
+        self.ulid = profile["ulid"] or self.ulid
+        return profile
+
+    async def games(self, pages: int = 10) -> list[dict[str, Any]]:
+        """Every game the player has unlocked achievements in, with progress (500 a page)."""
+        titles: list[dict[str, Any]] = []
+        total = 1
+        while len(titles) < total and len(titles) < pages * 500:
+            batch, total = parse_retro_progress(
+                await self.get("GetUserCompletionProgress", c="500", o=str(len(titles)))
+            )
+            if not batch:
+                break
+            titles += batch
+        return titles
+
+    async def recent(self) -> list[dict[str, Any]]:
+        """The 50 most recently played games, with when each was last played."""
+        return parse_retro_recent(await self.get("GetUserRecentlyPlayedGames", c="50"))
+
+    async def achievements(self, game_id: str) -> list[dict[str, Any]]:
+        """One game's achievements, unlocked or not."""
+        return parse_retro_achievements(await self.get("GetGameInfoAndUserProgress", g=game_id))
 
 
 # ---- Nintendo Switch -------------------------------------------------------------------

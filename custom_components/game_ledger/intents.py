@@ -32,6 +32,8 @@ PLATFORM_WORDS = {
     "nintendo": "nintendo",
     "nintendoswitch": "nintendo",  # spaces are removed before the lookup
     "gog": "gog",
+    "retroachievements": "retro",
+    "retro": "retro",
     "pc": "pc",
     "computer": "pc",
 }

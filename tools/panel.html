@@ -10,7 +10,7 @@
   --bg:#08090d; --surface:#14161c; --surface-2:#1b1e26; --surface-3:#232733;
   --ring:rgba(255,255,255,.08); --grid:#2a2d36; --axis:#474747;
   --text:#efefef; --text-2:#9c9c9c; --text-3:#6f7380;
-  --steam:#338ced; --xbox:#0aac23; --psn:#7b61ff; --epic:#e24d8b; --nintendo:#e67700; --gog:#00a3a3; --pc:#8b8f98; --gold:#fbb315;
+  --steam:#338ced; --xbox:#0aac23; --psn:#7b61ff; --epic:#e24d8b; --nintendo:#e67700; --gog:#00a3a3; --retro:#b8860b; --pc:#8b8f98; --gold:#fbb315;
   --r:16px; --gap:16px;
   /* Look and feel: every theme sets these. Triplets feed rgba() so alphas stay per use. */
   --accent:#6aabf1; --shade:11,12,16; --deep:8,9,13; --card-a:26,29,38; --card-b:16,18,24;
@@ -34,7 +34,7 @@
   --accent:#5fd38d;--shade:9,14,11;--deep:6,11,8;--card-a:25,37,30;--card-b:16,25,20;--glow-1:40,170,100;--glow-2:180,200,80;--glow-3:20,120,110;--title-2:#bdf0cf;--title-3:#e3f59a}
 :root[data-theme=light]{color-scheme:light;--bg:#eef0f4;--surface:#ffffff;--surface-2:#f1f3f6;--surface-3:#e6e9ef;
   --ring:rgba(16,24,40,.10);--grid:#e3e6eb;--axis:#a9adb5;--text:#16181d;--text-2:#50545c;--text-3:#6b6f78;
-  --steam:#2a78d6;--xbox:#0a8a1c;--psn:#6b4ee6;--epic:#d0336f;--nintendo:#c25e00;--gog:#00918c;--pc:#6f737c;
+  --steam:#2a78d6;--xbox:#0a8a1c;--psn:#6b4ee6;--epic:#d0336f;--nintendo:#c25e00;--gog:#00918c;--retro:#94700a;--pc:#6f737c;
   --accent:#2a78d6;--shade:244,245,248;--deep:236,238,243;--card-a:255,255,255;--card-b:250,251,253;
   --glow-1:42,120,214;--glow-2:10,138,28;--glow-3:107,78,230;--title-1:#16181d;--title-2:#1f63c4;--title-3:#0a7a2a;
   --ink:16,24,40;--link:#1f63c4;--pop:#ffffff;--on-accent:#ffffff;--patch-bg:#dbe8fb;--patch-fg:#1d4f91;
@@ -119,7 +119,7 @@ button,select,input{font:inherit;color:inherit}
 .badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;
   padding:3px 8px;border-radius:999px;background:rgba(var(--shade),.7);border:1px solid var(--ring);color:var(--text)}
 .badge i{width:7px;height:7px;border-radius:50%;display:inline-block}
-.badge.steam i{background:var(--steam)}.badge.xbox i{background:var(--xbox)}.badge.psn i{background:var(--psn)}.badge.epic i{background:var(--epic)}.badge.nintendo i{background:var(--nintendo)}.badge.gog i{background:var(--gog)}.badge.pc i{background:var(--pc)}
+.badge.steam i{background:var(--steam)}.badge.xbox i{background:var(--xbox)}.badge.psn i{background:var(--psn)}.badge.epic i{background:var(--epic)}.badge.nintendo i{background:var(--nintendo)}.badge.gog i{background:var(--gog)}.badge.retro i{background:var(--retro)}.badge.pc i{background:var(--pc)}
 
 /* filters */
 .filters{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:18px 0 14px}
@@ -535,7 +535,7 @@ h4{margin:18px 0 10px;font-size:14px;font-weight:650}
       <button data-v="7">7D</button><button data-v="30">30D</button><button data-v="90">90D</button><button data-v="365">1Y</button><button data-v="all">All</button>
     </div>
     <div class="seg" id="f-platform" aria-label="Platform">
-      <button data-v="all">All</button><button data-v="steam">Steam</button><button data-v="xbox">Xbox</button><button data-v="psn" hidden>PlayStation</button><button data-v="epic" hidden>Epic</button><button data-v="nintendo" hidden>Switch</button><button data-v="gog" hidden>GOG</button><button data-v="pc" hidden>PC</button>
+      <button data-v="all">All</button><button data-v="steam">Steam</button><button data-v="xbox">Xbox</button><button data-v="psn" hidden>PlayStation</button><button data-v="epic" hidden>Epic</button><button data-v="nintendo" hidden>Switch</button><button data-v="gog" hidden>GOG</button><button data-v="retro" hidden>Retro</button><button data-v="pc" hidden>PC</button>
     </div>
     <div class="seg" id="f-est" aria-label="Estimated play time">
       <button data-v="on" title="Include play time estimated from achievement dates and last-played dates">With estimates</button><button data-v="off">Tracked only</button>
@@ -612,14 +612,14 @@ h4{margin:18px 0 10px;font-size:14px;font-weight:650}
 'use strict';
 const NS='http://www.w3.org/2000/svg';
 // Chart colours come from the theme's CSS variables (readColours), so light and dark each get their own steps.
-const C={steam:'',xbox:'',psn:'',epic:'',nintendo:'',gog:'',pc:'',grid:'',axis:'',surface:'',text:'',cross:''};
+const C={steam:'',xbox:'',psn:'',epic:'',nintendo:'',gog:'',retro:'',pc:'',grid:'',axis:'',surface:'',text:'',cross:''};
 const C_VARS={cross:'text-2'};
 // A friend's bar beside yours: checked for colour-blind separation against each platform colour.
 const FC={steam:'',xbox:'',psn:''};
-const PL={steam:'Steam',xbox:'Xbox',psn:'PlayStation',epic:'Epic',nintendo:'Switch',gog:'GOG',pc:'PC'};
+const PL={steam:'Steam',xbox:'Xbox',psn:'PlayStation',epic:'Epic',nintendo:'Switch',gog:'GOG',retro:'Retro',pc:'PC'};
 const TIERS={bronze:'Bronze',silver:'Silver',gold:'Gold',platinum:'Platinum'};
 const achWord=p=>p==='psn'?'Trophies':'Achievements';
-const PLATS=['steam','xbox','psn','epic','nintendo','gog','pc']; // pc is neutral: a 7th hue cannot stay distinct
+const PLATS=['steam','xbox','psn','epic','nintendo','gog','retro','pc']; // pc is neutral: an 8th hue cannot stay distinct
 const ACTIONS={reauth:'Sign-in needed: Settings → Devices & services → GameLedger → Reconfigure',
   steam_private:'Set Steam “Game details” to Public to sync achievements',
   steam_library_private:'Set Steam “Game details” to Public so GameLedger can see your games'};
@@ -1041,7 +1041,7 @@ function renderKpis(){
     ['Achievements',fmtInt(ach),state.range==='all'?'all time':rl],
     ['Lifetime play time',fmtH(life),`${D.games.filter(g=>pOk(g.platform)&&g.minutes>0).length} games with play time`],
     state.platform==='steam'?['Steam achievements',fmtInt(D.timeline.filter(r=>r.platform==='steam').reduce((a,r)=>a+r.count,0)),'all time']
-      :['epic','nintendo','gog','pc'].includes(state.platform)?mostPlayed()
+      :['epic','nintendo','gog','retro','pc'].includes(state.platform)?mostPlayed()
       :state.platform==='psn'||(!xp&&ps)?['Trophy level',ps&&ps.score?fmtInt(ps.score):'—',ps?ps.name||'PlayStation':'PlayStation not connected']
       :['Gamerscore',xp&&xp.score?fmtInt(xp.score):'—',xp?xp.name||'Xbox':'Xbox not connected'],
   ];
@@ -1800,7 +1800,9 @@ function playLink(G){
 // The store page: Steam's at once, others once the game's details say where.
 function storeLink(G){
   const a=ext('https://store.steampowered.com/','Store ↗');a.className='btn';
-  if(G.platform==='steam'&&/^\d+$/.test(String(G.id)))a.href=`https://store.steampowered.com/app/${G.id}/`;else a.hidden=true;
+  if(G.platform==='steam'&&/^\d+$/.test(String(G.id)))a.href=`https://store.steampowered.com/app/${G.id}/`;
+  else if(G.platform==='retro'&&/^\d+$/.test(String(G.id))){a.href=`https://retroachievements.org/game/${G.id}`;a.textContent='RetroAchievements ↗';}
+  else a.hidden=true;
   return a;
 }
 function fillAbout(r,about,newsBox,hero,G,store){
@@ -1877,7 +1879,7 @@ function syncSeg(id,key){document.querySelectorAll(`#${id} button`).forEach(b=>{
 function renderAll(){
   document.querySelector('#f-platform [data-v="epic"]').hidden=!hasP('epic');
   document.querySelector('#f-platform [data-v="psn"]').hidden=!hasP('psn');
-  for(const p of ['nintendo','gog','pc'])document.querySelector(`#f-platform [data-v="${p}"]`).hidden=!hasP(p);
+  for(const p of ['nintendo','gog','retro','pc'])document.querySelector(`#f-platform [data-v="${p}"]`).hidden=!hasP(p);
   if(!D.summary)return;
   document.querySelectorAll('.chart svg').forEach(s=>s.style.opacity=.6);
   renderSync();renderHero();renderKpis();renderDaily();renderAch();renderHeat();renderTod();renderMix();renderTop();renderRecent();renderFriends();renderLibrary();

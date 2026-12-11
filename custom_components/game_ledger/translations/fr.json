@@ -74,6 +74,17 @@
           "gog_code": "Laissez vide pour garder la connexion actuelle."
         }
       },
+      "retro": {
+        "title": "RetroAchievements",
+        "description": "Votre nom d'utilisateur et votre clé d'API web RetroAchievements. La clé se trouve dans vos [paramètres RetroAchievements]({retro_key_url}), sous **Authentication**.\n\nGameLedger lit vos jeux, succès et points, et compte le temps de jeu tant qu'un émulateur indique ce que vous jouez (rich presence, environ toutes les deux minutes).",
+        "data": {
+          "retro_user": "Nom d'utilisateur",
+          "retro_key": "Clé d'API web"
+        },
+        "data_description": {
+          "retro_key": "Laissez vide pour garder la clé actuelle."
+        }
+      },
       "nintendo": {
         "title": "Nintendo Switch",
         "description": "GameLedger lit le temps de jeu de la Switch depuis l'intégration [Nintendo Switch Parental Controls]({nintendo_url}) de Home Assistant ; il n'a donc pas besoin de sa propre connexion Nintendo. Configurez d'abord cette intégration, puis choisissez la Switch ici.\n\nNintendo indique le temps de jeu du jour par jeu ; GameLedger en tire désormais un historique quotidien, des totaux et des sessions.",
@@ -119,7 +130,8 @@
       "nintendo_missing": "L'intégration Nintendo Switch Parental Controls n'est pas configurée ou pas chargée.",
       "nintendo_failed": "L'intégration Nintendo n'a pas pu indiquer le temps de jeu de cette Switch. Vérifiez que la Switch est en ligne, puis réessayez.",
       "nintendo_no_players": "Aucun joueur de cette Switch n'a encore de temps de jeu. Jouez à quelque chose dessus, puis réessayez.",
-      "cannot_connect": "Impossible de joindre le service. Réessayez dans un instant."
+      "cannot_connect": "Impossible de joindre le service. Réessayez dans un instant.",
+      "retro_auth": "RetroAchievements n'a pas accepté ce nom d'utilisateur et cette clé d'API web. Copiez à nouveau la clé depuis vos paramètres RetroAchievements."
     },
     "abort": {
       "already_configured": "GameLedger est déjà configuré.",
@@ -163,6 +175,7 @@
         "epic": "Epic Games",
         "nintendo": "Nintendo Switch",
         "gog": "GOG",
+        "retro": "RetroAchievements",
         "pc": "Jeux PC"
       }
     }
@@ -372,6 +385,9 @@
       },
       "goal_yearly_finished": {
         "name": "Objectif annuel de jeux terminés"
+      },
+      "points": {
+        "name": "Points"
       }
     },
     "binary_sensor": {

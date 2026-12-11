@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
+import re
 from typing import Any
 from uuid import uuid4
 
@@ -37,6 +38,7 @@ from .api import (
     NeedsAction,
     NintendoClient,
     PsnClient,
+    RetroClient,
     SteamClient,
     XboxClient,
     XboxLiveClient,
@@ -56,6 +58,8 @@ from .const import (
     CONF_PERSON,
     CONF_PSN_NPSSO,
     CONF_PSN_TOKEN,
+    CONF_RETRO_KEY,
+    CONF_RETRO_USER,
     CONF_SHOW_PANEL,
     CONF_SOURCES,
     CONF_STEAM_API_KEY,
@@ -80,6 +84,7 @@ from .const import (
     PSN,
     PSN_NPSSO_URL,
     PSN_SIGN_IN_URL,
+    RETRO,
     SOURCES,
     STEAM,
     STEAM_KEY_URL,
@@ -103,6 +108,7 @@ PLACEHOLDERS = {
     "psn_npsso_url": PSN_NPSSO_URL,
     "nintendo_url": NINTENDO_URL,
     "gog_code_url": GOG_CODE_URL,
+    "retro_key_url": "https://retroachievements.org/settings",
     "xbox_url": XBOX_URL,
 }
 
@@ -146,6 +152,19 @@ async def validate_epic(hass: Any, code: str) -> tuple[dict[str, Any] | None, st
     except ApiError:
         return None, "cannot_connect"
     return token, None
+
+
+async def validate_retro(hass: Any, user: str, key: str) -> str | None:
+    """None when RetroAchievements accepts the username and Web API key, else an error key."""
+    if not re.fullmatch(r"[A-Za-z0-9_.-]{2,32}", user) or not re.fullmatch(r"[A-Za-z0-9]{16,64}", key):
+        return "retro_auth"
+    try:
+        await RetroClient(async_get_clientsession(hass), user, key).profile()
+    except AuthError:
+        return "retro_auth"
+    except ApiError:
+        return "cannot_connect"
+    return None
 
 
 async def validate_gog(hass: Any, code: str) -> tuple[dict[str, Any] | None, str | None]:
@@ -265,6 +284,7 @@ class GameLedgerConfigFlow(ConfigFlow, domain=DOMAIN):
             (PSN, (CONF_PSN_TOKEN,)),
             (NINTENDO, (CONF_NINTENDO_DEVICE, CONF_NINTENDO_PLAYER)),
             (GOG, (CONF_GOG_TOKEN,)),
+            (RETRO, (CONF_RETRO_USER, CONF_RETRO_KEY)),
             (PC, (CONF_PC_GAMES,)),
         ):
             if source not in self.data[CONF_SOURCES]:
@@ -400,6 +420,27 @@ class GameLedgerConfigFlow(ConfigFlow, domain=DOMAIN):
             data_schema=vol.Schema({code_field: SECRET}),
             errors=errors,
             description_placeholders=PLACEHOLDERS,
+        )
+
+    async def async_step_retro(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """RetroAchievements username and Web API key."""
+        errors: dict[str, str] = {}
+        have_key = bool(self.data.get(CONF_RETRO_KEY))
+        if user_input is not None:
+            user = user_input[CONF_RETRO_USER].strip()
+            key = (user_input.get(CONF_RETRO_KEY) or self.data.get(CONF_RETRO_KEY, "")).strip()
+            if error := await validate_retro(self.hass, user, key):
+                errors["base"] = error
+            else:
+                self.data.update({CONF_RETRO_USER: user, CONF_RETRO_KEY: key})
+                self._done(RETRO)
+                return await self._next()
+        key_field = vol.Optional(CONF_RETRO_KEY) if have_key else vol.Required(CONF_RETRO_KEY)
+        schema = vol.Schema(
+            {vol.Required(CONF_RETRO_USER, default=self.data.get(CONF_RETRO_USER, "")): TEXT, key_field: SECRET}
+        )
+        return self.async_show_form(
+            step_id=RETRO, data_schema=schema, errors=errors, description_placeholders=PLACEHOLDERS
         )
 
     async def async_step_psn(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
