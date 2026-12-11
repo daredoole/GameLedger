@@ -75,6 +75,17 @@ CREATE TABLE IF NOT EXISTS game_notes(
 """
 
 EXPORT_FORMAT = "gameledger"
+IMPORT_COLUMNS = {
+    "games": (
+        "platform", "game_id", "name", "minutes_total", "last_played", "ach_unlocked", "ach_total",
+        "score_unlocked", "score_total", "first_seen", "updated",
+    ),
+    "daily": ("platform", "game_id", "day", "minutes", "source"),
+    "achievements": (
+        "platform", "game_id", "ach_id", "name", "description", "unlocked", "unlocked_at", "rarity", "score", "tier",
+    ),
+    "game_notes": ("platform", "game_id", "status", "rating", "notes", "price", "status_since", "updated"),
+}  # fmt: skip
 EXPORT_VERSION = 1
 EST_DAY_CAP = 300  # minutes per game per day; overflow stays undated
 EST_GAP_DAYS = 14  # days between two evidence days that may share the time
@@ -384,6 +395,69 @@ class Store:
                 "ORDER BY platform, game_id"
             ),
         }
+
+    def import_history(self, part: dict[str, list[dict[str, Any]]]) -> dict[str, int]:
+        """Add one part of a GameLedger export, never over what is already recorded.
+
+        Games come first, so the rest can find them: rows for games this database does not know are skipped.
+        Existing games, days, achievements and notes are kept as they are, and sessions that overlap time
+        already recorded on that platform are skipped, so importing the same file twice adds nothing.
+        Call `rebuild_estimates` once every part is in.
+        """
+        added = dict.fromkeys(("games", "days", "sessions", "achievements", "notes", "skipped"), 0)
+
+        def insert(table: str, row: dict[str, Any], key: str) -> None:
+            cols = IMPORT_COLUMNS[table]  # fixed names: nothing from the file reaches the SQL text
+            before = self.db.total_changes
+            self.run(
+                f"INSERT OR IGNORE INTO {table}({', '.join(cols)}) VALUES({','.join('?' * len(cols))})",
+                *(row.get(c) for c in cols),
+            )
+            added[key] += self.db.total_changes - before
+
+        with self.lock:
+            for g in part.get("games", []):
+                insert("games", {**g, "updated": now(), "first_seen": g.get("first_seen") or now()}, "games")
+            known = {
+                (g["platform"], g["game_id"]): g["name"] for g in self.q("SELECT platform, game_id, name FROM games")
+            }
+
+            def keep(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+                found = [r for r in rows if (r["platform"], r["game_id"]) in known]
+                added["skipped"] += len(rows) - len(found)
+                return found
+
+            for d in keep(part.get("daily", [])):
+                insert("daily", d, "days")
+            for a in keep(part.get("achievements", [])):
+                insert("achievements", a, "achievements")
+            for n in keep(part.get("notes", [])):
+                insert("game_notes", n, "notes")
+            spans: dict[str, list[tuple[int, int]]] = {}
+            for x in keep(part.get("sessions", [])):
+                taken = spans.get(x["platform"])
+                if taken is None:
+                    taken = spans[x["platform"]] = [
+                        (r["start"], r["end"])
+                        for r in self.q("SELECT start, end FROM sessions WHERE platform=? AND end>start", x["platform"])
+                    ]
+                if any(start < x["end"] and x["start"] < end for start, end in taken):
+                    added["skipped"] += 1
+                    continue
+                self.run(
+                    "INSERT INTO sessions(platform, game_id, name, start, end, open, source, device) "
+                    "VALUES(?,?,?,?,?,0,?,?)",
+                    x["platform"],
+                    x["game_id"],
+                    x.get("name") or known[(x["platform"], x["game_id"])],
+                    x["start"],
+                    x["end"],
+                    x.get("source") or "import",
+                    x.get("device"),
+                )
+                taken.append((x["start"], x["end"]))
+                added["sessions"] += 1
+        return added
 
     def profiles(self) -> dict[str, dict[str, Any]]:
         """Each account's profile with the picture chosen for it.
