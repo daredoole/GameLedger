@@ -388,6 +388,7 @@ def main() -> None:
         store.set_goal("yearly_finished", 6)
         for game in store.games()[1:3]:  # two finished this year
             store.set_notes(game["platform"], game["id"], "beaten", 5, "", None)
+        current_year = datetime.now(store.tz).year
         summary = store.summary()
         ok = {"ok": True, "last_ok": int(time.time()) - 120, "error": None, "action": None}
         summary["configured"] = {"steam": True, "xbox": True, "psn": True, "epic": True}
@@ -416,7 +417,7 @@ def main() -> None:
                 "xbox/1A2B3C4D/2533000000000001": {"unlocks": unlocks(store, "xbox", "1A2B3C4D", 3)},
                 f"psn/PPSA10001/{PSN_FRIEND[0]}": {"unlocks": unlocks(store, "psn", "PPSA10001", 2)},
             },
-            "wrapped": {str(year): store.year_review(year) for year in (2025, 2026)},
+            "wrapped": {str(year): store.year_review(year) for year in (current_year - 1, current_year)},
             "generated_at": int(time.time()),
         }
         store.close()

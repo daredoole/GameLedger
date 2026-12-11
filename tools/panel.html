@@ -269,33 +269,234 @@ details.table td:first-child,details.table th:first-child{text-align:left}
 .mix-key .k{display:inline-flex;align-items:center;gap:5px}
 .mix-key i{width:10px;height:10px;border-radius:3px;display:inline-block}
 /* Wrapped */
-.wr-open{margin-left:12px}
-#wrapped{width:min(560px,100vw);height:min(900px,100dvh);max-height:100dvh;padding:0;border:0;border-radius:18px;overflow:hidden;
-  background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 32%,#0b0d12),#0b0d12 55%);color:var(--text)}
-.wr{position:relative;height:100%;display:flex;flex-direction:column}
-.wr-bar{display:flex;align-items:center;gap:8px;padding:12px 14px;position:absolute;inset:0 0 auto;z-index:1}
-.wr-bar .years{display:flex;gap:6px}
-.wr-bar .m-close{margin-left:auto}
-.wr-bar .years .btn[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);color:var(--text)}
-.wr-slides{flex:1;overflow-y:auto;scroll-snap-type:y mandatory;scroll-behavior:smooth;outline:none}
-.wr-slide{min-height:100%;scroll-snap-align:start;display:flex;flex-direction:column;justify-content:center;gap:10px;padding:64px 32px 40px;box-sizing:border-box}
-.wr-kicker{text-transform:uppercase;letter-spacing:.14em;font-size:12px;color:var(--text-2)}
-.wr-big{font-size:clamp(48px,14vw,84px);font-weight:800;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
-.wr-title{font-size:26px;font-weight:700;line-height:1.2;margin:0}
-.wr-sub{color:var(--text-2);font-size:15px}
-.wr-list{margin:8px 0 0;padding-left:22px;display:grid;gap:6px;font-size:15px}
-.wr-list span{color:var(--text-2);margin-left:6px}
-.wr-months{display:grid;grid-template-columns:repeat(12,1fr);gap:6px;align-items:end;height:160px;margin-top:12px}
-.wr-months div{display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+#wrapped-open{display:inline-flex;align-items:center;gap:8px;background:#ff82cc;color:#171332;border:2px solid #171332;
+  border-radius:40px;font-weight:850;padding:8px 16px;min-height:42px;box-shadow:0 2px 0 #171332}
+#wrapped-open:hover{background:#ffdf54}
+#wrapped-open svg{width:20px;height:20px;fill:currentColor}
+body:has(#wrapped[open]){overflow:hidden}
+#wrapped{width:min(1140px,96vw);max-width:100vw;height:min(820px,94dvh);max-height:100dvh;border-radius:24px;
+  padding:0;border:none;color:#171332;overflow:hidden;background:#ff82cc;--wr-ink:#171332;--wr-white:#fff9ef}
+#wrapped::backdrop{background:#100d25d9;backdrop-filter:blur(12px)}
+.wr{position:relative;isolation:isolate;height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;
+  background:var(--paper,#ff82cc);color:var(--wr-ink);container-type:size;--pad:clamp(20px,4vw,54px)}
+.wr-bar,.wr-nav{display:flex;align-items:center;gap:10px;padding:18px var(--pad);position:relative;z-index:1}
+.wr-bar{padding-top:max(18px,env(safe-area-inset-top))}
+.wr-brand{display:flex;align-items:center;gap:9px;letter-spacing:-.045em;font-weight:900;font-size:20px;line-height:1}
+.wr-name{margin-right:-4px}
+.wr-brand svg{width:28px;height:28px;stroke-width:2.2}
+.wr .years{display:flex;margin-left:auto;gap:2px;border:2px solid;border-radius:40px;padding:2px}
+.wr :is(button,a){display:inline-flex;align-items:center;justify-content:center;font:inherit;line-height:1;font-weight:760;
+  text-decoration:none;background:transparent;color:inherit;cursor:pointer;border:0;border-radius:40px;padding:0}
+.wr :is(button,a)[hidden]{display:none}
+.wr .years button{min-height:38px;padding:0 15px}
+.wr .years [aria-pressed=true],.wr .wr-primary{background:var(--wr-ink);color:var(--wr-white)}
+.wr .wr-control{width:46px;height:46px;border:2px solid var(--wr-ink);flex:none}
+.wr .wr-control .symbol{width:21px;height:21px;stroke-width:2.4}
+.wr .wr-primary{min-height:46px;padding:0 23px;gap:8px}
+.wr .wr-control:disabled{opacity:.35;cursor:default}
+.wr :is(button,a):focus-visible{outline:3px dashed var(--wr-ink);outline-offset:3px}
+.wr :is(.wr-control,.wr-primary):hover:not(:disabled){background:var(--wr-white);color:var(--wr-ink);box-shadow:inset 0 0 0 2px var(--wr-ink)}
+.wr-nav{gap:12px;padding-bottom:max(20px,env(safe-area-inset-bottom))}
+.wr-track{display:flex;align-items:center;flex:1;min-width:0}
+.wr-track button{flex:1;height:44px;min-width:0;border-radius:0;padding:0 3px}
+.wr-track button::after{content:"";height:7px;width:100%;background:var(--wr-ink);opacity:.21;border-radius:10px}
+.wr-track button[data-past]::after,.wr-track button:hover::after{opacity:.7}
+.wr-track button[aria-current=true]::after{opacity:1;height:12px}
+.wr-position{font-variant-numeric:tabular-nums;font-weight:800;white-space:nowrap}
+.wr-slides{position:relative;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;scroll-snap-type:y mandatory;outline:none}
+.wr-slides:focus-visible{outline:2px dashed var(--wr-ink);outline-offset:-5px}
+.wr-slide{min-height:100%;position:relative;scroll-snap-align:start;scroll-snap-stop:always;display:flex;align-items:center;justify-content:center;
+  padding:16px var(--pad);isolation:isolate;overflow:clip;overflow-wrap:anywhere;background:var(--paper,#ff82cc)}
+.wr-copy{width:100%;min-width:0;z-index:1;max-width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:clamp(8px,2cqh,20px);font-size:clamp(17px,2.1cqw,26px);
+  font-weight:650;line-height:1.22;letter-spacing:-.025em;text-wrap:pretty}
+.wr-slide:has(.wr-visual) .wr-copy{width:54%}
+.wr-kicker{font-size:clamp(16px,2.1cqw,26px);letter-spacing:-.035em;font-weight:850}
+.wr-title,.wr-big,.wr-platform strong{margin:0;font-size:clamp(38px,min(6.5cqw,9.5cqh),86px);line-height:.99;letter-spacing:-.07em;font-weight:950;text-wrap:balance}
+.wr-big{font-size:clamp(64px,min(13.5cqw,21cqh),160px);line-height:1.02;font-variant-numeric:lining-nums}
+.wr-title[data-long]{font-size:clamp(25px,4.2cqw,52px);letter-spacing:-.045em}
+.wr-note{font-size:clamp(13px,1.4cqw,16px);font-weight:550;letter-spacing:0;line-height:1.4}
+.wr-visual{position:relative;width:46%;flex:none;display:grid;place-items:center;aspect-ratio:1}
+.wr-art{width:110%;position:absolute;max-height:70cqh;object-fit:contain}
+.wr-stamp{max-width:100%;display:inline-flex;gap:8px;align-items:center;padding:.48em .82em;border-radius:8px;background:var(--wr-ink);color:var(--paper);
+  font-size:clamp(15px,1.8cqw,22px);line-height:1.15;font-weight:800;letter-spacing:-.02em;rotate:-2deg}
+.wr-stamp .symbol{width:1.12em;height:1.12em}
+.wr-slide[data-scene=intro] .wr-big{font-size:clamp(55px,min(12.7cqw,18cqh),152px)}
+.wr-slide[data-scene=intro] .wr-title{font-size:clamp(34px,min(5cqw,7.8cqh),64px)}
+.wr-slide[data-scene=intro] .wr-copy{gap:clamp(9px,2.4cqh,21px)}
+.wr-slide[data-scene=intro] .wr-kicker{display:none}
+.wr-slide[data-scene=intro] .wr-sub{margin-top:-.5em}
+.wr-slide[data-scene=games] .wr-title{font-size:clamp(31px,min(5.1cqw,7cqh),60px)}
+.wr-slide[data-scene=games] .wr-title[data-long]{font-size:clamp(23px,3.4cqw,37px)}
+.wr-slide[data-scene=games] .wr-big{font-size:clamp(30px,4.2cqw,54px)}
+.wr-list{width:94%;list-style:none;counter-reset:rank 1;padding:0;margin:0;display:grid;font-size:clamp(16px,1.8cqw,23px)}
+.wr-list li{counter-increment:rank;display:flex;gap:.7em;padding:.48em 0;border-top:2px solid;align-items:baseline}
+.wr-list li::before{content:counter(rank,decimal-leading-zero);font-weight:900;letter-spacing:-.07em}
+.wr-list span{margin-left:auto;white-space:nowrap;flex:none}
+.wr-stack{position:absolute;inset:0;display:grid;place-items:center}
+.wr-stack .cover{position:absolute;width:53%;max-width:38cqh;aspect-ratio:2/3;border:4px solid;border-radius:10px;box-shadow:7px 9px 0 var(--wr-ink);
+  background:#171332;rotate:-5deg;z-index:3}
+.wr-stack .cover:nth-child(2){translate:34% 4%;rotate:14deg;z-index:2}
+.wr-stack .cover:nth-child(3){translate:-36% 4%;rotate:-21deg;z-index:1}
+.wr-stack .fallback{color:white}
+.wr-stack::after{content:"#1";position:absolute;right:9%;bottom:9%;z-index:4;rotate:12deg;font-size:clamp(20px,min(5.6cqw,8cqh),70px);
+  font-weight:950;letter-spacing:-.08em;background:#ffdf54;border:3px solid;border-radius:50%;line-height:1;padding:.35em;box-shadow:4px 4px 0}
+.wr-slide[data-scene=months] .wr-title{font-size:clamp(32px,min(5.3cqw,8cqh),60px)}
+.wr-months{display:flex;align-items:end;width:100%;gap:clamp(3px,1cqw,14px);height:clamp(125px,31cqh,270px);margin:1cqh 0}
+.wr .wr-months>button{border-radius:6px;display:flex;flex-direction:column;height:100%;align-items:center;gap:8px;flex:1;min-width:0}
 .wr-months .t{flex:1;width:100%;display:flex;align-items:flex-end}
-.wr-months i{width:100%;border-radius:4px 4px 0 0;background:color-mix(in srgb,var(--accent) 55%,transparent);min-height:2px}
-.wr-months .peak i{background:var(--accent)}
-.wr-months small{font-size:11px;color:var(--text-3)}
-.wr-pair{display:grid;grid-template-columns:1fr 1fr;gap:20px}
-.wr-pair .wr-big{font-size:clamp(36px,10vw,56px)}
-.wr-card{width:100%;max-width:360px;border-radius:12px;align-self:center;box-shadow:0 10px 40px rgba(0,0,0,.45)}
-.wr-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-.wr-note{color:var(--text-3);font-size:12.5px}
+.wr-months i{width:100%;background:var(--wr-ink);border-radius:100px 100px 8px 8px;min-height:3px}
+.wr-months button:hover i{box-shadow:0 0 0 2px var(--wr-white)}
+.wr-months [aria-pressed=true] i{background:repeating-linear-gradient(135deg,#ff82cc 0 10px,var(--wr-ink) 10px 15px);border:3px solid}
+.wr-months small{font-size:clamp(13px,1.55cqw,18px);font-weight:800}
+.wr-pair{display:grid;gap:3cqh}
+.wr-pair>div+div{border-top:3px solid;padding-top:2cqh}
+.wr-pair>div+div .wr-big{font-size:clamp(38px,6.7cqw,78px)}
+.wr-slide[data-scene=style] .wr-title{font-size:clamp(34px,6.3cqw,80px)}
+.wr-why{font-size:.85em;font-weight:630}
+.wr-slide[data-scene=style] .wr-sub{max-width:96%}
+.wr-slide[data-scene=style] .wr-sub{font-size:clamp(18px,2.3cqw,30px);line-height:1.1;font-weight:850;letter-spacing:-.045em}
+.wr-slide[data-scene=awards] .wr-big{font-size:clamp(51px,min(11cqw,17cqh),132px)}
+.wr-rare{width:100%;border-top:3px solid;padding-top:1em;font-size:.85em}
+.wr-rare b{display:block;font-size:1.5em;line-height:1.1;margin-bottom:.28em;letter-spacing:-.05em}
+.wr-platforms{display:flex;flex-wrap:wrap;gap:1.2cqh 3cqw;width:100%;line-height:1.14}
+.wr-platform{border-top:3px solid;padding-top:1.4cqh;min-width:40%;flex:1}
+.wr-platform strong{display:block;font-size:clamp(25px,4.4cqw,54px);margin-bottom:6px}
+.wr-disc{position:absolute;inset:4%;border:4px solid;border-radius:50%;display:grid;place-items:center;box-shadow:6px 8px 0;
+  background:conic-gradient(var(--wr-ink) var(--portion),var(--wr-white) 0)}
+.wr-disc::before{content:"";position:absolute;inset:14%;border-radius:50%;border:4px solid;background:#ff82cc}
+.wr-disc strong{position:relative;font-weight:950;font-size:clamp(42px,9cqw,115px);letter-spacing:-.085em;rotate:-12deg}
+.wr-poster{display:block;max-width:100%;height:auto;width:min(43cqw,51cqh);border-radius:8px;box-shadow:6px 7px var(--wr-ink);border:3px solid}
+.wr-actions{display:flex;justify-content:flex-start;flex-wrap:wrap;gap:10px;font-size:16px}
+.wr-actions a,.wr-actions button{min-height:46px;padding:0 18px;border:2px solid var(--wr-ink);letter-spacing:0}
+.wr-actions a{background:var(--wr-ink);color:var(--wr-white)}
+.wr-actions a:hover,.wr-actions button:hover{background:#ffdf54;color:var(--wr-ink)}
+.wr-status{font-size:clamp(24px,4cqw,50px);font-weight:850;letter-spacing:-.045em;text-align:center}
+@container (width < 700px) and (height > 520px){
+  .wr-slide{flex-direction:column-reverse;justify-content:center;gap:1.5cqh;padding-block:6px}
+  .wr-slide:has(.wr-visual) .wr-copy{width:100%}
+  .wr-visual{width:min(86cqw,36cqh)}
+  .wr-art{max-height:37cqh}
+  .wr-copy{gap:1.5cqh;align-items:center;text-align:center;font-size:clamp(16px,4.5cqw,21px)}
+  .wr-title,.wr-slide[data-scene=intro] .wr-title{font-size:clamp(29px,8.5cqw,47px)}
+  .wr-big,.wr-slide[data-scene=intro] .wr-big{font-size:clamp(58px,18cqw,92px)}
+  .wr-slide[data-scene=intro] .wr-copy{gap:1.6cqh}
+  .wr-slide[data-scene=games] .wr-visual{width:min(75cqw,28cqh)}
+  .wr-stack .cover{border-width:3px;box-shadow:4px 5px 0}
+  .wr-list{width:100%;text-align:left}
+  .wr-list li{padding:.38em 0}
+  .wr-copy .wr-close-race{font-size:14px}
+  .wr-slide[data-scene=games] .wr-copy{gap:1cqh}
+  .wr-pair{gap:2cqh}
+  .wr-slide[data-scene=share] .wr-visual{width:min(72cqw,38cqh);aspect-ratio:4/5}
+  .wr-poster{width:100%}
+  .wr-platforms{text-align:left}
+  .wr-disc strong{font-size:min(16cqw,9cqh)}
+  .wr-actions{justify-content:center}
+}
+@container (width < 660px){
+  .wr-name{display:none}
+  .wr-nav{gap:6px}
+  .wr .wr-next{padding-inline:12px}
+  .wr-position{font-size:12px}
+}
+@container (width < 530px){
+  .wr-bar,.wr-nav{gap:6px}
+  .wr-brand{font-size:17px;gap:6px}
+  .wr-brand svg,.wr-name{display:none}
+  .wr .years button{padding:0 10px;min-height:38px}
+  .wr .wr-control{width:42px;height:42px}
+  .wr-nav{flex-wrap:wrap;justify-content:center}
+  .wr-position{margin-left:auto}
+  .wr-nav .wr-track{order:-1;flex:1 0 100%}
+  .wr-track button{height:26px}
+  .wr-months{gap:0}
+  .wr-months button .t{padding-inline:2px}
+  .wr .wr-next{width:44px;height:44px;padding:0}
+  .wr-next span{display:none}
+  .wr-track button{padding:0 2px}
+  .wr-track button::after{height:6px}
+  .wr-track button[aria-current=true]::after{height:10px}
+}
+@media(max-width:700px),(max-height:600px){
+  #wrapped{width:100vw;height:100dvh;border-radius:0}
+  .wr{--pad:clamp(14px,4.4vw,28px)}
+  .wr-bar{padding-block:max(10px,env(safe-area-inset-top)) 6px}
+  .wr-nav{padding-block:4px max(8px,env(safe-area-inset-bottom))}
+}
+@container (width < 700px) and (height < 720px) and (height > 520px){
+  .wr-stack::after{font-size:clamp(18px,5.6cqw,28px)}
+  .wr-slide .wr-visual{width:min(58cqw,26cqh)}
+  .wr-slide[data-scene=games] .wr-visual{width:min(48cqw,20cqh)}
+  .wr-slide[data-scene=share] .wr-visual{width:min(58cqw,30cqh)}
+  .wr-copy .wr-kicker{font-size:14px}
+  .wr-slide .wr-copy{gap:7px;font-size:15px}
+  .wr-slide[data-scene=intro] .wr-kicker,.wr-slide[data-scene=share] .wr-kicker{display:none}
+  .wr-slide .wr-title{font-size:27px}
+  .wr-slide .wr-list{font-size:14px}
+  .wr-slide .wr-list li{padding:.25em 0}
+  .wr-slide[data-scene=games] .wr-title{font-size:26px}
+  .wr-slide[data-scene=games] .wr-big{font-size:24px}
+  .wr-art{width:100%}
+}
+.wr-close-race{font-size:clamp(15px,1.6cqw,20px);letter-spacing:-.01em}
+.wr-disc::after{position:absolute;content:"";inset:0;border-radius:50%;background:repeating-conic-gradient(#ffdf54 0 1deg,transparent 1deg 10deg);
+  mask:radial-gradient(transparent 56%,#000 57%)}
+@container (width >= 700px) and (height < 690px){
+  .wr-visual{width:min(46%,60cqh)}
+  .wr-slide{padding-block:6px;justify-content:space-between}
+  .wr-bar,.wr-nav{padding-block:9px}
+  .wr-copy{font-size:clamp(16px,3.1cqh,20px)}
+  .wr-slide[data-scene=months] .wr-title{font-size:6.5cqh}
+  .wr-slide[data-scene=games] .wr-copy{gap:1.45cqh}
+  .wr-slide[data-scene=games] .wr-list{font-size:17px}
+  .wr-stack .cover{width:50%}
+}
+@container (height <= 520px){
+  .wr-slide{padding-block:6px}
+  .wr-visual{max-width:55cqh}
+  .wr-copy{font-size:16px}
+  .wr-slide .wr-copy .wr-title{font-size:clamp(24px,4cqw,38px)}
+  .wr-slide .wr-copy .wr-big{font-size:clamp(38px,7cqw,60px)}
+  .wr-list{font-size:14px}
+  .wr-slide .wr-copy{gap:8px}
+  .wr-brand{font-size:16px}
+  .wr-name{display:none}
+  .wr-slide[data-scene=share] .wr-visual{aspect-ratio:4/5}
+  .wr-disc strong{font-size:10cqh}
+}
+@container (height <= 455px){
+  .wr .wr-slide .wr-copy{gap:6px}
+  .wr-visual{max-width:min(36%,50cqh);margin-inline:auto}
+  .wr-slide[data-scene=games] .wr-copy{display:grid;width:61%;grid-template-columns:1fr auto;align-items:center;gap:4px 12px}
+  .wr-slide[data-scene=games] .wr-copy>*{grid-column:1/-1}
+  .wr-slide[data-scene=games] .wr-copy .wr-title{grid-column:1;font-size:24px}
+  .wr-slide[data-scene=games] .wr-copy .wr-big{grid-column:2;font-size:26px}
+  .wr-slide[data-scene=games] .wr-stamp{justify-self:start}
+  .wr-stamp{padding:5px 10px;rotate:0deg}
+  .wr .wr-slide .wr-list{font-size:14px;width:100%}
+  .wr-list li{padding:.23em 0}
+  .wr .wr-slide .wr-close-race{font-size:14px}
+  .wr .wr-kicker{font-size:14px}
+  .wr-months{height:27cqh}
+  .wr-months>button{gap:4px}
+  .wr-months small{font-size:13px}
+  .wr-disc strong{font-size:8cqh}
+  .wr-slide[data-scene=share] .wr-visual{max-width:43cqh}
+  .wr-poster{width:auto;height:53cqh}
+}
+@media(prefers-reduced-motion:no-preference){
+  .wr{transition:background-color .2s}
+  .wr[data-playing] .wr-track [aria-current=true]::after{animation:wr-fill 7.5s linear;transform-origin:left}
+  @keyframes wr-fill{from{transform:scaleX(.12)}}
+  .wr button{transition:background .16s,transform .16s}
+  .wr button:active{transform:scale(.94)}
+  .wr-slide[data-active] :is(.wr-visual,.wr-stamp){animation:wr-pop .52s cubic-bezier(.2,1.45,.38,1)}
+  .wr-slide[data-active] .wr-months i{animation:wr-raise .45s ease-out;transform-origin:bottom}
+  .wr-slide[data-active] .wr-stack .cover{animation:wr-deal .65s cubic-bezier(.2,.85,.3,1.2)}
+  @keyframes wr-deal{from{rotate:0deg;translate:0 12%}}
+  @keyframes wr-pop{from{transform:rotate(-8deg) scale(.72);opacity:.25}}
+  @keyframes wr-raise{from{transform:scaleY(.04)}}
+}
 /* heatmap */
 .heat-legend{display:flex;align-items:center;gap:4px;justify-content:flex-end;color:var(--text-2);font-size:11.5px;margin-top:8px}
 .heat-legend i{width:11px;height:11px;border-radius:3px;display:inline-block}
@@ -1099,7 +1300,7 @@ body:has(#modal[open] .game-detail){overflow:hidden}
     <div id="tod"></div>
   </section>
   <section class="card panel" data-section="mix">
-    <div class="panel-head"><h3>Year on year</h3><span class="sub" id="mix-sub"></span><div class="mix-key" id="mix-key"></div><button class="btn wr-open" id="wrapped-open" type="button">Wrapped</button></div>
+    <div class="panel-head"><h3>Year on year</h3><span class="sub" id="mix-sub"></span><div class="mix-key" id="mix-key"></div><button class="btn wr-open" id="wrapped-open" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2Q9 12 0 13Q9 14 9 24Q10 14 19 13Q10 12 9 2M19 0Q19 5 14 6Q19 6 19 12Q20 6 24 6Q20 5 19 0Z"/></svg>Wrapped</button></div>
     <div id="mix"></div>
   </section>
     <section class="card panel" data-section="top" data-half>
@@ -1207,6 +1408,7 @@ function h(tag,props,...kids){
 const S=(t,p,...k)=>h('s:'+t,p,...k);
 const $=s=>document.querySelector(s);
 const symbols={
+  play:'M7 4v16l13-8Z',pause:'M8 5v14M16 5v14',
   notes:'M13 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-8M9 15l1-4 9-9 3 3-9 9-4 1Z',
   grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
   list:'M3 5h1m4 0h13M3 12h1m4 0h13M3 19h1m4 0h13',
@@ -2021,79 +2223,332 @@ function renderMix(){
 
 /* ---------- Wrapped: a year in review to scroll through, and a card to share ---------- */
 const TOD_PLAYER={morning:N('You were a morning player.'),afternoon:N('You were an afternoon player.'),evening:N('You were an evening player.'),night:N('You were a night owl.')};
-let wrappedAsk=0,wrappedFrom=null;
+let wrappedAsk=0,wrappedFrom=null,wrappedURL,wrappedTimer;
+function stopWrapped(){
+  clearInterval(wrappedTimer);
+  if(wrappedURL)URL.revokeObjectURL(wrappedURL);
+}
 async function openWrapped(year){
   const dlg=$('#wrapped');const ask=++wrappedAsk;const thisYear=new Date().getFullYear();
+  stopWrapped();
   if(!dlg.open){wrappedFrom=document.activeElement;dlg.showModal();}
-  const bar=h('div',{class:'wr-bar'},h('div',{class:'years',role:'group','aria-label':tx('Year')},
-      ...[thisYear,thisYear-1].map(y=>h('button',{class:'btn',type:'button','aria-pressed':String(y===year),text:String(y),onclick:()=>openWrapped(y)}))),
-    h('button',{class:'btn m-close',type:'button','aria-label':tx('Close Wrapped'),text:'✕',onclick:()=>dlg.close()}));
-  const slides=h('div',{class:'wr-slides',tabindex:'0','aria-label':tx('Slides'),'aria-busy':'true'},h('section',{class:'wr-slide'},h('div',{class:'wr-sub',text:tx('Loading…')})));
+  const bar=h('div',{class:'wr-bar'},h('div',{class:'wr-brand'},symbol('controller'),h('span',{class:'wr-name',text:'GameLedger'}),'Wrapped'),
+    h('div',{class:'years',role:'group','aria-label':tx('Year')},
+      ...[thisYear,thisYear-1].map(y=>h('button',{type:'button','aria-pressed':String(y===year),text:String(y),onclick:()=>openWrapped(y)}))),
+    h('button',{class:'wr-control',type:'button','aria-label':tx('Close Wrapped'),onclick:()=>dlg.close()},symbol('close')));
+  const slides=h('div',{class:'wr-slides',tabindex:'0',role:'region','aria-label':tx('Slides'),'aria-busy':'true'},
+    h('section',{class:'wr-slide'},h('div',{class:'wr-status',text:tx('Loading…')})));
+  const wr=h('div',{class:'wr'},bar,slides);
   dlg.setAttribute('aria-label',tx('Your {year} in games',{year}));
-  dlg.replaceChildren(h('div',{class:'wr'},bar,slides));
+  dlg.replaceChildren(wr);
+  bar.querySelector('[aria-pressed=true]').focus();
   let r;try{r=await send({type:'game_ledger/wrapped',year});}catch(e){r=null;}
-  if(ask!==wrappedAsk)return; // closed, or another year asked for since
+  if(ask!==wrappedAsk||!dlg.open)return;
   slides.removeAttribute('aria-busy');
-  slides.replaceChildren(...(r?wrappedSlides(r):[h('section',{class:'wr-slide'},h('p',{class:'wr-title',text:tx('Wrapped could not load.')}),h('div',{class:'wr-sub',text:tx('Try again in a moment.')}))]));
+  if(!r||!r.minutes){
+    const title=r?tx('No play recorded in {year}.',{year}):tx('Wrapped could not load.');
+    const detail=r?tx('Play history fills in as GameLedger tracks, or when you import it.'):tx('Try again in a moment.');
+    slides.replaceChildren(h('section',{class:'wr-slide'},h('div',{class:'wr-copy'},h('p',{class:'wr-title',text:title}),h('div',{text:detail})),
+      h('div',{class:'wr-visual'},wrappedArt('intro'))));
+    return;
+  }
+  const pages=wrappedSlides(r);
+  slides.replaceChildren(...pages);
+  wrappedControls(wr,slides,pages);
+}
+function wrappedControls(wr,slides,pages){
+  const last=pages.length-1;
+  let index=-1,playing=false;
+  const control=(label,icon,onclick)=>h('button',{class:'wr-control',type:'button',title:label,'aria-label':label,onclick},symbol(icon));
+  const prev=control(tx('Previous slide'),'prev',()=>go(index-1));
+  const play=control(tx('Play slideshow'),'play',()=>setPlaying(!playing));
+  const next=h('button',{class:'wr-primary wr-next',type:'button',onclick:()=>go(index===last?0:index+1)});
+  const position=h('span',{class:'wr-position','aria-live':'polite','aria-atomic':'true'});
+  const steps=pages.map((p,i)=>h('button',{type:'button',title:p.getAttribute('aria-label'),
+    'aria-label':tx('Slide {n} of {total}',{n:i+1,total:pages.length}),onclick:()=>go(i)}));
+  wr.append(h('div',{class:'wr-nav'},prev,play,h('div',{class:'wr-track'},...steps),position,next));
+  function setPlaying(on){
+    clearInterval(wrappedTimer);
+    playing=on;
+    wr.toggleAttribute('data-playing',on);
+    const label=on?tx('Pause slideshow'):tx('Play slideshow');
+    play.setAttribute('aria-label',label);play.title=label;
+    play.replaceChildren(symbol(on?'pause':'play'));
+    if(on){
+      if(index===last)go(0);
+      wrappedTimer=setInterval(()=>go(index+1),7500);
+    }
+  }
+  function show(i){
+    if(i===index)return;
+    index=i;
+    wr.style.setProperty('--paper',pages[i].style.getPropertyValue('--paper'));
+    pages.forEach((page,j)=>{
+      page.toggleAttribute('data-active',j===i);
+      steps[j].toggleAttribute('data-past',j<i);
+      steps[j].setAttribute('aria-current',String(j===i));
+    });
+    position.textContent=(i+1)+' / '+pages.length;
+    prev.disabled=!i;
+    const label=i===last?tx('Replay'):tx('Next slide');
+    next.setAttribute('aria-label',label);next.title=label;
+    next.replaceChildren(h('span',{text:label}),symbol(i===last?'history':'arrow'));
+    if(i===last)setPlaying(false);
+  }
+  function go(i){
+    i=Math.max(0,Math.min(last,i));
+    slides.scrollTop=pages[i].offsetTop;
+    show(i);
+  }
+  slides.onscroll=()=>{
+    const mid=Math.max(0,slides.scrollTop+slides.clientHeight/2);
+    show(pages.findLastIndex(p=>p.offsetTop<=mid));
+  };
+  wr.onkeydown=e=>{
+    if(e.altKey||e.ctrlKey||e.metaKey)return;
+    const keys={ArrowRight:index+1,ArrowLeft:index-1,Home:0,End:last};
+    if(Object.hasOwn(keys,e.key)){
+      e.preventDefault();setPlaying(false);go(keys[e.key]);
+    }
+  };
+  // Preserve ordinary vertical scroll and scroll snapping. A horizontal swipe
+  // changes slides without stealing vertical movement from long translations.
+  let touch;
+  slides.addEventListener('touchstart',e=>{touch=e.touches[0];},{passive:true});
+  slides.addEventListener('touchend',e=>{
+    const end=e.changedTouches[0],dx=end.clientX-touch.clientX,dy=end.clientY-touch.clientY;
+    if(Math.abs(dx)>48&&Math.abs(dx)>Math.abs(dy)*1.5)go(index+(dx<0?1:-1));
+  },{passive:true});
+  for(const b of [prev,next,...steps])b.addEventListener('click',()=>setPlaying(false));
+  for(const type of ['wheel','pointerdown','focusin'])slides.addEventListener(type,()=>setPlaying(false),{passive:true});
+  show(0);
+}
+// The illustrations and the share poster use the same local drawing commands.
+// No network images are painted on the export canvas.
+const WR_INK='#171332',WR_PINK='#ff82cc',WR_MINT='#65f6d0',WR_SUN='#ffdf54',WR_LILAC='#beb0ff',WR_WHITE='#fff9ef',WR_RED='#ff613e';
+function wrappedPrint(x,scene){
+  const ink=WR_INK,pink=WR_PINK,mint=WR_MINT,sun=WR_SUN,lilac=WR_LILAC,white=WR_WHITE,red=WR_RED;
+  const paint=(path,fill,stroke=ink,width=7)=>{
+    x.fillStyle=fill;x.fill(path);x.strokeStyle=stroke;x.lineWidth=width;x.stroke(path);
+  };
+  const shape=(path,...colors)=>paint(new Path2D(path),...colors);
+  const oval=(cx,cy,rx,ry,...colors)=>{
+    const p=new Path2D();p.ellipse(cx,cy,rx,ry,0,0,Math.PI*2);paint(p,...colors);
+  };
+  const spark=(cx,cy,size,color)=>{
+    x.save();x.translate(cx,cy);x.scale(size/50,size/50);
+    shape('M0 -54 Q5 -5 46 0 Q5 5 0 54 Q-5 5 -46 0 Q-5 -5 0 -54Z',color,ink,5);x.restore();
+  };
+  x.save();x.lineJoin='round';x.lineCap='round';
+  if(scene==='intro'){
+    // An arcade stick with a stepped deck, candy buttons and a ball handle.
+    x.translate(300,300);x.rotate(-.19);x.translate(-300,-300);
+    for(let i=0;i<11;i++){
+      x.save();x.translate(267,313);x.rotate(i*.57);
+      shape('M-12 -120 L-14 -255 L10 -150Z',ink,ink,2);x.restore();
+    }
+    shape('M43 325L503 285L551 345V409Q551 430 531 439L246 546Q223 555 204 540L56 428Q43 419 43 400Z',ink);
+    shape('M43 325L221 443V524L54 401Q43 394 43 383Z',pink);
+    shape('M221 448L551 345V398Q551 412 534 419L222 530Z',lilac);
+    for(let i=0;i<6;i++){
+      x.fillStyle=ink;x.fillRect(274+17*i,460-6*i,8,29);
+    }
+    shape('M55 304L317 234Q336 229 356 238L538 331Q566 347 536 362L244 457Q222 464 204 451L49 337Q28 316 55 304Z',sun);
+    shape('M80 317L327 250L514 345L224 434Z',white,ink,4);
+    oval(216,330,76,35,ink);oval(216,321,58,25,mint);oval(216,320,37,14,ink);
+    shape('M195 319L174 152L209 150L233 315Q221 330 195 319Z',white);
+    shape('M211 316L189 167L203 165L228 316Z',ink,ink,2);
+    oval(187,156,95,95,ink);oval(181,147,93,93,red);
+    shape('M94 179Q235 241 262 107Q291 233 181 239Q118 237 94 179Z',pink,ink,4);
+    oval(153,112,32,23,white,white,1);oval(123,149,8,8,white,white,1);
+    for(const [cx,cy,color] of [[309,302,pink],[400,321,red],[327,360,mint]]){
+      oval(cx,cy+11,36,20,ink);oval(cx,cy,36,20,color);oval(cx-9,cy-5,11,4,white,white,1);
+    }
+    spark(393,136,62,white);spark(502,248,36,mint);spark(67,243,37,sun);
+  }else if(scene==='streak'){
+    shape('M33 425Q53 344 157 267L101 274Q230 202 327 152L268 159Q370 78 558 22Q475 153 489 225L536 169Q470 423 314 514Q108 635 33 425Z',red);
+    shape('M69 439Q113 308 291 235L252 311L437 165Q408 351 292 482Q166 585 69 439Z',sun);
+    oval(208,394,150,150,ink);oval(217,382,144,144,white);
+    oval(217,382,114,114,lilac);
+    for(let i=0;i<12;i++){
+      x.save();x.translate(217,382);x.rotate(i*Math.PI/6);x.fillStyle=ink;x.fillRect(-4,-105,8,16);x.restore();
+    }
+    shape('M209 312H225L228 374L279 407L269 423L203 389Z',ink);
+    oval(217,382,14,14,pink);spark(444,458,50,mint);spark(136,147,51,white);
+  }else if(scene==='style'){
+    // A pixel mascot wearing headphones.
+    x.translate(300,300);x.rotate(-.14);x.translate(-300,-300);
+    oval(300,293,240,240,sun);
+    shape('M90 335V279C90 3 510 3 510 279V335H462V279C462 67 138 67 138 279V335Z',pink);
+    const rows=['001111111100','011111111110','111111111111','110000000011','110011001011','110011001011','110000000011','011111111110','001100001100','011100001110'];
+    x.fillStyle=ink;
+    rows.forEach((row,j)=>[...row].forEach((c,i)=>{if(c==='1')x.fillRect(120+i*30,179+j*30,31,31);}));
+    x.fillStyle=mint;x.fillRect(180,269,240,120);x.fillStyle=ink;
+    x.fillRect(222,290,39,68);x.fillRect(335,290,39,68);
+    for(let i=0;i<2;i++){
+      x.save();x.translate(600*i,0);x.scale(1-2*i,1);
+      shape('M112 264H144V400H94Q52 400 52 352V306Q52 264 112 264Z',pink);
+      shape('M99 250H151V412H99Z',lilac);x.restore();
+    }
+    spark(100,156,46,white);spark(497,462,62,white);spark(415,157,31,mint);
+  }else{
+    // A trophy with a fluted stem and enamel star.
+    for(let i=0;i<18;i++){
+      x.save();x.translate(300,268);x.rotate(i*Math.PI/9);
+      shape('M-24 -110 L0 -260 L24 -110Z',pink,ink,4);x.restore();
+    }
+    for(let i=0;i<2;i++){
+      x.save();x.translate(600*i,0);x.scale(1-2*i,1);
+      shape('M182 148H49Q47 317 231 328L215 285Q108 255 98 192H181Z',sun);x.restore();
+    }
+    shape('M265 306H335L354 437H246Z',sun);
+    shape('M145 107H455Q447 362 300 362Q153 362 145 107Z',sun);
+    shape('M411 119H450Q438 354 299 357Q410 308 411 119Z',red,red,2);
+    shape('M178 126H203Q202 209 228 262Q185 223 178 126Z',white,white,2);
+    shape('M136 85H464V124H136Z',sun);
+    shape('M300 149L323 204L384 209L337 250L352 310L300 278L248 310L263 250L216 209L277 204Z',pink);
+    shape('M226 412H374L401 456H199Z',sun);
+    shape('M171 455H429L456 539H144Z',ink);shape('M212 476H388V518H212Z',mint);
+    spark(95,393,60,white);spark(496,101,44,mint);spark(447,374,31,white);
+  }
+  x.restore();
+}
+function wrappedArt(scene){
+  const c=h('canvas',{class:'wr-art',width:1080,height:1080,'aria-hidden':'true'});
+  const x=c.getContext('2d');x.scale(1.8,1.8);wrappedPrint(x,scene);return c;
 }
 function wrappedSlides(r){
-  const slide=(...kids)=>h('section',{class:'wr-slide'},...kids);const kick=t=>h('div',{class:'wr-kicker',text:t});
-  if(!r.minutes)return [slide(kick('GameLedger Wrapped'),h('p',{class:'wr-title',text:tx('No play recorded in {year}.',{year:r.year})}),
-    h('div',{class:'wr-sub',text:tx('Play history fills in as GameLedger tracks, or when you import it.')}))];
-  const out=[];const change=r.previous_minutes?r.minutes-r.previous_minutes:null;
-  out.push(slide(kick('GameLedger Wrapped'),h('p',{class:'wr-title',text:tx(r.partial?'Your {year} in games, so far':'Your {year} in games',{year:r.year})}),
-    h('div',{class:'wr-big',text:fmtH(r.minutes)}),h('div',{class:'wr-sub',text:tn(r.days_played,'of play over {n} day','of play over {n} days')}),
-    change!==null?h('div',{class:'wr-sub',text:change?tx(change>0?'{time} more than {year}':'{time} less than {year}',{time:fmtH(Math.abs(change)),year:r.year-1}):tx('as much as {year}',{year:r.year-1})}):null,
-    r.estimated_minutes?h('div',{class:'wr-note',text:tx('{time} of it estimated from lifetime totals.',{time:fmtH(r.estimated_minutes)})}):null));
+  const out=[];
+  const block=(cls,text)=>h('div',{class:'wr-'+cls,text});
+  const title=text=>h('p',{class:'wr-title','data-long':text.length>36,text});
+  const scene=(name,color,label,art,...content)=>{
+    const page=h('section',{class:'wr-slide','data-scene':name,'aria-label':label},
+      h('div',{class:'wr-copy'},block('kicker',label),...content),
+      art?h('div',{class:'wr-visual'},art):null);
+    page.style.setProperty('--paper',color);
+    out.push(page);
+  };
+  const stamp=(icon,text)=>h('div',{class:'wr-stamp'},symbol(icon),text);
+  const change=r.previous_minutes?r.minutes-r.previous_minutes:null;
   const [top,...rest]=r.top_games;
-  out.push(slide(kick(tx('Your top game')),h('p',{class:'wr-title',text:top.name||tx('Unknown game')}),h('div',{class:'wr-big',text:fmtH(top.minutes)}),
-    rest.length?h('ol',{class:'wr-list',start:'2'},...rest.map(g=>h('li',null,g.name||tx('Unknown game'),h('span',{text:fmtH(g.minutes)})))):null));
+  const nameOf=g=>g.name||tx('Unknown game');
+  const pct=m=>fmtInt(100*m/r.minutes);
+  const leadBy=rest.length&&top.minutes-rest[0].minutes;
+  scene('intro',WR_PINK,'GameLedger',wrappedArt('intro'),
+    title(tx(r.partial?'Your {year} in games, so far':'Your {year} in games',{year:r.year})),
+    block('big',fmtH(r.minutes)),block('sub',tn(r.days_played,'of play over {n} day','of play over {n} days')),
+    change!==null?stamp('history',change?tx(change>0?'{time} more than {year}':'{time} less than {year}',
+      {time:fmtH(Math.abs(change)),year:r.year-1}):tx('as much as {year}',{year:r.year-1})):null,
+    r.estimated_minutes?block('note',tx('{time} of it estimated from lifetime totals.',{time:fmtH(r.estimated_minutes)})):null);
+  const posters=h('div',{class:'wr-stack','aria-hidden':'true'},...r.top_games.slice(0,3).map(g=>
+    cover(D.games.find(it=>it.platform===g.platform&&it.id===g.game_id),nameOf(g))));
+  scene('games',WR_MINT,tx('Your top game'),posters,title(nameOf(top)),block('big',fmtH(top.minutes)),
+    stamp('controller',tx('{pct}% of your play time',{pct:pct(top.minutes)})),
+    rest.length?h('ol',{class:'wr-list',start:'2'},...rest.map(g=>h('li',null,nameOf(g),h('span',{text:fmtH(g.minutes)})))):null,
+    rest.length?block('close-race',leadBy?tx('{time} separated your top two games.',{time:fmtDur(leadBy)}):tx('Your top two games tied.')):null);
   const peak=r.months.indexOf(Math.max(...r.months));const month=i=>new Date(r.year,i,1).toLocaleDateString(LOC,{month:'long'});
-  out.push(slide(kick(tx('Month by month')),h('p',{class:'wr-title',text:tx('{month} was your busiest month',{month:month(peak)})}),
-    h('div',{class:'wr-months','aria-hidden':'true'},...r.months.map((m,i)=>h('div',{class:i===peak?'peak':null},
-      h('span',{class:'t'},h('i',{style:{height:(m/r.months[peak]*100).toFixed(1)+'%'}})),h('small',{text:month(i).slice(0,1)})))),
-    h('div',{class:'wr-sub',text:tx('{time} in {month}',{time:fmtH(r.months[peak]),month:month(peak)})+(r.busiest_day?tx('; your biggest day was {day} ({time}).',{day:fmtDay(r.busiest_day.day,{weekday:'long',month:'short',day:'numeric'}),time:fmtDur(r.busiest_day.minutes)}):'.')})));
+  const picked=stamp('calendar','');
+  picked.setAttribute('aria-live','polite');
+  const bars=r.months.map((m,i)=>h('button',{type:'button',title:month(i)+' · '+fmtH(m),'aria-label':month(i)+' · '+fmtH(m),
+    onclick:()=>choose(i)},h('span',{class:'t'},h('i',{style:{height:(m/Math.max(1,r.months[peak])*100).toFixed(1)+'%'}})),
+    h('small',{'aria-hidden':'true',text:month(i).slice(0,1)})));
+  function choose(i){
+    bars.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+    picked.lastChild.textContent=tx('{time} in {month}',{time:fmtH(r.months[i]),month:month(i)})+'.';
+  }
+  choose(peak);
+  scene('months',WR_SUN,tx('Month by month'),null,title(tx('{month} was your busiest month',{month:month(peak)})),
+    h('div',{class:'wr-months'},...bars),picked,
+    r.busiest_day?block('sub',tx('Your biggest day was {day} ({time}).',{day:fmtDay(r.busiest_day.day,{weekday:'long',month:'short',day:'numeric'}),time:fmtDur(r.busiest_day.minutes)})):null);
   const streak=r.longest_streak,longest=r.longest_session;
-  out.push(slide(kick(tx('Staying power')),h('div',{class:'wr-pair'},
-    h('div',null,h('div',{class:'wr-big',text:streak?String(streak.days):'—'}),h('div',{class:'wr-sub',text:streak&&streak.days===1?tx('day in a row'):tx('days in a row')})),
-    h('div',null,h('div',{class:'wr-big',text:longest?fmtDur(longest.minutes):'—'}),h('div',{class:'wr-sub',text:longest?tx('longest session, {game}',{game:longest.name||tx('a game')}):tx('no tracked sessions')})))));
-  if(r.genres.length||r.time_of_day)out.push(slide(kick(tx('Your style')),
-    r.genres.length?h('p',{class:'wr-title',text:tx('Mostly {genres}',{genres:r.genres.map(g=>g.name).join(', ')})}):null,
-    r.time_of_day?h('div',{class:'wr-sub',text:tx(TOD_PLAYER[r.time_of_day])}):null));
-  out.push(slide(kick(tx('Achievements')),h('div',{class:'wr-big',text:fmtInt(r.achievements)}),
-    h('div',{class:'wr-sub',text:tn(r.new_games,'unlocked, and {n} game played for the first time','unlocked, and {n} games played for the first time')}),
-    r.rarest?h('div',{class:'wr-sub',text:tx('Rarest: “{name}” in {game}, held by {pct}% of players.',{name:r.rarest.name,game:r.rarest.game||tx('a game'),pct:r.rarest.rarity})}):null));
+  scene('streak',WR_LILAC,tx('Staying power'),wrappedArt('streak'),h('div',{class:'wr-pair'},
+    h('div',null,block('big',streak?String(streak.days):'—'),block('sub',streak&&streak.days===1?tx('day in a row'):tx('days in a row'))),
+    h('div',null,block('big',longest?fmtDur(longest.minutes):'—'),block('sub',longest?tx('longest session, {game}',{game:longest.name||tx('a game')}):tx('no tracked sessions')))));
+  if(r.genres.length||r.time_of_day){
+    // Use a concrete milestone for the title. No comparisons with other players.
+    let style,why;
+    if(top.minutes>=r.minutes/2){
+      style=tx('The loyalist');
+      why=tx('{game} took {pct}% of your play time.',{game:nameOf(top),pct:pct(top.minutes)});
+    }else if(streak&&streak.days>=14){
+      style=tx('The streak keeper');
+      why=tx('You showed up {days} days straight.',{days:fmtInt(streak.days)});
+    }else if(r.new_games>=10){
+      style=tx('The explorer');
+      why=tx('You tried {n} new games.',{n:fmtInt(r.new_games)});
+    }else{
+      style=tx('The all-rounder');
+      why=tx('No single game took half your time.');
+    }
+    scene('style',WR_PINK,tx('Your style'),wrappedArt('style'),title(style),block('why',why),
+      r.genres.length?stamp('controller',tx('Mostly {genres}',{genres:r.genres.map(g=>g.name).join(', ')})):null,
+      r.time_of_day?block('sub',tx(TOD_PLAYER[r.time_of_day])):null);
+  }
+  if(r.platforms?.length){
+    const lead=r.platforms[0];
+    scene('platforms',WR_SUN,tx('Your platforms'),
+      h('div',{class:'wr-disc','aria-hidden':'true',style:'--portion:'+Math.round(100*lead.minutes/r.minutes)+'%'},h('strong',{text:pct(lead.minutes)+'%'})),
+      title(PL[lead.platform]),block('sub',tx('{pct}% of your play time',{pct:pct(lead.minutes)})),
+      h('div',{class:'wr-platforms'},...r.platforms.map(p=>h('div',{class:'wr-platform'},h('strong',{text:fmtH(p.minutes)}),PL[p.platform]))));
+  }
+  scene('awards',WR_MINT,tx('Achievements'),wrappedArt('awards'),block('big',fmtInt(r.achievements)),
+    block('sub',tn(r.new_games,'unlocked, and {n} game played for the first time','unlocked, and {n} games played for the first time')),
+    r.rarest?h('div',{class:'wr-rare'},h('b',{text:tx('Rarest unlock')}),
+      tx('“{name}” in {game}, held by {pct}% of players.',{name:r.rarest.name,game:r.rarest.game||tx('a game'),pct:r.rarest.rarity.toLocaleString(LOC)})):null);
   const card=wrappedCard(r);const name=`gameledger-wrapped-${r.year}.png`;
-  const preview=h('img',{class:'wr-card',alt:tx('Your {year} in games: {time} of play, top game {game}',{year:r.year,time:fmtH(r.minutes),game:top.name||tx('unknown')})});
-  const save=h('a',{class:'btn',download:name,text:tx('Save image')});const share=h('button',{class:'btn',type:'button',text:tx('Share'),hidden:true});
-  card.toBlob(blob=>{const url=URL.createObjectURL(blob);preview.src=url;save.href=url;
+  const preview=h('img',{class:'wr-poster',alt:tx('Your {year} in games: {time} of play, top game {game}',{year:r.year,time:fmtH(r.minutes),game:top.name||tx('unknown')})});
+  const save=h('a',{download:name,text:tx('Save image')});const share=h('button',{type:'button',text:tx('Share'),hidden:true});
+  card.toBlob(blob=>{
+    if(!preview.isConnected)return;
+    wrappedURL=URL.createObjectURL(blob);preview.src=wrappedURL;save.href=wrappedURL;
     const file=new File([blob],name,{type:'image/png'});
     if(navigator.canShare&&navigator.canShare({files:[file]})){share.hidden=false;
       share.onclick=()=>navigator.share({files:[file],title:tx('My {year} in games',{year:r.year})}).catch(()=>{});}},'image/png');
-  out.push(slide(kick(tx('Share it')),preview,h('div',{class:'wr-actions'},save,share),h('div',{class:'wr-note',text:tx('The image has your numbers and game names, nothing else.')})));
+  scene('share',WR_LILAC,tx('Share it'),preview,title(tx('My {year} in games',{year:r.year})),
+    h('div',{class:'wr-actions'},save,share),block('note',tx('The image has your numbers and game names, nothing else.')));
   return out;
 }
-/* The share card, drawn on a canvas: text and bars only, so nothing from another site is needed. */
 function wrappedCard(r){
   const c=document.createElement('canvas');c.width=1080;c.height=1350;const x=c.getContext('2d');
-  const css=getComputedStyle(document.documentElement);const accent=css.getPropertyValue('--accent').trim();
-  const g=x.createLinearGradient(0,0,1080,1350);g.addColorStop(0,accent);g.addColorStop(.55,'#0b0d12');g.addColorStop(1,'#0b0d12');
-  x.fillStyle=g;x.fillRect(0,0,1080,1350);
-  const text=(t,y,size,weight,color)=>{x.font=`${weight} ${size}px system-ui,sans-serif`;x.fillStyle=color;x.fillText(t,80,y,920);};
-  text('GAMELEDGER WRAPPED',140,30,600,'rgba(255,255,255,.75)');
-  text(tx('My {year} in games',{year:r.year}),220,64,700,'#fff');
-  text(fmtH(r.minutes),400,160,800,'#fff');
-  text(tn(r.days_played,'of play over {n} day','of play over {n} days'),470,38,500,'rgba(255,255,255,.8)');
-  const top=r.top_games[0];const rows=[[tx('Top game'),top.name||tx('Unknown game')],
-    [tx('Longest streak'),r.longest_streak?tn(r.longest_streak.days,'{n} day','{n} days'):'—'],
+  function rect(color,a,b,w,h){x.fillStyle=color;x.fillRect(a,b,w,h);}
+  function text(t,a,b,size,max,weight=850,color=WR_INK){
+    x.font=weight+' '+size+'px system-ui,sans-serif';x.fillStyle=color;
+    x.letterSpacing=-size*.045+'px';x.fillText(t,a,b,max);
+  }
+  rect(WR_PINK,0,0,1080,1350);
+  text('GameLedger Wrapped',56,90,43,570);
+  text(r.year,855,90,54,170,950);
+  rect(WR_INK,56,123,968,6);
+  text(tx('My {year} in games',{year:r.year}),50,241,82,970,950);
+  text(fmtH(r.minutes),40,488,211,559,950);
+  text(tn(r.days_played,'of play over {n} day','of play over {n} days'),57,560,43,510,750);
+  rect(WR_SUN,0,667,1080,207);rect(WR_INK,0,667,1080,6);
+  x.save();x.translate(547,212);x.scale(.87,.87);wrappedPrint(x,'intro');x.restore();
+  text(tx('Top game'),56,742,38,650,650);
+  const top=r.top_games[0];
+  text(top.name||tx('Unknown game'),50,833,84,750,950);
+  text(fmtH(top.minutes),832,830,60,192);
+  rect(WR_INK,0,867,1080,483);
+  const rows=[[tx('Longest streak'),r.longest_streak?tn(r.longest_streak.days,'{n} day','{n} days'):'—'],
     [tx('Achievements'),fmtInt(r.achievements)],...(r.genres.length?[[tx('Top genre'),r.genres[0].name]]:[])];
-  rows.forEach(([k,v],i)=>{text(k,600+i*110,30,500,'rgba(255,255,255,.65)');text(v,645+i*110,44,700,'#fff');});
+  const gap=998/rows.length;
+  rows.forEach(([k,v],i)=>{
+    text(k,54+i*gap,955,34,gap-32,620,WR_WHITE);
+    text(v,52+i*gap,1037,65,gap-32,900,WR_MINT);
+  });
   const peak=Math.max(...r.months);
-  r.months.forEach((m,i)=>{const hgt=Math.max(4,m/peak*150);x.fillStyle=m===peak?accent:'rgba(255,255,255,.35)';x.fillRect(80+i*76,1260-hgt,56,hgt);});
+  r.months.forEach((m,i)=>{
+    const height=Math.max(5,m/Math.max(1,peak)*158);
+    x.fillStyle=m===peak?WR_SUN:WR_PINK;
+    x.beginPath();x.roundRect(56+i*82,1250-height,66,height,[32,32,2,2]);x.fill();
+    text(new Date(r.year,i,1).toLocaleDateString(LOC,{month:'long'}).slice(0,1),76+i*82,1301,32,46,800,WR_WHITE);
+  });
   return c;
 }
 document.getElementById('wrapped-open').addEventListener('click',()=>openWrapped(new Date().getFullYear()));
-document.getElementById('wrapped').addEventListener('close',()=>{wrappedAsk++;wrappedFrom.focus();});
+document.getElementById('wrapped').addEventListener('close',()=>{
+  wrappedAsk++;stopWrapped();$('#wrapped').replaceChildren();wrappedFrom.focus();
+});
 
 /* ---------- top games ---------- */
 function renderTop(){

@@ -69,14 +69,14 @@ test("the year in review, slide by slide, and a card to save", async ({ page }) 
   await expect(slides(page).nth(1)).toContainText("Starfall Tactics40 h");
   await expect(slides(page).nth(1).locator("li")).toHaveText(["Quiet Harbor20 h", "Unknown game5 h"]);
   await expect(slides(page).nth(2)).toContainText("March was your busiest month");
-  await expect(slides(page).nth(2)).toContainText("your biggest day was Saturday, Mar 7 (6h 50m)");
+  await expect(slides(page).nth(2)).toContainText("Your biggest day was Saturday, Mar 7 (6h 50m)");
   await expect(slides(page).nth(3)).toContainText("9days in a row");
   await expect(slides(page).nth(3)).toContainText("4h 5mlongest session, Starfall Tactics");
   await expect(slides(page).nth(4)).toContainText("Mostly Strategy, RPG");
   await expect(slides(page).nth(4)).toContainText("You were a night owl.");
   await expect(slides(page).nth(5)).toContainText("1,234");
   await expect(slides(page).nth(5)).toContainText("7 games played for the first time");
-  await expect(slides(page).nth(5)).toContainText("Rarest: “Iron Will” in Starfall Tactics, held by 0.8% of players.");
+  await expect(slides(page).nth(5)).toContainText("Rarest unlock“Iron Will” in Starfall Tactics, held by 0.8% of players.");
   const card = slides(page).nth(6).getByRole("img");
   await expect(card).toHaveAttribute("src", /^blob:/);
   await expect(card).toHaveAccessibleName(`Your ${YEAR} in games: 100 h of play, top game Starfall Tactics`);
@@ -134,7 +134,7 @@ test("less than last year, one-day streaks, a part of the style, and sharing", a
   await expect(slides(page).nth(0)).toContainText(`50 h less than ${YEAR - 1}`);
   await expect(slides(page).nth(3)).toContainText("1day in a row");
   await expect(slides(page).nth(3)).toContainText("longest session, a game");
-  await expect(slides(page).nth(4)).toHaveText(/Your styleYou were a night owl\.$/);
+  await expect(slides(page).nth(4)).toContainText("You were a night owl.");
   await expect(slides(page).nth(5)).toContainText("in a game, held by");
   const share = page.getByRole("button", { name: "Share" });
   await expect(share).toBeVisible();
@@ -146,7 +146,7 @@ test("less than last year, one-day streaks, a part of the style, and sharing", a
   await open(page, { data: data((d) => (d.wrapped = { [YEAR]: genresOnly })) });
   await openIt(page);
   await expect(slides(page).nth(0)).not.toContainText(`than ${YEAR - 1}`);
-  await expect(slides(page).nth(4)).toHaveText("Your styleMostly Strategy, RPG");
+  await expect(slides(page).nth(4)).toContainText("Mostly Strategy, RPG");
   await noErrors(page);
 });
 
@@ -178,5 +178,102 @@ test("an empty year, a failed load, and answers that arrive too late", async ({ 
   await page.clock.runFor(600);
   await expect(slides(page)).toHaveCount(7);
   await expect(page.locator("#wrapped .wr-slides")).not.toHaveAttribute("aria-busy", /.*/);
+  await noErrors(page);
+});
+
+const report = (changes = {}) => data(d => {
+  d.wrapped = { [YEAR]: { ...REVIEW, platforms: [{ platform: "steam", minutes: 4200 }, { platform: "xbox", minutes: 1800 }], ...changes } };
+});
+
+test("Wrapped moves by keyboard, playback and chapter controls and keeps the month selectable", async ({ page }) => {
+  await open(page, { data: report() });
+  await openIt(page);
+  const active = page.locator("#wrapped .wr-slide[data-active]");
+  const button = name => dialog(page).getByRole("button", { name, exact: true });
+  await expect(button("Previous slide")).toBeDisabled();
+  await button("Play slideshow").click();
+  await page.clock.fastForward(7600);
+  await expect(active).toContainText("20h 0m separated your top two games.");
+  await button("Pause slideshow").click();
+  await page.clock.fastForward(8000);
+  await expect(active).toContainText("Your top game");
+  await button("Previous slide").click();
+  await button("Next slide").click();
+  await page.keyboard.press("ArrowRight");
+  await expect(active).toContainText("March was your busiest month");
+  await active.getByRole("button", { name: /January/ }).click();
+  await expect(active.locator(".wr-stamp")).toHaveText("0 h in January.");
+  await page.keyboard.press("ArrowLeft");
+  await expect(active).toContainText("Your top game");
+  await button("Slide 5 of 8").click();
+  await expect(active).toContainText("The all-rounder");
+  await button("Slide 6 of 8").click();
+  await expect(active).toContainText("70% of your play time");
+  await expect(active.locator(".wr-platform")).toHaveText(["70 hSteam", "30 hXbox"]);
+  await page.keyboard.press("End");
+  await expect(active).toContainText("Share it");
+  await button("Replay").click();
+  await expect(active).toContainText("100 h");
+  await page.keyboard.press("End");
+  await button("Play slideshow").click();
+  await expect(active).toContainText("100 h");
+  await page.keyboard.press("Control");
+  await page.keyboard.press("Home");
+  await expect(button("Play slideshow")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await noErrors(page);
+});
+
+test("swiping moves one slide at a time and leaves vertical scrolling alone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await open(page, { data: report({ longest_streak: { days: 21 }, top_games: [REVIEW.top_games[0], REVIEW.top_games[0]] }) });
+  await openIt(page);
+  const frame = page.locator(".wr-slides");
+  const swipe = async (x, y) => {
+    await frame.dispatchEvent("touchstart", { touches: [{ identifier: 1, clientX: 150, clientY: 200 }] });
+    await frame.dispatchEvent("touchend", { changedTouches: [{ identifier: 1, clientX: x, clientY: y }] });
+  };
+  await expect(frame.locator("[data-active]")).toContainText("100 h");
+  await swipe(60, 200);
+  await expect(frame.locator("[data-active]")).toContainText("Your top two games tied.");
+  await swipe(240, 440);
+  await swipe(152, 202);
+  await expect(frame.locator("[data-active]")).toContainText("Your top game");
+  await swipe(250, 200);
+  await expect(frame.locator("[data-active]")).toContainText("100 h");
+  await expect(frame).toContainText("The streak keeper");
+  expect(await frame.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await noErrors(page);
+});
+
+test("style reflects actual play time, including first plays and a single favourite", async ({ page }) => {
+  for (const [changes, style] of [
+    [{ new_games: 14 }, "The explorer"],
+    [{ top_games: [{ ...REVIEW.top_games[0], minutes: 5100 }] }, "The loyalist"],
+  ]) {
+    await open(page, { data: report(changes) });
+    await openIt(page);
+    await expect(slides(page).nth(4)).toContainText(style);
+    await page.keyboard.press("Escape");
+    await noErrors(page);
+  }
+});
+
+test("a delayed poster cannot replace the new year's download", async ({ page }) => {
+  await page.addInitScript(() => {
+    const encode = HTMLCanvasElement.prototype.toBlob;
+    HTMLCanvasElement.prototype.toBlob = function (callback, ...args) {
+      return encode.call(this, blob => setTimeout(() => callback(blob), 500), ...args);
+    };
+  });
+  await open(page, { data: data(d => (d.wrapped = { [YEAR]: REVIEW, [YEAR - 1]: SPARSE })) });
+  await openIt(page);
+  await expect(slides(page)).toHaveCount(7);
+  await page.getByRole("button", { name: String(YEAR - 1) }).click();
+  await expect(slides(page)).toHaveCount(6);
+  await page.clock.runFor(1000);
+  const save = page.locator(".wr-actions a");
+  await expect(save).toHaveAttribute("download", "gameledger-wrapped-" + (YEAR - 1) + ".png");
+  await expect(save).toHaveAttribute("href", /^blob:/);
   await noErrors(page);
 });
