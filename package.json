@@ -5,7 +5,8 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "test:ui": "playwright test"
+    "test:ui": "playwright test",
+    "screenshots": "tools/screenshots.sh"
   },
   "devDependencies": {
     "@playwright/test": "1.65.2",

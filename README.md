@@ -37,20 +37,37 @@ hours per day and week, what you're playing now, achievements, friends and lifet
 - **Everything about a game.** Release date, developer and publisher, genres, Metacritic score, store and official links, a screenshot viewer, and the latest patch notes and news (Steam), with store info for Xbox and Epic games too.
 - **Your friends.** Who is online and what they're playing, games you have in common, play time (Steam, PlayStation) or achievements and Gamerscore (Xbox) side by side, and the games they play that you don't own. On any game, see which friends play it and compare achievements or trophies one by one.
 - **The whole household.** Add a player for each person, each with their own accounts, history, devices, daily limit and curfew. The Games page switches between them and opens on your own stats.
+- **Records, milestones and goals.** Your longest session, best day and longest streak, milestones such as 500 hours played, and weekly and yearly goals with progress, on the Games page and as events.
+- **Year on year.** Genres and time of day this year against last.
 - **Wrapped.** Your year in games to scroll through: hours and days played, top games, your busiest month and day, streak and longest session, genres and time of day, achievements and the rarest one, and a card to save or share as an image (numbers and game names only).
-- **Weekly and monthly reports.** Every Monday morning: last week's play time and how it compares, the most played game, the busiest day and achievements, sent to your phone by a blueprint; on the first of the month, the same for last month.
+- **Weekly and monthly reports.** Every Monday morning: last week's play time and how it compares, the most played game, the busiest day and achievements, sent to your phone by a blueprint; on the first of the month, the same for last month. With several players, one household summary too.
 - **Voice.** Ask Assist how long you've played today or what a friend is playing.
-- **Screen time.** A daily limit, a separate one for weekends and holidays, bonus time at the press of a button, and a curfew, with time-left and over-limit sensors and a blueprint that warns, then acts.
+- **Screen time.** A daily limit, a separate one for weekends and holidays, and a curfew, with time-left and over-limit sensors and a blueprint that warns, then pauses the console through its own integration. Bonus time at the press of a button, earned by ticking off chores, or asked for from the Games page and approved from a parent's phone.
 - **Nintendo Switch.** Play per game from Home Assistant's own Nintendo Switch parental controls integration: daily history, lifetime totals and what is being played now. No extra sign-in.
 - **Any PC game.** Point GameLedger at a process sensor per game (System Monitor, HASS.Agent, IoTLink or any on/off entity) and it times every session, whatever the launcher.
 - **GOG** (preview). Your GOG library with lifetime play time, last session and unlocked achievements per game, from your GOG profile.
 - **PlayStation trophies** (preview). Bronze, silver, gold and platinum on every trophy, trophy points per game, and your trophy level.
 - **No idle time.** If a game is left open (or crashes and its launcher hangs) while Steam shows you as Away, that time is not counted.
 
+![Records and milestones, and progress towards weekly and yearly goals](docs/images/insights.webp)
+
+![Year on year: genres and time of day, this year against last](docs/images/year-on-year.webp)
+
 <table>
 <tr>
 <td><img src="docs/images/game.webp" alt="A game's page: release date, developer, publisher, Metacritic score, genres, links and screenshots"></td>
 <td width="30%"><img src="docs/images/phone.webp" alt="The Games page on a phone"></td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="40%"><img src="docs/images/wrapped.webp" alt="A Wrapped share image: hours of play, top game, longest streak, achievements, top genre and play per month"></td>
+<td>
+
+**Wrapped** opens from the Year on year section. Scroll through your year, then save or share it as an image like this one. The image has your numbers and game names, nothing else.
+
+</td>
 </tr>
 </table>
 
@@ -129,7 +146,11 @@ Polling Epic more often would not make it more precise: Epic only reports a life
 | `sensor.gameledger_play_time_left_today` | `40 min` | Unknown while no daily limit is set. |
 | `binary_sensor.gameledger_over_daily_limit` | `off` | On once today's play reaches the limit. |
 | `binary_sensor.gameledger_curfew_active` | `off` | On during the curfew window while the curfew is switched on. |
-| `number.gameledger_daily_play_limit`, `switch.gameledger_curfew`, `time.gameledger_curfew_starts`, `time.gameledger_curfew_ends` | | Screen-time settings, on the GameLedger device. |
+| `number.gameledger_daily_play_limit`, `number.gameledger_weekend_and_holiday_play_limit`, `switch.gameledger_curfew`, `time.gameledger_curfew_starts`, `time.gameledger_curfew_ends` | | Screen-time settings, on the GameLedger device. The weekend and holiday limit follows the daily limit until set. |
+| `button.gameledger_add_15_minutes_of_play` | | Adds 15 minutes of bonus time for today. |
+| `number.gameledger_weekly_play_goal`, `number.gameledger_games_to_finish_this_year` | `10` | Goals; 0 for none. |
+| `sensor.gameledger_weekly_play_goal`, `sensor.gameledger_yearly_finished_games_goal` | `65 %` | Progress towards each goal, with `target`, `current` and `period` attributes. Unknown without a goal. |
+| `event.gameledger_records_and_milestones` | time of the last event | `event_type` `record_broken`, `milestone_reached` or `goal_reached`, with the event's data. |
 
 Example: dim the lights when a game starts.
 
@@ -204,6 +225,8 @@ Add GameLedger again (**Settings → Devices & services → Add integration → 
 
 Set a **Daily play limit** (minutes, 0 for none) and a **Curfew** window on the GameLedger device. The Games page shows today's play against the limit, and the curfew when it applies.
 
+![Today's play against the limit, on a day off with bonus time, and the Ask for more time button](docs/images/screen-time.webp)
+
 - **Weekends and holidays**: set a **Weekend and holiday play limit**. Until you do, the daily limit applies on those days too. Saturday and Sunday count as days off. To add holidays, pick a **Workday sensor** in the options: a binary sensor that is off on days off, such as one from Home Assistant's Workday integration with your country's holidays and any school breaks added.
 - **Bonus time**: press **Add 15 minutes of play**, or call `game_ledger.add_bonus_time` with any number of minutes (up to 12 hours a day), for example from a notification action. Bonus time adds to today's limit and ends at midnight; it does nothing on a day without a limit.
 - **Asking for more time**: once 15 minutes or less are left, the Games page offers **Ask for more time** (30 minutes). The **GameLedger more time** blueprint sends the request to a parent's phone with **Approve** and **Decline** buttons; approving adds the time as bonus time, and the answer shows on the Games page. A request also comes from `game_ledger.request_more_time`, and one that waits 10 minutes unanswered can be replaced. Only an administrator or an automation can answer (`game_ledger.answer_time_request`) or add bonus time.
@@ -247,7 +270,7 @@ Ask *"How long have I played today?"*, *"How much did I play this week on Xbox?"
 
 ## Events and automation triggers
 
-GameLedger fires these events. Each Steam, Xbox and PlayStation device offers the game events as triggers, and the GameLedger device offers the weekly report, records and milestones, in the automation editor (**Device → GameLedger**), and the Logbook shows each one as a single line, such as *Steam started playing Starfall Tactics* or *PlayStation unlocked the gold trophy “Lift Off” in Astro Trail*.
+GameLedger fires these events. Each Steam, Xbox and PlayStation device offers the game events as triggers, and the GameLedger device offers the reports, records, milestones, goals and requests for more time, in the automation editor (**Device → GameLedger**), and the Logbook shows each one as a single line, such as *Steam started playing Starfall Tactics* or *PlayStation unlocked the gold trophy “Lift Off” in Astro Trail*.
 
 | Event | Data |
 |---|---|
@@ -256,6 +279,11 @@ GameLedger fires these events. Each Steam, Xbox and PlayStation device offers th
 | `game_ledger_weekly_report` | `entry_id`, `player`, `title`, `message`, `week_start`, `week_end`, `minutes`, `previous_minutes`, `change_minutes`, `days_played`, `platforms`, `top_games`, `busiest_day`, `achievements`, `longest_session`, `device_id` (the GameLedger device) |
 | `game_ledger_achievement_unlocked` | `entry_id`, `platform`, `platform_name`, `game_id`, `game`, `achievement`, `description`, `icon`, `rarity`, `score`, `tier` (PlayStation), `unlocked_at`, `device_id` |
 | `game_ledger_record_broken` | `entry_id`, `record` (`longest_session`, `best_day`, `longest_streak`, `best_unlock_day`), `value`, `unit` (`min`, `days` or `achievements`), `previous`, `day`; for the longest session also `platform`, `platform_name`, `game_id`, `game`; `device_id` (the GameLedger device) |
+| `game_ledger_monthly_report` | `entry_id`, `player`, `title`, `message`, `month_start`, `month_end`, the weekly report's figures for the month, `new_games`, `new_games_count`, `device_id` (the GameLedger device) |
+| `game_ledger_household_report` | `title`, `message`, `minutes`, and `players`: for each, `entry_id`, `player`, `minutes`, `previous_minutes`, `change_minutes`, `days_played`, `achievements`, `top_game`. Only with two or more players. |
+| `game_ledger_goal_reached` | `entry_id`, `goal` (`weekly_hours` or `yearly_finished`), `target`, `current`, `period`, `device_id` (the GameLedger device) |
+| `game_ledger_time_requested` | `entry_id`, `player`, `request_id`, `minutes`, `today`, `today_limit`, `device_id` (the GameLedger device) |
+| `game_ledger_time_answered` | `entry_id`, `player`, `approved`, `minutes`, `device_id` (the GameLedger device) |
 | `game_ledger_milestone_reached` | `entry_id`, `milestone` (`total_hours`, `game_hours`, `achievements`, `completed_games`), `value` (the threshold reached, such as 100 hours); for hours in one game also `platform`, `platform_name`, `game_id`, `game`; `device_id` (the GameLedger device) |
 
 With every platform shown, the Games page lists them in a **Records and milestones** card under the totals. Records come from tracked play only (never estimates), and are checked after syncs, at most every 10 minutes. The first check after installing only notes where things stand, so years of history do not arrive as events. Milestones are lifetime hours (10, 25, 50, 100, 250, 500, 1,000 and up), hours in one game (from 10), achievements unlocked (from 10) and games completed (from 1).
@@ -281,6 +309,17 @@ automation:
           message: "{{ trigger.event.data.achievement }} in {{ trigger.event.data.game }} ({{ trigger.event.data.rarity }}% of players)"
 ```
 
+### Actions
+
+| Action | What it does |
+|---|---|
+| `game_ledger.weekly_report` | Returns one player's week (`weeks_ago`: 0 for this week, 1 for last), with a ready-made title and message. |
+| `game_ledger.monthly_report` | Returns one player's month (`months_ago`). |
+| `game_ledger.household_report` | Returns every player's week together. |
+| `game_ledger.add_bonus_time` | Adds bonus time for today (administrators and automations only). |
+| `game_ledger.request_more_time` | Asks a parent for more time; fires `game_ledger_time_requested`. |
+| `game_ledger.answer_time_request` | Approves or declines a request (administrators and automations only). |
+
 ### More blueprints
 
 [![Import the rare achievement blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fdaredoole%2FGameLedger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fgame_ledger%2Frare_achievement.yaml)
@@ -302,6 +341,9 @@ automation:
 - **Show Games in the sidebar**: turn the page off if you only want the entities.
 - **Idle after**: how long Steam must show you as Away, with a game open, before that time stops counting (default 10 minutes).
 - **Weekly and monthly reports**: sum up last week every Monday at 9:00, and last month on the first (on by default).
+- **Person**: the Home Assistant person this player is, so the Games page opens on their own stats.
+- **Workday sensor**: a binary sensor that is off on days off, such as one from the Workday integration, so holidays get the weekend and holiday limit.
+- **Chore list** and **Minutes per chore**: a to-do list whose ticked-off items earn bonus time (see [Screen time](#screen-time)).
 - **Track friends**: show your Steam, Xbox and PlayStation friends and compare games with them (on by default). Turning it off deletes the friend data GameLedger has stored.
 
 To add or remove an account or replace a key, use **⋮ → Reconfigure**. If a key stops working, the Epic sign-in expires (after about three weeks without Home Assistant running) or the PlayStation sign-in ends (about two months), Home Assistant asks you to sign in again.
@@ -381,6 +423,10 @@ The Games page is one plain HTML file, `tools/panel.html`. After editing it, run
 ```bash
 python tools/demo.py && python -m http.server 8000   # then open http://localhost:8000/tools/preview/
 ```
+
+`tests/test_readme.py` keeps this README in step with the code: every action, event, entity, option, blueprint,
+language and screenshot must be described here, and every YAML example must parse. The screenshots come from the
+same made-up data; `npm run screenshots` renders the newer ones again (it needs `ffmpeg`).
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). GameLedger is not affiliated with Valve, Microsoft, Sony Interactive Entertainment or Epic Games.
 
