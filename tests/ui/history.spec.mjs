@@ -9,7 +9,7 @@ const FILE = {
 };
 
 const openLook = async (page) => {
-  await page.getByRole("button", { name: "Look and feel" }).click();
+  await page.getByRole("button", { name: "Settings" }).click();
   await expect(page.locator("#settings")).toBeVisible();
 };
 const section = (page) =>

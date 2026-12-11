@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import base64
+import binascii
+import re
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components import websocket_api
@@ -24,6 +27,25 @@ FRIEND_ID = vol.All(str, vol.Match(r"^\d{1,20}$"))
 
 
 ENTRY: dict[Any, Any] = {vol.Optional("entry_id"): vol.All(str, vol.Length(min=1, max=64))}
+
+AVATAR_MAX = 200_000  # characters of an uploaded picture; the page sends it resized to 256 px
+_AVATAR = re.compile(r"data:image/(png|jpeg|webp);base64,([A-Za-z0-9+/]+={0,2})")
+_MAGIC = {"png": (b"\x89PNG\r\n\x1a\n",), "jpeg": (b"\xff\xd8\xff",), "webp": (b"RIFF",)}
+
+
+def avatar_image(value: Any) -> str:
+    """An uploaded picture: a PNG, JPEG or WebP data URL whose bytes are that kind of image (never SVG)."""
+    match = _AVATAR.fullmatch(value) if isinstance(value, str) and len(value) <= AVATAR_MAX else None
+    if not match:
+        raise vol.Invalid("expected a PNG, JPEG or WebP picture of at most 200 kB")
+    try:
+        raw = base64.b64decode(match[2], validate=True)
+    except binascii.Error as err:
+        raise vol.Invalid("the picture is not valid base64") from err
+    kind = match[1]
+    if not raw.startswith(_MAGIC[kind]) or (kind == "webp" and raw[8:12] != b"WEBP"):
+        raise vol.Invalid("the picture is not the kind of image it says it is")
+    return str(value)
 
 
 def _data(hass: HomeAssistant, entry_id: str | None = None) -> GameLedgerData | None:
@@ -88,6 +110,7 @@ def async_register_commands(hass: HomeAssistant) -> None:
         ws_sync,
         ws_wrapped,
         ws_request_time,
+        ws_set_avatar,
     ):
         websocket_api.async_register_command(hass, command)
 
@@ -394,3 +417,26 @@ async def ws_sync(hass: HomeAssistant, connection: Any, msg: dict[str, Any], dat
     """Sync every source now."""
     data.ledger.request_sync()
     connection.send_result(msg["id"], {"ok": True})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/set_avatar",
+        **ENTRY,
+        vol.Required("platform"): vol.In(SOURCES),
+        vol.Exclusive("use", "picture"): vol.In(SOURCES),
+        vol.Exclusive("image", "picture"): avatar_image,
+    }
+)
+@websocket_api.async_response
+@_guard
+async def ws_set_avatar(hass: HomeAssistant, connection: Any, msg: dict[str, Any], data: GameLedgerData) -> None:
+    """Choose an account's picture: another account's, an uploaded one, or (neither given) its own."""
+    if not await may_change_notes(hass, data.ledger.entry, connection.user.id):
+        connection.send_error(msg["id"], "unauthorized", "Only this player or an admin can change their pictures")
+        return
+    profiles = await hass.async_add_executor_job(
+        data.store.set_avatar, msg["platform"], msg.get("use"), msg.get("image")
+    )
+    await data.coordinator.async_request_refresh()  # the cards follow
+    connection.send_result(msg["id"], {"profiles": profiles})
