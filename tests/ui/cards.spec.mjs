@@ -18,7 +18,7 @@ async function openCards(page, opts = {}) {
   await page.clock.install({ time: opts.now ?? NOW });
   await page.addInitScript((c) => {
     window.__GL__ = c;
-  }, { data: opts.data ?? demo(), fail: opts.fail ?? {}, delay: opts.delay ?? {}, predefine: opts.predefine });
+  }, { data: opts.data ?? demo(), fail: opts.fail ?? {}, delay: opts.delay ?? {}, predefine: opts.predefine, lang: opts.lang, hass: opts.hass });
   await page.goto("http://ledger.test/tests/ui/cards.html");
   await expect(page.locator("body[data-ready]")).toBeAttached();
 }
@@ -370,3 +370,36 @@ test("text from the services is shown as text, never as markup", async ({ page }
   await noErrors(page);
 });
 
+
+test("cards follow the dashboard's language: German, Spanish, French", async ({ page }) => {
+  // The picker uses the page's language; the cards use the one in the user's profile.
+  await openCards(page, { lang: "de-DE", hass: { locale: { language: "fr" } } });
+  expect(await page.evaluate(() => window.customCards.map((c) => c.name))).toEqual([
+    "GameLedger: Läuft gerade",
+    "GameLedger: Spielzeit pro Tag",
+    "GameLedger: Spielerkarte",
+  ]);
+  await mount(page, GAMER);
+  const card = page.locator(GAMER);
+  await expect(card.locator(".stat span")).toHaveText(["Aujourd’hui", "7 derniers jours", "Au total", "Succès"]);
+  await expect(card.locator(".sub")).toContainText("jeux joués sur");
+  await mount(page, NOW_PLAYING);
+  await expect(page.locator(NOW_PLAYING).locator(".meter-text .dim")).toContainText("sur ");
+  const labels = await page.evaluate(() => {
+    const form = customElements.get("game-ledger-week-card").getConfigForm();
+    return [form.schema.map((s) => form.computeLabel(s)), form.schema[2].selector.select.options.map((o) => o.label)];
+  });
+  expect(labels).toEqual([["Titre", "Joueur (laisser vide pour le premier)", "Jours"], ["7 jours", "14 jours", "30 jours"]]);
+  await noErrors(page);
+});
+
+test("Spanish from the profile's language; a language without text stays English", async ({ page }) => {
+  await openCards(page, { lang: "", hass: { language: "es" } }); // a page without a language: the picker is English
+  expect(await page.evaluate(() => window.customCards[0].name)).toBe("GameLedger: now playing");
+  await mount(page, WEEK, { days: 14 });
+  await expect(page.locator(WEEK).locator(".head .dim").first()).toHaveText(/^últimos 14 días/);
+  await openCards(page, { hass: { language: "nl" } });
+  await mount(page, GAMER);
+  await expect(page.locator(GAMER).locator(".stat span").first()).toHaveText("Today");
+  await noErrors(page);
+});
