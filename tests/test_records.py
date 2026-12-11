@@ -239,3 +239,25 @@ async def test_records_wait_for_the_first_history(hass: HomeAssistant, deps, cli
         assert await ledger.check_records() == 0
     saved = await hass.async_add_executor_job(store.meta, "records")
     assert saved["since"] == ts and saved["milestones"]["total_hours"] >= 0
+
+
+def test_the_summary_carries_records_and_the_top_game_milestone(store: Store):
+    assert store.records_summary() is None  # not checked yet
+    games = {
+        "steam/10": {"level": 100, "platform": STEAM, "game_id": "10", "game": "Ember Vale"},
+        "xbox/20": {"level": 250, "platform": XBOX, "game_id": "20", "game": "Quiet Harbor"},
+    }
+    store.set_meta(
+        "records",
+        {
+            "records": {"best_day": {"value": 300, "unit": "min", "day": "2026-12-01"}},
+            "milestones": {"total_hours": 500, "achievements": 0, "completed_games": 1, "game_hours": games},
+        },
+    )
+    assert store.summary()["records"] == {
+        "records": {"best_day": {"value": 300, "unit": "min", "day": "2026-12-01"}},
+        "milestones": {"total_hours": 500, "achievements": 0, "completed_games": 1},
+        "top_game": games["xbox/20"],
+    }
+    store.set_meta("records", {"records": {}, "milestones": {}})
+    assert store.records_summary() == {"records": {}, "milestones": {}, "top_game": None}

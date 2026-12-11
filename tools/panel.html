@@ -152,6 +152,12 @@ button,select,input{font:inherit;color:inherit}
 .kpi .label{color:var(--text-2);font-size:12.5px}
 .kpi .value{font-size:30px;font-weight:700;letter-spacing:-.02em;margin-top:2px;font-variant-numeric:tabular-nums;text-shadow:0 0 24px rgba(185,216,255,.12)}
 .kpi .sub{color:var(--text-3);font-size:12px;margin-top:2px;min-height:17px}
+.records{grid-column:1/-1;padding:16px 18px}
+.rec-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:10px}
+.rec .rv{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:2px}
+.rec .sub{color:var(--text-3);font-size:12px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.records .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.records .chips span{background:var(--surface-2);border:1px solid var(--ring);border-radius:999px;padding:4px 10px;font-size:12.5px;color:var(--text-2)}
 
 .panel{padding:18px 18px 14px;min-width:0}
 .panel-head{display:flex;align-items:baseline;gap:12px;margin-bottom:10px;flex-wrap:wrap}
@@ -957,7 +963,24 @@ function renderKpis(){
       :state.platform==='psn'||(!xp&&ps)?['Trophy level',ps&&ps.score?fmtInt(ps.score):'—',ps?ps.name||'PlayStation':'PlayStation not connected']
       :['Gamerscore',xp&&xp.score?fmtInt(xp.score):'—',xp?xp.name||'Xbox':'Xbox not connected'],
   ];
-  $('#kpis').replaceChildren(...tiles.map(([l,v,s])=>h('div',{class:'card kpi'},h('div',{class:'label',text:l}),h('div',{class:'value',text:v}),h('div',{class:'sub',text:s}))));
+  $('#kpis').replaceChildren(...tiles.map(([l,v,s])=>h('div',{class:'card kpi'},h('div',{class:'label',text:l}),h('div',{class:'value',text:v}),h('div',{class:'sub',text:s}))),...recordsCard());
+}
+
+/* Personal records and milestones: across every platform, so shown with All only. */
+const RECORDS={longest_session:'Longest session',best_day:'Most play in a day',longest_streak:'Longest streak',best_unlock_day:'Most unlocks in a day'};
+function recordsCard(){
+  const r=D.summary.records;if(state.platform!=='all'||!r)return [];
+  const val=x=>x.unit==='min'?fmtDur(x.value):x.unit==='days'?x.value+' day'+(x.value===1?'':'s'):fmtInt(x.value);
+  const items=Object.entries(RECORDS).filter(([k])=>r.records[k]).map(([k,label])=>{const x=r.records[k];
+    return h('div',{class:'rec'},h('div',{class:'label',text:label}),h('div',{class:'rv',text:val(x)}),
+      h('div',{class:'sub',text:[x.game,x.day?fmtDay(x.day,{month:'short',day:'numeric',year:'numeric'}):''].filter(Boolean).join(' · ')}));});
+  const m=r.milestones||{};
+  const chips=[m.total_hours?fmtInt(m.total_hours)+'+ hours played':'',m.achievements?fmtInt(m.achievements)+'+ achievements':'',
+    m.completed_games?fmtInt(m.completed_games)+'+ game'+(m.completed_games===1?'':'s')+' completed':'',
+    r.top_game&&r.top_game.level?`${fmtInt(r.top_game.level)}+ hours in ${r.top_game.game||'one game'}`:''].filter(Boolean);
+  if(!items.length&&!chips.length)return [];
+  return [h('section',{class:'card records','aria-label':'Records and milestones'},h('div',{class:'label',text:'Records and milestones'}),
+    items.length?h('div',{class:'rec-grid'},...items):null,chips.length?h('div',{class:'chips'},...chips.map(c=>h('span',{text:c}))):null)];
 }
 
 function mostPlayed(){ // platforms without a score: the game played longest

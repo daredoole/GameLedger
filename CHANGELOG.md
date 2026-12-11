@@ -12,6 +12,7 @@ All notable changes to GameLedger are listed here. The format follows
 
 ### Added
 
+- Records and milestones on the Games page: with every platform shown, a card under the totals lists the longest session, most play in a day, longest streak and most unlocks in a day, and the milestones reached.
 - Personal records and milestones: `game_ledger_record_broken` (longest session, most play in a day, longest streak, most achievements in a day) and `game_ledger_milestone_reached` (lifetime hours, hours in one game, achievements, games completed), as events, device triggers on the GameLedger device, Logbook lines and a **Records and milestones** event entity.
 - Where play came from: days and sessions record whether they were tracked or imported (Steam's log, Nintendo's history). The daily chart's tooltip shows imported time, and a game's recent sessions say which came from Steam's log.
 - Nintendo Switch history from before setup: the last month of daily play per game that Home Assistant's Nintendo integration already holds is added once, on days before tracking began. Lifetime totals grow by it and live counting goes on unchanged.

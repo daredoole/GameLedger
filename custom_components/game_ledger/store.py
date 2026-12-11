@@ -1034,6 +1034,16 @@ class Store:
             now() - LIVE_WINDOW,
         )
 
+    def records_summary(self) -> dict[str, Any] | None:
+        """Records and milestones as last checked, with only the highest milestone in one game."""
+        seen = self.meta("records")
+        if not seen:
+            return None
+        milestones = dict(seen.get("milestones") or {})
+        games = milestones.pop("game_hours", {}) or {}
+        top = max(games.values(), key=lambda g: (g["level"], g["game"] or ""), default=None)
+        return {"records": seen.get("records") or {}, "milestones": milestones, "top_game": top}
+
     def summary(self) -> dict[str, Any]:
         """Profiles, live sessions, last played game, totals and estimate notes."""
         last = self.one(
@@ -1062,6 +1072,7 @@ class Store:
             "screen_time": self.screen_time_status(),
             "tracking_since": tracking.get("t"),
             "estimates": self.meta("estimate_info"),
+            "records": self.records_summary(),
             "totals": {
                 "minutes": totals.get("m") or 0,
                 "games": totals.get("n") or 0,
