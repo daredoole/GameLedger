@@ -27,6 +27,12 @@ const answer = (msg) => {
   if (kind === "friend") return data.friend[`${msg.platform}/${msg.friend_id}`];
   if (kind === "unlocks") return data.unlocks[`${msg.platform}/${msg.game_id}/${msg.friend_id}`] ?? { unlocks: {} };
   if (kind === "sync") return { ok: true };
+  // The options GameLedger starts with, unless a test gives its own.
+  if (kind === "options" && !data.options)
+    return {
+      options: { show_panel: true, idle_minutes: 10, track_friends: true, weekly_report: true, person: null,
+        workday: null, chores: null, chore_minutes: 15, devices: [] },
+    };
   if (kind === "wrapped") return (data.wrapped ?? {})[String(msg.year)] ?? null;
   // The player's notes: kept in the data, so reopening a game shows them.
   // Achievements across every game in the data, as the ledger's search finds them.
@@ -55,6 +61,7 @@ window.hass = {
   user: cfg.user,
   themes: cfg.themes,
   config: cfg.config ?? {},
+  states: cfg.states ?? {},
   callWS: async (msg) => {
     window.calls.push(msg);
     const kind = msg.type.split("/")[1];

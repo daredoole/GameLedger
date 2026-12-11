@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 import re
 import secrets
 from typing import Any
@@ -571,25 +571,43 @@ class GameLedgerConfigFlow(ConfigFlow, domain=DOMAIN):
         return await self._next()
 
 
+def clean_options(values: dict[str, Any]) -> dict[str, Any]:
+    """The options as stored: minutes as whole numbers, and unset entities left out.
+
+    The options form and the Games page's Settings both save through this.
+    """
+    return {
+        CONF_SHOW_PANEL: bool(values[CONF_SHOW_PANEL]),
+        CONF_IDLE_MINUTES: int(values[CONF_IDLE_MINUTES]),
+        CONF_TRACK_FRIENDS: bool(values[CONF_TRACK_FRIENDS]),
+        CONF_WEEKLY_REPORT: bool(values[CONF_WEEKLY_REPORT]),
+        **{key: values[key] for key in (CONF_PERSON, CONF_WORKDAY, CONF_CHORES, CONF_DEVICES) if values.get(key)},
+        CONF_CHORE_MINUTES: int(values[CONF_CHORE_MINUTES]),
+    }
+
+
+def current_options(options: Mapping[str, Any]) -> dict[str, Any]:
+    """Every option with its default filled in, as the options form shows them."""
+    return {
+        CONF_SHOW_PANEL: options.get(CONF_SHOW_PANEL, True),
+        CONF_IDLE_MINUTES: options.get(CONF_IDLE_MINUTES, DEFAULT_IDLE_MINUTES),
+        CONF_TRACK_FRIENDS: options.get(CONF_TRACK_FRIENDS, True),
+        CONF_WEEKLY_REPORT: options.get(CONF_WEEKLY_REPORT, True),
+        CONF_PERSON: options.get(CONF_PERSON),
+        CONF_WORKDAY: options.get(CONF_WORKDAY),
+        CONF_CHORES: options.get(CONF_CHORES),
+        CONF_CHORE_MINUTES: options.get(CONF_CHORE_MINUTES, DEFAULT_CHORE_MINUTES),
+        CONF_DEVICES: list(options.get(CONF_DEVICES) or []),
+    }
+
+
 class GameLedgerOptionsFlow(OptionsFlow):
     """Sidebar panel, idle detection and friends."""
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """One form."""
         if user_input is not None:
-            return self.async_create_entry(
-                data={
-                    CONF_SHOW_PANEL: user_input[CONF_SHOW_PANEL],
-                    CONF_IDLE_MINUTES: int(user_input[CONF_IDLE_MINUTES]),
-                    CONF_TRACK_FRIENDS: user_input[CONF_TRACK_FRIENDS],
-                    CONF_WEEKLY_REPORT: user_input[CONF_WEEKLY_REPORT],
-                    **({CONF_PERSON: user_input[CONF_PERSON]} if user_input.get(CONF_PERSON) else {}),
-                    **({CONF_WORKDAY: user_input[CONF_WORKDAY]} if user_input.get(CONF_WORKDAY) else {}),
-                    **({CONF_CHORES: user_input[CONF_CHORES]} if user_input.get(CONF_CHORES) else {}),
-                    CONF_CHORE_MINUTES: int(user_input[CONF_CHORE_MINUTES]),
-                    **({CONF_DEVICES: user_input[CONF_DEVICES]} if user_input.get(CONF_DEVICES) else {}),
-                }
-            )
+            return self.async_create_entry(data=clean_options(user_input))
         options = self.config_entry.options
         schema = vol.Schema(
             {
