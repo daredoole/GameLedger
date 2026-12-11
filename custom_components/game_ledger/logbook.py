@@ -18,6 +18,8 @@ from .const import (
     RECORD_BROKEN,
     SESSION_ENDED,
     SESSION_STARTED,
+    TIME_ANSWERED,
+    TIME_REQUESTED,
     WEEKLY_REPORT,
 )
 
@@ -49,6 +51,14 @@ def describe(event: Event) -> dict[str, str]:
             LOGBOOK_ENTRY_NAME: data.get("player") or NAME,
             LOGBOOK_ENTRY_MESSAGE: f"{which} report: {duration(data.get('minutes'))} of play",
         }
+    if kind == TIME_REQUESTED:
+        return {
+            LOGBOOK_ENTRY_NAME: data.get("player") or NAME,
+            LOGBOOK_ENTRY_MESSAGE: f"asked for {duration(data.get('minutes'))} more",
+        }
+    if kind == TIME_ANSWERED:
+        message = f"got {duration(data.get('minutes'))} more" if data.get("approved") else "was not given more time"
+        return {LOGBOOK_ENTRY_NAME: data.get("player") or NAME, LOGBOOK_ENTRY_MESSAGE: message}
     if kind == GOAL_REACHED:
         return {LOGBOOK_ENTRY_NAME: NAME, LOGBOOK_ENTRY_MESSAGE: goal(data)}
     if kind in (RECORD_BROKEN, MILESTONE_REACHED):
@@ -117,5 +127,7 @@ def async_describe_events(
         RECORD_BROKEN,
         MILESTONE_REACHED,
         GOAL_REACHED,
+        TIME_REQUESTED,
+        TIME_ANSWERED,
     ):
         async_describe_event(DOMAIN, f"{DOMAIN}_{kind}", describe)

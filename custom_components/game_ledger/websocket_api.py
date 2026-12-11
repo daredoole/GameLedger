@@ -87,6 +87,7 @@ def async_register_commands(hass: HomeAssistant) -> None:
         ws_import_steam_log,
         ws_sync,
         ws_wrapped,
+        ws_request_time,
     ):
         websocket_api.async_register_command(hass, command)
 
@@ -120,6 +121,22 @@ async def ws_wrapped(hass: HomeAssistant, connection: Any, msg: dict[str, Any], 
         connection.send_error(msg["id"], "not_found", "That year has not started")
         return
     connection.send_result(msg["id"], await hass.async_add_executor_job(data.store.year_review, msg["year"]))
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/request_time",
+        **ENTRY,
+        vol.Required("minutes"): vol.All(int, vol.Range(min=5, max=240)),
+    }
+)
+@websocket_api.async_response
+@_guard
+async def ws_request_time(hass: HomeAssistant, connection: Any, msg: dict[str, Any], data: GameLedgerData) -> None:
+    """Ask a parent for more time today; the answer comes through the screen-time status."""
+    request = await data.ledger.request_time(msg["minutes"])
+    await data.coordinator.async_refresh()
+    connection.send_result(msg["id"], request)
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/games", **ENTRY})

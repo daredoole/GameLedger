@@ -8,13 +8,14 @@ from itertools import pairwise
 import json
 import math
 from pathlib import Path
+import secrets
 import sqlite3
 import threading
 import time
 from typing import Any
 
 from . import records
-from .const import BONUS_MAX, EPIC, GOG, MIN_VALID_TS, NINTENDO, PC, PSN, STEAM, XBOX
+from .const import BONUS_MAX, EPIC, GOG, MIN_VALID_TS, NINTENDO, PC, PSN, REQUEST_WAIT, STEAM, XBOX
 from .parsers import steam_art
 
 SCHEMA = """
@@ -1764,8 +1765,11 @@ class Store:
         base = settings["weekend_limit"] if free and settings["weekend_limit"] is not None else settings["limit"]
         bonus = self.bonus_today(at)
         limit = base + bonus if base else 0  # bonus time adds to a limit; with none there is nothing to add to
+        request = self.time_request(at)
         return {
             **settings,
+            # The id stays out: whoever sees the status must not be able to answer the request.
+            "request": {k: request[k] for k in ("minutes", "at", "status")} if request else None,
             "free_day": free,
             "bonus": bonus,
             "today_limit": limit,
@@ -1774,6 +1778,44 @@ class Store:
             "over_limit": bool(limit) and today_minutes >= limit,
             "curfew_active": settings["curfew"] and in_window(at, settings["curfew_start"], settings["curfew_end"]),
         }
+
+    def time_request(self, at: datetime | None = None) -> dict[str, Any] | None:
+        """Today's latest request for more time, if any."""
+        at = at or datetime.fromtimestamp(now(), self.tz)
+        request = self.meta("time_request")
+        return request if request and request.get("day") == at.strftime("%Y-%m-%d") else None
+
+    def request_time(self, minutes: int) -> dict[str, Any]:
+        """Ask for more time today; an unanswered request less than REQUEST_WAIT old is kept instead."""
+        at = datetime.fromtimestamp(now(), self.tz)
+        with self.lock:
+            current = self.time_request(at)
+            if current and current["status"] == "pending" and now() - current["at"] < REQUEST_WAIT:
+                return {**current, "new": False}
+            request = {
+                "id": secrets.token_hex(8),
+                "minutes": minutes,
+                "at": now(),
+                "day": at.strftime("%Y-%m-%d"),
+                "status": "pending",
+            }
+            self.set_meta("time_request", request)
+        return {**request, "new": True}
+
+    def answer_time(self, request_id: str, approve: bool, minutes: int | None = None) -> dict[str, Any] | None:
+        """Approve (adding bonus time) or decline today's pending request; None if the id is not it."""
+        with self.lock:
+            current = self.time_request()
+            if not current or current["status"] != "pending":
+                return None
+            if not secrets.compare_digest(str(current["id"]), str(request_id)):
+                return None
+            current = {**current, "status": "approved" if approve else "declined"}
+            if approve:
+                current["minutes"] = minutes or current["minutes"]
+                self.add_bonus(current["minutes"])
+            self.set_meta("time_request", current)
+        return current
 
     def bonus_today(self, at: datetime) -> int:
         """Bonus minutes given for the day of `at`."""

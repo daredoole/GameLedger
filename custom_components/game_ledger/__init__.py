@@ -11,7 +11,7 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.exceptions import ServiceValidationError, Unauthorized
 from homeassistant.helpers import config_validation as cv, device_registry as dr
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.event import async_track_time_change, async_track_time_interval
@@ -22,6 +22,7 @@ import voluptuous as vol
 from .api import EpicClient, GogClient, NintendoClient, PcClient, PsnClient, SteamClient, XboxClient, XboxLiveClient
 from .const import (
     ADD_BONUS_TIME,
+    ANSWER_TIME_REQUEST,
     BONUS_MAX,
     CONF_DB,
     CONF_EPIC_TOKEN,
@@ -49,6 +50,7 @@ from .const import (
     PC,
     PSN,
     REPORT_HOUR,
+    REQUEST_MORE_TIME,
     STEAM,
     WEEKLY_REPORT,
     XBOX,
@@ -86,6 +88,20 @@ BONUS_SCHEMA = vol.Schema(
     {
         vol.Optional("config_entry_id"): vol.All(str, vol.Length(min=1, max=64)),
         vol.Required("minutes"): vol.All(vol.Coerce(int), vol.Range(min=1, max=BONUS_MAX)),
+    }
+)
+REQUEST_SCHEMA = vol.Schema(
+    {
+        vol.Optional("config_entry_id"): vol.All(str, vol.Length(min=1, max=64)),
+        vol.Optional("minutes", default=30): vol.All(vol.Coerce(int), vol.Range(min=5, max=240)),
+    }
+)
+ANSWER_SCHEMA = vol.Schema(
+    {
+        vol.Optional("config_entry_id"): vol.All(str, vol.Length(min=1, max=64)),
+        vol.Required("request_id"): vol.All(str, vol.Length(min=1, max=64)),
+        vol.Required("approve"): cv.boolean,
+        vol.Optional("minutes"): vol.All(vol.Coerce(int), vol.Range(min=1, max=BONUS_MAX)),
     }
 )
 MONTH_SCHEMA = vol.Schema(
@@ -131,12 +147,44 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         DOMAIN, WEEKLY_REPORT, weekly_report, schema=REPORT_SCHEMA, supports_response=SupportsResponse.ONLY
     )
 
+    async def parent(call: ServiceCall) -> None:
+        """Bonus time and answers come from an administrator or an automation, not from a child's account."""
+        if call.context.user_id:
+            user = await hass.auth.async_get_user(call.context.user_id)
+            if user is None or not user.is_admin:
+                raise Unauthorized(context=call.context)
+
     async def add_bonus_time(call: ServiceCall) -> ServiceResponse:
+        await parent(call)
         entry = loaded(call)
         bonus = await hass.async_add_executor_job(entry.runtime_data.store.add_bonus, call.data["minutes"])
         await entry.runtime_data.coordinator.async_refresh()
         return {"bonus_minutes": bonus}
 
+    async def request_more_time(call: ServiceCall) -> ServiceResponse:
+        return await loaded(call).runtime_data.ledger.request_time(call.data["minutes"])
+
+    async def answer_time_request(call: ServiceCall) -> ServiceResponse:
+        await parent(call)
+        entry = loaded(call)
+        answer = await entry.runtime_data.ledger.answer_time(
+            call.data["request_id"], call.data["approve"], call.data.get("minutes")
+        )
+        if answer is None:
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_request")
+        await entry.runtime_data.coordinator.async_refresh()
+        return {"status": answer["status"], "minutes": answer["minutes"]}
+
+    hass.services.async_register(
+        DOMAIN, REQUEST_MORE_TIME, request_more_time, schema=REQUEST_SCHEMA, supports_response=SupportsResponse.OPTIONAL
+    )
+    hass.services.async_register(
+        DOMAIN,
+        ANSWER_TIME_REQUEST,
+        answer_time_request,
+        schema=ANSWER_SCHEMA,
+        supports_response=SupportsResponse.OPTIONAL,
+    )
     hass.services.async_register(
         DOMAIN, ADD_BONUS_TIME, add_bonus_time, schema=BONUS_SCHEMA, supports_response=SupportsResponse.OPTIONAL
     )

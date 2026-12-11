@@ -69,6 +69,7 @@ def test_limit_and_curfew_in_the_snapshot(store: Store):
         "curfew": False,
         "curfew_start": "21:00",
         "curfew_end": "07:00",
+        "request": None,
         "free_day": False,  # a Wednesday
         "bonus": 0,
         "today_limit": 60,

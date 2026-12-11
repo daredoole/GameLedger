@@ -210,7 +210,9 @@
       "record_broken": "Se supera un récord personal",
       "milestone_reached": "Se alcanza un hito",
       "monthly_report": "El informe mensual está listo",
-      "goal_reached": "Se alcanza un objetivo"
+      "goal_reached": "Se alcanza un objetivo",
+      "time_requested": "Se pide más tiempo de juego",
+      "time_answered": "Se responde a una petición de más tiempo"
     }
   },
   "services": {
@@ -255,6 +257,42 @@
           "description": "Cuántos minutos añadir (hasta 720 en un día)."
         }
       }
+    },
+    "request_more_time": {
+      "name": "Pedir más tiempo de juego",
+      "description": "Pide hoy a un padre o madre más tiempo de juego. Lanza game_ledger_time_requested, que el blueprint GameLedger more time envía a un teléfono con botones para aprobar y rechazar. Una petición espera 10 minutos antes de que otra la sustituya.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Jugador",
+          "description": "El jugador del hogar. Déjalo vacío para el primero."
+        },
+        "minutes": {
+          "name": "Minutos",
+          "description": "Cuántos minutos más pedir."
+        }
+      }
+    },
+    "answer_time_request": {
+      "name": "Responder a una petición de más tiempo",
+      "description": "Aprueba la petición de hoy, añadiendo el tiempo como extra, o la rechaza. Solo un administrador o una automatización puede responder.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Jugador",
+          "description": "El jugador del hogar. Déjalo vacío para el primero."
+        },
+        "request_id": {
+          "name": "Petición",
+          "description": "El request_id del evento game_ledger_time_requested."
+        },
+        "approve": {
+          "name": "Aprobar",
+          "description": "Activado para dar el tiempo, desactivado para rechazar."
+        },
+        "minutes": {
+          "name": "Minutos",
+          "description": "Dar una cantidad distinta de la pedida."
+        }
+      }
     }
   },
   "exceptions": {
@@ -275,6 +313,9 @@
     },
     "not_allowed": {
       "message": "Solo este jugador o un administrador puede cambiar sus juegos."
+    },
+    "no_request": {
+      "message": "Hoy no hay ninguna petición de más tiempo esperando con ese id."
     }
   },
   "entity": {

@@ -1,0 +1,93 @@
+blueprint:
+  name: GameLedger more time
+  description: >-
+    When a player asks for more play time (from the Games page, or the
+    **Ask for more play time** action), this sends the request to a parent's phone
+    with **Approve** and **Decline** buttons. Approving adds the time as bonus time
+    for today; either answer shows on the Games page.
+
+
+    Requests can only be answered by this automation or by an administrator.
+  domain: automation
+  author: GameLedger
+  source_url: https://github.com/daredoole/GameLedger/blob/main/blueprints/automation/game_ledger/more_time.yaml
+  homeassistant:
+    min_version: "2024.10.0"
+  input:
+    player:
+      name: Player
+      description: Only this household player's requests. Leave empty for every player.
+      default: ""
+      selector:
+        config_entry:
+          integration: game_ledger
+    phone:
+      name: Parent's phone
+      description: The Home Assistant app that gets the request.
+      selector:
+        device:
+          filter:
+            - integration: mobile_app
+    wait:
+      name: Answer within
+      description: After this long without an answer, the request lapses and the player can ask again.
+      default: 30
+      selector:
+        number:
+          min: 5
+          max: 240
+          unit_of_measurement: min
+
+mode: parallel
+max: 10
+
+triggers:
+  - trigger: event
+    event_type: game_ledger_time_requested
+
+variables:
+  player: !input player
+  phone: !input phone
+  wait_minutes: !input wait
+  request: "{{ trigger.event.data.request_id }}"
+  approve: "GL_APPROVE_{{ request }}"
+  decline: "GL_DECLINE_{{ request }}"
+
+conditions:
+  - condition: template
+    value_template: "{{ not player or trigger.event.data.entry_id == player }}"
+
+actions:
+  # The Home Assistant app's notify action is named after the phone.
+  - action: "notify.mobile_app_{{ device_attr(phone, 'name') | slugify }}"
+    data:
+      title: "{{ trigger.event.data.player }} asks for more time"
+      message: >-
+        {{ trigger.event.data.minutes }} more minutes?
+        Played {{ trigger.event.data.today }} min today{% if trigger.event.data.today_limit %}
+        of {{ trigger.event.data.today_limit }}{% endif %}.
+      data:
+        tag: "game_ledger_more_time_{{ request }}"
+        group: GameLedger
+        actions:
+          - action: "{{ approve }}"
+            title: Approve
+          - action: "{{ decline }}"
+            title: Decline
+  - wait_for_trigger:
+      - trigger: event
+        event_type: mobile_app_notification_action
+        event_data:
+          action: "{{ approve }}"
+      - trigger: event
+        event_type: mobile_app_notification_action
+        event_data:
+          action: "{{ decline }}"
+    timeout:
+      minutes: "{{ wait_minutes }}"
+    continue_on_timeout: false
+  - action: game_ledger.answer_time_request
+    data:
+      config_entry_id: "{{ trigger.event.data.entry_id }}"
+      request_id: "{{ request }}"
+      approve: "{{ wait.trigger.event.data.action == approve }}"

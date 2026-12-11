@@ -43,6 +43,8 @@
   "services": {
     "weekly_report": { "service": "mdi:calendar-week" },
     "monthly_report": { "service": "mdi:calendar-month" },
-    "add_bonus_time": { "service": "mdi:timer-plus-outline" }
+    "add_bonus_time": { "service": "mdi:timer-plus-outline" },
+    "request_more_time": { "service": "mdi:hand-wave-outline" },
+    "answer_time_request": { "service": "mdi:check-decagram-outline" }
   }
 }

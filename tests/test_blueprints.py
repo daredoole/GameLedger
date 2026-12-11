@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from datetime import datetime
 from pathlib import Path
 import shutil
@@ -41,6 +42,7 @@ UNLOCKED, STARTED, ENDED = (
             {"player", "platforms", "start_scene", "end_scene", "start_actions", "end_actions"},
         ),
         ("backlog_nudge", "GameLedger backlog nudge", {"backlog", "playing", "at", "weekdays", "phone", "actions"}),
+        ("more_time", "GameLedger more time", {"player", "phone", "wait"}),
     ],
 )
 def test_the_blueprints_are_valid(name, title, inputs):
@@ -252,3 +254,64 @@ async def test_no_nudge_when_the_list_is_behind(hass: HomeAssistant, freezer):
     hass.states.async_set(BACKLOG, "1")  # the count says one, the list has none any more
     await fire_at(hass, freezer, at(FRIDAY))
     assert notified == [] and nudged == []
+
+
+async def settle() -> None:
+    """Let the automation run up to its wait; block_till_done would wait for the answer forever."""
+    for _ in range(50):
+        await asyncio.sleep(0)
+
+
+def ask(hass: HomeAssistant, request_id: str, entry_id: str = "e1") -> None:
+    hass.bus.async_fire(
+        "game_ledger_time_requested",
+        {
+            "entry_id": entry_id,
+            "request_id": request_id,
+            "player": "Alex",
+            "minutes": 30,
+            "today": 95,
+            "today_limit": 90,
+        },
+    )
+
+
+async def test_more_time_asks_a_parent_and_answers(hass: HomeAssistant, freezer):
+    device, notified = phone(hass)
+    answers = async_mock_service(hass, "game_ledger", "answer_time_request")
+    await use(hass, "more_time", {"phone": device, "player": "e1"})
+    ask(hass, "abc")
+    ask(hass, "def")
+    ask(hass, "zzz", entry_id="e2")  # another player
+    await settle()
+    assert [c.data["title"] for c in notified] == ["Alex asks for more time"] * 2
+    assert notified[0].data["message"] == "30 more minutes? Played 95 min today of 90."
+    assert notified[0].data["data"] == {
+        "tag": "game_ledger_more_time_abc",
+        "group": "GameLedger",
+        "actions": [{"action": "GL_APPROVE_abc", "title": "Approve"}, {"action": "GL_DECLINE_abc", "title": "Decline"}],
+    }
+    hass.bus.async_fire("mobile_app_notification_action", {"action": "GL_APPROVE_nope"})  # not one of these
+    hass.bus.async_fire("mobile_app_notification_action", {"action": "GL_DECLINE_def"})
+    hass.bus.async_fire("mobile_app_notification_action", {"action": "GL_APPROVE_abc"})
+    await settle()
+    assert sorted((c.data["request_id"], c.data["approve"]) for c in answers) == [("abc", True), ("def", False)]
+    assert answers[0].data["config_entry_id"] == "e1"
+
+
+async def test_more_time_lapses_without_an_answer(hass: HomeAssistant, freezer):
+    device, notified = phone(hass)
+    answers = async_mock_service(hass, "game_ledger", "answer_time_request")
+    await use(hass, "more_time", {"phone": device, "wait": 5})
+    hass.bus.async_fire(
+        "game_ledger_time_requested",
+        {"entry_id": "e9", "request_id": "q", "player": "Sam", "minutes": 15, "today": 20, "today_limit": 0},
+    )
+    await settle()
+    assert notified[0].data["message"] == "15 more minutes? Played 20 min today."
+    freezer.tick(301)
+    async_fire_time_changed(hass)
+    await settle()
+    hass.bus.async_fire("mobile_app_notification_action", {"action": "GL_APPROVE_q"})  # too late
+    await settle()
+    assert answers == []
