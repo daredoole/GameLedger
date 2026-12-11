@@ -82,7 +82,8 @@ Records and recaps first, since the yearly recap builds on them.
 - [x] Import of a GameLedger export.
 - [ ] Import from other trackers' files.
 - [x] A documentation site with screenshots from a built-in demo mode.
-- [ ] Home Assistant brands entry; HACS default listing (submitted).
+- [x] Brand images: shipped in the integration's `brand/` folder, which Home Assistant 2026.3 and later shows. The brands repository no longer takes custom integrations; its Marketplace sync picks the folder up once GameLedger is in the HACS default list.
+- [ ] HACS default listing (submitted).
 - [x] A Settings page on the Games page: every account and player in one place, every option changeable there (not only in Home Assistant's integration settings), and the Steam play history import where it can be found.
 - [x] Profile pictures: upload your own, or use one account's picture for another (Epic Games has none to set).
 

@@ -10,6 +10,10 @@ All notable changes to GameLedger are listed here. The format follows
 
 - A [documentation site](https://daredoole.github.io/GameLedger/) with a demo: the Games page running in your browser on made-up play history, in English, German, Spanish or French. It is rebuilt from each release, so the demo matches what HACS installs.
 
+### Changed
+
+- The icon and logo are trimmed to the artwork, as Home Assistant's brand rules ask, so they show larger and sharper in Settings and the Marketplace.
+
 ## [0.12.0] - 2026-12-11
 
 ### Added
