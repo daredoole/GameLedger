@@ -940,6 +940,57 @@ class Store:
                 out[row["key"][len("details:") :]] = [n for n in names if isinstance(n, str)][:6]
         return out
 
+    def genre_queue(self, platforms: tuple[str, ...], limit: int, tried_before: int) -> list[dict[str, Any]]:
+        """Played games on these platforms without store details, most played first.
+
+        A game looked up since `tried_before` waits, so one without a store page does not block the rest.
+        """
+        if not platforms:
+            return []
+        marks = ",".join("?" * len(platforms))
+        return self.q(
+            f"SELECT platform, game_id FROM games WHERE platform IN ({marks}) AND minutes_total>0 "  # noqa: S608
+            "AND NOT EXISTS (SELECT 1 FROM cache WHERE key='details:'||games.platform||':'||games.game_id) "
+            "AND NOT EXISTS (SELECT 1 FROM cache WHERE key='tried:'||games.platform||':'||games.game_id "
+            "AND fetched_at>?) ORDER BY minutes_total DESC LIMIT ?",
+            *platforms,
+            tried_before,
+            limit,
+        )
+
+    def year_mix(self, at: float | None = None) -> list[dict[str, Any]]:
+        """This year and last: minutes per platform by genre and by time of day.
+
+        A game's minutes are shared evenly between its genres; games without known genres count as
+        unknown. Times of day come from sessions (tracked or imported), split at each clock hour.
+        """
+        local = datetime.fromtimestamp(at or now(), self.tz)
+        years = (local.year, local.year - 1)
+        first = date(years[1], 1, 1)
+        genres = self.known_genres()
+        out: dict[int, dict[str, Any]] = {y: {"year": y, "genres": {}, "unknown": {}, "tod": {}} for y in years}
+        for row in self.daily((local.date() - first).days + 1, at=at):
+            year = out[int(row["day"][:4])]  # daily() clips at the first day
+            names = genres.get(f"{row['platform']}:{row['id']}")
+            if not names:
+                unknown = year["unknown"]
+                unknown[row["platform"]] = round(unknown.get(row["platform"], 0) + row["minutes"], 1)
+                continue
+            mine = year["genres"].setdefault(row["platform"], {})
+            for name in names:
+                mine[name] = round(mine.get(name, 0) + row["minutes"] / len(names), 1)
+        for s in self.sessions_between(self.day_start(first.isoformat()), local.timestamp(), 20000):
+            t, end = s["start"], min(s["end"], int(local.timestamp()))
+            while t < end:
+                moment = datetime.fromtimestamp(t, self.tz)
+                stop = min(end, int(moment.replace(minute=0, second=0).timestamp()) + 3600)
+                if moment.year in out:
+                    tod = out[moment.year]["tod"].setdefault(s["platform"], {})
+                    part = time_of_day(moment.hour)
+                    tod[part] = round(tod.get(part, 0) + (stop - t) / 60, 1)
+                t = stop
+        return [out[y] for y in years]
+
     def search_achievements(self, query: str, limit: int = 20) -> list[dict[str, Any]]:
         """Achievements whose name or description contains the query (unlocked first, then the rarest)."""
         pattern = "%" + query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
@@ -1074,6 +1125,7 @@ class Store:
             "estimates": self.meta("estimate_info"),
             "records": self.records_summary(),
             "goals": self.current_goals(),
+            "mix": self.year_mix(),
             "totals": {
                 "minutes": totals.get("m") or 0,
                 "games": totals.get("n") or 0,
@@ -1710,6 +1762,15 @@ class Store:
 GOAL_DEFAULTS: dict[str, int] = {"weekly_hours": 0, "yearly_finished": 0}  # 0: no goal
 
 SCREEN_TIME_DEFAULTS: dict[str, Any] = {"limit": 0, "curfew": False, "curfew_start": "21:00", "curfew_end": "07:00"}
+
+
+def time_of_day(hour: int) -> str:
+    """Morning 5-12, afternoon 12-17, evening 17-22, night 22-5."""
+    if 5 <= hour < 12:
+        return "morning"
+    if 12 <= hour < 17:
+        return "afternoon"
+    return "evening" if 17 <= hour < 22 else "night"
 
 
 def in_window(at: datetime, start: str, end: str) -> bool:

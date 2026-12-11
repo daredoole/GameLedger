@@ -2,7 +2,7 @@
 import { data, expect, noErrors, open, test } from "./fixtures.mjs";
 
 const KEY = "game_ledger_look";
-const SECTION_ORDER = ["kpis", "daily", "achievements", "calendar", "when", "top", "recent", "friends", "library"];
+const SECTION_ORDER = ["kpis", "daily", "achievements", "calendar", "when", "mix", "top", "recent", "friends", "library"];
 const dialog = (page) => page.locator("#settings");
 const openLook = async (page) => {
   await page.getByRole("button", { name: "Look and feel" }).click();
@@ -495,7 +495,7 @@ test("layout: sections hide, move and go compact, and are saved for the user", a
   await expect(page.locator("#hero")).toBeHidden();
   await look.getByRole("button", { name: "Move Library up" }).click();
   await look.getByRole("button", { name: "Move Totals down" }).click();
-  expect(await order(page)).toEqual(["daily", "kpis", "achievements", "calendar", "when", "top", "recent", "library", "friends"]);
+  expect(await order(page)).toEqual(["daily", "kpis", "achievements", "calendar", "when", "mix", "top", "recent", "library", "friends"]);
   await expect(look.getByRole("button", { name: "Move Play time up" })).toBeDisabled();
   await expect(look.getByRole("button", { name: "Move Friends down" })).toBeDisabled();
 
@@ -507,7 +507,7 @@ test("layout: sections hide, move and go compact, and are saved for the user", a
   await button(page, "Save").click();
   await expect(dialog(page)).toBeHidden();
   expect(await userData(page)).toMatchObject({
-    order: ["daily", "kpis", "achievements", "calendar", "when", "top", "recent", "library", "friends"],
+    order: ["daily", "kpis", "achievements", "calendar", "when", "mix", "top", "recent", "library", "friends"],
     off: ["recent", "hero"],
     density: "compact",
   });
@@ -544,9 +544,12 @@ test("a stored layout is checked: unknown, repeated and missing sections", async
   await open(page, {
     userData: { [KEY]: { order: ["library", "nope", "library", 7, "__proto__", "kpis"], off: ["friends", "hero", "x", "friends"], density: "tiny" } },
   });
-  await expect.poll(() => order(page)).toEqual(["library", "kpis", "daily", "achievements", "calendar", "when", "top", "recent", "friends"]);
+  await expect.poll(() => order(page)).toEqual(["library", "kpis", "daily", "achievements", "calendar", "when", "mix", "top", "recent", "friends"]);
   await expect(page.locator("#hero")).toBeHidden();
   expect(await page.evaluate(() => document.documentElement.dataset.density ?? null)).toBeNull();
+  // A section added since a layout was saved goes after the one it follows by default.
+  await open(page, { userData: { [KEY]: { order: ["when", "library"] } } });
+  await expect.poll(() => order(page)).toEqual(["kpis", "daily", "achievements", "calendar", "when", "mix", "top", "recent", "friends", "library"]);
   await open(page, { userData: { [KEY]: { order: "kpis", off: "hero" } } });
   await expect.poll(() => order(page)).toEqual(SECTION_ORDER);
   await expect(page.locator("#hero")).toBeVisible();

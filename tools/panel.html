@@ -197,6 +197,25 @@ details.table td:first-child,details.table th:first-child{text-align:left}
 .hbar>div:last-child{border-radius:0 4px 4px 0}
 .top-row .hrs{font-variant-numeric:tabular-nums;color:var(--text);font-weight:600;min-width:64px;text-align:right}
 
+/* year on year */
+.mix{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px 32px}
+.mix h4{margin:0 0 8px;font-size:13px;font-weight:600;color:var(--text-2)}
+.mix-row{display:grid;grid-template-columns:minmax(90px,1.1fr) 2fr 70px;gap:10px;align-items:center;padding:5px 4px;border-radius:8px;outline:none}
+.mix-row:hover,.mix-row:focus-visible{background:var(--surface-2)}
+.mix-row .ml{display:flex;flex-direction:column;min-width:0;font-size:13px}
+.mix-row .ml span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mix-row .ml small{color:var(--text-3);font-size:11px}
+.mix-row .mb{display:flex;flex-direction:column;gap:3px}
+.mix-row .bar{height:7px;border-radius:999px;background:var(--surface-2);overflow:hidden}
+.mix-row .bar i{display:block;height:100%;border-radius:999px}
+.mix-row .bar.now i,.mix-key .now i{background:var(--accent)}
+.mix-row .bar.prev i,.mix-key .prev i{background:var(--text-3)}
+.mix-row .mv{text-align:right;font-variant-numeric:tabular-nums;font-size:13px;display:flex;flex-direction:column}
+.mix-row .mv small{color:var(--text-3);font-size:11px}
+.mix-note{color:var(--text-3);font-size:12px;margin-top:6px}
+.mix-key{display:flex;gap:12px;margin-left:auto;color:var(--text-2);font-size:12px}
+.mix-key .k{display:inline-flex;align-items:center;gap:5px}
+.mix-key i{width:10px;height:10px;border-radius:3px;display:inline-block}
 /* heatmap */
 .heat-legend{display:flex;align-items:center;gap:4px;justify-content:flex-end;color:var(--text-2);font-size:11.5px;margin-top:8px}
 .heat-legend i{width:11px;height:11px;border-radius:3px;display:inline-block}
@@ -514,6 +533,10 @@ h4{margin:18px 0 10px;font-size:14px;font-weight:650}
     <div class="panel-head"><h3>When you play</h3><span class="sub" id="tod-sub"></span><div class="heat-legend" id="tod-legend" style="margin:0 0 0 auto"></div></div>
     <div id="tod"></div>
   </section>
+  <section class="card panel" data-section="mix">
+    <div class="panel-head"><h3>Year on year</h3><span class="sub" id="mix-sub"></span><div class="mix-key" id="mix-key"></div></div>
+    <div id="mix"></div>
+  </section>
     <section class="card panel" data-section="top" data-half>
       <div class="panel-head"><h3>Most played</h3><span class="sub" id="top-sub"></span>
         <div class="seg" id="f-top" style="margin-left:auto"><button data-v="range">This range</button><button data-v="life">Lifetime</button></div></div>
@@ -639,7 +662,7 @@ const THEMES={auto:['Auto','#08090d','#eef0f4','#6aabf1'],midnight:['Midnight','
 const BG_KINDS={ambient:'Now playing',game:'A game',steam:'Steam',wallhaven:'Wallpapers',url:'Image link',none:'Plain'};
 const PICKED=['game','steam','wallhaven']; // kinds that show a chosen picture (img)
 // Sections of the page the reader can hide and reorder; the now-playing header can only be hidden.
-const SECTIONS={kpis:'Totals',daily:'Play time',achievements:'Achievements over time',calendar:'Play calendar',when:'When you play',
+const SECTIONS={kpis:'Totals',daily:'Play time',achievements:'Achievements over time',calendar:'Play calendar',when:'When you play',mix:'Year on year',
   top:'Most played',recent:'Recent achievements',friends:'Friends',library:'Library'};
 const CSS_MAX=20000;
 // Images load from http(s) or this Home Assistant (e.g. /local/wallpaper.jpg); nothing else.
@@ -647,6 +670,12 @@ function imgUrl(u){
   if(typeof u!=='string'||!u||u.length>2048)return null;
   if(/^\/(?!\/)/.test(u))return new URL(u,location.href).href;
   try{const x=new URL(u);return x.protocol==='https:'||x.protocol==='http:'?x.href:null;}catch(e){return null;}
+}
+// A saved order gets sections added since, each after the one it follows by default.
+function withNew(ord){
+  const out=[...ord],keys=Object.keys(SECTIONS);
+  keys.forEach((k,i)=>{if(out.includes(k))return;const at=i?out.indexOf(keys[i-1]):-1;out.splice(at+1,0,k);});
+  return out;
 }
 function cleanLook(o){
   o=o&&typeof o==='object'?o:{};
@@ -659,7 +688,7 @@ function cleanLook(o){
     url:typeof o.url==='string'?o.url.slice(0,2048):'',
     blur:num(o.blur,0,80,bg==='ambient'?70:8),show:num(o.show,0,100,bg==='ambient'?55:80),glass:num(o.glass,40,100,100),
     css:typeof o.css==='string'?o.css.slice(0,CSS_MAX):'',
-    order:[...ord,...Object.keys(SECTIONS).filter(k=>!ord.includes(k))],
+    order:withNew(ord),
     off:Array.isArray(o.off)?[...new Set(o.off.filter(k=>k==='hero'||Object.hasOwn(SECTIONS,k)))]:[],
     density:o.density==='compact'?'compact':'comfortable'};
 }
@@ -1157,6 +1186,49 @@ function renderTod(){
       c.addEventListener('pointermove',show);c.addEventListener('focus',show);c.addEventListener('pointerleave',hideTip);c.addEventListener('blur',hideTip);el.append(c);}});
   box.append(el);
   $('#tod-legend').replaceChildren(h('span',{text:'Less'}),...HEAT.map(c=>h('i',{style:{background:c}})),h('span',{text:'More'}));
+}
+
+/* ---------- year on year: genre and time-of-day shares, this year so far against last year ---------- */
+const TOD=[['morning','Morning','5–12'],['afternoon','Afternoon','12–17'],['evening','Evening','17–22'],['night','Night','22–5']];
+function renderMix(){
+  const box=$('#mix');box.replaceChildren();$('#mix-key').replaceChildren();
+  const years=(D.summary.mix||[]).map(y=>{const g={},t={};let unknown=0;
+    for(const [p,m] of Object.entries(y.genres||{}))if(pOk(p))for(const [k,v] of Object.entries(m))g[k]=(g[k]||0)+v;
+    for(const [p,v] of Object.entries(y.unknown||{}))if(pOk(p))unknown+=v;
+    for(const [p,m] of Object.entries(y.tod||{}))if(pOk(p))for(const [k,v] of Object.entries(m))t[k]=(t[k]||0)+v;
+    const sum=o=>Object.values(o).reduce((a,v)=>a+v,0);return {year:y.year,g,t,unknown,gTotal:sum(g),tTotal:sum(t)};});
+  const [now,prev]=years;
+  if(!now||(!now.gTotal&&!now.tTotal&&!(prev&&(prev.gTotal||prev.tTotal)))){
+    $('#mix-sub').textContent='';box.append(h('div',{class:'empty',text:'Genres and times of day show here once there is play to compare.'}));return;}
+  const both=prev&&(prev.gTotal||prev.tTotal);
+  $('#mix-sub').textContent=both?`${now.year} so far against ${prev.year}`:`${now.year} so far`;
+  $('#mix-key').replaceChildren(h('span',{class:'k now'},h('i'),String(now.year)),both?h('span',{class:'k prev'},h('i'),String(prev.year)):null);
+  const pct=(v,total)=>total?v/total*100:0;
+  const row=(label,hint,a,b)=>{const el=h('div',{class:'mix-row',tabindex:'0'},
+      h('div',{class:'ml'},h('span',{text:label}),hint?h('small',{text:hint}):null),
+      h('div',{class:'mb'},h('div',{class:'bar now'},h('i',{style:{width:a.toFixed(1)+'%'}})),both?h('div',{class:'bar prev'},h('i',{style:{width:b.toFixed(1)+'%'}})):null),
+      h('div',{class:'mv'},h('b',{text:Math.round(a)+'%'}),both?h('small',{text:delta(a,b)}):null));
+    const show=ev=>showTip(ev,label,[{value:Math.round(a)+'%',label:String(now.year)},...(both?[{value:Math.round(b)+'%',label:String(prev.year)}]:[])],el);
+    el.addEventListener('pointermove',show);el.addEventListener('focus',show);el.addEventListener('pointerleave',hideTip);el.addEventListener('blur',hideTip);return el;};
+  const delta=(a,b)=>{const d=Math.round(a-b);return d?`${d>0?'+':'−'}${Math.abs(d)} pts`:'same';};
+  const blocks=[];
+  if(now.gTotal||(both&&prev.gTotal)){
+    const names=[...new Set([...Object.keys(now.g),...Object.keys(both?prev.g:{})])]
+      .map(n=>[n,now.g[n]||0,both&&prev.g[n]||0]).sort((x,y)=>y[1]-x[1]||y[2]-x[2]||x[0].localeCompare(y[0]));
+    const cut=names.length>7?6:7,rest=names.slice(cut); // never an Other of one
+    const rows=names.slice(0,cut).map(([n,a,b])=>row(n,'',pct(a,now.gTotal),both?pct(b,prev.gTotal):0));
+    if(rest.length)rows.push(row('Other',rest.length+' genres',pct(rest.reduce((t,x)=>t+x[1],0),now.gTotal),
+      both?pct(rest.reduce((t,x)=>t+x[2],0),prev.gTotal):0));
+    const known=now.gTotal+now.unknown?Math.round(now.gTotal/(now.gTotal+now.unknown)*100):0;
+    blocks.push(h('div',{class:'mix-block'},h('h4',{text:'Genres'}),...rows,
+      now.unknown>0?h('div',{class:'mix-note',text:`Genres are known for ${known}% of ${now.year}'s play; more fill in as store pages load.`}):null));
+  }
+  if(now.tTotal||(both&&prev.tTotal)){
+    blocks.push(h('div',{class:'mix-block'},h('h4',{text:'Time of day'}),
+      ...TOD.map(([k,label,hours])=>row(label,hours,pct(now.t[k]||0,now.tTotal),both?pct(prev.t[k]||0,prev.tTotal):0)),
+      h('div',{class:'mix-note',text:'From tracked and imported sessions.'})));
+  }
+  box.append(h('div',{class:'mix'},...blocks));
 }
 
 /* ---------- top games ---------- */
@@ -1687,7 +1759,7 @@ function renderAll(){
   for(const p of ['nintendo','gog','pc'])document.querySelector(`#f-platform [data-v="${p}"]`).hidden=!hasP(p);
   if(!D.summary)return;
   document.querySelectorAll('.chart svg').forEach(s=>s.style.opacity=.6);
-  renderSync();renderHero();renderKpis();renderDaily();renderAch();renderHeat();renderTod();renderTop();renderRecent();renderFriends();renderLibrary();
+  renderSync();renderHero();renderKpis();renderDaily();renderAch();renderHeat();renderTod();renderMix();renderTop();renderRecent();renderFriends();renderLibrary();
 }
 function renderPlayers(){
   const el=$('#players'),ps=(D.summary&&D.summary.players)||[];

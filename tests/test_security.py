@@ -105,10 +105,11 @@ async def test_lookups_only_reach_the_network_for_known_ids(hass, deps, clients,
     ):
         await client.send_json_auto_id(message)
         assert (await client.receive_json())["error"]["code"] == "not_found"
-    clients.steam.details.assert_not_awaited()
+    # Only the background genre lookup of library games reaches Steam's store pages.
+    assert all(call.args != (game_id,) for call in clients.steam.details.await_args_list)
     clients.steam.news.assert_not_awaited()
     clients.steam.unlocks.assert_not_awaited()
-    clients.xbox.details.assert_not_awaited()
+    assert all(call.args != (game_id,) for call in clients.xbox.details.await_args_list)
 
 
 @pytest.mark.parametrize("game_id", ["PPSA00001/../../trophy", "PPSA00001?npServiceName=x", "' OR 1=1 --", "%2e%2e%2f"])
@@ -124,7 +125,7 @@ async def test_playstation_lookups_only_reach_the_network_for_known_ids(hass, de
     ):
         await client.send_json_auto_id(message)
         assert (await client.receive_json())["error"]["code"] in ("not_found", "invalid_format")
-    clients.psn.details.assert_not_awaited()
+    assert all(game_id not in call.args for call in clients.psn.details.await_args_list)  # library games only
     clients.psn.unlocks.assert_not_awaited()
 
 
