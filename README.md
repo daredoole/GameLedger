@@ -392,6 +392,7 @@ To add or remove an account or replace a key, use **⋮ → Reconfigure**. If a 
 - A Steam log you import is read in Home Assistant and not kept: only the game sessions found in it are stored.
 - Play history and your notes on games are kept in `game_ledger.db` in your config folder and never leave Home Assistant. Removing the integration deletes it.
 - **Settings → Export** downloads your games, play per day (tracked and estimated), sessions, achievements and notes: everything as JSON, or one table at a time as CSV in your local time. Friends are left out, since that is other people's data. A player linked to a person can export only their own history, unless they are an admin.
+- **Settings → Restore from an export** (admins) adds the history in a GameLedger JSON export, for example after reinstalling. Nothing already recorded changes: existing games, days, achievements and notes are kept, rows for games no account has are skipped, and sessions over time already recorded are left out, so the same file twice adds nothing.
 - Downloaded diagnostics leave out every key, token and account id. The NPSSO value is used once to sign in and never stored.
 - Cover art and avatars load straight from Steam, Xbox, PlayStation and Epic's image servers in your browser.
 - The **Now playing cover** image is the exception: Home Assistant fetches the cover itself (only from a public `https` address, once per game) so it can be shown in notifications and on any dashboard.

@@ -1780,6 +1780,50 @@ function exportSection(){
     status);
 }
 
+// Restore: a GameLedger export goes back in parts, each well under Home Assistant's 4 MB message limit.
+const RESTORE_TABLES=['games','achievements','daily','sessions','notes'];
+const RESTORE_PART_BYTES=1500000,RESTORE_PART_ROWS=20000;
+function restoreParts(x){
+  const parts=[];
+  for(const t of RESTORE_TABLES){
+    let rows=[],size=0;
+    for(const r of x[t]||[]){
+      const n=JSON.stringify(r).length+1;
+      if(rows.length&&(size+n>RESTORE_PART_BYTES||rows.length>=RESTORE_PART_ROWS)){parts.push({[t]:rows});rows=[];size=0;}
+      rows.push(r);size+=n;
+    }
+    if(rows.length)parts.push({[t]:rows});
+  }
+  return parts;
+}
+function restoreSection(){
+  if(!(HASS.user&&HASS.user.is_admin))return null;
+  const out=h('p',{class:'muted look-note',role:'status','aria-live':'polite'});
+  const input=h('input',{type:'file',accept:'.json,application/json','aria-label':'GameLedger export',onchange:async()=>{
+    const f=input.files[0];if(!f)return;input.value='';
+    let x;
+    try{x=JSON.parse(await f.text());}catch(e){x=null;}
+    if(!x||x.format!=='gameledger'||x.version!==1){out.textContent='That is not a GameLedger export (JSON).';return;}
+    const parts=restoreParts(x);const total={games:0,days:0,sessions:0,achievements:0,notes:0,skipped:0};
+    try{
+      for(let i=0;i<parts.length;i++){
+        out.textContent=`Importing ${f.name}… ${Math.round(i/parts.length*100)}%`;
+        const r=await ws('import_history',parts[i]);
+        for(const k in total)total[k]+=r[k];
+      }
+      await ws('import_history',{finish:true});
+    }catch(e){out.textContent='Import failed: '+e.message;return;}
+    const n=(v,one,many)=>v+' '+(v===1?one:many);
+    const got=[n(total.games,'game','games'),n(total.days,'day','days'),n(total.sessions,'session','sessions'),
+      n(total.achievements,'achievement','achievements'),n(total.notes,'note','notes')].filter(t=>!t.startsWith('0 '));
+    out.textContent=(got.length?'Added '+got.join(', '):'Nothing new to add')+(total.skipped?` · skipped ${total.skipped} already recorded or for games not here`:'')+'.';
+    load();
+  }});
+  return h('section',{},h('h4',{text:'Restore from an export'}),
+    h('p',{class:'muted look-note',text:'Add the history in a GameLedger export (JSON), for example after reinstalling. Nothing already recorded is changed, so importing the same file again adds nothing.'}),
+    h('div',{class:'look-row'},input),out);
+}
+
 function openSettings(){
   const dlg=$('#settings');dlg.setAttribute('aria-label','Settings');const close=()=>dlg.close();
   const status=h('p',{class:'muted look-note',role:'status','aria-live':'polite'});
@@ -1821,6 +1865,7 @@ function openSettings(){
         h('p',{class:'muted look-note',text:"Pictures show on this page and the dashboard cards. Epic Games has no picture of its own: use another account's or upload one."})),
       historyImport(),
       exportSection(),
+      restoreSection(),
       optionsSection(),
       h('section',{},h('h4',{text:'Accounts and sign-ins'}),
         h('p',{class:'muted look-note'},'Add or remove accounts and sign in again from ',

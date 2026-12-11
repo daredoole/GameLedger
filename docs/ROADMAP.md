@@ -78,7 +78,8 @@ Records and recaps first, since the yearly recap builds on them.
 - [ ] The Games page and cards translated (German, Spanish, French first).
 - [x] Accessibility checks in the browser tests, full keyboard use, phone layouts checked at 360 px.
 - [x] Export (CSV and JSON).
-- [ ] Import of older history: a GameLedger export first, then other trackers' files.
+- [x] Import of a GameLedger export.
+- [ ] Import from other trackers' files.
 - [ ] A documentation site with screenshots from a built-in demo mode.
 - [ ] Home Assistant brands entry; HACS default listing (submitted).
 - [x] A Settings page on the Games page: every account and player in one place, every option changeable there (not only in Home Assistant's integration settings), and the Steam play history import where it can be found.

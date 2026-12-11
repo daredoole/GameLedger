@@ -131,6 +131,7 @@ def async_register_commands(hass: HomeAssistant) -> None:
         ws_options,
         ws_set_options,
         ws_export,
+        ws_import_history,
     ):
         websocket_api.async_register_command(hass, command)
 
@@ -515,3 +516,105 @@ async def ws_export(hass: HomeAssistant, connection: Any, msg: dict[str, Any], d
     export = await hass.async_add_executor_job(data.store.export)
     export["player"] = data.ledger.entry.title
     connection.send_result(msg["id"], export)
+
+
+# One part of a GameLedger export, as the Settings page sends it (several parts keep each message small).
+# Every field is checked; anything else in a row is dropped.
+EPOCH = vol.Any(None, vol.All(int, vol.Range(min=0, max=4_102_444_800)))
+COUNT = vol.Any(None, vol.All(int, vol.Range(min=0, max=1_000_000)))
+TEXT = vol.Any(None, vol.All(str, vol.Length(max=1000)))
+ROW_KEY: dict[Any, Any] = {vol.Required("platform"): vol.In(SOURCES), vol.Required("game_id"): GAME_ID}
+IMPORT_ROWS = 20_000  # rows per part
+
+
+def _rows(fields: dict[Any, Any]) -> Any:
+    return vol.All([vol.Schema({**ROW_KEY, **fields}, extra=vol.REMOVE_EXTRA)], vol.Length(max=IMPORT_ROWS))
+
+
+def _session(row: dict[str, Any]) -> dict[str, Any]:
+    if not 0 < row["end"] - row["start"] <= 2 * 86400:
+        raise vol.Invalid("a session ends after it starts, within two days")
+    return row
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/import_history",
+        **ENTRY,
+        vol.Optional("games"): _rows(
+            {
+                vol.Required("name"): vol.All(str, vol.Length(min=1, max=300)),
+                vol.Optional("minutes_total"): COUNT,
+                vol.Optional("last_played"): EPOCH,
+                vol.Optional("ach_unlocked"): COUNT,
+                vol.Optional("ach_total"): COUNT,
+                vol.Optional("score_unlocked"): COUNT,
+                vol.Optional("score_total"): COUNT,
+                vol.Optional("first_seen"): EPOCH,
+            }
+        ),
+        vol.Optional("daily"): _rows(
+            {
+                vol.Required("day"): vol.All(str, vol.Match(r"^\d{4}-\d\d-\d\d$")),
+                vol.Required("minutes"): vol.All(vol.Coerce(float), vol.Range(min=0, max=1440)),
+                vol.Optional("source"): vol.Any(None, vol.All(str, vol.Length(max=32))),
+            }
+        ),
+        vol.Optional("sessions"): vol.All(
+            [
+                vol.All(
+                    vol.Schema(
+                        {
+                            **ROW_KEY,
+                            vol.Optional("name"): TEXT,
+                            vol.Required("start"): vol.All(int, vol.Range(min=0, max=4_102_444_800)),
+                            vol.Required("end"): vol.All(int, vol.Range(min=0, max=4_102_444_800)),
+                            vol.Optional("source"): vol.Any(None, vol.All(str, vol.Length(max=32))),
+                            vol.Optional("device"): vol.Any(None, vol.All(str, vol.Length(max=100))),
+                        },
+                        extra=vol.REMOVE_EXTRA,
+                    ),
+                    _session,
+                )
+            ],
+            vol.Length(max=IMPORT_ROWS),
+        ),
+        vol.Optional("achievements"): _rows(
+            {
+                vol.Required("ach_id"): vol.All(str, vol.Length(min=1, max=256)),
+                vol.Optional("name"): TEXT,
+                vol.Optional("description"): TEXT,
+                vol.Optional("unlocked"): vol.Any(None, vol.In((0, 1))),
+                vol.Optional("unlocked_at"): EPOCH,
+                vol.Optional("rarity"): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0, max=100))),
+                vol.Optional("score"): COUNT,
+                vol.Optional("tier"): vol.Any(None, vol.All(str, vol.Length(max=16))),
+            }
+        ),
+        vol.Optional("notes"): _rows(
+            {
+                vol.Optional("status"): vol.Any(None, vol.In(STATUSES)),
+                vol.Optional("rating"): vol.Any(None, vol.All(int, vol.Range(min=1, max=5))),
+                vol.Optional("notes"): vol.Any(None, vol.All(str, vol.Length(max=NOTES_MAX))),
+                vol.Optional("price"): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0, max=PRICE_MAX))),
+                vol.Optional("status_since"): EPOCH,
+                vol.Optional("updated"): EPOCH,
+            }
+        ),
+        vol.Optional("finish", default=False): bool,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+@_guard
+async def ws_import_history(hass: HomeAssistant, connection: Any, msg: dict[str, Any], data: GameLedgerData) -> None:
+    """Add one part of a GameLedger export; with finish, place estimates again and refresh everything."""
+    part: dict[str, list[dict[str, Any]]] = {
+        k: msg[k] for k in ("games", "daily", "sessions", "achievements", "notes") if k in msg
+    }
+    added = await hass.async_add_executor_job(data.store.import_history, part)
+    if msg["finish"]:
+        await hass.async_add_executor_job(data.store.rebuild_estimates)
+        await data.coordinator.async_request_refresh()
+        await async_update_statistics(hass, data.ledger.entry, data.store, full=True)
+    connection.send_result(msg["id"], added)
