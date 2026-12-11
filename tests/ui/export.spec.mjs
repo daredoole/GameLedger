@@ -51,11 +51,9 @@ const EXPORT = {
   ],
   notes: [],
 };
-const local = (t) => {
-  const d = new Date(t * 1000);
-  const p = (n) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
-};
+// Local time as the page shows it: the browser runs in the configured time zone, not the test's.
+const local = (t) =>
+  new Date(t * 1000).toLocaleString("sv-SE", { timeZone: "America/New_York", hour12: false }).replace(",", "");
 const section = (page) =>
   page.locator("#settings section").filter({ has: page.getByRole("heading", { name: "Export", exact: true }) });
 
