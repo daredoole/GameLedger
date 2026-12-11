@@ -247,6 +247,7 @@ async def test_logbook_shows_events(hass: HomeAssistant):
         f"{DOMAIN}_goal_reached",
         f"{DOMAIN}_time_requested",
         f"{DOMAIN}_time_answered",
+        f"{DOMAIN}_household_report",
     }
     assert all(domain == DOMAIN and fn is logbook.describe for domain, fn in described.values())
 

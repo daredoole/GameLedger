@@ -291,7 +291,7 @@ def test_the_blueprint_is_valid():
 
     blueprint = models.Blueprint(load_yaml(BLUEPRINT), schema=automation.config.AUTOMATION_BLUEPRINT_SCHEMA)
     assert blueprint.name == "GameLedger weekly report"
-    assert set(blueprint.inputs) == {"player", "phone", "actions"}
+    assert set(blueprint.inputs) == {"player", "household", "phone", "actions"}
 
 
 async def run_blueprint(hass: HomeAssistant, **inputs: Any) -> list[ServiceCall]:

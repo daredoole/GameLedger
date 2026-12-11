@@ -297,6 +297,16 @@
           "description": "Eine andere Zeit geben als erbeten."
         }
       }
+    },
+    "household_report": {
+      "name": "Haushaltsbericht",
+      "description": "Die Woche aller Spieler zusammen: Spielzeit, der Vergleich mit der Vorwoche und das meistgespielte Spiel jedes Einzelnen, mit fertigem Titel und Text für eine Benachrichtigung.",
+      "fields": {
+        "weeks_ago": {
+          "name": "Wochen zurück",
+          "description": "1 ist letzte Woche (Montag bis Sonntag), 0 ist die laufende Woche."
+        }
+      }
     }
   },
   "exceptions": {

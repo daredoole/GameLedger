@@ -99,6 +99,7 @@ def event_signal(entry_id: str) -> str:
 # Fired every Monday morning for the week before, on the overall device.
 WEEKLY_REPORT: Final = "weekly_report"
 MONTHLY_REPORT: Final = "monthly_report"
+HOUSEHOLD_REPORT: Final = "household_report"  # every player's week together, with two or more players
 ADD_BONUS_TIME: Final = "add_bonus_time"
 CONF_CHORES: Final = "chores"  # a to-do list whose finished items earn bonus time
 CONF_CHORE_MINUTES: Final = "chore_minutes"
