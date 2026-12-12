@@ -671,9 +671,15 @@ async def test_psn_setup_creates_entities_and_saves_rotated_tokens(hass, deps, c
 async def test_psn_diagnostics_hide_the_sign_in(hass, deps, clients):
     from custom_components.game_ledger.diagnostics import async_get_config_entry_diagnostics
 
-    entry = await setup(hass, data=PSN_DATA)
-    text = str(await async_get_config_entry_diagnostics(hass, entry))
-    assert "1234" not in text and "StarPilot" not in text and "'r'" not in text
+    # Short IDs can also occur inside legitimate job timestamps (e.g. 1797101234).
+    account = clients.psn.account_id = "1234567890123456789"
+    refresh = "fictional-psn-refresh"
+    token = {**PSN_TOKEN, "account_id": account, "refresh_token": refresh}
+    entry = await setup(hass, data={**PSN_DATA, CONF_PSN_TOKEN: token})
+    diagnostics = await async_get_config_entry_diagnostics(hass, entry)
+    assert diagnostics["entry"][CONF_PSN_TOKEN] == "**REDACTED**"
+    text = str(diagnostics)
+    assert account not in text and "StarPilot" not in text and refresh not in text
 
 
 # ---- config flow ----------------------------------------------------------------------------
