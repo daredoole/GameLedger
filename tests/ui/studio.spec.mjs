@@ -433,3 +433,43 @@ test("a queued game dialog close cannot dismiss a newly focused weekly bar",asyn
   await expect(page.locator("#tip")).toBeVisible();
   await noErrors(page);
 });
+
+test("monthly goal progress survives sync and can be undone with the keyboard",async({page})=>{
+  const user={id:"reader"},key="game_ledger_library_default";
+  const plans=[
+    {day:"2026-12-03",text:"Visit the lighthouse"},
+    {day:"2026-12-03",text:"Collect <five> stars",done:true},
+    {day:"2027-01-01",text:"New season",done:true},
+  ];
+  await page.setViewportSize({width:320,height:700});
+  await open(page,{views:true,user,userData:{[key]:{version:22,plans}}});
+  const story=async()=>{
+    await go(page,"activity");await page.click("#story");
+  };
+  await story();
+  const check=page.getByRole("checkbox",{name:plans[0].text});
+  const summary=page.locator(".month-progress");
+  await expect(summary).toContainText("1 of 2");
+  await expect(check).not.toBeChecked();
+  await check.focus();await page.keyboard.press("Space");
+  await expect(check).toBeFocused();
+  await expect(summary).toContainText("2 of 2");
+  await expect(summary.locator("progress")).toHaveJSProperty("value",2);
+  await expect.poll(()=>page.evaluate(k=>window.userData[k].plans[0].done,key)).toBe(true);
+  const userData=await page.evaluate(()=>structuredClone(window.userData));
+  await page.evaluate(()=>localStorage.clear());
+  await open(page,{views:true,user,userData});
+  await story();
+  await expect(check).toBeChecked();
+  await check.uncheck();
+  await expect(summary).toContainText("1 of 2");
+  await page.getByRole("button",{name:"Remove goal · Collect <five> stars"}).click();
+  await expect(summary).toContainText("0 of 1");
+  await expect(page.locator(".goal-form .search")).toBeFocused();
+  await page.getByRole("button",{name:"Remove goal · Visit the lighthouse"}).click();
+  await expect(summary).toHaveCount(0);
+  await page.getByRole("button",{name:"Next month"}).click();
+  await expect(summary).toContainText("1 of 1");
+  expect(await page.locator(".studio-scroll").evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+  await noErrors(page);
+});

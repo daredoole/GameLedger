@@ -137,6 +137,11 @@ test("phone library tools, monthly story and journal stay accessible",async({pag
     for(const selector of controls){
       await page.click(selector);
       await expect(page.locator("#studio")).toBeVisible();
+      if(selector==="#story"){
+        await page.fill(".goal-form .search","Complete the final chapter");
+        await page.getByRole("button",{name:"Add goal"}).click();
+        await page.getByRole("checkbox",{name:"Complete the final chapter"}).check();
+      }
       await noViolations(page,"#studio");
       expect(await page.locator(".studio-scroll").evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
       await page.keyboard.press("Escape");

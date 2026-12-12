@@ -6,6 +6,10 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Check off personal goals in Monthly story and see how many you have completed each month. Uncheck a goal to reopen it.
+
 ### Changed
 
 - The PlayStation diagnostics privacy test now distinguishes sync timestamps from account IDs.

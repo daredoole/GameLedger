@@ -38,7 +38,7 @@ hours per day and week, what you're playing now, achievements, friends and lifet
 - **Library.** Switch between grid and list views, search, filter and sort. Use **Select games** to create collections, favorite titles, pin games to the top or change statuses in bulk. A status change applies to each selected platform copy and keeps existing ratings, notes and prices.
 - **Library tools.** Save the current search as a dynamic collection, choose compact covers, pick a random matching game or back up your preferences. The **Backlog board** lets you drag an individual platform copy or choose a status from its menu. Unsorted titles start in the Backlog column until you assign a status.
 - **Insights.** Choose a month, year or custom date range. Compare play time with the preceding period, search recorded sessions and dated unlocks on the timeline, or expand a chart and zoom in. The calendar and year-on-year panels keep their own time frames.
-- **Monthly story** combines recorded play, personal goals and known release dates from cached listings. **Year to date** compares tracked time through the same calendar date in both years. It divides game time equally among known genres. Price per hour uses lifetime play for games with prices. Backlog age starts at first sync. **Household** shows each player’s current game or lifetime play time.
+- **Monthly story** combines recorded play, personal goals and known release dates from cached listings. Check off goals to track monthly progress or uncheck one to reopen it. **Year to date** compares tracked time through the same calendar date in both years. It divides game time equally among known genres. Price per hour uses lifetime play for games with prices. Backlog age starts at first sync. **Household** shows each player’s current game or lifetime play time.
 - **Achievements.** Browse rare unlocks, find games close to 100% and compare shared games with friends. Open a game and pin an achievement from its list to see it in the trophy cabinet. Choose a monthly challenge, enable optional levels or use **Unlock history** to download an SVG card.
 - **Game details.** See sessions, streaks and achievements. Save your status, rating, notes and price paid. Open a tracked copy in its store or search the store by title if a product link is unavailable. **Play** starts Steam or GOG Galaxy on your device. Bookmark a game to come back to it.
 - **Journal and editions.** Write dated entries, keep a personal review or upload cover art. Give two copies the same group name to display them together. Use a unique name to split editions or clear the field to restore automatic matching. These changes preserve the original game IDs and history. Steam listings can include trailer and add-on links when available.
@@ -67,7 +67,7 @@ hours per day and week, what you're playing now, achievements, friends and lifet
 <summary>Backlog board and monthly story on a phone</summary>
 <p>
 <img src="docs/images/backlog.webp" width="40%" alt="Individual copies in the Backlog column with status menus">
-<img src="docs/images/month.webp" width="40%" alt="Monthly play, busiest day and dated sessions">
+<img src="docs/images/month.webp" width="40%" alt="Monthly play, busiest day and progress on two personal goals">
 </p>
 </details>
 
