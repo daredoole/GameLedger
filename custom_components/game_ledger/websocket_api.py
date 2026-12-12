@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import binascii
+from functools import partial
 import re
 from typing import TYPE_CHECKING, Any
 
@@ -370,6 +371,7 @@ async def ws_backgrounds(hass: HomeAssistant, connection: Any, msg: dict[str, An
 @websocket_api.websocket_command(
     {
         vol.Required("type"): f"{DOMAIN}/set_notes",
+        vol.Optional("status_only", default=False): bool,
         **ENTRY,
         vol.Required("platform"): vol.In(SOURCES),
         vol.Required("game_id"): GAME_ID,
@@ -389,15 +391,20 @@ async def ws_set_notes(hass: HomeAssistant, connection: Any, msg: dict[str, Any]
     if not await _known_game(hass, data, msg["platform"], msg["game_id"]):
         connection.send_error(msg["id"], "not_found", "Unknown game")
         return
-    saved = await hass.async_add_executor_job(
-        data.store.set_notes,
-        msg["platform"],
-        msg["game_id"],
-        msg.get("status"),
-        msg.get("rating"),
-        msg["notes"].strip(),
-        msg.get("price"),
-    )
+    if msg["status_only"]:
+        saved = await hass.async_add_executor_job(
+            partial(data.store.update_notes, msg["platform"], msg["game_id"], status=msg.get("status"))
+        )
+    else:
+        saved = await hass.async_add_executor_job(
+            data.store.set_notes,
+            msg["platform"],
+            msg["game_id"],
+            msg.get("status"),
+            msg.get("rating"),
+            msg["notes"].strip(),
+            msg.get("price"),
+        )
     await data.coordinator.async_request_refresh()  # the backlog list follows
     connection.send_result(msg["id"], {"notes": saved})
 
@@ -420,6 +427,7 @@ async def ws_search(hass: HomeAssistant, connection: Any, msg: dict[str, Any], d
 @websocket_api.websocket_command(
     {
         vol.Required("type"): f"{DOMAIN}/import_steam_log",
+        vol.Optional("preview", default=False): bool,
         **ENTRY,
         vol.Required("text"): vol.All(str, vol.Length(max=IMPORT_MAX_BYTES)),
         vol.Required("time_zone"): cv.time_zone,
@@ -441,6 +449,7 @@ async def ws_import_steam_log(hass: HomeAssistant, connection: Any, msg: dict[st
 @websocket_api.websocket_command(
     {
         vol.Required("type"): f"{DOMAIN}/import_game_activity",
+        vol.Optional("preview", default=False): bool,
         **ENTRY,
         vol.Required("rows"): vol.All(
             list,
@@ -488,9 +497,9 @@ async def _import_sessions(
     sessions: list[tuple[str, int, int]],
     source: str,
 ) -> None:
-    result = await hass.async_add_executor_job(data.store.import_sessions, platform, sessions, source)
+    result = await hass.async_add_executor_job(data.store.import_sessions, platform, sessions, source, msg["preview"])
     result["found"] = len(sessions)
-    if result["added"]:
+    if result["added"] and not msg["preview"]:
         await data.coordinator.async_request_refresh()
         await async_update_statistics(hass, data.ledger.entry, data.store, full=True)
     connection.send_result(msg["id"], result)

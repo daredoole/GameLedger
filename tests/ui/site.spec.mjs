@@ -24,8 +24,8 @@ test("the demo runs the Games page, changes its language, and saves nothing", as
   await page.clock.install({ time: NOW });
   await page.goto("http://site.test/demo/");
   await expect(page.locator("body[data-ready]")).toBeAttached();
-  await expect(page.getByRole("heading", { name: "Library" })).toBeVisible();
-  await expect(page.locator("#kpis .kpi").first()).toBeVisible();
+  await expect(page.locator("#hero")).toBeVisible();
+  await expect(page.locator("#kpis .kpi").first()).toBeAttached();
 
   await page.getByRole("button", { name: "View game" }).press("Enter");
   await expect(page.locator("#modal h2")).toHaveText("Starfall Tactics");
@@ -53,6 +53,7 @@ test("the demo runs the Games page, changes its language, and saves nothing", as
   await page.keyboard.press("Escape");
 
   // Browsing the library keeps the artwork, chart controls and store links.
+  await page.locator("[aria-controls=collection]").click();
   await page.locator("#library button").first().click();
   await expect(page.locator("#modal .m-hero")).toHaveCSS("background-image", /scene-00\.webp/);
   const zoom = page.locator("#modal .mini .plus .symbol");
@@ -78,6 +79,7 @@ test("the demo runs the Games page, changes its language, and saves nothing", as
 
   await page.getByRole("combobox", { name: "Language" }).selectOption("de");
   await expect(page).toHaveURL(/\?lang=de$/);
+  await page.locator("[aria-controls=collection]").click();
   await expect(page.getByRole("heading", { name: "Bibliothek" })).toBeVisible();
   expect(missing).toEqual([]);
   expect(errors).toEqual([]);
@@ -87,8 +89,10 @@ test("the demo picks a language it has from the address or the browser, else Eng
   await serve(page);
   await page.clock.install({ time: NOW });
   await page.goto("http://site.test/demo/?lang=fr");
+  await page.locator("[aria-controls=collection]").click();
   await expect(page.getByRole("heading", { name: "Bibliothèque" })).toBeVisible();
   await page.goto("http://site.test/demo/?lang=nl");
+  await page.locator("[aria-controls=collection]").click();
   await expect(page.getByRole("heading", { name: "Library" })).toBeVisible();
   await expect(page.getByRole("combobox", { name: "Language" })).toHaveValue("en");
 });

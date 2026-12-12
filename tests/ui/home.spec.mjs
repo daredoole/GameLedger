@@ -1,6 +1,6 @@
 import { data, expect, noErrors, open, test } from "./fixtures.mjs";
 
-test("continue playing scrolls, opens games, friends and recent unlocks", async ({ page }) => {
+test("recently played scrolls, opens games, friends and recent unlocks", async ({ page }) => {
   await open(page);
   const first = page.locator(".home-game").first();
   await expect(first).toContainText("Velocity Circuit");
@@ -41,10 +41,12 @@ test("suggestions use median length, mood, genre, history and saved status", asy
   await open(page, { data: fixture });
   const results = page.locator("#pick-results");
   await expect(page.locator(".home-unlock").first()).toContainText("Achievement");
+  await page.selectOption("#pick-mood", "new");
   await expect(results).toContainText("In your backlog");
+  await page.selectOption("#pick-mood", "");
   await expect(page.locator("#continue")).not.toContainText("Ember Keep");
   await page.selectOption("#pick-genre", "Racing");
-  await expect(results).toContainText("You play Racing");
+  await expect(results).toContainText("In your backlog");
   await page.selectOption("#pick-time", "30");
   await expect(results).not.toContainText("Velocity Circuit");
   await expect(results).toContainText("Typical session · 10m");
@@ -53,6 +55,8 @@ test("suggestions use median length, mood, genre, history and saved status", asy
   await page.selectOption("#pick-mood", "finish");
   await expect(results).toContainText("1 achievement left");
   await page.selectOption("#pick-genre", "");
+  await expect(results).not.toContainText("No session history");
+  await page.check("#unknown");
   await expect(results).toContainText("No session history");
   await page.selectOption("#pick-mood", "familiar");
   await expect(results).toContainText("No session history");

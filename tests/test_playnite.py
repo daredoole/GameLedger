@@ -206,8 +206,8 @@ async def test_import_game_activity(hass, hook, hass_ws_client, hass_read_only_a
     admin = await hass_ws_client(hass)
     member = await hass_ws_client(hass, hass_read_only_access_token)
 
-    async def upload(ws, rows):
-        await ws.send_json_auto_id({"type": "game_ledger/import_game_activity", "rows": rows})
+    async def upload(ws, rows, **options):
+        await ws.send_json_auto_id({"type": "game_ledger/import_game_activity", "rows": rows, **options})
         return await ws.receive_json()
 
     await admin.send_json_auto_id({"type": "game_ledger/summary"})
@@ -229,7 +229,11 @@ async def test_import_game_activity(hass, hook, hass_ws_client, hass_read_only_a
     assert game_activity_sessions([[GUID, "2025-02-04T18:15:00", 60]], now()) == []
     rows = [row, [GUID.lower(), "2025-02-04T19:20:00+01:00", 600], ["0" + GUID[1:], row[1], 60]]
     with patch("custom_components.game_ledger.websocket_api.async_update_statistics") as stats:
+        preview = (await upload(admin, rows, preview=True))["result"]
+        assert not stats.called
         first = (await upload(admin, rows))["result"]
+        assert preview.pop("matched") == ["Starfield Run"]
+        assert preview == first
         assert first["added"] == first["overlapping"] == first["not_in_library"] == 1
         assert (await upload(admin, rows))["result"]["added"] == 0
         assert stats.call_count == 1

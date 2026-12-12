@@ -8,7 +8,11 @@ All notable changes to GameLedger are listed here. The format follows
 
 ### Added
 
-- Continue playing from a row of recent games and open online friends and recent unlocks from the top of Games.
+- Switch between Home, Library, Insights, Achievements and Friends from a shared navigation bar. Settings can bring back the single-page layout.
+- See session lengths and launcher shortcuts in Recently played. Time limits now hide games without recorded sessions unless you include them.
+- Organize games with collections, favorites, pins and bulk status changes. Library filters and personal collections stay in this browser.
+- Compare periods, review the gaming timeline and zoom into dated charts in Insights. See rare unlocks, pin achievements and find nearly completed games in the trophy cabinet.
+- Review the destination and matches before importing session history. Backup restores preview game matches and check duplicate records during restore.
 - Pick a game by time, mood and genre. Suggestions explain why a game fits and use recorded session lengths.
 - Connect Playnite with the optional Windows script extension (preview). Admins can import past PC sessions from GameActivity JSON files in Games settings.
 

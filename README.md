@@ -31,10 +31,12 @@ hours per day and week, what you're playing now, achievements, friends and lifet
 
 ## What you get
 
-- **A Games page in the sidebar.** Zoom, pan or expand charts of play time and achievements. Explore your play calendar, busiest hours, year-on-year trends and recent unlocks.
-- **Continue playing.** Browse recently played games, see an online friend and open recent unlocks below the now-playing banner.
-- **What should I play?** Pick a time budget, mood or genre. The picker uses your library, backlog, achievements and typical session lengths. It compares the median recorded session in the loaded history against your time budget, labels games without session history and never assumes how long finishing a game will take. Suggestions run locally in the Games page.
-- **A searchable library.** Switch between grid and list views. Filter by platform, play time, completion, status or genre. Open a game and use the arrows to browse your results in order. Back returns to the list.
+- **Five views in Games.** Switch between Home, Library, Insights, Achievements and Friends. Choose a platform in the header to filter them together. In Settings, turn on **Show all sections on one page** for the original scrolling layout.
+- **Recently played.** Open a game for details, see the length of its latest recorded session and use the play button for supported Steam and GOG copies.
+- **What should I play?** Pick a time budget, mood or genre. Timed picks use the median recorded session in the loaded history. Games without session history are opt-in. Suggestions run locally in the Games page.
+- **Library.** Switch between grid and list views, search, filter and sort. Use **Select games** to create collections, favorite titles, pin games to the top or change statuses in bulk. A status change applies to each selected platform copy and keeps existing ratings, notes and prices.
+- **Insights.** Choose a month, year or custom date range. Compare play time with the preceding period, explore sessions and recent unlocks on the timeline, or expand a chart and zoom in. The calendar and year-on-year panels keep their own time frames.
+- **Achievements.** Browse rare unlocks, find games close to 100% and compare shared games with friends. Open a game and pin an achievement from its list to see it in the trophy cabinet.
 - **Game details.** See sessions, streaks and achievements. Save your status, rating, notes and price paid. Open a tracked copy in its store or search the store by title if a product link is unavailable. **Play** starts Steam or GOG Galaxy on your device. Bookmark a game to come back to it.
 - **Dashboard cards.** Now playing, play time per day and a gamer card, ready in the card picker with a visual editor. They follow your theme, light or dark.
 - **Entities for automations and dashboards.** Now playing (with cover art), playing on/off, play time today and this week, lifetime play time, achievements and Gamerscore.
@@ -207,7 +209,9 @@ days: 14
 
 ## Settings and profile pictures
 
-The gear button on the **Games** page opens **Settings**: every account with its picture, name and when it last synced (or what went wrong), the Steam play history import and every option for admins (the same ones as in Home Assistant's **Configure**; saving restarts GameLedger), and a link to change accounts and sign-ins.
+The gear button on the **Games** page opens **Settings**. You’ll find every account with its picture, name and when it last synced (or what went wrong), the Steam play history import and every option for admins (the same ones as in Home Assistant's **Configure**; saving restarts GameLedger), and a link to change accounts and sign-ins.
+
+Under **History and data**, admins can review the destination player, up to ten matched titles and skipped session counts before importing a Steam log or Playnite GameActivity files. Choose **Import** to save. For a GameLedger backup, the preview checks game identities across the file. The restore checks for duplicate history as it processes each part.
 
 Each account can show its own picture, another account's (Epic Games has no picture of its own, so it can borrow your Steam or Xbox one), or one you upload. Uploads are cropped to a square and shrunk to 256 px in your browser, and only PNG, JPEG or WebP pictures up to 200 kB are kept, in GameLedger's database. Pictures show on the Games page and the dashboard cards. A player linked to a person can change only their own pictures, unless they are an admin.
 
@@ -398,6 +402,8 @@ Each session records the device it was played on when that is known, shown in th
 To add or remove an account or replace a key, use **⋮ → Reconfigure**. If a key stops working, the Epic sign-in expires (after about three weeks without Home Assistant running) or the PlayStation sign-in ends (about two months), Home Assistant asks you to sign in again.
 
 ## Privacy
+
+Library search, filters, collections, favorites and pins are kept separately for each viewer and player in this browser. They do not sync to other devices or travel in GameLedger exports. Clearing browser data removes them. The public demo keeps these changes only while the page is open.
 
 - Keys and the Epic and PlayStation sign-ins are stored in Home Assistant's config entry, like any other integration's credentials. They are only sent to the service they belong to.
 - A Steam log you import is read in Home Assistant and not kept: only the game sessions found in it are stored.

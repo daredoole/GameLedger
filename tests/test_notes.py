@@ -58,6 +58,12 @@ async def test_saving_notes_from_the_panel(hass, deps, clients, hass_ws_client):
     assert (await ws.receive_json())["result"]["notes"]["status"] == "completed"
     await ws.send_json_auto_id({"type": "game_ledger/games"})
     assert (await ws.receive_json())["result"][0]["status"] == "completed"
+    changed = await call(ws, status="backlog", status_only=True)
+    assert changed["result"]["notes"] == {
+        **res["result"]["notes"],
+        "status": "backlog",
+        "updated": changed["result"]["notes"]["updated"],
+    }
     cleared = await call(ws)  # everything left out: the notes go
     assert cleared["success"] and cleared["result"] == {"notes": None}
     missing = await call(ws, game_id="nope", status="playing")

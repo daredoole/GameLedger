@@ -1306,6 +1306,99 @@ body:has(#modal[open] .game-detail){overflow:hidden}
   #pick-genre{grid-column:1/-1}
 }
 
+/* Destinations share the same live controls and data as the continuous layout. */
+.top h1{margin-right:auto}
+.deck,.tools-line,.sleeve,.jumps button{display:flex;align-items:center;gap:10px}
+.deck{position:sticky;top:0;z-index:12;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(18px);border-block:1px solid var(--ring);margin:0 0 20px}
+.deck .jumps{padding:0;flex:1;justify-content:start}
+.deck button{padding:15px 0;border-bottom:3px solid transparent}
+.deck button[aria-current]{color:var(--accent);border-color:currentColor}
+.deck select{max-width:36%}
+.wrap:is([data-view=hero],[data-view=cabinet]) #sections,
+.wrap:not([data-view=overview],[data-view=activity]) :is(#activity,#period,#highlights,#sections>[data-section]:not(#friends-card,#collection)),
+.wrap:not([data-view=overview],[data-view=hero]) :is(#home,#hero,#season),
+.wrap:not([data-view=overview],[data-view=collection]) #collection,
+.wrap:not([data-view=overview],[data-view=friends-card]) #friends-card,
+.wrap:not([data-view=overview],[data-view=cabinet]) #cabinet,
+.wrap:not([data-view=overview]) #f-platform,
+.wrap[data-view=overview] :is(#platform-choice,#season,#milestones){display:none}
+.wrap[data-view=overview] .deck{position:static}
+.wrap[data-view=overview] .jumps{flex-wrap:wrap}
+.wrap[data-view=friends-card] #friends-card{grid-column:1/-1}
+#cabinet,#hero{scroll-margin-top:80px}
+#season{width:100%;padding:16px 22px;border:0;border-radius:16px;margin-bottom:16px;background:repeating-radial-gradient(ellipse at right bottom,transparent 0 17px,#fff3 18px 20px),linear-gradient(120deg,#352391,#aa1763);color:white;text-align:left;font-size:20px;font-weight:800;cursor:pointer}
+.sleeve{position:relative;min-width:0;scroll-snap-align:start}
+.sleeve .home-game{width:100%;scroll-snap-align:none}
+.sleeve a{position:absolute;right:8px;top:8px;width:38px;height:38px;padding:0;display:grid;place-content:center;border-radius:50%}
+.sleeve .symbol{fill:currentColor}
+.tools-line{flex-wrap:wrap;margin-block:12px}
+.tools-line>*{max-width:100%}
+.tools-line input{min-width:0}
+#milestones .chips{margin:0;justify-content:start}
+#milestones .chips span{font-size:13px;color:var(--text-2);border:1px solid var(--ring);border-radius:20px;padding:5px 12px}
+#bulk[hidden],#new-name[hidden]{display:none}
+.deck .jumps button:hover{text-decoration:none}
+#cabinet h2{margin:4px 0 0}
+#cabinet .cab-row .ach{background:var(--surface-2)}
+#cabinet .tools-line img{max-height:30px}
+#pick-results .empty{grid-column:1/-1}
+@media(max-width:980px){
+  .deck .jumps button{flex-direction:column;gap:3px;font-size:12px;padding:9px 0}
+}
+@media(max-width:750px){
+  .wrap:not([data-view=overview]){padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+  .wrap:not([data-view=overview]) .jumps{position:fixed;inset:auto 0 0;z-index:20;justify-content:space-evenly;gap:0;background:var(--pop);box-shadow:0 -1px var(--ring);padding-bottom:env(safe-area-inset-bottom)}
+  .wrap:not([data-view=overview]) .jumps button{font-size:clamp(10px,2.8vw,13px);min-width:0;overflow-wrap:anywhere;flex:1 1 auto;max-width:30%}
+  .deck{position:static;background:none;border:0;backdrop-filter:none;margin-bottom:12px}
+  .deck select{max-width:100%}
+  .deck .jumps{justify-content:space-between}
+  .hero-foot .profiles{display:none}
+  .wrap:not([data-view=overview]) :focus{scroll-margin-bottom:90px}
+}
+#bulk{margin:0 0 14px;padding:12px;border:1px solid var(--ring);border-radius:14px;background:var(--surface);min-width:0}
+#bulk small{flex-basis:100%}
+#library button[aria-pressed=true],#manage[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--accent);background:var(--surface-3)}
+#library button[aria-pressed] .t:before{content:"○ ";color:var(--link)}
+#library button[aria-pressed=true] .t:before{content:"✓ "}
+#bulk-output{font-size:13px;color:var(--text-2)}
+#cabinet{display:grid;gap:16px}
+#cabinet h3{margin:0 0 12px}
+.cab-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(285px,100%),1fr));gap:10px}
+.cab-row .pick-game{width:100%}
+.ach .pin{padding:6px 10px;margin-top:8px;font-size:12px}
+.split summary{cursor:pointer;font-weight:650}
+.game-detail span.split-item{cursor:default;background:none}
+#period{margin:12px 0 20px}
+#date-form label{font-size:13px;color:var(--text-2);display:flex;align-items:center;gap:6px}
+#recap{font-size:14px;gap:8px 18px}
+#recap b{color:var(--link)}
+#period summary{cursor:pointer;font-weight:600}
+#events{margin-block:12px}
+.event{border:0;border-top:1px solid var(--ring);background:none;color:var(--text);width:100%;display:grid;gap:8px;text-align:left;padding:12px 4px;grid-template-columns:1fr 1fr 1fr;cursor:pointer;overflow-wrap:anywhere}
+.event time,.event span{font-size:13px;color:var(--text-2)}
+.event:hover b{color:var(--link)}
+#plot-view .expand{display:flex;gap:6px;width:auto;padding:0 10px}
+.window-label{color:var(--text-2);font-size:13px;display:block;padding-top:5px}
+@media(max-width:640px){.event{grid-template-columns:1fr;gap:3px}}
+#settings [role=status] b{display:block;color:var(--text);margin-bottom:6px}
+.wrap:has(#hero[data-off]) button[aria-controls=hero]{display:none}
+#cabinet .tools-line button{display:flex;align-items:center;gap:10px}
+#cabinet .tools-line .av{width:30px;height:30px}
+#cabinet .cab-row:has(>.pick-game:only-child){grid-template-columns:minmax(0,480px)}
+#pick-results .pick-game small:last-child{white-space:normal}
+#pick-results .btn{min-height:44px}
+#unknown-option:not([hidden]){display:flex;align-items:center;gap:6px;font-size:14px;margin:0 0 12px}
+#unknown{width:18px;height:18px;accent-color:var(--accent)}
+#date-form .btn,#shelves,#manage,#platform-choice,#bulk .btn{min-height:40px}
+#bulk .btn{max-width:100%}
+@media(max-width:560px){
+  #date-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  #date-form label{display:grid;gap:4px}
+  #date-form input{width:100%;min-width:0;font-size:13px;padding-inline:4px}
+  #date-form :is(button[type=submit],#date-error){grid-column:1/-1}
+  #date-error:empty{display:none}
+  #recap{display:grid;gap:6px}
+}
 </style>
 </head>
 <body>
@@ -1314,11 +1407,6 @@ body:has(#modal[open] .game-detail){overflow:hidden}
   <div class="top">
     <button class="btn menu" id="menu" aria-label="Menu" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 6h18v2H3V6m0 5h18v2H3v-2m0 5h18v2H3v-2Z"/></svg></button>
     <h1><svg viewBox="0 0 256 256" aria-hidden="true"><path fill="#00877B" d="M48 40H64V216H48A16 16 0 0 1 32 200V56A16 16 0 0 1 48 40Z"/><path fill="#625BD5" fill-rule="evenodd" d="M80 40H200A24 24 0 0 1 224 64V192A24 24 0 0 1 200 216H80Z M128 92Q128 86 134 90L190 124Q196 128 190 132L134 166Q128 170 128 164Z"/></svg><span>GameLedger</span></h1>
-    <nav class="jumps">
-      <button type="button" aria-controls="activity">Activity</button>
-      <button type="button" aria-controls="collection">Library</button>
-      <button type="button" aria-controls="friends-card">Friends</button>
-    </nav>
     <div class="seg players" id="players" role="group" aria-label="Player" hidden></div>
     <button class="btn find" id="find" aria-keyshortcuts="Control+K Meta+K /" title="Search everywhere (Ctrl+K)"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9.5 3a6.5 6.5 0 0 1 5.2 10.4l5.4 5.4-1.4 1.4-5.4-5.4A6.5 6.5 0 1 1 9.5 3m0 2a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9Z"/></svg><span>Search</span><kbd>Ctrl K</kbd></button>
     <div class="sync" id="sync"><span class="dot"></span><span>Loading…</span></div>
@@ -1335,17 +1423,29 @@ body:has(#modal[open] .game-detail){overflow:hidden}
     <button class="btn icon-btn" id="look" aria-label="Look and feel" title="Look and feel"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.5,12A1.5,1.5 0 0,1 16,10.5A1.5,1.5 0 0,1 17.5,9A1.5,1.5 0 0,1 19,10.5A1.5,1.5 0 0,1 17.5,12M14.5,8A1.5,1.5 0 0,1 13,6.5A1.5,1.5 0 0,1 14.5,5A1.5,1.5 0 0,1 16,6.5A1.5,1.5 0 0,1 14.5,8M9.5,8A1.5,1.5 0 0,1 8,6.5A1.5,1.5 0 0,1 9.5,5A1.5,1.5 0 0,1 11,6.5A1.5,1.5 0 0,1 9.5,8M6.5,12A1.5,1.5 0 0,1 5,10.5A1.5,1.5 0 0,1 6.5,9A1.5,1.5 0 0,1 8,10.5A1.5,1.5 0 0,1 6.5,12M12,3A9,9 0 0,0 3,12A9,9 0 0,0 12,21A1.5,1.5 0 0,0 13.5,19.5C13.5,19.11 13.35,18.76 13.11,18.5C12.88,18.23 12.73,17.88 12.73,17.5A1.5,1.5 0 0,1 14.23,16H16A5,5 0 0,0 21,11C21,6.58 16.97,3 12,3Z"/></svg></button>
     <button class="btn" id="refresh" title="Sync every account now">Sync now</button>
   </div>
+  <div class="deck">
+    <nav class="jumps">
+      <button type="button" aria-controls="hero">Home</button>
+      <button type="button" aria-controls="collection">Library</button>
+      <button type="button" aria-controls="activity">Insights</button>
+      <button type="button" aria-controls="cabinet">Achievements</button>
+      <button type="button" aria-controls="friends-card">Friends</button>
+    </nav>
+    <select class="btn" id="platform-choice" aria-label="Platform"></select>
+  </div>
+  <button id="season" hidden></button>
   <div class="actions" id="action" hidden></div>
-  <section class="card hero" id="hero"><div class="hero-main"><span class="eyebrow">Loading</span></div></section>
+  <section class="card hero" id="hero" tabindex="-1"><div class="hero-main"><span class="eyebrow">Loading</span></div></section>
   <div id="home" hidden>
     <section id="continue-row">
-      <div class="home-head"><h2>Continue playing</h2>
+      <div class="home-head"><h2>Recently played</h2>
         <button id="rail-back" class="btn rail-step" aria-label="Previous games" aria-controls="continue"></button>
         <button id="rail-next" class="btn rail-step" aria-label="More games" aria-controls="continue"></button>
       </div>
       <div class="home-rail" id="continue"></div>
     </section>
     <div class="home-strip" id="home-strip"></div>
+    <div id="milestones"></div>
     <section id="picks">
       <div class="home-head"><h2>What should I play?</h2>
         <div class="pick-controls">
@@ -1360,12 +1460,13 @@ body:has(#modal[open] .game-detail){overflow:hidden}
           <select class="btn" id="pick-genre" aria-label="Genre preference"></select>
         </div>
       </div>
+      <label id="unknown-option" hidden><input type="checkbox" id="unknown"> Include games without session history</label>
       <div id="pick-results" aria-live="polite"></div>
     </section>
   </div>
 
   <div class="filters" id="activity" tabindex="-1" role="toolbar" aria-label="Filters">
-    <h2>Activity</h2>
+    <h2>Insights</h2>
     <div class="seg" id="f-range" aria-label="Time range">
       <button data-v="7">7D</button><button data-v="30">30D</button><button data-v="90">90D</button><button data-v="365">1Y</button><button data-v="all">All</button>
     </div>
@@ -1377,6 +1478,21 @@ body:has(#modal[open] .game-detail){overflow:hidden}
     </div>
     <span class="note" id="tracking"></span>
   </div>
+  <section id="period" class="card panel">
+    <form id="date-form" class="tools-line">
+      <button type="button" class="btn" id="recap-1">This month</button>
+      <button type="button" class="btn" id="recap-12">This year</button>
+      <label>From <input class="btn" type="date" id="date-start" required></label>
+      <label>To <input class="btn" type="date" id="date-end" required></label>
+      <button class="btn" type="submit">Apply dates</button><span id="date-error" role="alert"></span>
+    </form>
+    <div id="recap" class="tools-line"></div>
+    <details id="timeline"><summary>Gaming timeline</summary>
+      <p class="muted">Tracked sessions and the latest 60 unlocks within this period.</p>
+      <div id="events"></div><button class="btn" id="older">Show more</button>
+    </details>
+  </section>
+  <section id="cabinet" tabindex="-1"></section>
   <div class="sections" id="sections">
   <div class="card kpis" id="kpis" data-section="kpis"></div>
     <section class="card panel" data-section="daily" data-half>
@@ -1425,6 +1541,7 @@ body:has(#modal[open] .game-detail){overflow:hidden}
     <div class="lib-query"><input class="search" id="q" type="search" placeholder="Search games" aria-label="Search games"></div>
     <select class="btn" id="sort" aria-label="Sort library">
       <option value="recent">Recently played</option><option value="hours">Most played</option>
+      <option value="least">Least played</option><option value="oldest">Longest since last played</option>
       <option value="completion">Completion</option><option value="name">Name</option>
     </select>
     <select class="btn" id="show" aria-label="Show games">
@@ -1435,6 +1552,17 @@ body:has(#modal[open] .game-detail){overflow:hidden}
     <select class="btn" id="genre" aria-label="Genre" hidden></select>
     </div>
   </div>
+  <div class="tools-line">
+    <select class="btn" id="shelves" aria-label="Collections"></select>
+    <button class="btn" id="manage"></button>
+    <span id="bulk-output" role="status"></span>
+  </div>
+  <fieldset id="bulk" class="tools-line" hidden>
+    <span id="selected-count"></span><select class="btn" id="bulk-action" aria-label="Action"></select>
+    <input class="search" id="new-name" maxlength="50" placeholder="Collection name" aria-label="Collection name">
+    <button class="btn primary" id="bulk-save">Apply</button>
+    <small class="muted">Collections and pins stay in this browser. Status changes apply to all selected platform copies.</small>
+  </fieldset>
   <div class="library" id="library"></div>
   <div class="more"><button class="btn" id="more" hidden>Show more</button></div>
   </div>
@@ -1492,6 +1620,7 @@ const QP=new URLSearchParams(location.search);
 // Saves a preference on this device; a full or blocked storage never stops the page from doing what was asked.
 function remember(key,value){try{localStorage.setItem(key,value);}catch(e){}}
 const state={player:localStorage.gsPlayer||null,range:QP.get('range')||localStorage.gsRange||'30',platform:localStorage.gsPlatform||'all',est:localStorage.gsEst||'on',top:null,sort:'recent',q:'',show:'played',status:'',genre:'',view:localStorage.gsView==='list'?'list':'grid',shown:0,fq:'',friendsAll:false};
+if(!['7','30','90','365','all'].includes(state.range))state.range='30';
 const D={summary:null,games:[],daily:[],timeline:[],recent:[],sessions:[],friends:[],loadedDays:0};
 
 function h(tag,props,...kids){
@@ -1525,6 +1654,9 @@ const symbols={
   trophy:'M6 3h12v5c0 9-12 9-12 0ZM6 5H2q0 7 6 7m10-7h4q0 7-6 7m-4 3v5m-4 1h8',
   history:'M3 5v5h5M3 10a9 9 0 1 1 1 7M12 7v5l3 2',
   star:'M12 2l3 6.5 7 .9-5 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5-5 7-.9Z',
+  house:'M3 10l9-7 9 7v11h-6v-7H9v7H3Z',
+  trend:'M3 3v18h18M6 15l5-6 4 3 6-8',
+  people:'M15 21v-2a6 6 0 0 0-12 0v2M13 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M17 4a4 4 0 0 1 0 7m1 3q4 1 4 7',
   arrow:'M4 12h16m-6-6 6 6-6 6',
 };
 function symbol(name){
@@ -1641,6 +1773,7 @@ function applyLook(L){
   // Show personal records after the trend charts, with the same visibility as Totals.
   $('#highlights').style.order=String(L.order.indexOf('achievements'));
   $('#highlights').toggleAttribute('data-off',L.off.includes('kpis'));
+  if(D.summary)syncViews();
   // Charts size to their box: redraw when the layout changes their width.
   const layout=L.order.join()+'|'+L.off.join()+'|'+L.density;
   if(layout!==lastLayout){lastLayout=layout;if(D.summary){renderDaily();renderAch();renderHeat();}}
@@ -1801,6 +1934,7 @@ function hideTip(){tip.hidePopover();tip.classList.remove('on');tip.setAttribute
 
 /* ---------- derived data ---------- */
 function rangeStart(){
+  if(interval)return interval.start;
   if(state.range!=='all')return addDays(today(),-(+state.range-1));
   const fr=D.daily.find(r=>pOk(r.platform)&&eOk(r));const first=fr?fr.day:null;const t=D.summary&&D.summary.tracking_since;
   let s=first?parseDay(first):t?new Date(t*1000):addDays(today(),-29);s.setHours(0,0,0,0);
@@ -1808,7 +1942,7 @@ function rangeStart(){
 }
 const pOk=p=>state.platform==='all'||state.platform===p;
 const eOk=r=>state.est==='on'||!r.est;
-function dailyRows(start){const k=dkey(start);return D.daily.filter(r=>r.day>=k&&pOk(r.platform)&&eOk(r));}
+function dailyRows(start){const k=dkey(start),end=dkey(rangeEnd());return D.daily.filter(r=>r.day>=k&&r.day<=end&&pOk(r.platform)&&eOk(r));}
 function hatch(id,color){return S('pattern',{id,patternUnits:'userSpaceOnUse',width:6,height:6,patternTransform:'rotate(45)'},
   S('rect',{width:6,height:6,fill:color,'fill-opacity':.28}),S('line',{x1:1.5,y1:0,x2:1.5,y2:6,stroke:color,'stroke-width':2.2}));}
 function gameKey(g){return norm(g.name)||g.platform+':'+g.id;}
@@ -1858,7 +1992,9 @@ function renderHero(){
     return;
   }
   el.classList.add('hero');el.classList.remove('setup');
-  const live=(s.live||[])[0];const g0=live||s.last;
+  const live=(s.live||[]).find(x=>pOk(x.platform));
+  const last=D.games.filter(g=>pOk(g.platform)&&g.last_played).sort((a,b)=>b.last_played-a.last_played)[0];
+  const g0=live||(state.platform==='all'?s.last:last&&{...last,game_id:last.id});
   const game=g0&&D.games.find(g=>g.platform===g0.platform&&g.id===g0.game_id);
   const amb=$('#ambient');const follow=shown.bg==='ambient';
   if(hasImg(game,'hero')){const u=`url(${JSON.stringify(game.hero[0])})`;
@@ -1926,14 +2062,15 @@ function renderKpis(){
   const replayMins=rows.filter(r=>r.kind==='month').reduce((a,r)=>a+r.minutes,0);
   const perDay=new Map();for(const r of rows)if(!r.est)perDay.set(r.day,(perDay.get(r.day)||0)+r.minutes);
   const daysPlayed=[...perDay.values()].filter(m=>m>=5).length;
-  let streak=0;{let d=today();if(!(perDay.get(dkey(d))>=5))d=addDays(d,-1);const all=new Map();
+  let streak=0;{let d=rangeEnd();if(!(perDay.get(dkey(d))>=5))d=addDays(d,-1);const all=new Map();
     for(const r of D.daily)if(pOk(r.platform)&&!r.est)all.set(r.day,(all.get(r.day)||0)+r.minutes);
     while((all.get(dkey(d))||0)>=5){streak++;d=addDays(d,-1);}}
-  const ach=D.timeline.filter(r=>r.day>=sk&&pOk(r.platform)).reduce((a,r)=>a+r.count,0);
+  const ek=dkey(rangeEnd());
+  const ach=D.timeline.filter(r=>r.day>=sk&&r.day<=ek&&pOk(r.platform)).reduce((a,r)=>a+r.count,0);
   const games=new Set(rows.map(r=>r.platform+r.id)).size;
   const life=D.games.filter(g=>pOk(g.platform)).reduce((a,g)=>a+(g.minutes||0),0);
   const xp=D.summary.profiles.xbox,ps=D.summary.profiles.psn;
-  const rl=state.range==='all'?tx('all recorded history'):tx('last {n} days',{n:state.range});
+  const rl=rangeLabel();
   const tiles=[
     [tx('Play time'),fmtH(mins),[rl,replayMins>=6?tx('{time} Steam Replay',{time:fmtH(replayMins)}):'',estMins>=6?tx('~{time} estimated',{time:fmtH(estMins)}):''].filter(Boolean).join(' · ')],
     [tx('Days played'),String(daysPlayed),(streak?tx('{n}-day streak',{n:streak}):tx('no current streak'))+tx(' · tracked days')],
@@ -2001,9 +2138,20 @@ function wirePlot(plot,draw){
   let level=0,drag=null;
   const slider=h('input',{type:'range',class:'timeline',min:0,max:1000,hidden:true,'aria-label':tx('Pan chart')});
   frame.after(slider);
+  const caption=h('span',{class:'window-label'});
+  head.firstElementChild.append(caption);
   function syncPan(){
     const extent=frame.scrollWidth-frame.clientWidth;
     slider.hidden=extent<=1;
+    if(plotView.contains(plot)){
+      const calendar=plot.contains($('#heat')),mini=plot.querySelector('[data-first-day]');
+      const start=mini?parseDay(mini.dataset.firstDay):calendar?addDays(today(),-364-((today().getDay()+6)%7)):
+        plot.contains($('#achchart'))&&state.range==='all'?parseDay(D.timeline.find(r=>pOk(r.platform)).day):rangeStart();
+      const end=mini||calendar?today():rangeEnd();
+      const days=Math.round((end-start)/864e5),scale=days/Math.max(1,frame.scrollWidth);
+      caption.textContent=mini||plot.querySelector('#daily,#heat,#achchart')?
+        spanLabel(addDays(start,Math.round(frame.scrollLeft*scale)),addDays(start,Math.round((frame.scrollLeft+frame.clientWidth)*scale))):spanLabel(start,end);
+    }else caption.textContent='';
     frame.toggleAttribute('data-pan',!slider.hidden);
     slider.style.setProperty('--thumb',Math.max(28,frame.clientWidth**2/Math.max(1,frame.scrollWidth))+'px');
     slider.value=String(Math.round(1000*frame.scrollLeft/Math.max(1,extent)));
@@ -2025,7 +2173,7 @@ function wirePlot(plot,draw){
     plotView.setAttribute('aria-label',title);
     plotView.append(plot);
     plotView.showModal();
-    icon('collapse',tx('Collapse chart'));
+    icon('collapse',tx('Collapse chart'));expand.append(tx('Close'));
     draw();restore();expand.focus({preventScroll:true});
     plotView.onclose=()=>{
       hideTip();plotView.onclose=null;
@@ -2118,7 +2266,7 @@ function legend(el,items,shape){el.replaceChildren(...items.map(([n,c])=>h('span
 function platformsShown(){return state.platform==='all'?PLATS.filter(hasP):[state.platform];}
 function renderDaily(){
   const box=$('#daily');box.replaceChildren();
-  const start=rangeStart(),end=today();const nDays=Math.round((end-start)/864e5)+1;
+  const start=rangeStart(),end=rangeEnd();const nDays=Math.round((end-start)/864e5)+1;
   const mode=nDays>400?'month':nDays>100?'week':'day';
   const buckets=[];const idx=new Map();
   for(let d=new Date(start);d<=end;d=addDays(d,1)){
@@ -2129,7 +2277,7 @@ function renderDaily(){
     if(!idx.has(key)){idx.set(key,buckets.length);buckets.push({key,label,...Object.fromEntries(PLATS.flatMap(p=>[[p,0],[p+'E',0]])),games:new Map(),first:dkey(d)});}
     idx.set(dkey(d),idx.get(key));
   }
-  for(const r of dailyRows(start)){const i=idx.get(r.day);if(i==null)continue;const b=buckets[i];b[r.platform]+=r.minutes;
+  for(const r of dailyRows(start)){const b=buckets[idx.get(r.day)];b[r.platform]+=r.minutes;
     if(r.kind==='month'){b.replay=(b.replay||0)+r.minutes;if(mode!=='month')b[r.platform+'E']+=r.minutes;}else if(r.est)b[r.platform+'E']+=r.minutes;
     if(r.src)b.imported=(b.imported||0)+r.minutes;
     const nm=r.name||tx('Unknown');b.games.set(nm,(b.games.get(nm)||0)+r.minutes);}
@@ -2179,7 +2327,7 @@ function renderAch(){
   legend($('#ach-legend'),ps.map(p=>[PL[p],C[p]]),'ln');
   box.closest('.plot').querySelector('.plot-tools').hidden=!tl.length;
   if(!tl.length){box.append(h('div',{class:'empty',text:tx('Achievements appear once Steam and Xbox finish their first achievement sync.')}));$('#ach-table').replaceChildren();return;}
-  let start=state.range==='all'?parseDay(tl[0].day):rangeStart();const end=today();
+  let start=state.range==='all'?parseDay(tl[0].day):rangeStart();const end=rangeEnd();
   const sk=dkey(start);const days=[];for(let d=new Date(start);d<=end;d=addDays(d,1))days.push(dkey(d));
   const step=days.length>800?7:1;const pts=days.filter((_,i)=>i%step===0||i===days.length-1);
   const series={};for(const p of ps){let cum=tl.filter(r=>r.platform===p&&r.day<sk).reduce((a,r)=>a+r.count,0);
@@ -2250,10 +2398,10 @@ function renderHeat(){
 function renderTod(){
   const box=$('#tod');box.replaceChildren();const start=rangeStart().getTime()/1000;
   const grid=Array.from({length:7},()=>new Array(24).fill(0));let total=0;
-  for(const s of D.sessions){if(!pOk(s.platform))continue;let t=Math.max(s.start,start);const end=s.end;
+  for(const s of D.sessions){if(!pOk(s.platform))continue;let t=Math.max(s.start,start);const end=Math.min(s.end,addDays(rangeEnd(),1)/1000);
     while(t<end){const d=new Date(t*1000);const hourEnd=new Date(d);hourEnd.setMinutes(60,0,0);const seg=Math.min(end,hourEnd.getTime()/1000);
       const m=(seg-t)/60;grid[(d.getDay()+6)%7][d.getHours()]+=m;total+=m;t=seg;}}
-  $('#tod-sub').textContent=state.range==='all'?tx('tracked sessions, all time'):tx('tracked sessions, last {n} days',{n:state.range});
+  $('#tod-sub').textContent=interval?rangeLabel():state.range==='all'?tx('tracked sessions, all time'):tx('tracked sessions, last {n} days',{n:state.range});
   box.closest('.plot').querySelector('.plot-tools').hidden=total<1;
   if(total<1){box.append(h('div',{class:'empty',text:tx('Hour-by-hour patterns come from tracked sessions, which started on {date}.',{date:D.summary.tracking_since?new Date(D.summary.tracking_since*1000).toLocaleDateString(LOC,{month:'short',day:'numeric'}):tx('the first sync')})}));$('#tod-legend').replaceChildren();return;}
   const max=Math.max(...grid.flat());const bins=[0,max*.15,max*.35,max*.6,max*.85];const bin=m=>{let b=0;for(let i=0;i<bins.length;i++)if(m>bins[i])b=i+1;return b;};
@@ -2660,7 +2808,7 @@ function renderTop(){
     for(const r of rows){const g=D.games.find(x=>x.platform===r.platform&&x.id===r.id)||{platform:r.platform,id:r.id,name:r.name||tx('Unknown game')};
       const k=gameKey(g);const e=m.get(k)||{name:g.name,items:new Map(),...Object.fromEntries(PLATS.map(p=>[p,0]))};e[r.platform]+=r.minutes;e.items.set(g.platform+g.id,g);m.set(k,e);}
     list=[...m.values()].map(e=>({...e,items:[...e.items.values()]}));
-    $('#top-sub').textContent=(state.range==='all'?tx('all recorded history'):tx('last {n} days',{n:state.range}))+(state.est==='on'&&rows.some(r=>r.est)?tx(', incl. estimates'):'');
+    $('#top-sub').textContent=(rangeLabel())+(state.est==='on'&&rows.some(r=>r.est)?tx(', incl. estimates'):'');
   }else{list=mergedGames().map(e=>({name:e.name,items:e.items,...Object.fromEntries(PLATS.map(p=>[p,e.items.filter(i=>i.platform===p).reduce((a,i)=>a+(i.minutes||0),0)]))}));
     $('#top-sub').textContent=tx('all-time totals');}
   list=list.filter(e=>ptot(e)>0).sort((a,b)=>ptot(b)-ptot(a)).slice(0,8);
@@ -2794,6 +2942,7 @@ function renderHome(){
   const home=$('#home'),all=mergedGames();
   home.hidden=!all.length;
   if(home.hidden)return;
+  $('#milestones').replaceChildren(...recordsCard().flatMap(card=>[...card.querySelectorAll('.chips')]));
   const games=all.filter(e=>!['dropped','wishlist'].includes(e.status));
   const recent=games.filter(e=>e.last&&!['beaten','completed'].includes(e.status))
     .sort((a,b)=>b.last-a.last).slice(0,12);
@@ -2803,9 +2952,15 @@ function renderHome(){
     const wide=e.items.find(g=>hasImg(g,'hero'));
     const art=cover(wide?{cover:wide.hero.concat(e.primary.cover??[])}:e.primary,e.name);
     art.setAttribute('aria-hidden','true');
-    const platform=e.items.find(g=>g.last_played===e.last).platform;
-    return h('button',{class:'home-game',onclick:homeGame(e,recent,i,e.items.findIndex(g=>g.last_played===e.last))},art,
-      h('b',{text:e.name}),h('small',{},h('i',{style:{background:C[platform]}}),PL[platform]+' · '+ago(e.last)));
+    const g=e.items.find(g=>g.last_played===e.last),platform=g.platform,link=playLink(g);
+    const session=D.sessions.findLast(s=>s.platform===platform&&s.game_id===g.id);
+    if(link){
+      link.setAttribute('aria-label',link.textContent+' · '+e.name);
+      link.replaceChildren(symbol('play'));
+    }
+    return h('div',{class:'sleeve'},h('button',{class:'home-game',onclick:homeGame(e,recent,i,e.items.indexOf(g))},art,
+      h('b',{text:e.name}),h('small',{},h('i',{style:{background:C[platform]}}),PL[platform]+' · '+ago(e.last),
+        session?' · '+fmtDur((session.end-session.start)/60):'')),link);
   }));
   railState();
   const signals=$('#home-strip');
@@ -2826,7 +2981,8 @@ function renderHome(){
   menu.replaceChildren(h('option',{value:'',text:tx('Any genre')}),...genres.map(x=>h('option',{text:x})));
   menu.value=genres.includes(selected)?selected:'';
   menu.hidden=!genres.length;
-  const draw=()=>renderPicks(games);
+  const draw=()=>renderPicks(games,new Set(recent.slice(0,5)));
+  $('#unknown').onchange=draw;
   for(const select of document.querySelectorAll('.pick-controls select'))select.onchange=draw;
   draw();
 }
@@ -2844,7 +3000,8 @@ for(const [id,dir] of [['back',-1],['next',1]]){
 }
 
 // Choose by actual session length, never by estimated hours or a guessed time to beat.
-function renderPicks(games){
+function renderPicks(games,recent){
+  let next=Infinity;
   const limit=Number($('#pick-time').value),mood=$('#pick-mood').value,genre=$('#pick-genre').value;
   const samples=new Map(),affinity=new Map();
   for(const s of D.sessions){
@@ -2862,29 +3019,42 @@ function renderPicks(games){
     const minutes=e.items.flatMap(g=>samples.get(g.platform+'/'+g.id)||[]).sort((a,b)=>a-b);
     const mid=Math.floor(minutes.length/2);
     const typical=minutes.length?Math.ceil((minutes[mid]+minutes[Math.floor((minutes.length-1)/2)])/2):0;
-    if(limit&&typical>limit)continue;
+    if(limit&&typical>limit){next=Math.min(next,typical);continue;}
+    if(limit&&!typical&&!$('#unknown').checked)continue;
     const favourite=e.genres.slice().sort((a,b)=>affinity.get(b)-affinity.get(a))[0];
     const genreTime=favourite?affinity.get(favourite)-e.minutes:0;
     const days=Math.floor((D.summary.now-e.last)/86400);
     const revisit=e.last&&days>=7;
-    const reason=mood==='finish'?tn(e.tot-e.unl,'{n} achievement left','{n} achievements left'):
+    const chase=mood==='finish'||(!mood&&!limit&&SHOW.nearly(e));
+    const reason=chase?tn(e.tot-e.unl,'{n} achievement left','{n} achievements left'):
       limit?typical?tx('Typical session · {time}',{time:fmtDur(typical)}):tx('No session history'):
       e.status==='backlog'?tx('In your backlog'):fresh?tx('Never played'):
       revisit?tx('Back after {days} days',{days}):genreTime?tx('You play {genre}',{genre:favourite}):tx('{time} total',{time:fmtH(e.minutes)});
-    const score=(limit&&typical?100:0)+(e.status==='backlog'?8:fresh?4:0)+(e.status==='playing'?5:0)
+    const score=(limit&&typical?100:0)+(chase?7:0)+(e.status==='backlog'?8:fresh?4:0)+(e.status==='playing'?5:0)
       +(revisit?4:0)+Math.log1p(genreTime)+Math.log1p(e.minutes)/3;
-    ranked.push({e,score,reason,typical});
+    ranked.push({e,score:score-(recent.has(e)?25:0),reason,typical,count:minutes.length,kind:chase?1:fresh?2:revisit?3:4});
   }
-  const best=ranked.sort((a,b)=>b.score-a.score).slice(0,3),list=best.map(r=>r.e);
+  const best=[],kinds=new Set();
+  ranked.sort((a,b)=>b.score-a.score);
+  for(let i=0;i<3&&ranked.length;i++){
+    const index=ranked.findIndex(r=>!kinds.has(r.kind)&&r.score>=ranked[0].score-20);
+    const [pick]=ranked.splice(Math.max(0,index),1);
+    best.push(pick);kinds.add(pick.kind);
+  }
+  const list=best.map(r=>r.e);
+  $('#unknown-option').hidden=!limit;
   const result=$('#pick-results');
-  result.replaceChildren(...best.map(({e,reason,typical},i)=>{
+  result.replaceChildren(...best.map(({e,reason,typical,count},i)=>{
     const art=cover(e.primary,e.name);
     art.setAttribute('aria-hidden','true');
     const detail=limit&&mood==='finish'?typical?fmtDur(typical):tx('No session history'):e.genres.join(' · ');
     return h('button',{class:'pick-game',onclick:homeGame(e,list,i)},art,
       h('span',{class:'home-copy'},h('b',{text:e.name}),
-        h('small',{text:[PL[e.primary.platform],detail].filter(Boolean).join(' · ')}),h('small',{text:reason})),symbol('next'));
+        h('small',{text:[PL[e.primary.platform],detail].filter(Boolean).join(' · ')}),h('small',{text:reason+(limit&&count?' · '+tn(count,'{n} session','{n} sessions'):'')})),symbol('next'));
   }));
+  const longer=[...$('#pick-time').options].find(o=>+o.value>=next);
+  if(!best.length&&longer)result.append(h('button',{class:'btn',text:tx('Try {time}',{time:longer.textContent}),
+    onclick:()=>{$('#pick-time').value=longer.value;renderPicks(games,recent);}}));
   if(!best.length)result.append(h('div',{class:'empty',text:tx('No matches. Try a different mood, time or genre.')}));
 }
 
@@ -2914,14 +3084,17 @@ function renderLibrary(){
   const genres=[...new Set(all.flatMap(e=>e.genres))].sort((a,b)=>a.localeCompare(b));const gsel=$('#genre');
   if(state.genre&&!genres.includes(state.genre))state.genre='';
   gsel.replaceChildren(h('option',{value:'',text:tx('Any genre')}),...genres.map(x=>h('option',{value:x,text:x})));gsel.value=state.genre;gsel.hidden=!genres.length;
+  shelfControls();
   let list=all.filter(SHOW[state.show]);
+  if(books.current)list=list.filter(e=>books.lists.get(books.current).includes(e.key));
   // Each platform has its own status: a game matches when any of them does (and has no status when none has one).
   if(state.status)list=list.filter(e=>state.status==='none'?!e.statuses.length:e.statuses.includes(state.status));
   if(state.genre)list=list.filter(e=>e.genres.includes(state.genre));
   if(state.q){const q=norm(state.q);list=list.filter(e=>e.key.includes(q));}
-  const sorts={recent:(a,b)=>b.last-a.last||b.minutes-a.minutes,hours:(a,b)=>b.minutes-a.minutes,
+  const sorts={least:(a,b)=>a.minutes-b.minutes,oldest:(a,b)=>a.last-b.last,recent:(a,b)=>b.last-a.last||b.minutes-a.minutes,hours:(a,b)=>b.minutes-a.minutes,
     completion:(a,b)=>((b.tot?b.unl/b.tot:-1)-(a.tot?a.unl/a.tot:-1))||b.minutes-a.minutes,name:(a,b)=>a.name.localeCompare(b.name)};
-  list.sort(sorts[state.sort]);
+  const pinned=new Set(books.lists.get('pin'));
+  list.sort((a,b)=>Number(pinned.has(b.key))-Number(pinned.has(a.key))||sorts[state.sort](a,b));
   $('#lib-count').textContent=list.length!==total?tx('{n} of {of}',{n:list.length,of:total}):String(list.length);
   for(const b of $('#view').children)b.setAttribute('aria-pressed',String(b.dataset.v===state.view));
   const el=$('#library');el.classList.toggle('as-list',state.view==='list');
@@ -2937,7 +3110,8 @@ function moreLibrary(n=LIB_CHUNK){
   const more=$('#more');$('#library').append(...next.map(libItem));more.hidden=state.shown>=libList.length;
   if(!more.hidden){libIO.unobserve(more);libIO.observe(more);} // look again: still near the end loads the next games too
 }
-function clearLibrary(){
+function clearLibrary(clear=true){
+  if(clear)books.current='';
   Object.assign(state,{show:'all',status:'',genre:'',q:'',shown:0});
   $('#show').value='all';$('#status').value='';$('#q').value='';renderLibrary();
 }
@@ -2961,7 +3135,16 @@ function libItem(e){
       h('span',{class:'h'},symbol('clock'),hours),e.tot?h('span',{class:'earned',title:total},symbol('trophy'),e.unl+'/'+e.tot):null),progress));
     t.append(cv,badges,title,h('div',{class:'lp',text:[st,completion,last].filter(Boolean).join(' · ')}));
   }
-  t.onclick=()=>openGame(e.items,0,false,libList.indexOf(e));return t;
+  if(books.lists.get('star').includes(e.key))title.prepend('★ ');
+  if(books.lists.get('pin').includes(e.key))title.prepend('◆ ');
+  if(editing){
+    t.setAttribute('aria-pressed',String(selected.has(e.key)));
+    t.onclick=()=>{
+      if(selected.has(e.key))selected.delete(e.key);else selected.add(e.key);
+      t.setAttribute('aria-pressed',String(selected.has(e.key)));updateActions();
+    };
+  }else t.onclick=()=>openGame(e.items,0,false,libList.indexOf(e));
+  return t;
 }
 /* ---------- addresses ---------- */
 // A game's details live at <panel>/game/<platform>/<id>, so the back button and shared links work. Home Assistant
@@ -3034,7 +3217,7 @@ function activityImport(){
         }
       }
       if(!rows.length){out.textContent=tx('No finished game sessions in that file');return;}
-      const r=await ws('import_game_activity',{rows});
+      const r=await previewSessions('import_game_activity',{rows},out);if(!r)return;
       out.textContent=tx('Added {added} · Already tracked {tracked} · Outside library {unknown}',{added:r.added,tracked:r.overlapping,unknown:r.not_in_library});
       if(r.added)load();
     }catch(e){out.textContent=tx('Import failed: {error}',{error:e.message});}
@@ -3053,7 +3236,7 @@ function historyImport(){
     if(f.size>IMPORT_MAX){out.textContent=tx('That file is too large: 3 MB at most.');return;}
     out.textContent=tx('Importing {file}…',{file:f.name});
     try{
-      const r=await ws('import_steam_log',{text:await f.text(),time_zone:Intl.DateTimeFormat().resolvedOptions().timeZone});
+      const r=await previewSessions('import_steam_log',{text:await f.text(),time_zone:Intl.DateTimeFormat().resolvedOptions().timeZone},out);if(!r)return;
       const parts=[];
       if(r.overlapping)parts.push(tn(r.overlapping,'{n} session already tracked','{n} sessions already tracked'));
       if(r.not_in_library)parts.push(tn(r.not_in_library,'{n} session of tools or games not in your library','{n} sessions of tools or games not in your library'));
@@ -3209,6 +3392,7 @@ function restoreParts(x){
   for(const t of RESTORE_TABLES){
     let rows=[],size=0;
     for(const r of x[t]||[]){
+      if(typeof r?.game_id!=='string'||typeof r.platform!=='string')throw new Error();
       const n=JSON.stringify(r).length+1;
       if(rows.length&&(size+n>RESTORE_PART_BYTES||rows.length>=RESTORE_PART_ROWS)){parts.push({[t]:rows});rows=[];size=0;}
       rows.push(r);size+=n;
@@ -3225,7 +3409,12 @@ function restoreSection(){
     let x;
     try{x=JSON.parse(await f.text());}catch(e){x=null;}
     if(!x||x.format!=='gameledger'||x.version!==1){out.textContent=tx('That is not a GameLedger export (JSON).');return;}
-    const parts=restoreParts(x);const total={games:0,days:0,sessions:0,achievements:0,notes:0,skipped:0};
+    let parts;
+    try{parts=restoreParts(x);}
+    catch(e){out.textContent=tx('That is not a GameLedger export (JSON).');return;}
+    if(!parts.length){out.textContent=tx('Nothing new to add')+'.';return;}
+    if(!await confirmImport(out,restorePreview(parts)))return;
+    const total={games:0,days:0,sessions:0,achievements:0,notes:0,skipped:0};
     try{
       for(let i=0;i<parts.length;i++){
         out.textContent=tx('Importing {file}… {pct}%',{file:f.name,pct:Math.round(i/parts.length*100)});
@@ -3283,14 +3472,16 @@ function openSettings(){
     h('div',{class:'m-body'},
       h('section',{},h('h4',{text:tx('Accounts')}),accounts,status,
         h('p',{class:'muted look-note',text:tx("Pictures show on this page and the dashboard cards. Epic Games has no picture of its own: use another account's or upload one.")})),
+      h('section',{},h('h4',{text:tx('Accounts and sign-ins')}),
+        h('p',{class:'muted look-note'},tx('Add or remove accounts and sign in again from '),
+          h('a',{href:'/config/integrations/integration/game_ledger',text:tx('Settings → Devices & services → GameLedger')}),'.')),
+      layoutToggle(),
+      h('h3',{text:tx('History and data')}),
       historyImport(),
       HASS.user?.is_admin&&D.summary?.playnite?activityImport():null,
       exportSection(),
       restoreSection(),
-      optionsSection(),
-      h('section',{},h('h4',{text:tx('Accounts and sign-ins')}),
-        h('p',{class:'muted look-note'},tx('Add or remove accounts and sign in again from '),
-          h('a',{href:'/config/integrations/integration/game_ledger',text:tx('Settings → Devices & services → GameLedger')}),'.'))),
+      optionsSection()),
     h('div',{class:'look-foot'},h('span',{class:'grow'}),h('button',{class:'btn primary',text:tx('Done'),onclick:close}))));
   dlg.onclose=null;dlg.showModal();
 }
@@ -3367,12 +3558,12 @@ function streaks(days){
   return {best,current:prev&&Math.round((today()-prev)/864e5)<=1?run:0};
 }
 // One game on several platforms: the time on each as one bar, and a button per platform that opens its details.
-function splitRow(items,active,pick){
+function splitRow(items){
   const total=items.reduce((t,i)=>t+(i.minutes||0),0);
   const bar=total?h('div',{class:'split-bar',role:'img','aria-label':items.map(i=>`${PL[i.platform]} ${fmtH(i.minutes)}`).join(', ')},
     ...items.filter(i=>i.minutes>0).map(i=>h('div',{style:{flexGrow:String(i.minutes),background:C[i.platform]}}))):null;
-  return h('section',{class:'split'},h('h4',{text:tx('On {n} platforms · {time} in all',{n:items.length,time:fmtH(total)})}),bar,
-    h('div',{class:'split-items',role:'group','aria-label':tx('Platform')},...items.map((it,i)=>h('button',{class:'split-item','aria-pressed':String(i===active),onclick:()=>pick(i)},
+  return h('details',{class:'split'},h('summary',{text:tx('On {n} platforms · {time} in all',{n:items.length,time:fmtH(total)})}),bar,
+    h('div',{class:'split-items',role:'group','aria-label':tx('Platform')},...items.map(it=>h('span',{class:'split-item'},
       h('i',{class:'sw',style:{background:C[it.platform]}}),h('b',{text:PL[it.platform]}),
       h('span',{class:'muted',text:[fmtH(it.minutes)+(total?` (${Math.round((it.minutes||0)/total*100)}%)`:''),
         it.ach_total?`${it.ach_unlocked||0}/${it.ach_total} ${achLower(it.platform)}`:''].filter(Boolean).join(' · ')})))));
@@ -3417,7 +3608,7 @@ async function openGame(selection,start=0,fromRoute=false,index=-1,library=libLi
     }
     return requests.get(key);
   }
-  const pick=(i,selector='.split-item')=>{active=i;refocus=selector;render();};
+  const pick=(i,selector)=>{active=i;refocus=selector;render();};
   const render=async()=>{
     const g=items[active];let det;const key='game:'+g.platform+'/'+g.id;
     const wasGame=dlg.open&&dlg.dataset.k.startsWith('game:');dlg.dataset.k=key;
@@ -3451,7 +3642,7 @@ async function openGame(selection,start=0,fromRoute=false,index=-1,library=libLi
     const notes=yourNotes(G,det.notes);notes.tabIndex=-1;
     const columns=h('div',{class:'game-columns'},notes);
     const body=h('div',{class:'m-body'},stats,
-      items.length>1?splitRow(items,active,pick):null,columns,about);
+      items.length>1?splitRow(items):null,columns,about);
     const friends=det.friends||[];let cmp=null;
     const drawAch=()=>{
       achBox.replaceChildren();if(!det.achievements.length)return;
@@ -3491,7 +3682,7 @@ async function openGame(selection,start=0,fromRoute=false,index=-1,library=libLi
       const sort=rated?h('button',{class:'btn','aria-pressed':String(view.rarest),text:tx('Rarest first'),onclick:()=>{view.rarest=!view.rarest;drawAch();}}):null;
       let shown=all.filter(keep[view.filter]);
       if(view.rarest)shown=[...shown].sort((a,b)=>(a.rarity??101)-(b.rarity??101)); // unrated last
-      achBox.append(h('div',{class:'ach-tools'},seg,sort),h('div',{class:'ach-list'},...shown.map(card)));
+      achBox.append(h('div',{class:'ach-tools'},seg,sort),h('div',{class:'ach-list'},...shown.map(a=>goalCard(a,G))));
       if(!shown.length)achBox.append(h('p',{class:'muted',text:tx('None.')}));
     };
     const view={filter:'all',rarest:false};
@@ -3650,6 +3841,7 @@ function miniBars(daily,platform){
   daily=daily.filter(eOk);
   const box=h('div',{class:'chart'});const W=900,H=90,end=today();
   const first=parseDay(daily[0].day);let start=addDays(end,-29);if(first<start)start=first;
+  box.dataset.firstDay=dkey(start);
   const span=Math.round((end-start)/864e5)+1;const mode=span>1500?'month':span>200?'week':'day';
   const keyOf=d=>mode==='day'?dkey(d):mode==='week'?dkey(addDays(d,-((d.getDay()+6)%7))):d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
   const bks=[];const bi=new Map();for(let d=new Date(start);d<=end;d=addDays(d,1)){const k=keyOf(d);if(!bi.has(k)){bi.set(k,bks.length);bks.push({k,first:dkey(d),m:0,e:0});}}
@@ -3671,24 +3863,300 @@ function miniBars(daily,platform){
   box.append(svg,period);return box;
 }
 
-/* ---------- wiring ---------- */
-for(const button of document.querySelectorAll('.jumps button')){
+const wrap=$('.wrap'),platformChoice=$('#platform-choice');
+let continuous=localStorage.glOverview==='1';
+function showView(id){
+  wrap.dataset.view=continuous?'overview':id;
+  for(const b of $('.jumps').children){
+    if(wrap.dataset.view===b.getAttribute('aria-controls'))b.setAttribute('aria-current','page');
+    else b.removeAttribute('aria-current');
+  }
+}
+for(const [i,button] of [...$('.jumps').children].entries()){
+  const id=button.getAttribute('aria-controls');
+  button.prepend(symbol(['house','grid','trend','trophy','people'][i]));
   button.onclick=()=>{
-    const target=document.getElementById(button.getAttribute('aria-controls'));
+    showView(id);
+    const target=document.getElementById(id);
+    if(id==='activity'&&D.summary){renderDaily();renderAch();renderHeat();}
     target.focus({preventScroll:true});
-    target.scrollIntoView({block:'start'});
+    (continuous?target:wrap).scrollIntoView({block:'start'});
   };
 }
+showView('hero');
+platformChoice.onchange=()=>$('#f-platform button[data-v="'+platformChoice.value+'"]').click();
+function syncViews(){
+  platformChoice.replaceChildren(...[...$('#f-platform').children].filter(b=>!b.hidden).map(b=>
+    h('option',{value:b.dataset.v,text:b.dataset.v==='all'?tx('All platforms'):b.textContent})));
+  platformChoice.value=state.platform;
+  const target=document.getElementById(wrap.dataset.view);
+  if(target&&(target.hidden||target.hasAttribute('data-off')))showView($('#hero').hasAttribute('data-off')?'activity':'hero');
+}
+function layoutToggle(){
+  const check=h('input',{type:'checkbox',checked:continuous,onchange:()=>{
+    continuous=check.checked;remember('glOverview',continuous?'1':'0');showView('hero');syncViews();
+  }});
+  return h('label',{class:'tools-line'},check,tx('Show all sections on one page'));
+}
+const season=$('#season'),now=new Date(),month=now.getMonth();
+season.hidden=month>0&&month<10;
+const seasonYear=now.getFullYear()-Number(month===0);
+season.textContent=tx('Wrapped')+' '+seasonYear+'   ↗';
+season.onclick=()=>openWrapped(seasonYear);
+
+/* Personal shelves belong to the signed-in viewer and the selected player. */
+let prefKey,books,editing=false;
+const selected=new Set(),collection=$('#shelves'),action=$('#bulk-action'),newName=$('#new-name');
+const defaults={sort:'recent',show:'played',q:'',status:'',genre:''};
+function restorePrefs(){
+  const key=JSON.stringify(['glLibrary',HASS.user?.id,D.summary.player]);
+  if(key===prefKey)return;
+  prefKey=key;selected.clear();editing=false;newName.value='';action.value='star';$('#bulk-output').textContent='';
+  let saved;
+  try{saved=JSON.parse(localStorage.getItem(key));}catch(e){}
+  books={lists:new Map([['star',[]],['pin',[]]]),goals:[],current:''};
+  if(Array.isArray(saved?.lists))for(const row of saved.lists){
+    if(Array.isArray(row)&&typeof row[0]==='string'&&Array.isArray(row[1]))books.lists.set(row[0],row[1]);
+  }
+  if(Array.isArray(saved?.goals))books.goals=saved.goals.filter(a=>a&&typeof a.name==='string');
+  if(books.lists.has(saved?.current))books.current=saved.current;
+  for(const [k,v] of Object.entries(defaults)){
+    const el=$('#'+k);
+    state[k]=typeof saved?.[k]==='string'?saved[k]:v;
+    if(k==='genre')continue;
+    el.value=state[k];
+    if(el.selectedIndex===-1)el.value=state[k]=v;
+  }
+  state.shown=0;
+}
+function savePrefs(){
+  if(HASS.user?.id==='demo')return;
+  const filters=Object.fromEntries(Object.keys(defaults).map(k=>[k,state[k]]));
+  remember(prefKey,JSON.stringify({...filters,...books,lists:[...books.lists]}));
+}
+function updateActions(){
+  $('#bulk-save').disabled=!selected.size||(action.value==='new'&&!newName.value.trim());
+  $('#selected-count').textContent=tx('{n} selected',{n:selected.size});
+  newName.hidden=action.value!=='new';
+}
+function shelfControls(){
+  const names=[...books.lists.keys()];
+  const label=k=>k==='star'?tx('Favorites'):k==='pin'?tx('Pinned'):k.slice(1);
+  const opt=(value,text)=>h('option',{value,text});
+  collection.replaceChildren(opt('',tx('All collections')),...names.map(k=>opt(k,label(k))));
+  collection.value=books.current;
+  const was=action.value;
+  action.replaceChildren(...names.map(k=>opt(k,tx('Add to {name}',{name:label(k)}))),opt('new',tx('New collection')),
+    ...names.map(k=>opt('-'+k,tx('Remove from {name}',{name:label(k)}))),
+    ...Object.entries(STATUS_LABEL).map(([k,t])=>opt('='+k,tx('Status')+' · '+tx(t))));
+  action.value=was||'star';
+  if(!action.value)action.value='star';
+  $('#bulk').hidden=!editing;
+  $('#manage').setAttribute('aria-pressed',String(editing));
+  $('#manage').textContent=editing?tx('Done'):tx('Select games');
+  updateActions();savePrefs();
+}
+collection.onchange=()=>{books.current=collection.value;clearLibrary(false);};
+$('#manage').onclick=()=>{editing=!editing;selected.clear();renderLibrary();};
+action.onchange=newName.oninput=updateActions;
+$('#bulk-save').onclick=async()=>{
+  const output=$('#bulk-output'),op=action.value,keys=[...selected],owner=prefKey;
+  output.textContent='';
+  if(op.startsWith('=')){
+    const status=op.slice(1);
+    const copies=mergedGames().filter(e=>selected.has(e.key)).flatMap(e=>e.items);
+    const entry_id=D.summary.player;
+    $('#bulk').disabled=true;
+    $('#library').inert=true;
+    try{
+      for(const g of copies){
+        await HASS.callWS({type:'game_ledger/set_notes',entry_id,platform:g.platform,game_id:g.id,status,status_only:true});
+        if(prefKey!==owner)return;
+        g.status=status;
+      }
+    }catch(e){output.textContent=tx('Could not save. Try again.');return;}
+    finally{$('#library').inert=false;$('#bulk').disabled=false;renderHome();renderLibrary();}
+  }else{
+    const key=op==='new'?'@'+newName.value.trim():op.replace(/^-/,'');
+    const old=books.lists.get(key)||[];
+    books.lists.set(key,op.startsWith('-')?old.filter(k=>!selected.has(k)):[...new Set([...old,...keys])]);
+    if(key.startsWith('@')&&!books.lists.get(key).length){
+      books.lists.delete(key);books.current='';
+    }
+  }
+  output.textContent=tx('Saved');selected.clear();newName.value='';renderLibrary();
+};
+
+function goalKey(a){return JSON.stringify([a.platform,a.game_id,a.ach_id]);}
+function goalCard(a,g){
+  const full={...a,platform:g.platform,game_id:g.id,game:g.name},card=achCard(full,false);
+  const key=goalKey(full),has=x=>goalKey(x)===key;
+  const button=h('button',{class:'btn pin',onclick:()=>{
+    if(books.goals.some(has))books.goals=books.goals.filter(x=>!has(x));
+    else books.goals.push({platform:g.platform,game_id:g.id,ach_id:a.ach_id,name:a.name||tx('Achievement'),game:g.name});
+    savePrefs();renderCabinet();label();
+  }});
+  function label(){
+    const active=books.goals.some(has);
+    button.textContent=active?tx('Unpin'):tx('Pin achievement');
+    button.setAttribute('aria-pressed',String(active));
+  }
+  label();card.lastChild.append(button);return card;
+}
+function renderCabinet(){
+  const box=$('#cabinet'),games=mergedGames().filter(e=>e.tot).sort((a,b)=>b.unl/b.tot-a.unl/a.tot);
+  const panel=(title,cards,empty)=>h('section',{class:'card panel'},h('h3',{text:title}),
+    cards.length?h('div',{class:'cab-row'},...cards):h('div',{class:'muted',text:empty}));
+  const unlocked=[...D.recent,...(D.summary.rarest||[])];
+  function awards(list,limit=6){
+    return list.filter(a=>pOk(a.platform)).slice(0,limit).flatMap(a=>{
+      const g=D.games.find(x=>x.platform===a.platform&&x.id===a.game_id);
+      if(!g)return [];
+      const card=achCard(a,true);
+      card.onclick=()=>openGame([g]);
+      return [card];
+    });
+  }
+  const near=games.filter(SHOW.nearly);
+  const friends=D.friends.filter(f=>pOk(f.platform)).slice(0,6);
+  box.replaceChildren(h('h2',{text:tx('Trophy cabinet')+' · '+tn(games.filter(SHOW.done).length,'{n} game completed','{n} games completed')}),
+    panel(tx('Pinned'),awards(books.goals.map(a=>unlocked.find(x=>goalKey(x)===goalKey(a))||a),books.goals.length),tx('Pin achievements in a game to track them here.')),
+    panel(tx('Nearly 100%'),near.slice(0,6).map((e,i)=>h('button',{class:'pick-game',onclick:homeGame(e,near,i)},
+      cover(e.primary,e.name),h('span',{class:'home-copy'},h('b',{text:e.name}),h('small',{text:tn(e.tot-e.unl,'{n} achievement left','{n} achievements left')})),symbol('next'))),tx('None.')),
+    panel(tx('Rarest you have'),awards(D.summary.rarest||[]),tx('None.')),
+    panel(tx('Recently unlocked'),awards(D.recent),tx('None.')),
+    friends.length?h('section',{class:'card panel'},h('h3',{text:tx('Compare with friends')}),
+      h('div',{class:'tools-line'},...friends.map(f=>h('button',{class:'btn',onclick:()=>openFriend(f)},avatar(f),f.name)))):null);
+}
+
+let interval=null;
+function rangeEnd(){return interval?interval.end:today();}
+function spanLabel(a,b){
+  const format=d=>d.toLocaleDateString(LOC,{year:'numeric',month:'short',day:'numeric'});
+  return format(a)+' – '+format(b);
+}
+function rangeLabel(){
+  return interval?spanLabel(interval.start,interval.end):state.range==='all'?tx('all recorded history'):tx('last {n} days',{n:state.range});
+}
+const from=$('#date-start'),until=$('#date-end');
+function setPeriod(start,end){
+  interval={start,end};
+  state.range='custom';state.top='range';
+  syncSeg('f-range','range');
+  if(D.loadedDays<9200)load();else renderAll();
+}
+$('#date-form').onsubmit=e=>{
+  e.preventDefault();
+  if(from.value>until.value){$('#date-error').textContent=tx('Choose an end date on or after the start.');return;}
+  setPeriod(parseDay(from.value),parseDay(until.value));
+};
+for(const n of [1,12])$('#recap-'+n).onclick=()=>{
+  const end=today(),start=new Date(end.getFullYear(),n===1?end.getMonth():0,1);
+  setPeriod(start,end);
+};
+function renderPeriod(){
+  const start=rangeStart(),end=rangeEnd();
+  for(const el of [from,until]){
+    el.max=dkey(today());el.min=dkey(addDays(today(),-9199));
+  }
+  from.value=dkey(start);until.value=dkey(end);$('#date-error').textContent='';
+  const rows=dailyRows(start),games=new Map(),sum=rs=>rs.reduce((n,r)=>n+r.minutes,0);
+  for(const r of rows)games.set(r.name,(games.get(r.name)||0)+r.minutes);
+  const top=[...games].sort((a,b)=>b[1]-a[1])[0];
+  const summary=$('#recap'),minutes=sum(rows);
+  summary.replaceChildren(h('b',{text:spanLabel(start,end)}),h('span',{text:fmtDur(minutes)}));
+  if(top)summary.append(h('span',{text:top[0]+' · '+fmtDur(top[1])}));
+  if(state.range!=='all'){
+    const before=addDays(start,-Math.round((end-start)/864e5)-1);
+    if(before>=addDays(today(),1-D.loadedDays)){
+      const previous=sum(dailyRows(before).filter(r=>r.day<dkey(start)));
+      summary.append(h('span',{class:'muted',text:tx('Previous period · {time} ({delta})',{
+        time:fmtDur(previous),delta:(minutes<previous?'−':'+')+fmtDur(Math.abs(minutes-previous))}),
+        title:spanLabel(before,addDays(start,-1))}));
+    }else summary.append(h('button',{class:'btn',text:tx('Compare periods'),onclick:()=>setPeriod(start,end)}));
+  }
+  const events=[],stop=addDays(end,1)/1000;
+  for(const s of D.sessions)if(pOk(s.platform)&&s.start<stop&&s.end>start/1000)
+    events.push([s.start,s.platform,s.name,fmtDur((s.end-s.start)/60),s.game_id]);
+  for(const a of D.recent)if(pOk(a.platform)&&a.unlocked_at>=start/1000&&a.unlocked_at<stop)
+    events.push([a.unlocked_at,a.platform,a.game,'★ '+a.name,a.game_id]);
+  events.sort((a,b)=>b[0]-a[0]);
+  const timeline=$('#events');
+  timeline.replaceChildren();
+  let cursor=0;
+  function more(){
+    for(const [ts,p,name,detail,id] of events.slice(cursor,cursor+30)){
+      const g=D.games.find(x=>x.platform===p&&x.id===id);
+      timeline.append(h('button',{class:'event',disabled:!g,onclick:()=>openGame([g])},
+        h('time',{text:new Date(ts*1000).toLocaleString(LOC,{dateStyle:'medium',timeStyle:'short'})}),
+        h('b',{text:name}),h('span',{text:PL[p]+' · '+detail})));
+    }
+    cursor+=30;$('#older').hidden=cursor>=events.length;
+  }
+  $('#older').onclick=more;more();
+  if(!events.length)timeline.textContent=tx('None.');
+}
+
+function confirmImport(out,summary){
+  const dlg=$('#settings'),input=out.parentElement.querySelector('input[type=file]');
+  const owner=D.summary.player;
+  const name=D.summary.players?.find(p=>p.entry_id===owner)?.name||tx('Current player');
+  input.disabled=true;
+  return new Promise(resolve=>{
+    const close=()=>finish(false);
+    function finish(ok){
+      dlg.removeEventListener('close',close);
+      input.disabled=false;out.replaceChildren();
+      resolve(ok&&owner===D.summary.player);
+    }
+    const button=h('button',{class:'btn primary confirm-import',text:tx('Import'),onclick:()=>finish(true)});
+    out.replaceChildren(h('b',{text:name}),h('span',{text:summary}),h('span',{class:'tools-line'},
+      h('button',{class:'btn',text:tx('Cancel'),onclick:close}),button));
+    dlg.addEventListener('close',close);
+    button.previousElementSibling.focus();
+  });
+}
+async function previewSessions(type,msg,out){
+  const r=await ws(type,{...msg,preview:true});
+  if(!r.added)return r;
+  if(!out.isConnected||!$('#settings').open)return null;
+  const info=tx('Ready to add {n} · Already tracked {tracked} · Outside library {unknown}',{
+    n:r.added,tracked:r.overlapping,unknown:r.not_in_library});
+  if(!await confirmImport(out,[info,...(r.matched||[])].join(' · ')))return null;
+  return ws(type,msg);
+}
+// A restore can span many websocket messages. Preview game identities across
+// the entire file, leaving authoritative row checks to the store during restore.
+function restorePreview(parts){
+  const known=new Set(D.games.map(g=>JSON.stringify([g.platform,g.id])));
+  let rows=0,skipped=0;
+  for(const part of parts){
+    for(const r of Object.values(part)[0]){
+      const key=JSON.stringify([r.platform,r.game_id]);
+      rows++;
+      if(part.games){
+        if(known.has(key))skipped++;
+        known.add(key);
+      }else if(!known.has(key))skipped++;
+    }
+  }
+  return tx('{rows} rows · {n} existing games or unmatched rows to skip. Duplicates are checked during restore.',{rows, n:skipped});
+}
+
+/* ---------- wiring ---------- */
 function syncSeg(id,key){document.querySelectorAll(`#${id} button`).forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.v===state[key]));
-  b.onclick=()=>{state[key]=b.dataset.v;if(key==='range')remember('gsRange',state.range);if(key==='platform')remember('gsPlatform',state.platform);if(key==='est')remember('gsEst',state.est);
+  b.onclick=()=>{state[key]=b.dataset.v;if(key==='range'){interval=null;remember('gsRange',state.range);}if(key==='platform'){selected.clear();remember('gsPlatform',state.platform);}if(key==='est')remember('gsEst',state.est);
     syncSeg(id,key);if(key==='range'&&state.range==='all'&&D.loadedDays<9200)load();else renderAll();};});}
 function renderAll(){
   document.querySelector('#f-platform [data-v="epic"]').hidden=!hasP('epic');
   document.querySelector('#f-platform [data-v="psn"]').hidden=!hasP('psn');
   for(const p of ['nintendo','gog','retro','pc'])document.querySelector(`#f-platform [data-v="${p}"]`).hidden=!hasP(p);
   if(!D.summary)return;
+  if(![...$('#f-platform').children].some(b=>!b.hidden&&b.dataset.v===state.platform)){
+    state.platform='all';syncSeg('f-platform','platform');
+  }
   hideTip();
-  renderSync();renderHero();renderKpis();renderDaily();renderAch();renderHeat();renderTod();renderMix();renderTop();renderRecent();renderFriends();renderHome();renderLibrary();
+  renderSync();renderHero();renderKpis();renderPeriod();renderDaily();renderAch();renderHeat();renderTod();renderMix();renderTop();renderRecent();renderFriends();renderHome();renderLibrary();renderCabinet();syncViews();
 }
 function renderPlayers(){
   const el=$('#players'),ps=(D.summary&&D.summary.players)||[];
@@ -3712,14 +4180,14 @@ async function load(){
   if(!lookFetched){lookFetched=true;fetchLook();}
   const seq=++loadSeq;
   try{
-    const days=state.range==='all'?9200:371;
+    const days=interval||state.range==='all'?9200:371;
     const [summary,games,daily,timeline,recent,sessions,friends]=await Promise.all([api('api/summary'),api('api/games'),api('api/daily?days='+days),api('api/achievements/timeline'),api('api/achievements/recent?limit=60'),api('api/sessions?days='+days),ws('friends').catch(()=>[])]);
     if(seq!==loadSeq)return; // a newer load (another player) has started
     const ps=summary.players||[];
     if(!state.player&&ps.length>1&&HASS.user){ // open on the signed-in person's own stats
       const me=ps.find(p=>p.user_id&&p.user_id===HASS.user.id);
       if(me&&me.entry_id!==summary.player){state.player=me.entry_id;return load();}}
-    Object.assign(D,{summary,games:games.map(g=>({...g,name:g.name||tx('Unknown game')})),daily,timeline,recent,sessions,friends,loadedDays:days});renderAll();renderPlayers();
+    Object.assign(D,{summary,games:games.map(g=>({...g,name:g.name||tx('Unknown game')})),daily,timeline,recent,sessions,friends,loadedDays:days});restorePrefs();renderAll();renderPlayers();
     if(!routeLoaded){routeLoaded=true;routeChanged();} // a shared game address
   }catch(e){
     if(seq!==loadSeq)return;

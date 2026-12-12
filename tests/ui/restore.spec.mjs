@@ -26,6 +26,7 @@ test("an admin restores an export in parts, then the page reloads", async ({ pag
   await page.getByRole("button", { name: "Settings" }).click();
   const before = (await page.evaluate(() => window.calls.filter((c) => c.type === "game_ledger/summary"))).length;
   await section(page).getByLabel("GameLedger export").setInputFiles(file(EXPORT));
+  await page.click(".confirm-import");
   await expect(section(page).getByRole("status")).toHaveText(
     "Added 4 games, 8 days, 4 notes · skipped 12 already recorded or for games not here.",
   );
@@ -50,10 +51,13 @@ test("one of each, nothing new, files that are not exports, and a failed part", 
   const input = section(page).getByLabel("GameLedger export");
   const status = section(page).getByRole("status");
   await input.setInputFiles(file({ format: "gameledger", version: 1, notes: [{ platform: "steam", game_id: "1" }] }));
+  await page.click(".confirm-import");
   await expect(status).toHaveText("Added 1 game, 1 day, 1 session, 1 achievement, 1 note.");
 
   for (const bad of [
     "not json",
+    {format:"gameledger",version:1,notes:[null]},
+    {format:"gameledger",version:1,notes:[{game_id:"10"}]},
     JSON.stringify({ format: "other", version: 1 }),
     JSON.stringify({ format: "gameledger", version: 2 }),
     "null",
@@ -76,6 +80,7 @@ test("one of each, nothing new, files that are not exports, and a failed part", 
   await open(page, { user: ADMIN, fail: { import_history: { code: "invalid_format", message: "bad row" } } });
   await page.getByRole("button", { name: "Settings" }).click();
   await section(page).getByLabel("GameLedger export").setInputFiles(file(EXPORT));
+  await page.click(".confirm-import");
   await expect(section(page).getByRole("status")).toHaveText("Import failed: bad row");
   await noErrors(page);
 });
@@ -84,4 +89,19 @@ test("only admins see it", async ({ page }) => {
   await open(page, { user: { id: "u-kid", name: "Kid", is_admin: false } });
   await page.getByRole("button", { name: "Settings" }).click();
   await expect(section(page)).toHaveCount(0);
+});
+
+test("restore previews duplicates and supports cancellation or an empty result",async({page})=>{
+  const d=data(x=>x.import_history={games:0,days:0,sessions:0,notes:0,achievements:0,skipped:0});
+  await open(page,{user:ADMIN,data:d});
+  const x=file({format:"gameledger",version:1,games:[{platform:d.games[0].platform,game_id:d.games[0].id}]});
+  await page.click("#prefs");
+  const input=section(page).getByLabel("GameLedger export");
+  await input.setInputFiles(x);
+  await expect(section(page)).toContainText("1 existing games");
+  await section(page).getByText("Cancel").click();
+  expect(await calls(page)).toHaveLength(0);
+  await input.setInputFiles(x);
+  await page.click(".confirm-import");
+  await expect(section(page)).toContainText("Nothing new to add.");
 });
