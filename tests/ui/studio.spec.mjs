@@ -360,3 +360,28 @@ test("monthly goal without any tracked play",async({page})=>{
   await expect(page.locator(".story")).toContainText("Start a new game");
   await noErrors(page);
 });
+
+test("a failed settings read never replaces another device's collections with defaults",async({page})=>{
+  const key="game_ledger_library_default";
+  const remote={version:123,lists:[["@Favorites",["starfall tactics"]]],current:"@Favorites",show:"all"};
+  await open(page,{views:true,user:{id:"new-device"},userData:{[key]:remote},fail:{get_user_data:true}});
+  await go(page,"collection");
+  await expect(page.locator("#cloud-warning")).toBeVisible();
+  expect(await page.evaluate(k=>window.userData[k],key)).toEqual(remote);
+  await page.evaluate(()=>window.__GL__.fail={});
+  await page.click("#cloud-warning");
+  await expect(page.locator("#shelves")).toHaveValue("@Favorites");
+  await expect(page.locator("#library>button")).toHaveCount(1);
+  expect(await page.evaluate(()=>window.calls.filter(m=>m.type==="frontend/set_user_data"))).toHaveLength(0);
+  await noErrors(page);
+});
+
+test("failed library writes retry from the local copy after reading the account",async({page})=>{
+  await open(page,{views:true,user:{id:"retry"},fail:{set_user_data:true}});
+  await go(page,"collection");await page.fill("#q","Velocity");
+  await expect(page.locator("#cloud-warning")).toBeVisible();
+  await page.evaluate(()=>window.__GL__.fail={});
+  await page.click("#cloud-warning");
+  await expect.poll(()=>page.evaluate(()=>window.userData.game_ledger_library_default?.q)).toBe("Velocity");
+  await noErrors(page);
+});

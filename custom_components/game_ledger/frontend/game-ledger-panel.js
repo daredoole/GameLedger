@@ -2374,8 +2374,12 @@ const selected=new Set(),collection=$('#shelves'),action=$('#bulk-action'),newNa
 const defaults={sort:'recent',show:'played',q:'',status:'',genre:''};
 function restorePrefs(remote,imported){
   const key=JSON.stringify(['glLibrary',HASS.user?.id,D.summary.player]);
-  if(!imported&&key===prefKey&&(!(remote?.version>version)||document.querySelector('dialog[open]')))return;
-  $('#cloud-warning').hidden=true;
+  if(!imported){
+    const retrying=!$('#cloud-warning').hidden&&remote!==readFailed;
+    offline=remote===readFailed;
+    $('#cloud-warning').hidden=!offline;
+    if(key===prefKey&&(document.querySelector('dialog[open]')||(!retrying&&!(remote?.version>version))))return;
+  }
   prefKey=key;selected.clear();editing=false;newName.value='';action.value='star';$('#bulk-output').textContent='';
   let saved;
   try{saved=JSON.parse(localStorage.getItem(key));}catch(e){}
@@ -2394,9 +2398,10 @@ function restorePrefs(remote,imported){
   if(Array.isArray(saved?.goals))books.goals=saved.goals.filter(a=>a&&typeof a.name==='string');
   if(books.lists.has(saved?.current))books.current=saved.current;
   applyFilters(saved);
-  if(!imported&&saved?.version){
+  // A failed read must never seed the account with an empty library.
+  if(!imported&&(offline||!saved||saved===remote||(saved.version&&saved.version===remote?.version))){
     lastPrefs=JSON.stringify(snapshot());
-    remember(key,JSON.stringify(saved));
+    if(saved===remote&&saved)remember(key,JSON.stringify(saved));
   }
 }
 function applyFilters(saved){
@@ -2672,7 +2677,8 @@ function showSheet(title,...content){
 const toolBtn=(text,onclick)=>h('button',{class:'btn',text,onclick});
 const filterState=()=>Object.fromEntries(Object.keys(defaults).map(k=>[k,state[k]]));
 const cloudKey=id=>'game_ledger_library_'+(id||'default');
-let lastPrefs,version,writing=Promise.resolve();
+const readFailed=Symbol('offline');
+let lastPrefs,version,writing=Promise.resolve(),offline=false;
 function snapshot(){
   return {...filterState(),...books,lists:[...books.lists]};
 }
@@ -2684,7 +2690,7 @@ function savePrefs(){
   version=Math.max(Date.now(),version+1);
   const payload={...JSON.parse(json),version},key=cloudKey(D.summary.player),owner=prefKey;
   remember(owner,JSON.stringify(payload));
-  if(HASS.user?.id)writing=writing.then(async()=>{
+  if(HASS.user?.id&&!offline)writing=writing.then(async()=>{
     const ok=await HASS.callWS({type:'frontend/set_user_data',key,value:payload}).then(()=>true,()=>false);
     $('#cloud-warning').hidden=ok||owner!==prefKey;
   });
@@ -2694,7 +2700,7 @@ async function fetchPrefs(id){
   try{
     await writing;
     return (await HASS.callWS({type:'frontend/get_user_data',key:cloudKey(id)})).value;
-  }catch{return null;}
+  }catch{return readFailed;}
 }
 function toolsMenu(){
   const name=h('input',{class:'search',placeholder:tx('Search name'),'aria-label':tx('Search name'),maxlength:48});
@@ -2741,7 +2747,7 @@ function toolsMenu(){
     h('h3',{text:tx('Personal settings')}),h('div',{class:'tools-line'},backup,file),result,restore);
 }
 $('#library-tools').onclick=toolsMenu;
-$('#cloud-warning').onclick=()=>{lastPrefs=null;savePrefs();};
+$('#cloud-warning').onclick=load;
 function board(){
   const lanes=['backlog','playing','beaten','completed','dropped','wishlist'];
   const columns=h('div',{class:'lanes'}),result=h('span',{role:'status'});
