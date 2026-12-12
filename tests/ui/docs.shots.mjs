@@ -91,6 +91,13 @@ test("Games, Library and game details on desktop and mobile", async ({ page }) =
   await page.keyboard.press("Escape");
   await page.locator("[aria-controls=activity]").click();
   await page.locator("#story").click();
+  for (const goal of ["Finish the campaign", "Explore the new map"]) {
+    await page.fill(".goal-form .search", goal);
+    await page.getByRole("button", { name: "Add goal" }).click();
+  }
+  await page.getByRole("checkbox", { name: "Finish the campaign" }).check();
+  await page.locator(".month-nav").scrollIntoViewIfNeeded();
+  await expect(page.locator(".month-progress")).toContainText("1 of 2");
   await capture("month", page);
   expect(missing).toEqual([]);
   expect(errors).toEqual([]);

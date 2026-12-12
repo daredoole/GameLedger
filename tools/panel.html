@@ -1544,8 +1544,14 @@ button.sync{background:none;border:0;padding:6px 0;cursor:pointer}
 #studio .month-feature{display:flow-root;padding:20px;border:1px solid var(--ring);border-radius:16px;background:linear-gradient(115deg,rgba(var(--glow-1),.15),var(--surface-2));margin-bottom:16px}
 .month-feature .cover{float:right;width:min(30%,112px);aspect-ratio:2/3;margin-left:12px;box-shadow:0 8px 20px #0003}
 .month-feature p{font-size:14px;margin:6px 0;color:var(--text-2)}
-.monthly article>div{background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 18%,transparent) var(--played),transparent var(--played));border-radius:8px}
-.monthly article>div>.btn{display:block;text-align:left;width:100%;background:transparent;border-color:var(--ring)}
+.month-progress{clear:both;display:grid;gap:8px;padding-top:14px;color:var(--text);font-size:14px}
+.month-progress progress{width:100%;height:9px;accent-color:var(--accent)}
+.monthly .goal-row{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;padding:4px 0}
+.goal-row label{flex:1 1 120px;min-width:0;display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}
+.goal-row input{flex:none;margin:0;width:20px;height:20px;accent-color:var(--accent)}
+.goal-row label:has(:checked){text-decoration:line-through;color:var(--text-2)}
+#studio .goal-row button{min-height:44px;font-size:13px;margin-left:auto}
+.monthly article>div>.btn{display:block;text-align:left;width:100%;background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 18%,transparent) var(--played),transparent var(--played));border-color:var(--ring)}
 .monthly article>div>.btn:hover{border-color:var(--accent)}
 .monthly article>div>span{display:block}
 .monthly article{padding:6px 0;border:0}
@@ -4758,10 +4764,23 @@ function monthBook(){
     const lengths=sessions.map(s=>(s.end-s.start)/60).sort((a,b)=>a-b);
     for(const g of D.games)if(pOk(g.platform)&&g.release_date?.startsWith(key))
       entry(g.release_date).items.push(h('span',{text:tx('Released')+' · '+g.name}));
-    for(const plan of books.plans)if(plan.day.startsWith(key))
-      entry(plan.day).items.push(h('div',{class:'tools-line'},plan.text,toolBtn(tx('Remove'),()=>{
-        books.plans=books.plans.filter(x=>x!==plan);savePrefs();draw();
-      })));
+    const plans=books.plans.filter(plan=>plan.day.startsWith(key));
+    const meter=h('progress',{max:plans.length,'aria-label':tx('Goals')}),count=h('div',{'aria-live':'polite'});
+    function progress(){
+      const done=plans.filter(plan=>plan.done===true).length;
+      meter.value=done;
+      count.textContent=tx('Goals completed · {done} of {total}',{done,total:plans.length});
+    }
+    for(const plan of plans){
+      const check=h('input',{type:'checkbox',checked:plan.done===true,onchange:()=>{
+        plan.done=check.checked;savePrefs();progress();
+      }});
+      const remove=toolBtn(tx('Remove'),()=>{
+        books.plans=books.plans.filter(x=>x!==plan);savePrefs();draw();label.focus();
+      });
+      remove.setAttribute('aria-label',tx('Remove goal · {name}',{name:plan.text}));
+      entry(plan.day).items.push(h('div',{class:'goal-row'},h('label',{},check,plan.text),remove));
+    }
     const feature=h('section',{class:'month-feature'},h('small',{text:tx('Tracked')}),h('strong',{text:fmtDur(minutes)}),
       leader?h('p',{text:tx('Most played')+' · '+leader[0]+' · '+fmtDur(leader[1])}):null,
       top?h('p',{text:tx('Busiest day')+' · '+fmtDay(top[0])+' · '+fmtDur(top[1].minutes)}):null,
@@ -4769,6 +4788,9 @@ function monthBook(){
     );
     const best=leader&&D.games.find(g=>g.name===leader[0]&&pOk(g.platform));
     if(best)feature.prepend(cover(best,best.name));
+    if(plans.length){
+      progress();feature.append(h('div',{class:'month-progress'},count,meter));
+    }
     pages.replaceChildren(feature,form,...[...events].sort(([a],[b])=>a.localeCompare(b)).map(([day,record])=>h('article',{},
         h('time',{text:fmtDay(day,{weekday:'short',day:'numeric'})}),
         h('div',{style:'--played:'+Math.round(100*record.minutes/Math.max(1,top?.[1].minutes||0))+'%'},record.minutes?toolBtn(fmtDur(record.minutes),()=>{sheet.close();setPeriod(parseDay(day),parseDay(day));}):null,...record.items))));
