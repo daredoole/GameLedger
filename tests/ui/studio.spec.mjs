@@ -213,7 +213,7 @@ test("monthly stories, household summaries, goals and matching year to date",asy
   await page.keyboard.press("Escape");
   await page.click("#story");
   await expect(page.locator(".story")).toContainText("Released");
-  await page.getByText("Previous month").click();await page.getByText("Next month").click();
+  await page.getByRole("button",{name:"Previous month"}).click();await page.getByRole("button",{name:"Next month"}).click();
   await page.fill("#studio .search","Complete Chapter 3");
   await page.getByText("Add goal").click();
   await expect(page.locator(".story")).toContainText("Complete Chapter 3");
@@ -290,7 +290,7 @@ test("settings migrate from Home Assistant, filters use the active shelf, archiv
   await page.click(".journal summary");await page.fill(".journal [aria-label='Edition group']","Chosen");await page.locator(".journal").getByText("Apply").click();
   await expect(page.locator("#library>button")).toHaveCount(1);
   await go(page,"activity");
-  await page.click("#story");await page.getByText("Next month").click();await page.keyboard.press("Escape");
+  await page.click("#story");await page.getByRole("button",{name:"Next month"}).click();await page.keyboard.press("Escape");
   await page.selectOption("#platform-choice","steam");
   await page.evaluate(()=>window.__GL__.delay={recent:400});
   await page.click("#timeline summary");await page.fill("#timeline input","no such game");
@@ -383,5 +383,35 @@ test("failed library writes retry from the local copy after reading the account"
   await page.evaluate(()=>window.__GL__.fail={});
   await page.click("#cloud-warning");
   await expect.poll(()=>page.evaluate(()=>window.userData.game_ledger_library_default?.q)).toBe("Velocity");
+  await noErrors(page);
+});
+
+test("a goal follows the selected month across New Year and submits from the keyboard",async({page})=>{
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await page.setViewportSize({width:390,height:844});
+  await open(page,{views:true,now:Date.parse("2026-12-31T12:00:00-05:00")});
+  await go(page,"activity");await page.click("#story");
+  const date=page.locator(".goal-form [type=date]"),goal=page.locator(".goal-form .search");
+  const next=page.getByRole("button",{name:"Next month"});
+  const start=(await next.boundingBox()).y;
+  await expect(date).toHaveValue("2026-12-31");
+  await goal.fill("Finish the campaign");
+  await date.fill("");
+  await expect(page.getByRole("button",{name:"Add goal"})).toBeDisabled();
+  await next.click();
+  await expect(date).toHaveValue("2027-01-01");
+  expect((await next.boundingBox()).y).toBeCloseTo(start,0);
+  await goal.press("Enter");
+  await expect(page.locator(".monthly article")).toContainText("Finish the campaign");
+  await expect(goal).toBeFocused();
+  await page.getByRole("button",{name:"Previous month"}).click();
+  await expect(date).toHaveValue("2026-12-31");
+  await expect(page.locator(".monthly")).not.toContainText("Finish the campaign");
+  await next.click();await next.click();
+  await expect(date).toHaveValue("2027-02-01");
+  for(const width of [320,360,768]){
+    await page.setViewportSize({width,height:844});
+    expect(await page.locator(".studio-scroll").evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+  }
   await noErrors(page);
 });
