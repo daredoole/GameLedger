@@ -130,3 +130,17 @@ test("switching players mid-edit stops the old selection without writing to the 
   await expect(page.locator("#bulk")).toBeHidden();
   await noErrors(page);
 });
+
+test("a pending board move stays with the original player",async({page})=>{
+  await open(page,{...household(),views:true,delay:{set_notes:3000}});
+  await page.click("[aria-controls=collection]");
+  await page.click("#board");
+  const first=page.locator("[data-lane=backlog] select").first();
+  await first.selectOption("completed");
+  await page.keyboard.press("Escape");
+  await button(page,"Alex").click();
+  await expect(button(page,"Alex")).toHaveAttribute("aria-pressed","true");
+  await page.clock.runFor(3100);
+  expect(await calls(page,"set_notes")).toMatchObject([{entry_id:ME,status_only:true}]);
+  await noErrors(page);
+});

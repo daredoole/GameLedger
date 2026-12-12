@@ -32,12 +32,16 @@ hours per day and week, what you're playing now, achievements, friends and lifet
 ## What you get
 
 - **Five views in Games.** Switch between Home, Library, Insights, Achievements and Friends. Choose a platform in the header to filter them together. In Settings, turn on **Show all sections on one page** for the original scrolling layout.
+- **Your week.** See the last seven days of tracked play, compare them with the previous seven and select a bar to explore that day. **Customize Home** rearranges or hides sections. **TV mode** enlarges controls and enables arrow keys and standard gamepads. Use the D-pad to move, A to choose and B or Escape to go back.
 - **Recently played.** Open a game for details, see the length of its latest recorded session and use the play button for supported Steam and GOG copies.
 - **What should I play?** Pick a time budget, mood or genre. Timed picks use the median recorded session in the loaded history. Games without session history are opt-in. Suggestions run locally in the Games page.
 - **Library.** Switch between grid and list views, search, filter and sort. Use **Select games** to create collections, favorite titles, pin games to the top or change statuses in bulk. A status change applies to each selected platform copy and keeps existing ratings, notes and prices.
-- **Insights.** Choose a month, year or custom date range. Compare play time with the preceding period, explore sessions and recent unlocks on the timeline, or expand a chart and zoom in. The calendar and year-on-year panels keep their own time frames.
-- **Achievements.** Browse rare unlocks, find games close to 100% and compare shared games with friends. Open a game and pin an achievement from its list to see it in the trophy cabinet.
+- **Library tools.** Save the current search as a dynamic collection, choose compact covers, pick a random matching game or back up your preferences. The **Backlog board** lets you drag an individual platform copy or choose a status from its menu. Unsorted titles start in the Backlog column until you assign a status.
+- **Insights.** Choose a month, year or custom date range. Compare play time with the preceding period, search recorded sessions and dated unlocks on the timeline, or expand a chart and zoom in. The calendar and year-on-year panels keep their own time frames.
+- **Monthly story** combines recorded play, personal goals and known release dates from cached listings. **Year to date** compares tracked time through the same calendar date in both years. It divides game time equally among known genres. Price per hour uses lifetime play for games with prices. Backlog age starts at first sync. **Household** shows each player’s current game or lifetime play time.
+- **Achievements.** Browse rare unlocks, find games close to 100% and compare shared games with friends. Open a game and pin an achievement from its list to see it in the trophy cabinet. Choose a monthly challenge, enable optional levels or use **Unlock history** to download an SVG card.
 - **Game details.** See sessions, streaks and achievements. Save your status, rating, notes and price paid. Open a tracked copy in its store or search the store by title if a product link is unavailable. **Play** starts Steam or GOG Galaxy on your device. Bookmark a game to come back to it.
+- **Journal and editions.** Write dated entries, keep a personal review or upload cover art. Give two copies the same group name to display them together. Use a unique name to split editions or clear the field to restore automatic matching. These changes preserve the original game IDs and history. Steam listings can include trailer and add-on links when available.
 - **Dashboard cards.** Now playing, play time per day and a gamer card, ready in the card picker with a visual editor. They follow your theme, light or dark.
 - **Entities for automations and dashboards.** Now playing (with cover art), playing on/off, play time today and this week, lifetime play time, achievements and Gamerscore.
 - **History from before you installed it.** Lifetime totals are placed on the days you were probably playing, using achievement unlock dates, last-played dates, Steam's two-week total and Steam Replay. These estimates are hatched in the charts, and you can hide them.
@@ -58,6 +62,14 @@ hours per day and week, what you're playing now, achievements, friends and lifet
 - **No idle time.** If a game is left open (or crashes and its launcher hangs) while Steam shows you as Away, that time is not counted.
 
 ![Library grid with covers, play time, platforms and achievement progress](docs/images/library.webp)
+
+<details>
+<summary>Backlog board and monthly story on a phone</summary>
+<p>
+<img src="docs/images/backlog.webp" width="40%" alt="Individual copies in the Backlog column with status menus">
+<img src="docs/images/month.webp" width="40%" alt="Monthly play, busiest day and dated sessions">
+</p>
+</details>
 
 ![Records and milestones, and progress towards weekly and yearly goals](docs/images/insights.webp)
 
@@ -352,7 +364,11 @@ automation:
 
 [![Import the game started scene blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fdaredoole%2FGameLedger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fgame_ledger%2Fgame_started_scene.yaml)
 
-**GameLedger game started scene** turns on a scene when a game starts and another when the session ends, optionally only for some platforms or one household player.
+**GameLedger game started scene** turns on a scene when a game starts and another when the session ends, optionally filtered by game title, platform and household player. Extra start and end actions can control a room or announce the game. [Examples for speakers, phones and Discord](docs/ROOMS.md).
+
+[![Import the session energy blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fdaredoole%2FGameLedger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fgame_ledger%2Fsession_energy.yaml)
+
+**GameLedger session energy** reads a dedicated kWh meter at session start and end and calculates cost at a fixed rate. Choose your own report actions.
 
 [![Import the backlog nudge blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fdaredoole%2FGameLedger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fgame_ledger%2Fbacklog_nudge.yaml)
 
@@ -403,7 +419,7 @@ To add or remove an account or replace a key, use **⋮ → Reconfigure**. If a 
 
 ## Privacy
 
-Library search, filters, collections, favorites and pins are kept separately for each viewer and player in this browser. They do not sync to other devices or travel in GameLedger exports. Clearing browser data removes them. The public demo keeps these changes only while the page is open.
+Library filters, collections, favorites, pins, journal entries, personal reviews, custom covers, Home layout and goals sync through Home Assistant’s per-user frontend storage for each player. The browser also caches a copy. The most recently timestamped settings win on reload. **Library tools → Download settings** saves a separate JSON backup. Keep it private. Restoring it replaces personal settings for the selected player. Standard GameLedger exports still cover shared player records, including game notes and prices. Demo changes last only while the page is open.
 
 - Keys and the Epic and PlayStation sign-ins are stored in Home Assistant's config entry, like any other integration's credentials. They are only sent to the service they belong to.
 - A Steam log you import is read in Home Assistant and not kept: only the game sessions found in it are stored.

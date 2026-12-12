@@ -86,6 +86,12 @@ test("Games, Library and game details on desktop and mobile", async ({ page }) =
   await page.locator('#view [data-v="list"]').click();
   await page.locator("#collection").evaluate(el => el.scrollIntoView());
   await capture("phone", page);
+  await page.locator("#board").click();
+  await capture("backlog", page);
+  await page.keyboard.press("Escape");
+  await page.locator("[aria-controls=activity]").click();
+  await page.locator("#story").click();
+  await capture("month", page);
   expect(missing).toEqual([]);
   expect(errors).toEqual([]);
 });

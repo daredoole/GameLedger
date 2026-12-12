@@ -442,6 +442,12 @@ def test_read_models(store):
     assert summary["tracking_since"] == t - 3 * D and summary["tz"] == "America/New_York"
     assert store.timeline() == [{"platform": XBOX, "day": "2026-12-09", "count": 1}]
     assert store.recent(5)[0]["icon_url"] == "i" and store.recent(5)[0]["game"] == "Forza"
+    assert store.recent(1, 0, t - 100, t, XBOX, "FoR") == store.recent(5)
+    assert not store.recent(1, offset=1)
+    assert not store.recent(1, end=t - 100)
+    assert not store.recent(1, platform=STEAM)
+    assert not store.recent(1, query="%")
+    assert store.sessions(7)[0]["source"] == "live"
     assert [s["game_id"] for s in store.sessions(7)] == ["10", "1"]
     assert store.game_detail(XBOX, "nope") is None
     detail = store.game_detail(XBOX, "1")
@@ -479,10 +485,11 @@ def test_summary_prefers_latest_session_and_empty_store(store):
 def test_games_carry_genres_from_fetched_store_details(store):
     for gid in ("1", "2", "3", "4"):
         store.run("INSERT INTO games(platform, game_id, name, minutes_total) VALUES(?,?,?,?)", "steam", gid, gid, 1)
-    store.cache("details:steam:1", {"genres": ["Action", "RPG", 7]})
+    store.cache("details:steam:1", {"genres": ["Action", "RPG", 7], "release_date": "2025-03-02"})
     store.cache("details:steam:2", None)  # the store had nothing
     store.cache("details:steam:3", {"genres": "Action"})  # not a list
     store.cache("news:steam:4", {"genres": ["Not details"]})
     genres = {g["id"]: g["genres"] for g in store.games() if g["platform"] == "steam"}
+    assert next(g for g in store.games() if g["id"] == "1")["release_date"] == "2025-03-02"
     assert genres["1"] == ["Action", "RPG"]
     assert genres["2"] == genres["3"] == genres["4"] == []

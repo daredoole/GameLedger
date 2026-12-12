@@ -216,6 +216,17 @@ def parse_steam_details(data: Any, appid: str) -> dict[str, Any] | None:
     info = entry.get("data") if entry.get("success") else None
     if not isinstance(info, dict):
         return None
+    movies = info.get("movies")
+    trailers = []
+    if isinstance(movies, list):
+        for movie in movies:
+            if isinstance(movie, dict) and isinstance(movie.get("mp4"), dict):
+                url = movie["mp4"].get("max") or movie["mp4"].get("480")
+                if isinstance(url, str) and re.fullmatch(
+                    r"https://[a-z0-9.-]+\.steamstatic\.com/[A-Za-z0-9_./-]+\.mp4(?:\?[0-9]+)?", url
+                ):
+                    trailers.append(url)
+    dlc = info.get("dlc")
     release = info.get("release_date") or {}
     meta = info.get("metacritic") or {}
     shots = [
@@ -223,6 +234,8 @@ def parse_steam_details(data: Any, appid: str) -> dict[str, Any] | None:
         for s in info.get("screenshots") or []
     ]
     return {
+        "trailers": trailers[:3],
+        "dlc": [x for x in dlc if type(x) is int and 0 < x < 2**32][:50] if isinstance(dlc, list) else [],
         "description": clean_text(info.get("short_description") or info.get("about_the_game")),
         "release_date": None if release.get("coming_soon") else release.get("date") or None,
         "coming_soon": bool(release.get("coming_soon")),
