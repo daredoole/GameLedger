@@ -70,7 +70,7 @@ Two of the browser regression tests cover recovering from failed settings reads 
 
 - [x] [Publish 0.16.0](https://github.com/daredoole/GameLedger/releases/tag/v0.16.0) and [deploy Pages](https://github.com/daredoole/GameLedger/actions/runs/49012092657). Verified signed provenance, all 50 packaged files, both HTML pages, the demo bundle and achievement history. Firefox loaded the public demo at desktop and phone widths.
 - [x] Make those comparisons repeatable in the [release checklist](../CONTRIBUTING.md#releasing). Include failure cases for duplicate files, outdated bundles and incomplete history.
-- [ ] Align the goal date with the selected month in Monthly story. Check phone layouts, keyboard input and month boundaries.
+- [x] Align the goal date with the selected month in Monthly story. Tested keyboard entry across New Year, narrow layouts down to 320 pixels and English and German views in Firefox. The current month defaults to today and other months start on the first.
 - [ ] Confirm the [HACS default listing](https://github.com/hacs/default/pull/16129) after maintainer review. Home Assistant validation and the default listing are separate checks.
 
 ## Verification and limitations

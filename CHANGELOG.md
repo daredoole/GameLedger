@@ -11,6 +11,10 @@ All notable changes to GameLedger are listed here. The format follows
 - The PlayStation diagnostics privacy test now distinguishes sync timestamps from account IDs.
 - Maintainers can check the published HACS ZIP and live demo against the same release tag.
 
+### Fixed
+
+- Monthly story keeps its navigation in place and starts goals in the month you are viewing. Press Enter to add a goal.
+
 ## [0.16.0] - 2026-12-12
 
 ### Added

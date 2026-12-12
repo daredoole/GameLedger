@@ -1529,6 +1529,18 @@ button.sync{background:none;border:0;padding:6px 0;cursor:pointer}
   .quest progress{transition:opacity .25s}
   .quest progress::-webkit-progress-value{transition:width .35s ease-out}
 }
+#studio .studio-body:has(.month-nav){height:92dvh}
+#studio .month-nav{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:12px}
+.month-nav h3{font-size:18px;margin:0;text-align:center;overflow-wrap:anywhere}
+#studio .month-nav button{display:grid;place-items:center;min-height:44px;border-radius:50%}
+.monthly .goal-form{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;margin:16px 0 10px}
+#studio .goal-form>*{min-width:0;min-height:44px}
+.goal-form button:enabled{color:var(--link);border-color:currentColor}
+@media(max-width:640px){
+  .monthly .goal-form{grid-template-columns:minmax(145px,1.1fr) minmax(0,1fr)}
+  .goal-form .search{grid-column:1/-1;width:100%;font-size:16px}
+}
+@media(max-width:350px){.monthly .goal-form{grid-template-columns:minmax(0,1fr)}}
 #studio .month-feature{display:flow-root;padding:20px;border:1px solid var(--ring);border-radius:16px;background:linear-gradient(115deg,rgba(var(--glow-1),.15),var(--surface-2));margin-bottom:16px}
 .month-feature .cover{float:right;width:min(30%,112px);aspect-ratio:2/3;margin-left:12px;box-shadow:0 8px 20px #0003}
 .month-feature p{font-size:14px;margin:6px 0;color:var(--text-2)}
@@ -4706,17 +4718,25 @@ function celebrate(summary,recent){
 }
 function monthBook(){
   let month=new Date(today().getFullYear(),today().getMonth(),1);
-  const pages=h('div',{class:'story monthly'}),heading=h('h3');
-  const step=n=>{month=new Date(month.getFullYear(),month.getMonth()+n,1);draw();};
-  const back=toolBtn(tx('Previous month'),()=>step(-1)),forward=toolBtn(tx('Next month'),()=>step(1));
+  const pages=h('div',{class:'story monthly'}),heading=h('h3',{'aria-live':'polite'});
+  const step=n=>{
+    month=new Date(month.getFullYear(),month.getMonth()+n,1);
+    const now=today();
+    day.value=dkey(dkey(now).slice(0,7)===dkey(month).slice(0,7)?now:month);
+    validate();draw();
+  };
+  const move=(name,title,n)=>h('button',{class:'btn',title,'aria-label':title,onclick:()=>step(n)},symbol(name));
+  const back=move('prev',tx('Previous month'),-1),forward=move('next',tx('Next month'),1);
   const label=h('input',{class:'search',maxlength:120,'aria-label':tx('Personal goal'),placeholder:tx('Personal goal')});
   const day=h('input',{type:'date',class:'btn',value:dkey(today()),'aria-label':tx('Date')});
-  const add=toolBtn(tx('Add goal'),()=>{
+  const add=h('button',{class:'btn',type:'submit',text:tx('Add goal')});
+  const validate=()=>{add.disabled=!label.value.trim()||!day.value;};
+  label.oninput=day.oninput=validate;validate();
+  const form=h('form',{class:'goal-form',onsubmit:e=>{
+    e.preventDefault();
     books.plans.push({day:day.value,text:label.value.trim()});savePrefs();
-    month=parseDay(day.value.slice(0,7)+'-01');label.value='';add.disabled=true;draw();
-  });
-  add.disabled=true;
-  label.oninput=day.oninput=()=>{add.disabled=!label.value.trim()||!day.value;};
+    month=parseDay(day.value.slice(0,7)+'-01');label.value='';validate();draw();label.focus();
+  }},label,day,add);
   function draw(){
     const key=dkey(month).slice(0,7),first=dkey(month),after=dkey(new Date(month.getFullYear(),month.getMonth()+1,1));
     heading.textContent=month.toLocaleDateString(LOC,{month:'long',year:'numeric'});
@@ -4748,12 +4768,11 @@ function monthBook(){
     );
     const best=leader&&D.games.find(g=>g.name===leader[0]&&pOk(g.platform));
     if(best)feature.prepend(cover(best,best.name));
-    pages.replaceChildren(feature,...[...events].sort(([a],[b])=>a.localeCompare(b)).map(([day,record])=>h('article',{},
+    pages.replaceChildren(feature,form,...[...events].sort(([a],[b])=>a.localeCompare(b)).map(([day,record])=>h('article',{},
         h('time',{text:fmtDay(day,{weekday:'short',day:'numeric'})}),
         h('div',{style:'--played:'+Math.round(100*record.minutes/Math.max(1,top?.[1].minutes||0))+'%'},record.minutes?toolBtn(fmtDur(record.minutes),()=>{sheet.close();setPeriod(parseDay(day),parseDay(day));}):null,...record.items))));
   }
-  draw();showSheet(tx('Monthly story'),h('div',{class:'tools-line'},back,heading,forward),
-    h('div',{class:'tools-line'},day,label,add),pages);
+  draw();showSheet(tx('Monthly story'),h('div',{class:'month-nav'},back,heading,forward),pages);
 }
 async function compareYears(){
   const content=h('div',{class:'story',text:tx('Loading')});
