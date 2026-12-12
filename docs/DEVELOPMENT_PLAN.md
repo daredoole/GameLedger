@@ -60,11 +60,18 @@ On phones keep the fixed navigation, short captions, one main action per row and
 
 ## 0.16.0 validation
 
-- 636 Python tests and 257 Chromium tests in the initial run passed with 100% coverage. Lint, type checking, generated bundle verification, documentation screenshots and site builds passed.
+- 636 Python tests and 259 Chromium tests in the final run passed with 100% coverage. Lint, type checking, generated bundle verification, documentation screenshots and site builds passed.
 - Firefox review covered Home, Library, the backlog board, Achievements and the monthly story on desktop, tablet and phone layouts. Browser tests include accessibility checks and a 10,000-game library.
 - Saved filters act as dynamic collections. Backlog age starts at first sync. Year comparisons use tracked time. The calendar includes unambiguous store release dates. Each level represents 25 dated unlocks.
 
-Two additional regression tests cover recovering from failed settings reads and writes. On a failed read, GameLedger keeps changes in the browser and reads the account again before retrying sync.
+Two of the browser regression tests cover recovering from failed settings reads and writes. On a failed read, GameLedger keeps changes in the browser and reads the account again before retrying sync.
+
+## After the 0.16.0 release
+
+- [x] [Publish 0.16.0](https://github.com/daredoole/GameLedger/releases/tag/v0.16.0) and [deploy Pages](https://github.com/daredoole/GameLedger/actions/runs/49012092657). Verified signed provenance, all 50 packaged files, both HTML pages, the demo bundle and achievement history. Firefox loaded the public demo at desktop and phone widths.
+- [x] Make those comparisons repeatable in the [release checklist](../CONTRIBUTING.md#releasing). Include failure cases for duplicate files, outdated bundles and incomplete history.
+- [ ] Align the goal date with the selected month in Monthly story. Check phone layouts, keyboard input and month boundaries.
+- [ ] Confirm the [HACS default listing](https://github.com/hacs/default/pull/16129) after maintainer review. Home Assistant validation and the default listing are separate checks.
 
 ## Verification and limitations
 
