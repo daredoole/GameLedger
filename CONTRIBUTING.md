@@ -45,3 +45,22 @@ tests (`npx playwright test modal`), set `UI_COVERAGE_REPORT_ONLY=1` to report c
 1. Bump the version in `manifest.json`, `const.py` and `pyproject.toml`, and add a CHANGELOG entry.
 2. Tag the tested tip of `main` as `vX.Y.Z` and push the tag. The release workflow checks the versions match, zips the integration for HACS and publishes a GitHub release.
 3. Verify the separate Site run on `main`. Pages accepts only that branch. The release dispatch passes the tagged commit so Site refuses to publish a different build. To retry, run Site on `main` with the same release SHA.
+
+4. Once Pages finishes, verify the public files against the release tag. Run the following from the repository root with the GitHub CLI signed in and the release tag fetched. The check reads the tagged files directly from Git, so it also works on a newer checkout.
+
+```bash
+set -eu
+tag=v0.16.0
+work=$(mktemp -d)
+mkdir -p "$work/site/demo"
+gh release download "$tag" --pattern game_ledger.zip --dir "$work"
+gh attestation verify "$work/game_ledger.zip" --repo daredoole/GameLedger \
+  --source-ref "refs/tags/$tag" --source-digest "$(git rev-parse "refs/tags/$tag^{commit}")" \
+  --signer-workflow daredoole/GameLedger/.github/workflows/release.yml
+for file in index.html demo/index.html demo/game-ledger-panel.js demo/demo.json; do
+  curl -fsSL "https://daredoole.github.io/GameLedger/$file" -o "$work/site/$file"
+done
+python tools/verify_release.py "$tag" "$work/game_ledger.zip" "$work/site"
+```
+
+The check compares every integration file, both HTML pages and the demo panel byte for byte. Demo dates change at build time, so it checks that games, the latest 60 unlocks and the longer history are present. If Pages still serves the previous build, confirm the deployed commit and retry after the cache refreshes.

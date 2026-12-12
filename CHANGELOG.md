@@ -6,6 +6,10 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Maintainers can check the published HACS ZIP and live demo against the same release tag.
+
 ## [0.16.0] - 2026-12-12
 
 ### Added
