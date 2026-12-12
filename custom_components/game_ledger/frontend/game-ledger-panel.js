@@ -690,7 +690,8 @@ function wirePlot(plot,draw){
 document.addEventListener('pointerdown',hideTip);
 document.addEventListener('wheel',hideTip,{passive:true});
 document.addEventListener('touchmove',hideTip,{passive:true});
-document.addEventListener('close',hideTip,true);
+// Hide synchronously. A queued dialog close can arrive after focus has moved to another chart.
+document.addEventListener('beforetoggle',e=>{if(e.target instanceof HTMLDialogElement)hideTip();},true);
 plotView.onclick=e=>{if(e.target===plotView)plotView.close();};
 function setupPlots(){
   for(const [id,draw] of [['daily',renderDaily],['achchart',renderAch],['heat',renderHeat],['tod',renderTod]]){

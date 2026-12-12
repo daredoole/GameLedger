@@ -13,6 +13,7 @@ All notable changes to GameLedger are listed here. The format follows
 
 ### Fixed
 
+- Closing a game no longer hides a weekly chart tooltip when keyboard focus has already moved to the chart.
 - Monthly story keeps its navigation in place and starts goals in the month you are viewing. Press Enter to add a goal.
 
 ## [0.16.0] - 2026-12-12
