@@ -59,6 +59,7 @@ export async function open(page, opts = {}) {
   await keepCoverage(page);
   await page.clock.install({ time: opts.now ?? NOW });
   const cfg = {
+    views: opts.views,
     data: opts.data ?? DEMO,
     fail: opts.fail ?? {},
     delay: opts.delay ?? {},
@@ -78,6 +79,7 @@ export async function open(page, opts = {}) {
   await page.addInitScript(
     ([c, storage]) => {
       window.__GL__ = c;
+      if (!c.views) localStorage.glOverview = "1";
       if (storage && !sessionStorage.seeded) {
         for (const [k, v] of Object.entries(storage)) localStorage.setItem(k, v);
         sessionStorage.seeded = "1";
@@ -89,7 +91,9 @@ export async function open(page, opts = {}) {
   // The harness defines window.mount once the panel module has loaded, which can be after the load event.
   if (opts.mount === false) await page.waitForFunction(() => typeof window.mount === "function");
   if (opts.mount !== false && !(opts.fail && opts.fail.summary)) {
-    await expect(page.locator("#kpis .kpi").first()).toBeVisible();
+    const first = page.locator("#kpis .kpi").first();
+    if (opts.views) await expect(first).toBeAttached();
+    else await expect(first).toBeVisible();
   }
   return page;
 }

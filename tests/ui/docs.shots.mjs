@@ -75,6 +75,7 @@ test("Games, Library and game details on desktop and mobile", async ({ page }) =
   };
   await page.setViewportSize({ width: 1280, height: 1060 });
   await capture("overview", page);
+  await page.locator("[aria-controls=collection]").click();
   await page.locator("#collection").scrollIntoViewIfNeeded();
   await capture("library", page.locator("#collection"));
   await page.locator("#library .tile", { hasText: "Starfall Tactics" }).click();

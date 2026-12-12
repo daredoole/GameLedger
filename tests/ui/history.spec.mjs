@@ -28,6 +28,9 @@ test("an admin imports a Steam log and the page reloads", async ({ page }) => {
   await expect(section(page)).toContainText("C:\\Program Files (x86)\\Steam");
   const before = (await calls(page, "summary")).length;
   await section(page).getByLabel("Steam process log").setInputFiles(FILE);
+  await expect(page.locator(".confirm-import")).toBeVisible();
+  expect((await calls(page, "import_steam_log"))[0].preview).toBe(true);
+  await page.click(".confirm-import");
   await expect(status(page)).toHaveText(
     /^Added 12 sessions from .+ · skipped 2 sessions already tracked, 1 session of tools or games not in your library\.$/,
   );
@@ -55,6 +58,7 @@ test("nothing new, nothing found, one session", async ({ page }) => {
     () => (window.__GL__.data.import_steam_log = { added: 1, overlapping: 0, not_in_library: 0, found: 1, first: 0 }),
   );
   await input.setInputFiles({ ...FILE, name: "third.txt" });
+  await page.click(".confirm-import");
   await expect(status(page)).toHaveText("Added 1 session.");
   await input.setInputFiles([]); // choosing nothing does nothing
   await expect(status(page)).toHaveText("Added 1 session.");
@@ -214,5 +218,73 @@ test("goals hide without a target", async ({ page }) => {
   await expect(goalsCard(page)).toHaveCount(0);
   await open(page, { data: data((d) => delete d.summary.goals) });
   await expect(goalsCard(page)).toHaveCount(0);
+  await noErrors(page);
+});
+
+test("GameActivity imports send only dated session fields and handle invalid files", async ({ page }) => {
+  const fixture = data(d => {
+    d.summary.playnite=true;
+    d.summary.configured.steam=false;
+    d.import_game_activity={added:1,overlapping:1,not_in_library:0};
+  });
+  await open(page,{user:ADMIN,data:fixture});
+  await openLook(page);
+  const input=page.getByLabel("GameActivity files");
+  const result=page.locator("#settings section").filter({has:input}).getByRole("status");
+  const Id="12345678-0000-0000-0000-000000000001";
+  const item={DateSession:"2025-02-04T18:15:00Z",ElapsedSeconds:1800,Details:["private hardware data"]};
+  const file=(Items,name="a.json")=>({name,mimeType:"application/json",buffer:Buffer.from(JSON.stringify({Id,Items}))});
+  await input.setInputFiles([]);
+  await input.setInputFiles([file([item,null,{...item,ElapsedSeconds:0}]),file([item],"b.json")]);
+  await page.click(".confirm-import");
+  await expect(result).toContainText("Added 1 · Already tracked 1");
+  const sent=await calls(page,"import_game_activity");
+  expect(sent[0].rows).toEqual([[Id,item.DateSession,1800],[Id,item.DateSession,1800]]);
+  await page.evaluate(()=>window.__GL__.data.import_game_activity.added=0);
+  await input.setInputFiles(file([item]));
+  await expect(result).toContainText("Added 0");
+  await input.setInputFiles(file([{}, {...item,ElapsedSeconds:1.5},{...item,ElapsedSeconds:86401}]));
+  await expect(result).toContainText("No finished");
+  await input.setInputFiles(file(null));
+  await expect(result).toContainText("per-game JSON");
+  await input.setInputFiles(file(Array(5001).fill(item)));
+  await expect(result).toContainText("5,000 sessions");
+  await input.setInputFiles({...file([]),buffer:Buffer.alloc(32000001)});
+  await expect(result).toContainText("32 MB");
+  expect(await calls(page,"import_game_activity")).toHaveLength(3);
+  await noErrors(page);
+  await open(page,{user:{id:"u-1",is_admin:false},data:fixture});
+  await openLook(page);
+  await expect(input).toHaveCount(0);
+});
+
+test("review the destination and cancel either session import without a write", async ({page}) => {
+  const d=answer({added:1,overlapping:2,not_in_library:3,found:6,matched:["Orbit Golf"]});
+  Object.assign(d.summary,{player:"one",players:[{entry_id:"one",name:"Pilot"}],playnite:true});
+  d.import_game_activity=d.import_steam_log;
+  await open(page,{data:d,user:ADMIN});
+  await page.click("#prefs");
+  await page.getByLabel("Steam process log").setInputFiles(FILE);
+  await expect(status(page)).toContainText("Pilot");
+  await expect(status(page)).toContainText("Orbit Golf");
+  await expect(status(page)).toContainText("Ready to add 1");
+  await status(page).getByText("Cancel").click();
+  await page.getByLabel("GameActivity files").setInputFiles({
+    name:"game.json",mimeType:"application/json",
+    buffer:Buffer.from(JSON.stringify({Id:"game",Items:[{DateSession:"2026-03-01T15:00:00Z",ElapsedSeconds:120}]}))
+  });
+  await expect(page.locator(".confirm-import")).toBeVisible();
+  await page.keyboard.press("Escape");
+  for(const k of ["import_game_activity","import_steam_log"])expect(await calls(page,k)).toMatchObject([{preview:true}]);
+  await noErrors(page);
+});
+
+test("closing settings before preview finishes discards the result",async({page})=>{
+  await open(page,{user:ADMIN,data:answer({added:1}),delay:{import_steam_log:400}});
+  await page.click("#prefs");
+  await page.getByLabel("Steam process log").setInputFiles(FILE);
+  await page.keyboard.press("Escape");
+  await page.clock.runFor(600);
+  expect(await calls(page,"import_steam_log")).toMatchObject([{preview:true}]);
   await noErrors(page);
 });

@@ -24,15 +24,19 @@ hours per day and week, what you're playing now, achievements, friends and lifet
 <a href="https://github.com/sponsors/daredoole"><img src="https://img.shields.io/badge/sponsor-%E2%9D%A4-db61a2" alt="Sponsor"></a>
 </p>
 
-![Games overview with recent play, totals and interactive charts](docs/images/overview.webp)
+![Gaming Home with recent games, unlocks and personalized picks](docs/images/overview.webp)
 
 <p align="center"><sub>Screenshots use fictional games or anonymized library data.</sub><br>
 <b><a href="https://daredoole.github.io/GameLedger/demo/">Try the Games page in your browser</a></b>, on made-up play history.</p>
 
 ## What you get
 
-- **A Games page in the sidebar.** Zoom, pan or expand charts of play time and achievements. Explore your play calendar, busiest hours, year-on-year trends and recent unlocks.
-- **A searchable library.** Switch between grid and list views. Filter by platform, play time, completion, status or genre. Open a game and use the arrows to browse your results in order. Back returns to the list.
+- **Five views in Games.** Switch between Home, Library, Insights, Achievements and Friends. Choose a platform in the header to filter them together. In Settings, turn on **Show all sections on one page** for the original scrolling layout.
+- **Recently played.** Open a game for details, see the length of its latest recorded session and use the play button for supported Steam and GOG copies.
+- **What should I play?** Pick a time budget, mood or genre. Timed picks use the median recorded session in the loaded history. Games without session history are opt-in. Suggestions run locally in the Games page.
+- **Library.** Switch between grid and list views, search, filter and sort. Use **Select games** to create collections, favorite titles, pin games to the top or change statuses in bulk. A status change applies to each selected platform copy and keeps existing ratings, notes and prices.
+- **Insights.** Choose a month, year or custom date range. Compare play time with the preceding period, explore sessions and recent unlocks on the timeline, or expand a chart and zoom in. The calendar and year-on-year panels keep their own time frames.
+- **Achievements.** Browse rare unlocks, find games close to 100% and compare shared games with friends. Open a game and pin an achievement from its list to see it in the trophy cabinet.
 - **Game details.** See sessions, streaks and achievements. Save your status, rating, notes and price paid. Open a tracked copy in its store or search the store by title if a product link is unavailable. **Play** starts Steam or GOG Galaxy on your device. Bookmark a game to come back to it.
 - **Dashboard cards.** Now playing, play time per day and a gamer card, ready in the card picker with a visual editor. They follow your theme, light or dark.
 - **Entities for automations and dashboards.** Now playing (with cover art), playing on/off, play time today and this week, lifetime play time, achievements and Gamerscore.
@@ -205,7 +209,9 @@ days: 14
 
 ## Settings and profile pictures
 
-The gear button on the **Games** page opens **Settings**: every account with its picture, name and when it last synced (or what went wrong), the Steam play history import and every option for admins (the same ones as in Home Assistant's **Configure**; saving restarts GameLedger), and a link to change accounts and sign-ins.
+The gear button on the **Games** page opens **Settings**. You’ll find every account with its picture, name and when it last synced (or what went wrong), the Steam play history import and every option for admins (the same ones as in Home Assistant's **Configure**; saving restarts GameLedger), and a link to change accounts and sign-ins.
+
+Under **History and data**, admins can review the destination player, up to ten matched titles and skipped session counts before importing a Steam log or Playnite GameActivity files. Choose **Import** to save. For a GameLedger backup, the preview checks game identities across the file. The restore checks for duplicate history as it processes each part.
 
 Each account can show its own picture, another account's (Epic Games has no picture of its own, so it can borrow your Steam or Xbox one), or one you upload. Uploads are cropped to a square and shrunk to 256 px in your browser, and only PNG, JPEG or WebP pictures up to 200 kB are kept, in GameLedger's database. Pictures show on the Games page and the dashboard cards. A player linked to a person can change only their own pictures, unless they are an admin.
 
@@ -354,10 +360,12 @@ automation:
 
 ## Playnite
 
-[Playnite](https://playnite.link/) is a free Windows launcher that brings EA, Ubisoft, Battle.net, Amazon, itch.io, emulators and other libraries into one place. It reports to Home Assistant (a GameLedger add-on for it is planned), and the games join the PC games account.
+[Playnite](https://playnite.link/) is a free Windows launcher that brings EA, Ubisoft, Battle.net, Amazon, itch.io, emulators and other libraries into one place. The [GameLedger script extension](playnite/GameLedger) reports games to your PC games account in Home Assistant. This preview has been tested with a simulated receiver and still needs verification on Windows.
 
 1. In GameLedger, reconfigure (or add) **PC games** and turn on **Playnite reports here**. The next screen shows an address. If it starts with `/api/webhook/`, Home Assistant does not know its own local address: put it in front, such as `https://homeassistant.local:8123/api/webhook/…`. Use your HTTPS address if Home Assistant has one: over plain HTTP, anyone watching your home network could read the secret id.
-2. Report to that address. The GameLedger add-on for Playnite is on the [roadmap](docs/ROADMAP.md); until it is out, anything that can send a web request (a Playnite script extension, a scheduled task) can report with the format below.
+2. Close Playnite. Copy the [GameLedger folder](playnite/GameLedger) with its two files into the Playnite data folder under `Extensions`. For a standard Windows install the manifest should be at `%AppData%\Playnite\Extensions\GameLedger\extension.yaml`. Portable installations use the Playnite folder. Restart Playnite.
+3. Choose **Extensions → Connect GameLedger** and paste the full address. Playnite sends the library at startup and after updates, then reports starts, a heartbeat every three minutes and stops for the current game. Check the PC games library in Home Assistant. To disconnect, submit an empty address. Windows protects the saved address for your user.
+4. For past sessions, sync the library first. As a Home Assistant admin, open **Games → Settings → Playnite history**. Choose per-game JSON files from `ExtensionsData\playnite-gameactivity-plugin\GameActivity` in your Playnite data folder. The importer targets [GameActivity 3.7](https://github.com/Lacro59/playnite-gameactivity-plugin/tree/v3.7). It reads the files locally and sends only game IDs, dated starts and durations. Choose up to 5,000 sessions per batch and 32 MB per file. An invalid date or missing offset rejects the batch. Sessions under a minute, over a day, outside the synced library or overlapping PC history are skipped. Reimporting the same records is safe.
 
 The address works only from your home network and is a secret: anyone with it can add play to your history. To get a new one, turn Playnite off and on again in the PC games step.
 
@@ -394,6 +402,8 @@ Each session records the device it was played on when that is known, shown in th
 To add or remove an account or replace a key, use **⋮ → Reconfigure**. If a key stops working, the Epic sign-in expires (after about three weeks without Home Assistant running) or the PlayStation sign-in ends (about two months), Home Assistant asks you to sign in again.
 
 ## Privacy
+
+Library search, filters, collections, favorites and pins are kept separately for each viewer and player in this browser. They do not sync to other devices or travel in GameLedger exports. Clearing browser data removes them. The public demo keeps these changes only while the page is open.
 
 - Keys and the Epic and PlayStation sign-ins are stored in Home Assistant's config entry, like any other integration's credentials. They are only sent to the service they belong to.
 - A Steam log you import is read in Home Assistant and not kept: only the game sessions found in it are stored.

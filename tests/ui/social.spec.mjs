@@ -58,6 +58,7 @@ test("friend cards: singular count, initials, broken avatars, plain online and o
   await expect(card(page, "ada")).toContainText("Online");
   await expect(card(page, "ada").locator(".ini")).toHaveText("A");
   await expect(card(page, "Bo")).toContainText("Offline");
+  await card(page, "Bo").scrollIntoViewIfNeeded();
   await expect(card(page, "Bo").locator(".ini")).toHaveText("B"); // the image failed to load
   await page.click('#f-platform button:text-is("Steam")');
   await page.fill("#fq", "bo");

@@ -45,7 +45,7 @@ Real play time, not estimates, from sources that keep history. Each import is id
 - [x] Steam Replay session counts: a month's hours go on about as many days as it had sessions.
 - [ ] Steam Replay first-played dates and longest streak, once those fields are checked in a live Replay response.
 
-Checked and left for later: GOG's gameplay sessions endpoint (unverified, needs a live account), PlayStation `playCount` (PlayStation stays in preview), Playnite GameActivity import (with the 0.9 Playnite add-on), Xbox Playback (a time-limited Microsoft site without an API).
+Checked and left for later: GOG's gameplay sessions endpoint (unverified, needs a live account), PlayStation `playCount` (PlayStation stays in preview), Xbox Playback (a time-limited Microsoft site without an API).
 
 ## 0.7: insights and a year in review
 
@@ -68,7 +68,8 @@ Records and recaps first, since the yearly recap builds on them.
 
 ## 0.9: more sources
 
-- [ ] A Playnite add-on that reports to Home Assistant, covering EA, Ubisoft, Battle.net, Amazon, itch.io and emulators at once.
+- [x] Playnite reporting extension for the PC games account (preview).
+- [ ] Verify the extension and GameActivity import with a live Windows installation.
 - [x] RetroAchievements.
 - [x] Steam Deck and game-streaming sessions.
 - [ ] PlayStation and GOG out of preview once checked on live accounts.
@@ -80,7 +81,7 @@ Records and recaps first, since the yearly recap builds on them.
 - [x] Accessibility checks in the browser tests, full keyboard use, phone layouts checked at 360 px.
 - [x] Export (CSV and JSON).
 - [x] Import of a GameLedger export.
-- [ ] Import from other trackers' files.
+- [x] Playnite GameActivity history import from per-game JSON files.
 - [x] A documentation site with screenshots from a built-in demo mode.
 - [x] Brand images: shipped in the integration's `brand/` folder, which Home Assistant 2026.3 and later shows. The brands repository no longer takes custom integrations; its Marketplace sync picks the folder up once GameLedger is in the HACS default list.
 - [ ] HACS default listing (submitted).

@@ -290,7 +290,10 @@ def test_days_off_and_bonus_time(store: Store):
     assert store.screen_time_status()["over_limit"] is False  # 0 on days off: no limit then
 
 
-async def test_weekend_limit_workday_sensor_and_bonus(hass: HomeAssistant, deps, clients):
+async def test_weekend_limit_workday_sensor_and_bonus(hass: HomeAssistant, deps, clients, monkeypatch):
+    # The executor reads epoch seconds directly. Keep its fallback date on a school day.
+    wednesday = datetime(2026, 12, 9, 17, tzinfo=dt_util.UTC)
+    monkeypatch.setattr("custom_components.game_ledger.store.now", lambda: int(wednesday.timestamp()))
     hass.states.async_set("binary_sensor.workday", "off")
     entry = await setup(hass, options={CONF_WORKDAY: "binary_sensor.workday"})
     store, coordinator = entry.runtime_data.store, entry.runtime_data.coordinator
@@ -316,7 +319,7 @@ async def test_weekend_limit_workday_sensor_and_bonus(hass: HomeAssistant, deps,
     assert coordinator.data["screen_time"]["bonus"] == 15
     assert await call(DOMAIN, "add_bonus_time", minutes=30) == {"bonus_minutes": 45}
     assert hass.states.get("sensor.gameledger_play_time_left_today").state == str(105 - coordinator.data["today"])
-    assert await hass.async_add_executor_job(store.bonus_today, datetime.now(store.tz)) == 45
+    assert await hass.async_add_executor_job(store.bonus_today, wednesday.astimezone(store.tz)) == 45
     with pytest.raises(vol.Invalid):
         await call(DOMAIN, "add_bonus_time", minutes=0)
     with pytest.raises(ServiceValidationError):

@@ -166,6 +166,9 @@ async def test_an_admin_imports_a_steam_log(hass, deps, clients, hass_ws_client)
     await hass.async_add_executor_job(add_game, store, STEAM, "10", "Ember Vale")
     ws = await hass_ws_client(hass)
     with patch("custom_components.game_ledger.websocket_api.async_update_statistics") as stats:
+        preview = await send(ws, text=LOG, preview=True)
+        assert preview["result"]["added"] == 1 and not stats.called
+        assert preview["result"]["matched"] == ["Ember Vale"]
         answer = await send(ws, text=LOG)
         assert answer["success"]
         assert answer["result"] == {

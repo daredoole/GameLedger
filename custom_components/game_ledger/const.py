@@ -6,7 +6,7 @@ from typing import Final
 
 DOMAIN: Final = "game_ledger"
 NAME: Final = "GameLedger"
-VERSION: Final = "0.14.0"
+VERSION: Final = "0.15.0"
 
 STEAM: Final = "steam"
 XBOX: Final = "xbox"
@@ -110,7 +110,7 @@ CONF_CHORE_MINUTES: Final = "chore_minutes"
 DEFAULT_CHORE_MINUTES: Final = 15
 CONF_PLAYNITE: Final = "playnite"  # the PC games step: Playnite reports here
 CONF_PLAYNITE_WEBHOOK: Final = "playnite_webhook"  # the secret webhook id Playnite posts to
-PLAYNITE_ADDON_URL: Final = "https://github.com/daredoole/GameLedger#playnite"  # the add-on is not out yet
+PLAYNITE_ADDON_URL: Final = "https://github.com/daredoole/GameLedger#playnite"
 PLAYNITE_PREFIX: Final = "pn-"  # Playnite games among the PC games
 CONF_DEVICES: Final = "devices"  # entities that are on while a handheld or streaming client is in use
 CHORES_KEPT: Final = 1000  # finished chore ids remembered

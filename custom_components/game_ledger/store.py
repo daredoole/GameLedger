@@ -1361,6 +1361,13 @@ class Store:
             "tracking_since": tracking.get("t"),
             "estimates": self.meta("estimate_info"),
             "records": self.records_summary(),
+            "rarest": self.q(
+                "SELECT * FROM (SELECT a.platform, a.game_id, a.ach_id, a.name, a.unlocked_at, a.rarity, "
+                "a.icon_url, g.name AS game, ROW_NUMBER() OVER (PARTITION BY a.platform ORDER BY a.rarity, "
+                "a.unlocked_at DESC, a.game_id, a.ach_id) AS rank FROM achievements a "
+                "JOIN games g USING(platform, game_id) "
+                "WHERE a.unlocked=1 AND a.rarity IS NOT NULL) WHERE rank<=6 ORDER BY rarity, rank"
+            ),
             "goals": self.current_goals(),
             "mix": self.year_mix(),
             "devices": self.devices(365),
@@ -1551,7 +1558,9 @@ class Store:
             now() - days * 86400,
         )
 
-    def import_sessions(self, platform: str, sessions: list[tuple[str, int, int]], source: str) -> dict[str, int]:
+    def import_sessions(
+        self, platform: str, sessions: list[tuple[str, int, int]], source: str, preview: bool = False
+    ) -> dict[str, Any]:
         """Add finished sessions from an outside record, then place estimates again.
 
         Only games in the library are added, and never over time already recorded for the platform, so
@@ -1562,6 +1571,7 @@ class Store:
                 g["game_id"]: g["name"] for g in self.q("SELECT game_id, name FROM games WHERE platform=?", platform)
             }
             known = self.q("SELECT start, end FROM sessions WHERE platform=? AND end>start", platform)
+            matched: dict[str, str] = {}
             added = overlapping = unknown = 0
             for game_id, start, end in sessions:
                 if game_id not in names:
@@ -1570,21 +1580,31 @@ class Store:
                 if any(s["start"] < end and start < s["end"] for s in known):
                     overlapping += 1
                     continue
-                self.run(
-                    "INSERT INTO sessions(platform, game_id, name, start, end, open, source) VALUES(?,?,?,?,?,0,?)",
-                    platform,
-                    game_id,
-                    names[game_id],
-                    start,
-                    end,
-                    source,
-                )
+                matched[game_id] = names[game_id]
+                if not preview:
+                    self.run(
+                        "INSERT INTO sessions(platform, game_id, name, start, end, open, source) VALUES(?,?,?,?,?,0,?)",
+                        platform,
+                        game_id,
+                        names[game_id],
+                        start,
+                        end,
+                        source,
+                    )
                 known.append({"start": start, "end": end})
                 added += 1
-            if added:
+            if added and not preview:
                 self.rebuild_estimates()
             first = min((s[1] for s in sessions if s[0] in names), default=None)
-            return {"added": added, "overlapping": overlapping, "not_in_library": unknown, "first": first or 0}
+            result: dict[str, Any] = {
+                "added": added,
+                "overlapping": overlapping,
+                "not_in_library": unknown,
+                "first": first or 0,
+            }
+            if preview:
+                result["matched"] = list(matched.values())[:10]
+            return result
 
     def tracking_start(self) -> int | None:
         """When GameLedger first recorded anything."""

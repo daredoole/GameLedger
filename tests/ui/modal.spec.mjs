@@ -305,18 +305,19 @@ test("a game on several platforms shows the split and switches from it by keyboa
   await page.fill("#q", "neon drift");
   await page.locator("#library .tile").click();
   const split = dialog(page).locator(".split");
-  await expect(split.locator("h4")).toHaveText("On 3 platforms · 76 h in all");
+  await expect(split.locator("summary")).toHaveText("On 3 platforms · 76 h in all");
+  await split.locator("summary").click();
   await expect(split.locator(".split-bar")).toHaveAttribute("aria-label", "Steam 57 h, Xbox 19 h, PlayStation 0 h");
   await expect(split.locator(".split-bar > div")).toHaveCount(2); // nothing drawn for no time
-  const items = split.getByRole("button");
+  const items = split.locator(".split-item");
   await expect(items).toHaveText(["Steam57 h (75%) · 22/30 achievements", "Xbox19 h (25%)", "PlayStation0 h (0%) · 0/10 trophies"]);
-  await expect(items.nth(0)).toHaveAttribute("aria-pressed", "true");
+  await expect(dialog(page).locator(".m-head .steam")).toHaveAttribute("aria-pressed", "true");
 
-  await items.nth(1).focus();
+  await dialog(page).locator(".m-head .xbox").focus();
   await page.keyboard.press("Enter");
   await expect(dialog(page).locator(".m-stats")).toContainText("lifetime on Xbox");
-  await expect(split.getByRole("button").nth(1)).toHaveAttribute("aria-pressed", "true");
-  await expect(split.getByRole("button").nth(1)).toBeFocused();
+  await expect(dialog(page).locator(".m-head .xbox")).toHaveAttribute("aria-pressed", "true");
+  await expect(dialog(page).locator(".m-head .xbox")).toBeFocused();
   await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
   await expect(dialog(page).locator(".m-stats")).toContainText("lifetime on PlayStation");
@@ -333,7 +334,7 @@ test("a game on several platforms never played has no split bar", async ({ page 
   await open(page, { data: both });
   await page.fill("#q", "neon drift");
   await page.locator("#library .tile").click();
-  await expect(dialog(page).locator(".split h4")).toHaveText("On 2 platforms · 0 h in all");
+  await expect(dialog(page).locator(".split summary")).toHaveText("On 2 platforms · 0 h in all");
   await expect(dialog(page).locator(".split-bar")).toHaveCount(0);
   await expect(dialog(page).locator(".split-item").nth(1)).toHaveText("GOG0 h");
 });

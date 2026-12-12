@@ -114,3 +114,19 @@ test("a player that fails to load after a newer switch is ignored", async ({ pag
   expect(await page.evaluate(() => localStorage.gsPlayer)).toBe(ME);
   await noErrors(page);
 });
+
+test("switching players mid-edit stops the old selection without writing to the new player",async({page})=>{
+  await open(page,{...household(),views:true,delay:{set_notes:850}});
+  await page.click("[aria-controls=collection]");
+  await page.click("#manage");
+  await page.locator("#library > button").nth(0).click();
+  await page.locator("#library > button").nth(1).click();
+  await page.selectOption("#bulk-action","=backlog");
+  await page.click("#bulk-save");
+  await button(page,"Alex").click();
+  await expect(button(page,"Alex")).toHaveAttribute("aria-pressed","true");
+  await page.clock.runFor(1200);
+  expect(await calls(page,"set_notes")).toMatchObject([{entry_id:ME}]);
+  await expect(page.locator("#bulk")).toBeHidden();
+  await noErrors(page);
+});
