@@ -415,3 +415,21 @@ test("a goal follows the selected month across New Year and submits from the key
   }
   await noErrors(page);
 });
+
+test("a queued game dialog close cannot dismiss a newly focused weekly bar",async({page})=>{
+  await open(page,{views:true});
+  await page.locator(".suggest").first().click();
+  await expect(page.locator("#modal")).toBeVisible();
+  // Close queues an event. Move focus before the browser delivers it.
+  await page.locator("#modal").evaluate(dialog=>new Promise(resolve=>{
+    dialog.addEventListener("close",()=>resolve(),{once:true});
+    dialog.close();
+    document.querySelector("#week button").focus();
+  }));
+  await expect(page.locator("#week button").first()).toBeFocused();
+  await expect(page.locator("#tip")).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(page.locator("#week button").nth(1)).toBeFocused();
+  await expect(page.locator("#tip")).toBeVisible();
+  await noErrors(page);
+});

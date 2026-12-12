@@ -137,6 +137,7 @@ test("dialog play history uses weeks or months for long histories and hides esti
     await dialog(page).locator(".chart svg > rect").first().hover();
     await expect(page.locator("#tip .tt")).toBeVisible();
     await page.keyboard.press("Escape");
+    await expect(page.locator("#tip")).toBeHidden();
   }
   await page.click('#f-est button:text-is("Tracked only")');
   await page.locator("#library .tile", { hasText: "Hollow Lantern" }).click();
