@@ -66,7 +66,7 @@ On phones keep the fixed navigation, short captions, one main action per row and
 
 Two of the browser regression tests cover recovering from failed settings reads and writes. On a failed read, GameLedger keeps changes in the browser and reads the account again before retrying sync.
 
-## After the 0.16.0 release
+## 0.17.0 · Monthly goals and keyboard navigation
 
 - [x] [Publish 0.16.0](https://github.com/daredoole/GameLedger/releases/tag/v0.16.0) and [deploy Pages](https://github.com/daredoole/GameLedger/actions/runs/49012092657). Verified signed provenance, all 50 packaged files, both HTML pages, the demo bundle and achievement history. Firefox loaded the public demo at desktop and phone widths.
 - [x] Make those comparisons repeatable in the [release checklist](../CONTRIBUTING.md#releasing). Include failure cases for duplicate files, outdated bundles and incomplete history.
