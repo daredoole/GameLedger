@@ -1316,7 +1316,7 @@ body:has(#modal[open] .game-detail){overflow:hidden}
 .deck select{max-width:36%}
 .wrap:is([data-view=hero],[data-view=cabinet]) #sections,
 .wrap:not([data-view=overview],[data-view=activity]) :is(#activity,#period,#highlights,#sections>[data-section]:not(#friends-card,#collection)),
-.wrap:not([data-view=overview],[data-view=hero]) :is(#home,#hero,#season),
+.wrap:not([data-view=overview],[data-view=hero]) :is(#home,#hero,#season,#edit-home),
 .wrap:not([data-view=overview],[data-view=collection]) #collection,
 .wrap:not([data-view=overview],[data-view=friends-card]) #friends-card,
 .wrap:not([data-view=overview],[data-view=cabinet]) #cabinet,
@@ -1399,6 +1399,150 @@ body:has(#modal[open] .game-detail){overflow:hidden}
   #date-error:empty{display:none}
   #recap{display:grid;gap:6px}
 }
+.feed{display:grid;gap:6px;margin-block:14px}
+.award-row{display:flex;align-items:center;gap:10px;min-width:0}
+.award-row .ach{flex:1;min-width:0}
+.award-row .btn{flex:none}
+details.archive>summary{font-weight:750;cursor:pointer;padding:6px 0}
+.archive input{width:100%;margin-top:12px}
+#studio{width:min(640px,96vw)}
+#studio:has(.lanes){width:min(1380px,96vw)}
+.studio-body header{display:flex;align-items:center;justify-content:space-between;padding:16px 22px;border-bottom:1px solid var(--ring)}
+.studio-body h2,.studio-body h3{margin:0;letter-spacing:-.025em}
+.studio-body h2{font-size:22px}
+.studio-scroll{overflow:auto;padding:16px 22px 26px;overscroll-behavior:contain}
+.studio-scroll h3{font-size:16px;margin-top:20px}
+.studio-scroll .btn{min-height:40px;white-space:normal;overflow-wrap:anywhere}
+.studio-scroll .tools-line{display:flex;gap:10px;align-items:center}
+.studio-scroll input[type=file]{max-width:100%}
+.lanes{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x proximity}
+.lanes section{flex:0 0 min(260px,94%);background:var(--surface-2);border-radius:14px;padding:12px;scroll-snap-align:start}
+.lanes h3{margin:4px 0 16px}
+.lanes article{display:grid;gap:6px 12px;grid-template-columns:50px minmax(0,1fr);margin-bottom:10px;padding:10px;background:var(--surface);border-radius:12px;cursor:grab;overflow-wrap:anywhere}
+.lanes small{display:block;color:var(--text-2)}
+.lanes .cover{grid-row:span 2;width:50px}
+.lanes article select{width:100%;min-height:34px}
+#library.compact:not(.as-list){grid-template-columns:repeat(auto-fill,minmax(min(128px,45%),1fr));gap:14px 10px}
+#cloud-warning{color:var(--warn)}
+@media(max-width:640px){
+  #studio,#studio:has(.lanes){margin:auto 0 0;max-width:100%;width:100%}
+  #studio .modal{border-radius:20px 20px 0 0;padding-bottom:env(safe-area-inset-bottom)}
+  .studio-scroll{padding:12px 16px 24px}
+}
+#home .omitted{display:none}
+#week{display:grid;align-items:center;grid-template-columns:minmax(160px,.78fr) minmax(220px,1.1fr) minmax(160px,.85fr);gap:clamp(16px,4vw,64px);margin:16px 0;padding:19px clamp(18px,2.2vw,34px);font-variant-numeric:tabular-nums}
+#week small,#week span{display:block;color:var(--text-2);font-size:13px}
+#week small{font-size:12px;font-weight:650;letter-spacing:.04em}
+#week b{display:block;font-size:clamp(21px,2vw,32px);letter-spacing:-.04em;line-height:1.2;margin-block:5px}
+#week .lead-game{padding-inline-start:clamp(18px,2vw,30px);border-inline-start:1px solid var(--ring);min-width:0}
+#week .lead-game b{font-size:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.week-bars{display:flex;gap:3px;justify-content:space-between}
+.week-bars button{flex:1;padding:0;background:transparent;color:var(--text-2);border:0;min-width:0;cursor:pointer;font-size:11px}
+.week-bars span{position:relative;height:52px;border-radius:4px;background:var(--surface-3);margin:0 auto 7px;width:68%}
+.week-bars i{position:absolute;bottom:0;inset-inline:0;border-radius:4px;background:var(--accent);opacity:.74;transform-origin:bottom}
+.week-bars button:is(:focus-visible,:hover) i,.week-bars button:last-child i{opacity:1}
+.week-bars button:is(:focus-visible,:hover) span{outline:2px solid var(--link);outline-offset:2px}
+#discover{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr));gap:0 28px}
+.suggest{width:100%;display:flex;align-items:center;gap:14px;padding:12px 0;background:none;border:0;border-top:1px solid var(--ring);color:var(--text);text-align:left;cursor:pointer}
+.suggest .cover{width:48px;height:60px;flex:none}
+.suggest .home-copy{flex:1}
+.suggest:hover b{color:var(--link)}
+.hero-main .hero-buttons{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:24px}
+.hero-main .hero-buttons .game-link{margin:0}
+#edit-home{margin-top:24px}
+.hero-bg::before{content:"";position:absolute;inset:0;background:inherit;filter:blur(32px) saturate(1.7);opacity:.32;mask-image:linear-gradient(90deg,#000,transparent 68%);pointer-events:none}
+.hero-bg{position:relative;isolation:isolate}
+.hero-bg::after{position:relative}
+.hero-main:only-child:has(.eyebrow:only-child){grid-column:1/-1;background:linear-gradient(105deg,var(--surface),var(--surface-3),var(--surface));background-size:220% 100%}
+@media(max-width:800px){
+  #week{grid-template-columns:minmax(130px,.8fr) minmax(160px,1fr);gap:12px}
+  #week .lead-game{grid-column:1/-1;border:0;border-top:1px solid var(--ring);padding:10px 0 0;display:flex;gap:8px;align-items:center}
+  #week .lead-game b{font-size:14px;margin:0 auto 0 0}
+  #week .lead-game :is(span,small){flex:none}
+}
+@media(max-width:470px){
+  #week{grid-template-columns:1fr;padding:15px}
+  #week .week-total{display:grid;grid-template-columns:1fr auto;align-items:center}
+  #week .week-total b{grid-column:2;grid-row:1/3;margin-left:10px}
+  #week .week-total span{font-size:12px}
+  #week .lead-game small{display:none}
+  .week-bars span{height:38px}
+}
+@media(prefers-reduced-motion:no-preference){
+  @keyframes gl-wave{from{transform:scaleY(.1)}}
+  @keyframes gl-enter{from{opacity:.35;transform:translateY(6px)}}
+  @keyframes gl-pan{from{background-position:76% 50%;opacity:.5}}
+  @keyframes gl-load{to{background-position:200% 0}}
+  .hero-main:only-child:has(.eyebrow:only-child){animation:gl-load 2s linear infinite}
+  .week-bars i{animation:gl-wave .45s cubic-bezier(.2,.7,.28,1)}
+  .wrap:not([data-view=overview]) :is(#week,#cabinet,#library,#period,#friends-card),#studio[open],.week-total b{animation:gl-enter .22s ease-out}
+  .game-detail .m-hero.illustrated{animation:gl-pan .5s ease-out;clip-path:inset(0);transform-origin:center}
+  .home-game .cover,.library .cover{transition:transform .22s,box-shadow .22s}
+  :is(.home-game,#library>button):is(:hover,:focus-visible) .cover{transform:perspective(700px) rotateX(3deg) translateY(-2px);box-shadow:0 8px 20px #0003}
+  .jumps button,.btn{transition:background-color .16s,border-color .16s,color .16s}
+}
+@media(max-width:470px){
+  .hero-bg ~ .hero-main{padding-top:135px;padding-bottom:19px}
+  .hero-main .hero-buttons{margin-top:16px}
+  .wrap .deck{margin-bottom:10px}
+  #season{margin-bottom:12px}
+}
+.journal,.companions details{padding:16px 0;border-block-start:1px solid var(--ring);margin-top:16px;min-width:0}
+.journal summary,.companions summary{font-size:16px;font-weight:680;cursor:pointer}
+.journal textarea{width:100%;resize:vertical;min-height:74px;background:var(--surface-2);color:var(--text);border-radius:10px;border:1px solid var(--ring);padding:12px;font:inherit;margin-bottom:8px}
+.journal p,.companions{font-size:14px;color:var(--text-2);line-height:1.5}
+.entries article{margin-block:10px;padding:14px;background:var(--surface-2);border-radius:10px}
+.entries p{white-space:pre-wrap;overflow-wrap:anywhere}
+.entries time{font-size:13px;font-weight:650;color:var(--link)}
+.journal input,.companions .btn{max-width:100%;overflow-wrap:anywhere;white-space:normal}
+.story{font-variant-numeric:tabular-nums;padding-top:14px;overflow-wrap:anywhere}
+.story strong{display:block;font-size:clamp(32px,5vw,52px);letter-spacing:-.055em}
+.story article{display:grid;align-items:center;grid-template-columns:minmax(82px,1fr) minmax(0,1fr) auto;gap:14px;border-top:1px solid var(--ring);padding:12px 0}
+.story article:has(>:last-child:nth-child(2)){grid-template-columns:minmax(80px,.45fr) minmax(0,1fr)}
+.story time,.story article span,.story small{color:var(--text-2)}
+.story article .tools-line{margin:0}
+.studio-scroll .tools-line h3{margin:0 auto}
+.quest{display:flex;align-items:center;flex-wrap:wrap;gap:16px;justify-content:space-between}
+.quest label{font-size:13px;color:var(--text-2);display:inline-block;margin-right:14px}
+.quest progress{width:100%;display:block;accent-color:var(--accent);height:10px;margin-top:8px}
+.quest>div:nth-child(2){flex:1 1 140px}
+#celebrate{position:fixed;z-index:30;right:5%;top:16px;max-width:90%;background:var(--surface-2);box-shadow:0 8px 30px #0005;padding:16px 24px;display:flex;align-items:center;gap:16px;pointer-events:none}
+#celebrate[hidden]{display:none}
+#celebrate small{display:block;color:var(--text-2)}
+#celebrate svg{color:var(--gold)}
+@media(prefers-reduced-motion:no-preference){#celebrate{animation:gl-enter .25s ease-out}}
+button.sync{background:none;border:0;padding:6px 0;cursor:pointer}
+.tv{max-width:1840px}
+.tv #hero .hero-main{min-height:clamp(310px,42vh,620px)}
+.tv .home-rail{grid-auto-columns:min(68%,360px)}
+.tv :is(.btn,.home-game b,.jumps button){font-size:clamp(16px,1.5vw,25px)}
+.tv .btn{min-height:50px}
+.tv :focus,body:has(.tv) dialog :focus{outline:3px solid var(--link);outline-offset:3px;scroll-margin-block:96px}
+.tv #television{background:var(--accent);color:var(--on-accent)}
+#television{display:flex;align-items:center;gap:10px}
+#home-options{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0}
+#home-options .btn{margin:0;min-height:42px}
+.wrap:not([data-view=hero],[data-view=overview]) #home-options,.wrap:has(#home[hidden]) #home-options{display:none}
+@media(prefers-reduced-motion:no-preference){
+  .cover img{animation:gl-reveal .28s ease-out}
+  .plot svg[role=img]{animation:gl-reveal .25s ease-out}
+  .quest progress{transition:opacity .25s}
+  .quest progress::-webkit-progress-value{transition:width .35s ease-out}
+}
+#studio .month-feature{display:flow-root;padding:20px;border:1px solid var(--ring);border-radius:16px;background:linear-gradient(115deg,rgba(var(--glow-1),.15),var(--surface-2));margin-bottom:16px}
+.month-feature .cover{float:right;width:min(30%,112px);aspect-ratio:2/3;margin-left:12px;box-shadow:0 8px 20px #0003}
+.month-feature p{font-size:14px;margin:6px 0;color:var(--text-2)}
+.monthly article>div{background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 18%,transparent) var(--played),transparent var(--played));border-radius:8px}
+.monthly article>div>.btn{display:block;text-align:left;width:100%;background:transparent;border-color:var(--ring)}
+.monthly article>div>.btn:hover{border-color:var(--accent)}
+.monthly article>div>span{display:block}
+.monthly article{padding:6px 0;border:0}
+#studio .monthly article{grid-template-columns:72px minmax(0,1fr)}
+#cabinet .quest{background:linear-gradient(118deg,rgba(var(--glow-1),.13),var(--surface))}
+.quest b{font-variant-numeric:tabular-nums}
+@media(max-width:580px){#studio .tools-line:has(h3){display:grid;grid-template-columns:1fr 1fr}#studio .tools-line h3{grid-column:1/-1;grid-row:1}}
+.studio-scroll input[type=file],.journal input[type=file]{min-height:44px;padding:4px 0}
+.studio-scroll input::file-selector-button,.journal input::file-selector-button{font:inherit;background:var(--surface-2);color:var(--text);border:1px solid var(--ring);min-height:36px;border-radius:8px;padding:6px 12px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -1409,7 +1553,7 @@ body:has(#modal[open] .game-detail){overflow:hidden}
     <h1><svg viewBox="0 0 256 256" aria-hidden="true"><path fill="#00877B" d="M48 40H64V216H48A16 16 0 0 1 32 200V56A16 16 0 0 1 48 40Z"/><path fill="#625BD5" fill-rule="evenodd" d="M80 40H200A24 24 0 0 1 224 64V192A24 24 0 0 1 200 216H80Z M128 92Q128 86 134 90L190 124Q196 128 190 132L134 166Q128 170 128 164Z"/></svg><span>GameLedger</span></h1>
     <div class="seg players" id="players" role="group" aria-label="Player" hidden></div>
     <button class="btn find" id="find" aria-keyshortcuts="Control+K Meta+K /" title="Search everywhere (Ctrl+K)"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9.5 3a6.5 6.5 0 0 1 5.2 10.4l5.4 5.4-1.4 1.4-5.4-5.4A6.5 6.5 0 1 1 9.5 3m0 2a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9Z"/></svg><span>Search</span><kbd>Ctrl K</kbd></button>
-    <div class="sync" id="sync"><span class="dot"></span><span>Loading…</span></div>
+    <button class="sync" id="sync" disabled><span class="dot"></span><span>Loading…</span></button>
     <details class="sponsor" id="sponsor">
       <summary class="btn" title="Support GameLedger"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 21.4 10.6 20C5.4 15.4 2 12.3 2 8.5 2 5.4 4.4 3 7.5 3c1.7 0 3.4.8 4.5 2.1C13.1 3.8 14.8 3 16.5 3 19.6 3 22 5.4 22 8.5c0 3.8-3.4 6.9-8.6 11.5L12 21.4Z"/></svg>Sponsor</summary>
       <div class="sponsor-menu" role="menu">
@@ -1437,6 +1581,8 @@ body:has(#modal[open] .game-detail){overflow:hidden}
   <div class="actions" id="action" hidden></div>
   <section class="card hero" id="hero" tabindex="-1"><div class="hero-main"><span class="eyebrow">Loading</span></div></section>
   <div id="home" hidden>
+    <section class="card" id="week"></section>
+    <div id="discover"></div>
     <section id="continue-row">
       <div class="home-head"><h2>Recently played</h2>
         <button id="rail-back" class="btn rail-step" aria-label="Previous games" aria-controls="continue"></button>
@@ -1465,6 +1611,8 @@ body:has(#modal[open] .game-detail){overflow:hidden}
     </section>
   </div>
 
+  <div id="home-options"><button id="edit-home" class="btn">Customize Home</button>
+    <button id="television" type="button" class="btn" aria-pressed="false">TV mode</button></div>
   <div class="filters" id="activity" tabindex="-1" role="toolbar" aria-label="Filters">
     <h2>Insights</h2>
     <div class="seg" id="f-range" aria-label="Time range">
@@ -1487,9 +1635,14 @@ body:has(#modal[open] .game-detail){overflow:hidden}
       <button class="btn" type="submit">Apply dates</button><span id="date-error" role="alert"></span>
     </form>
     <div id="recap" class="tools-line"></div>
-    <details id="timeline"><summary>Gaming timeline</summary>
-      <p class="muted">Tracked sessions and the latest 60 unlocks within this period.</p>
-      <div id="events"></div><button class="btn" id="older">Show more</button>
+    <div class="tools-line">
+      <button class="btn" id="story">Monthly story</button>
+      <button class="btn" id="year-to-date">Year to date</button>
+      <button class="btn" id="household" hidden>Household</button>
+    </div>
+    <details id="timeline" class="archive"><summary>Gaming timeline</summary>
+      <input class="search" type="search" maxlength="100" aria-label="Search sessions and unlocks" placeholder="Search sessions and unlocks">
+      <div id="events" class="feed"></div><button class="btn" id="older">Show more</button>
     </details>
   </section>
   <section id="cabinet" tabindex="-1"></section>
@@ -1555,19 +1708,24 @@ body:has(#modal[open] .game-detail){overflow:hidden}
   <div class="tools-line">
     <select class="btn" id="shelves" aria-label="Collections"></select>
     <button class="btn" id="manage"></button>
+    <button class="btn" id="board">Backlog board</button>
+    <button class="btn" id="library-tools">Library tools</button>
+    <button class="btn" hidden id="cloud-warning">Sync failed · retry</button>
     <span id="bulk-output" role="status"></span>
   </div>
   <fieldset id="bulk" class="tools-line" hidden>
     <span id="selected-count"></span><select class="btn" id="bulk-action" aria-label="Action"></select>
     <input class="search" id="new-name" maxlength="50" placeholder="Collection name" aria-label="Collection name">
     <button class="btn primary" id="bulk-save">Apply</button>
-    <small class="muted">Collections and pins stay in this browser. Status changes apply to all selected platform copies.</small>
+    <small class="muted">Status changes apply to all selected platform copies.</small>
   </fieldset>
   <div class="library" id="library"></div>
   <div class="more"><button class="btn" id="more" hidden>Show more</button></div>
   </div>
   </div>
 </div>
+<div id="celebrate" class="card" role="status" hidden></div>
+<dialog id="studio"></dialog>
 <dialog id="modal" aria-label="Details"></dialog>
 <dialog id="plot-view"></dialog>
 <dialog id="shot" aria-label="Screenshot"></dialog>
@@ -1675,14 +1833,25 @@ const wd=i=>new Date(2024,0,1+i).toLocaleDateString(LOC||'en',{weekday:'short'})
 function fmtDay(k,opt={month:'short',day:'numeric'}){return parseDay(k).toLocaleDateString(LOC,opt);}
 const norm=s=>s.toLowerCase().replace(/[™®©:’'!?.,\-–—]/g,' ').replace(/\b(the|edition|remastered|definitive|for windows 10|pc|xbox series x\|s)\b/g,' ').replace(/\s+/g,' ').trim();
 const hasImg=(g,k)=>!!(g&&g[k]&&g[k].length);
-function imgList(urls,alt,fail){let n=0;const i=img(urls[0],alt);i.onerror=()=>{n+=1;if(n<urls.length)i.src=urls[n];else fail(i);};return i;}
+const badImages=new Set();
+function imgList(urls,alt,fail){
+  const sources=urls.filter(url=>!badImages.has(url));
+  if(!sources.length){const i=h('span');queueMicrotask(()=>fail(i));return i;}
+  const i=img(sources[0],alt);
+  i.onerror=()=>{
+    badImages.add(sources.shift());
+    if(sources.length)i.src=sources[0];else fail(i);
+  };
+  return i;
+}
 function img(src,alt,cls){const i=h('img',{src,alt:alt||'',loading:'lazy',decoding:'async',class:cls});return i;}
 function cover(g,title){
   const wrap=h('div',{class:'cover'});
   const fb=()=>{const hue=[...title].reduce((a,c)=>(a*31+c.charCodeAt(0))%360,7);
     wrap.style.background=`linear-gradient(160deg,hsl(${hue} 45% 28%),hsl(${(hue+40)%360} 50% 14%))`;
     wrap.append(h('div',{class:'fallback',text:title}));};
-  if(hasImg(g,'cover'))wrap.append(imgList(g.cover,title,i=>{i.remove();fb();}));else fb();
+  const art=g&&books.records[gamePath(g)]?.art;
+  if(art||hasImg(g,'cover'))wrap.append(imgList(art?[art].concat(g.cover).filter(Boolean):g.cover,title,i=>{i.remove();fb();}));else fb();
   return wrap;
 }
 async function api(path){
@@ -1945,7 +2114,9 @@ const eOk=r=>state.est==='on'||!r.est;
 function dailyRows(start){const k=dkey(start),end=dkey(rangeEnd());return D.daily.filter(r=>r.day>=k&&r.day<=end&&pOk(r.platform)&&eOk(r));}
 function hatch(id,color){return S('pattern',{id,patternUnits:'userSpaceOnUse',width:6,height:6,patternTransform:'rotate(45)'},
   S('rect',{width:6,height:6,fill:color,'fill-opacity':.28}),S('line',{x1:1.5,y1:0,x2:1.5,y2:6,stroke:color,'stroke-width':2.2}));}
-function gameKey(g){return norm(g.name)||g.platform+':'+g.id;}
+function gameKey(g){
+  const group=books.records[gamePath(g)]?.group;
+  return group?'group:'+group.toLowerCase():norm(g.name)||g.platform+':'+g.id;}
 function mergedGames(){
   const m=new Map();
   for(const g of D.games){if(!pOk(g.platform))continue;const k=gameKey(g);
@@ -2024,8 +2195,8 @@ function renderHero(){
   if(game&&game.ach_total)meta.append(h('span',{},symbol('trophy'),tx('{n}/{of} achievements',{n:game.ach_unlocked||0,of:game.ach_total})));
   main.append(meta);el.append(main);
   if(game){
-    main.append(h('button',{class:'btn game-link',type:'button'},tx('View game'),symbol('arrow')));
-    main.onclick=()=>openGame([game]);
+    main.append(h('div',{class:'hero-buttons'},h('button',{class:'btn game-link',type:'button'},tx('View game'),symbol('arrow')),live?null:playLink(game)));
+    main.onclick=e=>{if(!e.target.closest('a'))openGame([game]);};
   }
   const footer=h('div',{class:'hero-foot'},limitRow(s.screen_time));
   const prof=h('div',{class:'profiles'});
@@ -2043,7 +2214,7 @@ function renderSync(){
   const lastOk=Math.max(0,...vals.map(([,v])=>v.last_ok||0));
   const dot=h('span',{class:'dot '+(errs.length?(errs.length===vals.length?'bad':'warn'):(vals.length?'ok':''))});
   const label=h('span',{text:errs.length?tn(errs.length,'{n} sync issue','{n} sync issues'):(lastOk?tx('Synced {ago}',{ago:ago(lastOk)}):tx('Waiting for first sync'))});
-  const box=$('#sync');box.replaceChildren(dot,label);
+  const box=$('#sync');box.disabled=false;box.onclick=sourceSheet;box.replaceChildren(dot,label);
   box.title=errs.length?errs.map(([k,v])=>k.replace('_',' ')+': '+v.error).join('\n'):tx('All sources healthy');
   const actBox=$('#action');actBox.replaceChildren(...acts.map(a=>h('span',{class:'action',text:ACTIONS[a]?tx(ACTIONS[a]):a})));actBox.hidden=!acts.length;
   const t=D.summary.tracking_since;const ei=D.summary.estimates;
@@ -2204,6 +2375,19 @@ function wirePlot(plot,draw){
     frame.style.setProperty('--zoom',scales[level]);
     hideTip();update();draw();restore();
   }
+  let distance=0;
+  const span=e=>Math.abs(e.touches[0].clientX-e.touches[1].clientX);
+  frame.addEventListener('touchstart',e=>{distance=e.touches.length===2?span(e):0;},{passive:true});
+  frame.addEventListener('touchmove',e=>{
+    if(e.touches.length!==2||!distance)return;
+    e.preventDefault();
+    const ratio=span(e)/distance;
+    if(ratio>1.3||ratio<.77){
+      const middle=(e.touches[0].clientX+e.touches[1].clientX)/2;
+      zoom(level+(ratio>1?1:-1),(middle-frame.getBoundingClientRect().left)/frame.clientWidth);
+      distance=span(e);
+    }
+  },{passive:false});
   const tools=h('div',{class:'plot-tools',role:'group','aria-label':title},
     h('div',{class:'plot-scale'},minus,reset,plus),expand);
   head.append(tools);update();
@@ -2940,10 +3124,11 @@ function homeGame(e,list,i,start=0){
 }
 function renderHome(){
   const home=$('#home'),all=mergedGames();
-  home.hidden=!all.length;
+  $('#edit-home').hidden=home.hidden=!all.length;
   if(home.hidden)return;
   $('#milestones').replaceChildren(...recordsCard().flatMap(card=>[...card.querySelectorAll('.chips')]));
   const games=all.filter(e=>!['dropped','wishlist'].includes(e.status));
+  renderWeek(games);
   const recent=games.filter(e=>e.last&&!['beaten','completed'].includes(e.status))
     .sort((a,b)=>b.last-a.last).slice(0,12);
   const rail=$('#continue');
@@ -3090,14 +3275,14 @@ function renderLibrary(){
   // Each platform has its own status: a game matches when any of them does (and has no status when none has one).
   if(state.status)list=list.filter(e=>state.status==='none'?!e.statuses.length:e.statuses.includes(state.status));
   if(state.genre)list=list.filter(e=>e.genres.includes(state.genre));
-  if(state.q){const q=norm(state.q);list=list.filter(e=>e.key.includes(q));}
+  if(state.q){const q=norm(state.q);list=list.filter(e=>e.items.some(g=>norm(g.name).includes(q)));}
   const sorts={least:(a,b)=>a.minutes-b.minutes,oldest:(a,b)=>a.last-b.last,recent:(a,b)=>b.last-a.last||b.minutes-a.minutes,hours:(a,b)=>b.minutes-a.minutes,
     completion:(a,b)=>((b.tot?b.unl/b.tot:-1)-(a.tot?a.unl/a.tot:-1))||b.minutes-a.minutes,name:(a,b)=>a.name.localeCompare(b.name)};
   const pinned=new Set(books.lists.get('pin'));
   list.sort((a,b)=>Number(pinned.has(b.key))-Number(pinned.has(a.key))||sorts[state.sort](a,b));
   $('#lib-count').textContent=list.length!==total?tx('{n} of {of}',{n:list.length,of:total}):String(list.length);
   for(const b of $('#view').children)b.setAttribute('aria-pressed',String(b.dataset.v===state.view));
-  const el=$('#library');el.classList.toggle('as-list',state.view==='list');
+  const el=$('#library');el.classList.toggle('compact',books.compact);el.classList.toggle('as-list',state.view==='list');
   libList=list;const keep=Math.max(LIB_CHUNK,state.shown);state.shown=0;el.replaceChildren();
   if(state.view==='list'&&list.length)el.append(h('div',{class:'lib-columns','aria-hidden':'true'},
     ...[tx('Name'),tx('Play time'),tx('Completion'),tx('Last played'),tx('Status')].map(text=>h('span',{text}))));
@@ -3180,7 +3365,7 @@ document.getElementById('modal').addEventListener('close',()=>{
 let findSeq=0;
 function findRows(q){
   const nq=norm(q),rank=x=>x.startsWith(nq)?0:1;
-  const games=mergedGames().filter(e=>!nq||e.key.includes(nq))
+  const games=mergedGames().filter(e=>!nq||e.items.some(g=>norm(g.name).includes(nq)))
     .sort((a,b)=>nq?rank(a.key)-rank(b.key)||b.minutes-a.minutes:b.last-a.last).slice(0,nq?8:6);
   const friends=nq?D.friends.filter(f=>norm(f.name).includes(nq)).slice(0,5):[];
   return [[nq?tx('Games'):tx('Recently played'),games.map(e=>({icon:cover(e.primary,e.name),title:e.name,
@@ -3253,11 +3438,12 @@ function historyImport(){
 /* ---------- Settings: every account, its picture and sync, and the play history import ---------- */
 const AVATAR_PX=256,AVATAR_MAX=200000; // the server takes pictures up to 200 kB
 // An uploaded picture, cropped to a centred square and redrawn at 256 px so only plain pixels are sent.
-async function shrinkPicture(file){
+async function shrinkPicture(file,poster=false){
   if(!/^image\/(png|jpeg|webp)$/.test(file.type))throw new Error(tx('Pick a PNG, JPEG or WebP picture.'));
-  const bitmap=await createImageBitmap(file);const side=Math.min(bitmap.width,bitmap.height);
-  const canvas=h('canvas',{width:AVATAR_PX,height:AVATAR_PX});
-  canvas.getContext('2d').drawImage(bitmap,(bitmap.width-side)/2,(bitmap.height-side)/2,side,side,0,0,AVATAR_PX,AVATAR_PX);
+  const bitmap=await createImageBitmap(file),aspect=poster?2/3:1;
+  const w=Math.min(bitmap.width,bitmap.height*aspect),height=w/aspect;
+  const canvas=h('canvas',{width:AVATAR_PX,height:AVATAR_PX/aspect});
+  canvas.getContext('2d').drawImage(bitmap,(bitmap.width-w)/2,(bitmap.height-height)/2,w,height,0,0,canvas.width,canvas.height);
   let url=canvas.toDataURL('image/webp',0.85);
   if(!url.startsWith('data:image/webp'))url=canvas.toDataURL('image/png'); // browsers without WebP encoding
   if(url.length>AVATAR_MAX)throw new Error(tx('That picture is too detailed to store; try a simpler one.'));
@@ -3642,7 +3828,7 @@ async function openGame(selection,start=0,fromRoute=false,index=-1,library=libLi
     const notes=yourNotes(G,det.notes);notes.tabIndex=-1;
     const columns=h('div',{class:'game-columns'},notes);
     const body=h('div',{class:'m-body'},stats,
-      items.length>1?splitRow(items):null,columns,about);
+      items.length>1?splitRow(items):null,columns,journal(G,head),about);
     const friends=det.friends||[];let cmp=null;
     const drawAch=()=>{
       achBox.replaceChildren();if(!det.achievements.length)return;
@@ -3712,8 +3898,9 @@ async function openGame(selection,start=0,fromRoute=false,index=-1,library=libLi
     if(tiles.length)body.append(h('h4',{text:tx('Sessions and streaks')}),h('div',{class:'m-sessions'},...tiles.map(([b,t])=>h('div',{},h('b',{text:b}),h('span',{text:t})))));
     if(det.sessions.length){body.append(h('h4',{text:tx('Recent sessions')}),h('div',{class:'sessions'},...det.sessions.slice(0,8).map(s=>h('span',{title:SOURCES[s.source]?tx('Imported from {source}',{source:tx(SOURCES[s.source])}):null,
       text:new Date(s.start*1000).toLocaleDateString(LOC,{month:'short',day:'numeric'})+' · '+fmtDur((s.end-s.start)/60)+(s.device?' · '+s.device:'')+(SOURCES[s.source]?' · '+tx(SOURCES[s.source]):'')}))));}
-    body.append(news,achBox);drawAch();
+    body.append(companions(G,friends),news,achBox);drawAch();
     const bar=gameBar(dlg,library,index,notes,achBox,G);
+    if(bar.querySelector('.step-next'))swipe(hero,bar);
     modal.append(bar,hero,head,body);dlg.replaceChildren(modal);
     if(!dlg.open)dlg.showModal();
     if(refocus){modal.querySelectorAll(refocus)[active].focus();refocus=null;}
@@ -3804,6 +3991,9 @@ function fillAbout(r,about,newsBox,hero,G){
     if(d.genres.length)parts.push(h('div',{class:'chips'},...d.genres.map(x=>h('span',{class:'chip',text:x}))));
     if(d.description)parts.push(h('p',{class:'desc',text:d.description}));
     const links=[[d.website,tx('Official website ↗')]].filter(([u])=>safe(u));
+    for(const url of d.trailers||[])if(/^https:\/\/[a-z0-9.-]+\.steamstatic\.com\/[A-Za-z0-9_./-]+\.mp4(?:\?[0-9]+)?$/.test(url))links.push([url,tx('Official trailer ↗')]);
+    if(d.dlc?.length)parts.push(h('details',{},h('summary',{text:tx('Downloadable content')+' · '+d.dlc.length}),
+      h('div',{class:'links'},d.dlc.filter(Number.isSafeInteger).map(id=>ext('https://store.steampowered.com/app/'+id+'/','Steam · '+id+' ↗')))));
     if(links.length)parts.push(h('div',{class:'links'},...links.map(([u,t])=>ext(u,t))));
     if(parts.length)about.append(h('h4',{text:tx('About')}),...parts);
     if(d.screenshots.length)about.append(h('h4',{text:tx('Screenshots ({n})',{n:d.screenshots.length})}),h('div',{class:'shots'},...d.screenshots.map((x,i)=>
@@ -3876,11 +4066,13 @@ for(const [i,button] of [...$('.jumps').children].entries()){
   const id=button.getAttribute('aria-controls');
   button.prepend(symbol(['house','grid','trend','trophy','people'][i]));
   button.onclick=()=>{
+    if(!continuous)positions.set(wrap.dataset.view,window.scrollY);
     showView(id);
     const target=document.getElementById(id);
-    if(id==='activity'&&D.summary){renderDaily();renderAch();renderHeat();}
+    if(id==='activity'&&D.summary)drawInsights();
     target.focus({preventScroll:true});
-    (continuous?target:wrap).scrollIntoView({block:'start'});
+    if(continuous)target.scrollIntoView({block:'start'});
+    else window.scrollTo(0,positions.get(id)||0);
   };
 }
 showView('hero');
@@ -3894,7 +4086,7 @@ function syncViews(){
 }
 function layoutToggle(){
   const check=h('input',{type:'checkbox',checked:continuous,onchange:()=>{
-    continuous=check.checked;remember('glOverview',continuous?'1':'0');showView('hero');syncViews();
+    continuous=check.checked;remember('glOverview',continuous?'1':'0');showView('hero');syncViews();if(continuous&&D.summary)drawInsights();
   }});
   return h('label',{class:'tools-line'},check,tx('Show all sections on one page'));
 }
@@ -3908,18 +4100,39 @@ season.onclick=()=>openWrapped(seasonYear);
 let prefKey,books,editing=false;
 const selected=new Set(),collection=$('#shelves'),action=$('#bulk-action'),newName=$('#new-name');
 const defaults={sort:'recent',show:'played',q:'',status:'',genre:''};
-function restorePrefs(){
+function restorePrefs(remote,imported){
   const key=JSON.stringify(['glLibrary',HASS.user?.id,D.summary.player]);
-  if(key===prefKey)return;
+  if(!imported){
+    const retrying=!$('#cloud-warning').hidden&&remote!==readFailed;
+    offline=remote===readFailed;
+    $('#cloud-warning').hidden=!offline;
+    if(key===prefKey&&(document.querySelector('dialog[open]')||(!retrying&&!(remote?.version>version))))return;
+  }
   prefKey=key;selected.clear();editing=false;newName.value='';action.value='star';$('#bulk-output').textContent='';
   let saved;
   try{saved=JSON.parse(localStorage.getItem(key));}catch(e){}
-  books={lists:new Map([['star',[]],['pin',[]]]),goals:[],current:''};
+  if(remote?.version>(saved?.version||0))saved=remote;
+  version=Number.isSafeInteger(saved?.version)?saved.version:0;
+  if(imported)saved=imported;
+  lastPrefs=null;
+  const keys=Object.keys(regions),valid=list=>Array.isArray(list)?list.filter(k=>keys.includes(k)):[];
+  books={target:[5,10,25,50,100].includes(saved?.target)?saved.target:10,level:saved?.level===true,
+    plans:Array.isArray(saved?.plans)?saved.plans.filter(x=>typeof x?.text==='string'&&/^\d{4}-\d\d-\d\d$/.test(x.day)):[],
+    records:recordsByGame(saved),order:[...new Set([...valid(saved?.order),...keys])],hidden:valid(saved?.hidden),compact:saved?.compact===true,searches:Array.isArray(saved?.searches)?saved.searches.filter(r=>typeof r?.name==='string'&&r.filters):[],
+    lists:new Map([['star',[]],['pin',[]]]),goals:[],current:''};
   if(Array.isArray(saved?.lists))for(const row of saved.lists){
     if(Array.isArray(row)&&typeof row[0]==='string'&&Array.isArray(row[1]))books.lists.set(row[0],row[1]);
   }
   if(Array.isArray(saved?.goals))books.goals=saved.goals.filter(a=>a&&typeof a.name==='string');
   if(books.lists.has(saved?.current))books.current=saved.current;
+  applyFilters(saved);
+  // A failed read must never seed the account with an empty library.
+  if(!imported&&(offline||!saved||saved===remote||(saved.version&&saved.version===remote?.version))){
+    lastPrefs=JSON.stringify(snapshot());
+    if(saved===remote&&saved)remember(key,JSON.stringify(saved));
+  }
+}
+function applyFilters(saved){
   for(const [k,v] of Object.entries(defaults)){
     const el=$('#'+k);
     state[k]=typeof saved?.[k]==='string'?saved[k]:v;
@@ -3928,11 +4141,6 @@ function restorePrefs(){
     if(el.selectedIndex===-1)el.value=state[k]=v;
   }
   state.shown=0;
-}
-function savePrefs(){
-  if(HASS.user?.id==='demo')return;
-  const filters=Object.fromEntries(Object.keys(defaults).map(k=>[k,state[k]]));
-  remember(prefKey,JSON.stringify({...filters,...books,lists:[...books.lists]}));
 }
 function updateActions(){
   $('#bulk-save').disabled=!selected.size||(action.value==='new'&&!newName.value.trim());
@@ -3993,7 +4201,8 @@ function goalCard(a,g){
   const key=goalKey(full),has=x=>goalKey(x)===key;
   const button=h('button',{class:'btn pin',onclick:()=>{
     if(books.goals.some(has))books.goals=books.goals.filter(x=>!has(x));
-    else books.goals.push({platform:g.platform,game_id:g.id,ach_id:a.ach_id,name:a.name||tx('Achievement'),game:g.name});
+    else books.goals.push({platform:g.platform,game_id:g.id,ach_id:a.ach_id,name:a.name||tx('Achievement'),game:g.name,
+      unlocked_at:a.unlocked_at,rarity:a.rarity,tier:a.tier});
     savePrefs();renderCabinet();label();
   }});
   function label(){
@@ -4017,14 +4226,18 @@ function renderCabinet(){
       return [card];
     });
   }
+  const archive=h('details',{class:'card panel archive',id:'archive'},h('summary',{text:tx('Unlock history')}),
+    h('input',{class:'search',type:'search',maxlength:100,placeholder:tx('Search games and achievements'),'aria-label':tx('Search games and achievements')}),
+    h('div',{class:'feed'}),h('button',{class:'btn'}));
+  historyFeed(archive,0,253402300799,false);
   const near=games.filter(SHOW.nearly);
   const friends=D.friends.filter(f=>pOk(f.platform)).slice(0,6);
   box.replaceChildren(h('h2',{text:tx('Trophy cabinet')+' · '+tn(games.filter(SHOW.done).length,'{n} game completed','{n} games completed')}),
-    panel(tx('Pinned'),awards(books.goals.map(a=>unlocked.find(x=>goalKey(x)===goalKey(a))||a),books.goals.length),tx('Pin achievements in a game to track them here.')),
+    quest(),panel(tx('Pinned'),awards(books.goals.map(a=>unlocked.find(x=>goalKey(x)===goalKey(a))||a),books.goals.length),tx('Pin achievements in a game to track them here.')),
     panel(tx('Nearly 100%'),near.slice(0,6).map((e,i)=>h('button',{class:'pick-game',onclick:homeGame(e,near,i)},
       cover(e.primary,e.name),h('span',{class:'home-copy'},h('b',{text:e.name}),h('small',{text:tn(e.tot-e.unl,'{n} achievement left','{n} achievements left')})),symbol('next'))),tx('None.')),
     panel(tx('Rarest you have'),awards(D.summary.rarest||[]),tx('None.')),
-    panel(tx('Recently unlocked'),awards(D.recent),tx('None.')),
+    panel(tx('Recently unlocked'),awards(D.recent),tx('None.')),archive,
     friends.length?h('section',{class:'card panel'},h('h3',{text:tx('Compare with friends')}),
       h('div',{class:'tools-line'},...friends.map(f=>h('button',{class:'btn',onclick:()=>openFriend(f)},avatar(f),f.name)))):null);
 }
@@ -4075,26 +4288,7 @@ function renderPeriod(){
         title:spanLabel(before,addDays(start,-1))}));
     }else summary.append(h('button',{class:'btn',text:tx('Compare periods'),onclick:()=>setPeriod(start,end)}));
   }
-  const events=[],stop=addDays(end,1)/1000;
-  for(const s of D.sessions)if(pOk(s.platform)&&s.start<stop&&s.end>start/1000)
-    events.push([s.start,s.platform,s.name,fmtDur((s.end-s.start)/60),s.game_id]);
-  for(const a of D.recent)if(pOk(a.platform)&&a.unlocked_at>=start/1000&&a.unlocked_at<stop)
-    events.push([a.unlocked_at,a.platform,a.game,'★ '+a.name,a.game_id]);
-  events.sort((a,b)=>b[0]-a[0]);
-  const timeline=$('#events');
-  timeline.replaceChildren();
-  let cursor=0;
-  function more(){
-    for(const [ts,p,name,detail,id] of events.slice(cursor,cursor+30)){
-      const g=D.games.find(x=>x.platform===p&&x.id===id);
-      timeline.append(h('button',{class:'event',disabled:!g,onclick:()=>openGame([g])},
-        h('time',{text:new Date(ts*1000).toLocaleString(LOC,{dateStyle:'medium',timeStyle:'short'})}),
-        h('b',{text:name}),h('span',{text:PL[p]+' · '+detail})));
-    }
-    cursor+=30;$('#older').hidden=cursor>=events.length;
-  }
-  $('#older').onclick=more;more();
-  if(!events.length)timeline.textContent=tx('None.');
+  historyFeed($('#timeline'),state.range==='all'&&!interval?0:start/1000,addDays(end,1)/1000,true);
 }
 
 function confirmImport(out,summary){
@@ -4143,10 +4337,529 @@ function restorePreview(parts){
   return tx('{rows} rows · {n} existing games or unmatched rows to skip. Duplicates are checked during restore.',{rows, n:skipped});
 }
 
+// A page of 31 unlocks is enough to choose the next 30 events even if
+// every session is older. Advance the server cursor only for awards shown.
+function historyFeed(root,start,end,mixed){
+  const input=root.querySelector('input'),more=root.querySelector('button'),out=root.querySelector('.feed');
+  let offset,sessions,revision=0,timer;
+  function reset(){
+    offset=0;
+    const q=input.value.trim().toLowerCase();
+    sessions=mixed?D.sessions.filter(s=>pOk(s.platform)&&s.start<end&&s.end>start&&
+      String(s.name).toLowerCase().includes(q)).sort((a,b)=>b.start-a.start):[];
+    out.replaceChildren();next();
+  }
+  async function next(){
+    const turn=++revision;
+    more.disabled=true;more.hidden=false;more.textContent=tx('Loading');
+    try{
+      const items=await ws('recent',{offset,start,end,limit:31,query:input.value.trim(),platform:state.platform==='all'?'':state.platform});
+      if(turn!==revision||!root.isConnected)return;
+      for(let i=0;i<30&&(items.length||sessions.length);i++){
+        const award=items.length&&(!sessions.length||items[0].unlocked_at>=sessions[0].start);
+        const a=award?items.shift():sessions.shift();
+        if(award)offset++;
+        const g=D.games.find(x=>x.platform===a.platform&&x.id===a.game_id);
+        const open=()=>openGame([g]);
+        if(mixed){
+          const detail=award?'★ '+a.name:[fmtDur((a.end-a.start)/60),a.device,a.source].filter(Boolean).join(' · ');
+          out.append(h('button',{class:'event',disabled:!g,onclick:open},
+            h('time',{text:new Date((a.unlocked_at||a.start)*1000).toLocaleString(LOC,{dateStyle:'medium',timeStyle:'short'})}),
+            h('b',{text:a.game||a.name}),h('span',{text:PL[a.platform]+' · '+detail})));
+        }else{
+          const card=achCard(a,true);card.disabled=!g;card.onclick=open;
+          out.append(h('div',{class:'award-row'},card,h('button',{class:'btn',text:tx('Save card'),onclick:()=>saveAward(a)})));
+        }
+      }
+      more.hidden=!sessions.length&&!items.length;more.textContent=tx('Show more');
+      if(!out.childElementCount)out.textContent=tx('None.');
+    }catch{more.textContent=tx('Retry');}
+    more.disabled=false;
+  }
+  more.onclick=next;
+  input.oninput=()=>{revision++;clearTimeout(timer);timer=setTimeout(reset,180);};
+  root.ontoggle=()=>{if(root.open)reset();};
+  if(root.open)reset();
+}
+function saveAward(a){
+  const art=S('svg',{xmlns:NS,viewBox:'0 0 1200 630',width:1200,height:630},
+    S('rect',{width:1200,height:630,fill:'#10131e'}),S('circle',{cx:980,cy:45,r:335,stroke:'#233352','stroke-width':100,fill:'none'}));
+  const lines=['GAMELEDGER   /   '+PL[a.platform],a.name,a.game,
+    [shortDate(a.unlocked_at),a.tier,a.rarity!=null?a.rarity+'%':''].filter(Boolean).join('     ·     ')];
+  lines.forEach((line,i)=>{
+    const label=S('text',{x:76,y:[102,308,395,546][i],fill:['#84b9f3','#ffffff','#c6d5ed','#ffcd6d'][i],
+      'font-family':'sans-serif','font-size':Math.min([32,82,48,34][i],1500/String(line).length),'font-weight':700});
+    label.textContent=line;art.append(label);
+  });
+  download('gameledger.svg',new XMLSerializer().serializeToString(art),'image/svg+xml');
+}
+
+const sheet=$('#studio');
+function showSheet(title,...content){
+  sheet.setAttribute('aria-label',title);
+  sheet.replaceChildren(h('div',{class:'modal studio-body'},
+    h('header',{},h('h2',{text:title}),h('button',{class:'btn',text:tx('Close'),onclick:()=>sheet.close()})),
+    h('div',{class:'studio-scroll',tabindex:0},...content)));
+  sheet.showModal();
+}
+const toolBtn=(text,onclick)=>h('button',{class:'btn',text,onclick});
+const filterState=()=>Object.fromEntries(Object.keys(defaults).map(k=>[k,state[k]]));
+const cloudKey=id=>'game_ledger_library_'+(id||'default');
+const readFailed=Symbol('offline');
+let lastPrefs,version,writing=Promise.resolve(),offline=false;
+function snapshot(){
+  return {...filterState(),...books,lists:[...books.lists]};
+}
+function savePrefs(){
+  if(HASS.user?.id==='demo')return;
+  const value=snapshot(),json=JSON.stringify(value);
+  if(lastPrefs===json)return;
+  lastPrefs=json;
+  version=Math.max(Date.now(),version+1);
+  const payload={...JSON.parse(json),version},key=cloudKey(D.summary.player),owner=prefKey;
+  remember(owner,JSON.stringify(payload));
+  if(HASS.user?.id&&!offline)writing=writing.then(async()=>{
+    const ok=await HASS.callWS({type:'frontend/set_user_data',key,value:payload}).then(()=>true,()=>false);
+    $('#cloud-warning').hidden=ok||owner!==prefKey;
+  });
+}
+async function fetchPrefs(id){
+  if(!HASS.user?.id||HASS.user.id==='demo')return;
+  try{
+    await writing;
+    return (await HASS.callWS({type:'frontend/get_user_data',key:cloudKey(id)})).value;
+  }catch{return readFailed;}
+}
+function toolsMenu(){
+  const name=h('input',{class:'search',placeholder:tx('Search name'),'aria-label':tx('Search name'),maxlength:48});
+  const saved=h('div',{class:'saved-list'});
+  const add=toolBtn(tx('Save filters'),()=>{
+    books.searches=books.searches.filter(r=>r.name!==name.value.trim());
+    books.searches.push({name:name.value.trim(),filters:filterState(),current:books.current});
+    name.value='';add.disabled=true;savePrefs();draw();
+  });
+  add.disabled=true;name.oninput=()=>{add.disabled=!name.value.trim();};
+  function draw(){
+    saved.replaceChildren(...books.searches.map(r=>h('div',{class:'tools-line'},
+      toolBtn(r.name,()=>{
+        applyFilters(r.filters);books.current=books.lists.has(r.current)?r.current:'';
+        renderLibrary();sheet.close();
+      }),toolBtn(tx('Remove'),()=>{books.searches=books.searches.filter(x=>x!==r);savePrefs();draw();}))));
+  }
+  draw();
+  const compact=h('input',{type:'checkbox',checked:books.compact,onchange:()=>{
+    books.compact=compact.checked;renderLibrary();
+  }});
+  const pick=toolBtn(tx('Pick a random game'),()=>{
+    const i=Math.floor(Math.random()*libList.length);sheet.close();homeGame(libList[i],libList,i)();
+  });
+  pick.disabled=!libList.length;
+  const backup=toolBtn(tx('Download settings'),()=>download('gameledger-settings.json',
+    JSON.stringify({format:'gameledger-library-1',player:D.summary.player,value:snapshot()}),'application/json'));
+  const result=h('p',{role:'status',class:'muted'});
+  const file=h('input',{type:'file',accept:'.json','aria-label':tx('Restore settings'),onchange:async()=>{
+    restore.hidden=true;
+    const f=file.files[0];file.value='';
+    try{
+      if(f.size>IMPORT_MAX)throw Error();
+      const obj=JSON.parse(await f.text());
+      if(obj.format!=='gameledger-library-1'||!Array.isArray(obj.value.lists))throw Error();
+      result.textContent=tx('Replace settings for this player?')+' · '+f.name;
+      restore.hidden=false;
+      restore.onclick=()=>{restorePrefs(null,obj.value);renderAll();sheet.close();};
+    }catch{result.textContent=tx('Invalid settings file.');}
+  }});
+  const restore=h('button',{class:'btn primary',hidden:true,text:tx('Replace settings')});
+  showSheet(tx('Library tools'),h('div',{class:'tools-line'},pick,h('label',{},compact,' ',tx('Compact covers'))),
+    h('h3',{text:tx('Saved searches')}),h('div',{class:'tools-line'},name,add),saved,
+    h('h3',{text:tx('Personal settings')}),h('div',{class:'tools-line'},backup,file),result,restore);
+}
+$('#library-tools').onclick=toolsMenu;
+$('#cloud-warning').onclick=load;
+function board(){
+  const lanes=['backlog','playing','beaten','completed','dropped','wishlist'];
+  const columns=h('div',{class:'lanes'}),result=h('span',{role:'status'});
+  let dragging;
+  const owner=prefKey;
+  async function move(g,status){
+    columns.inert=true;
+    try{
+      await ws('set_notes',{entry_id:D.summary.player,platform:g.platform,game_id:g.id,status,status_only:true});
+      g.status=status;result.textContent=tx('Saved');
+      if(owner!==prefKey)return;
+      renderLibrary();renderHome();
+    }catch{result.textContent=tx('Could not save. Try again.');}
+    columns.inert=false;draw();
+  }
+  function draw(){
+    columns.replaceChildren(...lanes.map(status=>{
+      const title=tx(STATUS_LABEL[status]),games=D.games.filter(g=>pOk(g.platform)&&(g.status||'backlog')===status);
+      const lane=h('section',{'data-lane':status,ondragover:e=>e.preventDefault(),ondrop:e=>{
+        e.preventDefault();if(dragging)move(dragging,status);
+      }},h('h3',{text:title+' · '+fmtInt(games.length)}));
+      const more=toolBtn(tx('Show more'),batch);
+      let count=0;
+      function batch(){
+        more.remove();
+        for(const g of games.slice(count,count+24)){
+          const sel=h('select',{class:'btn','aria-label':g.name+' · '+tx('Status'),onchange:()=>move(g,sel.value)},
+            ...lanes.map(value=>h('option',{value,text:tx(STATUS_LABEL[value])})));
+          sel.value=status;
+          lane.append(h('article',{draggable:'true',ondragstart:e=>{dragging=g;e.dataTransfer.setData('text/plain',g.name);},ondragend:()=>{dragging=null;}},
+            cover(g,g.name),h('div',{},h('b',{text:g.name}),h('small',{text:PL[g.platform]})),sel));
+        }
+        count+=24;if(count<games.length)lane.append(more);
+      }
+      batch();return lane;
+    }));
+  }
+  draw();showSheet(tx('Backlog board'),h('p',{class:'muted',text:tx('Unsorted games appear in Backlog. Move a copy by dragging or choosing a status.')}),result,columns);
+}
+$('#board').onclick=board;
+$('#edit-home').onclick=editHome;
+
+const regions={week:N('Last 7 days'),'continue-row':N('Recently played'),'home-strip':N('Friends and unlocks'),milestones:N('Milestones'),picks:N('What should I play?'),discover:N('Rediscover')};
+function homeOrder(){
+  const home=$('#home');
+  for(const key of books.order){
+    const section=document.getElementById(key);
+    home.append(section);section.classList.toggle('omitted',books.hidden.includes(key));
+  }
+}
+function editHome(){
+  const list=h('div');
+  function rows(){
+    list.replaceChildren(...books.order.map((key,i)=>{
+      const title=tx(regions[key]);
+      const check=h('input',{type:'checkbox',checked:!books.hidden.includes(key),onchange:()=>{
+        books.hidden=check.checked?books.hidden.filter(x=>x!==key):books.hidden.concat(key);homeOrder();savePrefs();
+      }});
+      const move=(dir,label)=>h('button',{class:'btn','aria-label':label+' · '+title,disabled:!books.order[i+dir],text:dir>0?'↓':'↑',onclick:()=>{
+        books.order.splice(i,1);books.order.splice(i+dir,0,key);homeOrder();savePrefs();rows();
+        list.children[i+dir].querySelector('input').focus();
+      }});
+      return h('div',{class:'tools-line'},h('label',{style:{flex:1}},check,' ',title),move(-1,tx('Move up')),move(1,tx('Move down')));
+    }));
+  }
+  rows();showSheet(tx('Customize Home'),list);
+}
+const sumTime=rows=>rows.reduce((n,r)=>n+r.minutes,0);
+function renderWeek(games){
+  const now=today(),days=Array.from({length:14},(_,i)=>addDays(now,i-13));
+  const totals=new Map(days.map(d=>[dkey(d),0]));
+  const byGame=new Map();
+  for(const r of D.daily)if(pOk(r.platform)&&!r.est&&totals.has(r.day)){
+    totals.set(r.day,totals.get(r.day)+r.minutes);
+    if(r.day>=dkey(days[7]))byGame.set(r.name,(byGame.get(r.name)||0)+r.minutes);
+  }
+  const values=[...totals.values()],current=values.slice(7),total=current.reduce((a,b)=>a+b),diff=total-values.slice(0,7).reduce((a,b)=>a+b);
+  const peak=Math.max(1,...current),lead=[...byGame].sort((a,b)=>b[1]-a[1])[0];
+  const bars=days.slice(7).map((d,i)=>{
+    const label=fmtDay(dkey(d),{weekday:'short',month:'short',day:'numeric'}),value=fmtDur(current[i]);
+    const bar=h('button',{'aria-label':label+' · '+value,onclick:()=>{
+      hideTip();setPeriod(d,d);$('.jumps [aria-controls=activity]').click();$('#period').scrollIntoView({block:'center'});
+    }},h('span',{},h('i',{style:{height:Math.max(4,100*current[i]/peak)+'%'}})),
+      d.toLocaleDateString(LOC,{weekday:'short'}));
+    bar.onfocus=bar.onpointerenter=e=>showTip(e,label,[{value}],bar);
+    bar.onblur=bar.onpointerleave=hideTip;
+    return bar;
+  });
+  const compare=(diff>0?'+':diff<0?'−':'')+fmtDur(Math.abs(diff));
+  const insight=lead?h('div',{class:'lead-game'},h('small',{text:tx('Most played')}),h('b',{text:lead[0]}),
+    h('span',{text:fmtDur(lead[1])+' · '+Math.round(100*lead[1]/total)+'%'})):null;
+  const number=h('b',{text:fmtDur(total)}),prior=$('#week').dataset.minutes;
+  $('#week').dataset.minutes=String(total);
+  if(prior!=null&&prior!==String(total)&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    const start=performance.now();
+    function tick(t){
+      const pct=Math.min(1,Math.max(0,(t-start)/320));
+      number.textContent=fmtDur(Number(prior)+(total-Number(prior))*(1-(1-pct)**3));
+      if(pct<1)requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+  $('#week').replaceChildren(h('div',{class:'week-total'},h('small',{text:tx('Last 7 days')+' · '+tx('Tracked')}),
+    number,h('span',{text:tx('{time} vs previous week',{time:compare})})),
+    h('div',{class:'week-bars'},...bars),insight);
+  const older=games.filter(e=>e.last&&e.last<addDays(now,-30)/1000).sort((a,b)=>b.minutes-a.minutes).slice(0,3);
+  const near=games.filter(SHOW.nearly).sort((a,b)=>(a.tot-a.unl)-(b.tot-b.unl)).slice(0,3);
+  $('#discover').replaceChildren(...[near,older].filter(list=>list.length).map(list=>h('section',{},
+    h('div',{class:'home-head'},h('h2',{text:list===near?tx('Nearly 100%'):tx('Rediscover')})),
+    list.map((e,i)=>h('button',{class:'suggest',onclick:homeGame(e,list,i)},cover(e.primary,e.name),
+      h('span',{class:'home-copy'},h('b',{text:e.name}),h('small',{text:list===near?tn(e.tot-e.unl,'{n} achievement left','{n} achievements left'):ago(e.last)})),symbol('next'))))));
+  homeOrder();
+}
+const positions=new Map();
+function swipe(hero,bar){
+  let start;
+  hero.addEventListener('touchstart',e=>{start=e.touches.length===1&&e.touches[0];},{passive:true});
+  hero.addEventListener('touchend',e=>{
+    const end=e.changedTouches[0],dx=end.clientX-start.clientX;
+    if(start&&Math.abs(dx)>Math.max(62,2*Math.abs(end.clientY-start.clientY)))bar.querySelector(dx>0?'.step-prev':'.step-next').click();
+  },{passive:true});
+}
+
+function recordsByGame(saved){
+  const raw=saved?.records;
+  return Object.fromEntries(Object.entries(raw||{}).filter(([k,r])=>k.startsWith('/game/')&&r&&typeof r==='object').map(([k,r])=>[k,{
+    group:typeof r.group==='string'?r.group.slice(0,90):'',
+    art:typeof r.art==='string'&&r.art.length<=AVATAR_MAX&&/^data:image\/(webp|png);base64,[a-zA-Z0-9+/=]+$/.test(r.art)?r.art:'',
+    review:typeof r.review==='string'?r.review.slice(0,2000):'',
+    entries:Array.isArray(r.entries)?r.entries.filter(x=>typeof x?.text==='string'&&/^\d{4}-\d\d-\d\d$/.test(x.day)):[]
+  }]));
+}
+function journal(g,head){
+  const key=gamePath(g),owner=books;
+  const record=books.records[key]||{group:'',art:'',review:'',entries:[]};
+  const out=h('span',{role:'status',class:'muted'});
+  function commit(){
+    owner.records[key]=record;
+    savePrefs();out.textContent=HASS.user?.id==='demo'?tx('Preview only'):tx('Saved');
+  }
+  const day=h('input',{type:'date',class:'btn','aria-label':tx('Date'),value:dkey(today())});
+  const text=h('textarea',{maxlength:1000,'aria-label':tx('Journal entry'),placeholder:tx('Journal entry')});
+  const add=toolBtn(tx('Add entry'),()=>{
+    record.entries.unshift({day:day.value,text:text.value.trim()});text.value='';check();commit();draw();
+  });
+  const check=()=>{add.disabled=!day.value||!text.value.trim();};
+  day.oninput=text.oninput=check;check();
+  const log=h('div',{class:'entries'});
+  function draw(){
+    log.replaceChildren(...record.entries.slice().sort((a,b)=>b.day.localeCompare(a.day)).map(x=>
+      h('article',{},h('time',{text:x.day}),h('p',{text:x.text}),toolBtn(tx('Remove'),()=>{
+        record.entries=record.entries.filter(y=>y!==x);commit();draw();
+      }))));
+  }
+  draw();
+  const review=h('textarea',{'aria-label':tx('My review'),placeholder:tx('My review'),maxlength:2000,text:record.review,
+    onchange:()=>{record.review=review.value.trim();commit();}});
+  const group=h('input',{class:'search',maxlength:90,value:record.group,'aria-label':tx('Edition group'),placeholder:tx('Edition group')});
+  const update=toolBtn(tx('Apply'),()=>{
+    const before=gameKey(g);
+    record.group=group.value.trim();commit();
+    const after=gameKey(g);
+    for(const [k,list] of books.lists)if(list.includes(before)){
+      const keep=D.games.some(other=>gameKey(other)===before);
+      books.lists.set(k,[...new Set([...list.filter(x=>keep||x!==before),after])]);
+    }
+    selected.clear();renderAll();$('#modal').close();
+  });
+  const art=h('input',{type:'file',accept:'image/png,image/jpeg,image/webp','aria-label':tx('Custom cover'),onchange:async()=>{
+    try{
+      const url=await shrinkPicture(art.files[0],true);
+      if(head.isConnected)changeArt(url);
+    }catch(e){out.textContent=e.message;}
+    art.value='';
+  }});
+  const reset=toolBtn(tx('Reset cover'),()=>changeArt(''));
+  reset.hidden=!record.art;
+  function changeArt(url){
+    record.art=url;reset.hidden=!url;commit();head.querySelector('.cover').replaceWith(cover(g,g.name));
+    renderHero();renderLibrary();renderHome();
+  }
+  return h('details',{class:'journal'},h('summary',{text:tx('Journal and editions')}),
+    h('div',{class:'tools-line'},day,add),text,log,review,
+    h('b',{text:tx('Custom cover')}),h('div',{class:'tools-line'},art,reset),
+    h('p',{text:tx('Use the same group name to combine editions, a unique name to separate a copy, or leave blank for automatic matching.')}),
+    h('div',{class:'tools-line'},group,update,out));
+}
+function companions(g,friends){
+  const genre=D.games.find(x=>gamePath(x)===gamePath(g))?.genres;
+  const related=mergedGames().filter(e=>e.key!==gameKey(g)&&e.genres.some(x=>genre?.includes(x))).slice(0,4);
+  const ranked=friends.filter(f=>f.minutes>0);
+  return h('div',{class:'companions'},
+    ranked.length?h('details',{},h('summary',{text:tx('Playtime ranking')}),
+      h('ol',{},[...ranked,{name:tx('You'),minutes:g.minutes}].sort((a,b)=>b.minutes-a.minutes)
+        .map(f=>h('li',{text:f.name+' · '+fmtH(f.minutes)})))):null,
+    related.length?h('div',{class:'tools-line'},h('b',{text:tx('Similar games')}),related.map((e,i)=>toolBtn(e.name,homeGame(e,related,i)))):null);
+}
+
+function quest(){
+  const key=dkey(today()).slice(0,7);
+  const count=D.timeline.filter(r=>pOk(r.platform)&&r.day.startsWith(key)).reduce((n,r)=>n+r.count,0);
+  const total=D.timeline.filter(r=>pOk(r.platform)).reduce((n,r)=>n+r.count,0);
+  const progress=h('progress',{'aria-label':tx('Monthly challenge'),max:books.target,value:count});
+  const score=h('b');
+  function update(){
+    score.textContent=fmtInt(count)+' / '+fmtInt(books.target)+(count>=books.target?'  ✓':'');
+  }
+  update();
+  const select=h('select',{class:'btn','aria-label':tx('Monthly challenge'),onchange:()=>{
+    books.target=Number(select.value);progress.max=books.target;update();savePrefs();
+  }},[5,10,25,50,100].map(n=>h('option',{value:n,text:tx('{n} achievements',{n})})));
+  select.value=books.target;
+  const level=h('b',{text:tx('Level {n}',{n:1+Math.floor(total/25)}),hidden:!books.level});
+  const check=h('input',{type:'checkbox',checked:books.level,onchange:()=>{
+    books.level=check.checked;level.hidden=!books.level;savePrefs();
+  }});
+  return h('div',{class:'card panel quest'},h('div',{},h('h3',{text:tx('Monthly challenge')}),
+    h('label',{},check,' ',tx('One level per 25 unlocks')),level),
+    h('div',{},score,progress),select);
+}
+function celebrate(summary,recent){
+  const a=recent[0],toast=$('#celebrate');
+  toast.hidden=true;
+  if(D.summary&&summary.player===D.summary.player&&D.recent.length&&a&&a.unlocked_at>D.recent[0].unlocked_at){
+    toast.replaceChildren(symbol('trophy'),h('div',{},h('b',{text:a.name}),h('small',{text:a.game})));
+    toast.hidden=false;setTimeout(()=>toast.hidden=true,5000);
+  }
+}
+function monthBook(){
+  let month=new Date(today().getFullYear(),today().getMonth(),1);
+  const pages=h('div',{class:'story monthly'}),heading=h('h3');
+  const step=n=>{month=new Date(month.getFullYear(),month.getMonth()+n,1);draw();};
+  const back=toolBtn(tx('Previous month'),()=>step(-1)),forward=toolBtn(tx('Next month'),()=>step(1));
+  const label=h('input',{class:'search',maxlength:120,'aria-label':tx('Personal goal'),placeholder:tx('Personal goal')});
+  const day=h('input',{type:'date',class:'btn',value:dkey(today()),'aria-label':tx('Date')});
+  const add=toolBtn(tx('Add goal'),()=>{
+    books.plans.push({day:day.value,text:label.value.trim()});savePrefs();
+    month=parseDay(day.value.slice(0,7)+'-01');label.value='';add.disabled=true;draw();
+  });
+  add.disabled=true;
+  label.oninput=day.oninput=()=>{add.disabled=!label.value.trim()||!day.value;};
+  function draw(){
+    const key=dkey(month).slice(0,7),first=dkey(month),after=dkey(new Date(month.getFullYear(),month.getMonth()+1,1));
+    heading.textContent=month.toLocaleDateString(LOC,{month:'long',year:'numeric'});
+    const daily=D.daily.filter(r=>r.day.startsWith(key)&&pOk(r.platform)&&!r.est);
+    back.disabled=first<=dkey(addDays(today(),1-D.loadedDays)).slice(0,7)+'-01';
+    const events=new Map(),titles=new Map(),minutes=sumTime(daily);
+    function entry(day){
+      if(!events.has(day))events.set(day,{minutes:0,items:[]});
+      return events.get(day);
+    }
+    for(const r of daily){
+      entry(r.day).minutes+=r.minutes;
+      titles.set(r.name,(titles.get(r.name)||0)+r.minutes);
+    }
+    const leader=[...titles].sort((a,b)=>b[1]-a[1])[0];
+    const top=[...events].sort((a,b)=>b[1].minutes-a[1].minutes)[0];
+    const sessions=D.sessions.filter(s=>pOk(s.platform)&&s.start>=month/1000&&s.start<parseDay(after)/1000);
+    const lengths=sessions.map(s=>(s.end-s.start)/60).sort((a,b)=>a-b);
+    for(const g of D.games)if(pOk(g.platform)&&g.release_date?.startsWith(key))
+      entry(g.release_date).items.push(h('span',{text:tx('Released')+' · '+g.name}));
+    for(const plan of books.plans)if(plan.day.startsWith(key))
+      entry(plan.day).items.push(h('div',{class:'tools-line'},plan.text,toolBtn(tx('Remove'),()=>{
+        books.plans=books.plans.filter(x=>x!==plan);savePrefs();draw();
+      })));
+    const feature=h('section',{class:'month-feature'},h('small',{text:tx('Tracked')}),h('strong',{text:fmtDur(minutes)}),
+      leader?h('p',{text:tx('Most played')+' · '+leader[0]+' · '+fmtDur(leader[1])}):null,
+      top?h('p',{text:tx('Busiest day')+' · '+fmtDay(top[0])+' · '+fmtDur(top[1].minutes)}):null,
+      lengths.length?h('p',{text:tx('Median session')+' · '+fmtDur((lengths[Math.floor((lengths.length-1)/2)]+lengths[Math.floor(lengths.length/2)])/2)}):null,
+    );
+    const best=leader&&D.games.find(g=>g.name===leader[0]&&pOk(g.platform));
+    if(best)feature.prepend(cover(best,best.name));
+    pages.replaceChildren(feature,...[...events].sort(([a],[b])=>a.localeCompare(b)).map(([day,record])=>h('article',{},
+        h('time',{text:fmtDay(day,{weekday:'short',day:'numeric'})}),
+        h('div',{style:'--played:'+Math.round(100*record.minutes/Math.max(1,top?.[1].minutes||0))+'%'},record.minutes?toolBtn(fmtDur(record.minutes),()=>{sheet.close();setPeriod(parseDay(day),parseDay(day));}):null,...record.items))));
+  }
+  draw();showSheet(tx('Monthly story'),h('div',{class:'tools-line'},back,heading,forward),
+    h('div',{class:'tools-line'},day,label,add),pages);
+}
+async function compareYears(){
+  const content=h('div',{class:'story',text:tx('Loading')});
+  showSheet(tx('Year to date'),content);
+  const now=today(),year=now.getFullYear();
+  let rows;
+  try{rows=await ws('daily',{days:732});}catch{
+    content.replaceChildren(toolBtn(tx('Retry'),compareYears));return;
+  }
+  if(!content.isConnected)return;
+  const visible=D.games.filter(g=>pOk(g.platform)),priced=visible.filter(g=>g.price!=null);
+  const known=new Map(visible.map(g=>[g.platform+':'+g.id,g.genres]));
+  const period=y=>{
+    const until=new Date(y,now.getMonth(),Math.min(now.getDate(),new Date(y,now.getMonth()+1,0).getDate()));
+    const data=rows.filter(r=>r.day>=y+'-01-01'&&r.day<=dkey(until)&&pOk(r.platform)&&!r.est);
+    const by=new Map();
+    const plus=(k,n)=>by.set(k,(by.get(k)||0)+n);
+    for(const r of data){
+      plus(PL[r.platform],r.minutes);
+      const genres=known.get(r.platform+':'+r.id)||[];
+      for(const genre of genres)plus(genre,r.minutes/genres.length);
+    }
+    return {total:sumTime(data),days:new Set(data.map(r=>r.day)).size,by};
+  };
+  const a=period(year),b=period(year-1);
+  const row=(label,x,y)=>h('article',{},h('span',{text:label}),h('b',{text:x}),h('span',{text:y}));
+  const hours=sumTime(priced)/60;
+  const backlog=visible.filter(g=>g.status==='backlog'&&g.first_seen).sort((a,b)=>a.first_seen-b.first_seen);
+  content.replaceChildren(h('p',{text:tx('Tracked')+' · '+fmtDay(dkey(now))}),
+    row(tx('Year to date'),year,year-1),row(tx('Play time'),fmtDur(a.total),fmtDur(b.total)),row(tx('Days played'),a.days,b.days),
+    ...[...new Set([...a.by.keys(),...b.by.keys()])].map(k=>{
+      const share=p=>p.total?Math.round(100*(p.by.get(k)||0)/p.total)+'%':'—';
+      return row(k,share(a),share(b));
+    }),h('h3',{text:tx('Library')}),
+    hours?h('p',{text:tx('{price} per hour played',{price:money(priced.reduce((n,g)=>n+g.price,0)/hours)})+' · '+tx('Priced games only')}):null,
+    backlog.length?h('p',{text:tx('Oldest backlog entry by first sync')+' · '+backlog[0].name+' · '+shortDate(backlog[0].first_seen)}):null);
+}
+function sourceSheet(){
+  const list=h('div',{class:'story'});
+  for(const p of PLATS.filter(hasP)){
+    const stat=platformSync(p);
+    list.append(h('article',{},h('b',{text:PL[p]}),h('span',{text:stat.text})));
+  }
+  showSheet(tx('Source health'),list,toolBtn(tx('Sync now'),()=>{sheet.close();$('#refresh').click();}));
+}
+async function household(){
+  const body=h('div',{class:'story',text:tx('Loading')});
+  showSheet(tx('Household'),body);
+  const rows=await Promise.all(D.summary.players.map(async p=>{
+    let text;
+    try{
+      const s=await HASS.callWS({type:'game_ledger/summary',entry_id:p.entry_id});
+      text=s.live?.[0]?.name||fmtH(s.totals.minutes);
+    }catch{text=tx('Unavailable');}
+    return h('article',{},h('b',{text:p.name}),h('span',{text}));
+  }));
+  body.replaceChildren(...rows);
+}
+$('#story').onclick=monthBook;
+$('#year-to-date').onclick=compareYears;
+$('#household').onclick=household;
+
+// Poll gamepads only while the user has explicitly selected TV mode.
+const television=$('#television');television.prepend(symbol('controller'));
+let controllerTimer;
+function tvMode(on){
+  wrap.classList.toggle('tv',on);
+  television.setAttribute('aria-pressed',String(on));
+  clearInterval(controllerTimer);
+  if(!on){television.focus();return;}
+  $('#hero .game-link')?.focus();
+  let last='';
+  controllerTimer=setInterval(()=>{
+    let pad;
+    try{pad=Array.from(navigator.getGamepads()).find(Boolean);}catch{clearInterval(controllerTimer);return;}
+    const key=pad&&['0','1','12','13','14','15'].find(i=>pad.buttons[i]?.pressed);
+    if(key&&key!==last)remoteKey({0:'Enter',1:'Escape',12:'ArrowUp',13:'ArrowDown',14:'ArrowLeft',15:'ArrowRight'}[key]);
+    last=key;
+  },100);
+}
+function remoteKey(key){
+  const dialog=document.querySelector('dialog[open]');
+  if(key==='Escape'){
+    if(dialog)dialog.close();else tvMode(false);
+    return;
+  }
+  const active=document.activeElement;
+  if(key==='Enter'){active.click();return;}
+  const controls=[...(dialog||wrap).querySelectorAll('button:enabled,a[href],summary,select:enabled')].filter(b=>b.getClientRects().length);
+  const i=controls.indexOf(active),direction=['ArrowLeft','ArrowUp'].includes(key)?-1:1;
+  const next=controls[(i+direction+controls.length)%controls.length];
+  next.focus();next.scrollIntoView({block:'nearest',inline:'nearest'});
+}
+television.onclick=()=>tvMode(!wrap.classList.contains('tv'));
+document.addEventListener('keydown',e=>{
+  if(!wrap.classList.contains('tv')||e.target.matches('input,textarea,select')||!['ArrowRight','ArrowLeft','ArrowDown','ArrowUp','Escape'].includes(e.key))return;
+  e.preventDefault();remoteKey(e.key);
+});
+
 /* ---------- wiring ---------- */
 function syncSeg(id,key){document.querySelectorAll(`#${id} button`).forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.v===state[key]));
   b.onclick=()=>{state[key]=b.dataset.v;if(key==='range'){interval=null;remember('gsRange',state.range);}if(key==='platform'){selected.clear();remember('gsPlatform',state.platform);}if(key==='est')remember('gsEst',state.est);
     syncSeg(id,key);if(key==='range'&&state.range==='all'&&D.loadedDays<9200)load();else renderAll();};});}
+function drawInsights(){
+  renderPeriod();renderDaily();renderAch();renderHeat();renderTod();renderMix();renderTop();renderRecent();
+}
 function renderAll(){
   document.querySelector('#f-platform [data-v="epic"]').hidden=!hasP('epic');
   document.querySelector('#f-platform [data-v="psn"]').hidden=!hasP('psn');
@@ -4156,11 +4869,13 @@ function renderAll(){
     state.platform='all';syncSeg('f-platform','platform');
   }
   hideTip();
-  renderSync();renderHero();renderKpis();renderPeriod();renderDaily();renderAch();renderHeat();renderTod();renderMix();renderTop();renderRecent();renderFriends();renderHome();renderLibrary();renderCabinet();syncViews();
+  renderSync();renderHero();renderKpis();renderFriends();syncViews();
+  if(continuous||wrap.dataset.view==='activity')drawInsights();
+  renderHome();renderLibrary();renderCabinet();
 }
 function renderPlayers(){
   const el=$('#players'),ps=(D.summary&&D.summary.players)||[];
-  el.hidden=ps.length<2;if(el.hidden){el.replaceChildren();return;}
+  $('#household').hidden=el.hidden=ps.length<2;if(el.hidden){el.replaceChildren();return;}
   el.replaceChildren(...ps.map(p=>{
     const pic=typeof p.picture==='string'&&/^(\/(?!\/)|https:\/\/)/.test(p.picture);
     const mono=()=>h('span',{class:'pav',text:String(p.name||'').trim().charAt(0).toUpperCase()||'?'});
@@ -4171,7 +4886,7 @@ function renderPlayers(){
 }
 function choosePlayer(id){
   if(id===(state.player||D.summary.player))return; // compare with a switch still loading
-  state.player=id;remember('gsPlayer',id);
+  sheet.close();state.player=id;remember('gsPlayer',id);
   $('#sync').replaceChildren(h('span',{class:'dot'}),h('span',{text:tx('Loading…')}));
   load();
 }
@@ -4182,12 +4897,14 @@ async function load(){
   try{
     const days=interval||state.range==='all'?9200:371;
     const [summary,games,daily,timeline,recent,sessions,friends]=await Promise.all([api('api/summary'),api('api/games'),api('api/daily?days='+days),api('api/achievements/timeline'),api('api/achievements/recent?limit=60'),api('api/sessions?days='+days),ws('friends').catch(()=>[])]);
-    if(seq!==loadSeq)return; // a newer load (another player) has started
     const ps=summary.players||[];
-    if(!state.player&&ps.length>1&&HASS.user){ // open on the signed-in person's own stats
+    if(!state.player&&ps.length>1&&HASS.user&&seq===loadSeq){ // open on the signed-in person's own stats
       const me=ps.find(p=>p.user_id&&p.user_id===HASS.user.id);
       if(me&&me.entry_id!==summary.player){state.player=me.entry_id;return load();}}
-    Object.assign(D,{summary,games:games.map(g=>({...g,name:g.name||tx('Unknown game')})),daily,timeline,recent,sessions,friends,loadedDays:days});restorePrefs();renderAll();renderPlayers();
+    const remote=await fetchPrefs(summary.player);
+    if(seq!==loadSeq)return;
+    celebrate(summary,recent);
+    Object.assign(D,{summary,games:games.map(g=>({...g,name:g.name||tx('Unknown game')})),daily,timeline,recent,sessions,friends,loadedDays:days});restorePrefs(remote);renderAll();renderPlayers();
     if(!routeLoaded){routeLoaded=true;routeChanged();} // a shared game address
   }catch(e){
     if(seq!==loadSeq)return;
@@ -4213,9 +4930,10 @@ $('#fmore').onclick=()=>{state.friendsAll=true;renderFriends();};
 $('#look').onclick=openLook;
 $('#prefs').onclick=openSettings;
 $('#refresh').onclick=async()=>{const b=$('#refresh');b.disabled=true;b.textContent=tx('Syncing…');
+  badImages.clear();
   try{await api('api/sync');}catch(e){}
   setTimeout(async()=>{await load();b.disabled=false;b.textContent=tx('Sync now');},12000);};
-let rT;new ResizeObserver(()=>{clearTimeout(rT);rT=setTimeout(()=>{if(D.summary){renderDaily();renderAch();renderHeat();}},120);}).observe(document.querySelector('.wrap'));
+let rT;new ResizeObserver(()=>{clearTimeout(rT);rT=setTimeout(()=>{if(D.summary&&(continuous||wrap.dataset.view==='activity')){renderDaily();renderAch();renderHeat();}},120);}).observe(document.querySelector('.wrap'));
 applyLanguage();load();setInterval(refreshLive,60000);setInterval(load,300000);
 </script>
 </body>

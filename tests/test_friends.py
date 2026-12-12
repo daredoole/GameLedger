@@ -90,6 +90,8 @@ def test_steam_details():
     assert p.parse_steam_details({"1": {"success": True, "data": []}}, "1") is None
     info = p.parse_steam_details(STEAM_STORE, "12210")
     assert info == {
+        "trailers": [],
+        "dlc": [],
         "description": "Niko & friends",
         "release_date": "Mar 24, 2020",
         "coming_soon": False,
@@ -103,6 +105,20 @@ def test_steam_details():
         "score_url": "https://www.metacritic.com/game/x",
         "background": "https://cdn/bg.jpg",
     }
+    movie = "https://video.steamstatic.com/one.mp4?42"
+    details = p.parse_steam_details(
+        {
+            "1": {
+                "success": True,
+                "data": {
+                    "movies": [None, {}, {"mp4": {"max": movie}}, {"mp4": {"480": "https://evil.test/one.mp4"}}],
+                    "dlc": [42, -1, True, "other"],
+                },
+            }
+        },
+        "1",
+    )
+    assert details and details["trailers"] == [movie] and details["dlc"] == [42]
     soon = p.parse_steam_details(
         {
             "5": {

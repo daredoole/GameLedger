@@ -402,6 +402,7 @@ def main() -> None:
             "daily": {str(days): store.daily(days) for days in (371, 9200)},
             "timeline": store.timeline(),
             "recent": store.recent(60),
+            "history": store.recent(-1),
             "sessions": {str(days): store.sessions(days) for days in (371, 9200)},
             "game": {f"{g['platform']}/{g['id']}": store.game_detail(g["platform"], g["id"]) for g in games},
             "friends": store.friends(),

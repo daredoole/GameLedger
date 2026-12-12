@@ -97,7 +97,12 @@ function answer(msg) {
   const [domain, kind] = msg.type.split("/");
   if (domain === "frontend") return kind === "get_user_data" ? { value: null } : null;
   if (WRITES.has(kind)) throw NOT_SAVED;
-  if (kind === "daily" || kind === "sessions") return demo[kind][String(msg.days)] ?? demo[kind]["371"];
+  if (kind === "recent" && msg.offset != null)
+    return (demo.history ?? demo.recent).filter(a =>
+      (!msg.platform || a.platform === msg.platform) && a.unlocked_at >= msg.start && a.unlocked_at < msg.end &&
+      (a.name + " " + a.game).toLowerCase().includes(msg.query.toLowerCase())
+    ).slice(msg.offset, msg.offset + msg.limit);
+  if (kind === "daily" || kind === "sessions") return demo[kind][String(msg.days === 732 ? 9200 : msg.days)] ?? demo[kind]["371"];
   if (kind === "game") return demo.game[`${msg.platform}/${msg.game_id}`];
   if (kind === "details") return demo.details[`${msg.platform}/${msg.game_id}`] ?? { details: null, news: null };
   if (kind === "friend") return demo.friend[`${msg.platform}/${msg.friend_id}`];

@@ -89,3 +89,7 @@ Records and recaps first, since the yearly recap builds on them.
 - [x] Profile pictures: upload your own, or use one account's picture for another (Epic Games has none to set).
 
 Not planned: free-game and deal alerts; scraping sites without an API (such as HowLongToBeat).
+
+## Active development
+
+See the [development plan](DEVELOPMENT_PLAN.md) for the detailed work after 0.15.0, verification and requested changes.

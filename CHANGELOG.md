@@ -6,6 +6,18 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-12
+
+### Added
+
+- Keep a private gaming journal and reviews, choose custom covers and group or separate editions. Explore related games, friend rankings, Steam trailers and add-ons when available.
+- Review your month, plan goals, compare matched years and see household play. Select the sync indicator to check source health.
+- Try a monthly achievement challenge, optional levels and TV mode with keyboard or gamepad controls.
+- Personalize Home, open a day from the weekly chart, revisit games, swipe between covers and pinch to zoom a chart.
+- Save searches, choose a random game and move games between statuses on a backlog board. Collections and preferences sync through Home Assistant with a local copy and a settings backup.
+- Filter room scenes by game title and measure a session with the optional energy blueprint and a dedicated kWh meter.
+- Search all dated unlocks in Achievements, save a share card or open a game. The Insights timeline now searches sessions and unlocks beyond the latest 60 and shows session sources.
+
 ## [0.15.0] - 2026-12-12
 
 ### Added

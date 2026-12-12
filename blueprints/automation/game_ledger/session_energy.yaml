@@ -1,0 +1,88 @@
+blueprint:
+  name: GameLedger session energy
+  description: >-
+    Measure the change in a dedicated cumulative kWh sensor while playing.
+    Choose a single player and platform per meter. Only the first session
+    on an occupied meter is reported. A restart, timeout, missing reading or
+    meter reset skips the report. Actions receive game, minutes, kwh and cost.
+  domain: automation
+  author: GameLedger
+  source_url: https://github.com/daredoole/GameLedger/blob/main/blueprints/automation/game_ledger/session_energy.yaml
+  homeassistant:
+    min_version: "2024.10.0"
+  input:
+    player:
+      name: Player
+      selector:
+        config_entry:
+          integration: game_ledger
+    platform:
+      name: Platform
+      selector:
+        select:
+          options:
+            - steam
+            - xbox
+            - psn
+            - nintendo
+            - pc
+    meter:
+      name: Cumulative energy in kWh
+      selector:
+        entity:
+          filter:
+            - domain: sensor
+              device_class: energy
+    rate:
+      name: Cost per kWh in your currency
+      selector:
+        number:
+          min: 0
+          max: 10000
+          step: 0.01
+          mode: box
+    actions:
+      name: Report actions
+      selector:
+        action: {}
+
+mode: single
+max_exceeded: silent
+triggers:
+  - trigger: event
+    event_type: game_ledger_session_started
+    event_data:
+      entry_id: !input player
+      platform: !input platform
+variables:
+  meter: !input meter
+  rate: !input rate
+  baseline: "{{ states(meter) }}"
+  game: "{{ trigger.event.data.game }}"
+conditions:
+  - condition: template
+    value_template: "{{ is_number(baseline) and state_attr(meter, 'unit_of_measurement') == 'kWh' }}"
+actions:
+  - wait_for_trigger:
+      - trigger: event
+        event_type: game_ledger_session_ended
+        event_data:
+          entry_id: !input player
+          platform: !input platform
+          started_at: "{{ trigger.event.data.started_at }}"
+    timeout: "24:00:00"
+    continue_on_timeout: false
+  - condition: template
+    value_template: "{{ wait.trigger.event.data.game_id == trigger.event.data.game_id }}"
+  - variables:
+      final: "{{ states(meter) }}"
+      minutes: "{{ wait.trigger.event.data.minutes }}"
+  - condition: template
+    value_template: >-
+      {{ is_number(final) and state_attr(meter, 'unit_of_measurement') == 'kWh'
+         and final | float >= baseline | float }}
+  - variables:
+      kwh: "{{ (final | float - baseline | float) | round(5) }}"
+      cost: "{{ (kwh * rate | float) | round(4) }}"
+  - choose: []
+    default: !input actions

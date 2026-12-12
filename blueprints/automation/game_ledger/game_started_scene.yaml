@@ -39,6 +39,12 @@ blueprint:
               value: nintendo
             - label: PC
               value: pc
+    title:
+      name: Game title
+      description: Exact title, ignoring case. Leave empty for all games.
+      default: ""
+      selector:
+        text: {}
     start_scene:
       name: Scene when a game starts
       default: ""
@@ -81,6 +87,7 @@ triggers:
 variables:
   player: !input player
   platforms: !input platforms
+  title: !input title
   start_scene: !input start_scene
   end_scene: !input end_scene
   game: "{{ trigger.event.data.game }}"
@@ -88,6 +95,8 @@ variables:
   minutes: "{{ trigger.event.data.minutes | default(0) }}"
 
 conditions:
+  - condition: template
+    value_template: "{{ not title | trim or game | lower == title | trim | lower }}"
   - condition: template
     value_template: "{{ not player or trigger.event.data.entry_id == player }}"
   - condition: template

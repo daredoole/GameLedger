@@ -1,7 +1,7 @@
 // Accessibility: axe finds no WCAG 2.2 AA problems on any view, in dark and light, on a 360 px phone,
 // and everything works from the keyboard.
 import AxeBuilder from "@axe-core/playwright";
-import { data, expect, keepCoverage, NOW, open, test } from "./fixtures.mjs";
+import { data, expect, keepCoverage, NOW, open, test, noErrors } from "./fixtures.mjs";
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const ADMIN = { id: "u-admin", name: "Admin", is_admin: true };
@@ -127,4 +127,23 @@ test("the dashboard cards pass axe", async ({ page }) => {
   await expect(page.locator("game-ledger-gamer-card")).toBeAttached();
   await page.waitForTimeout(300);
   await noViolations(page);
+});
+
+test("phone library tools, monthly story and journal stay accessible",async({page})=>{
+  await page.setViewportSize({width:375,height:667});
+  await open(page,{views:true});
+  for(const [view,controls] of [["collection",["#board","#library-tools"]],["activity",["#story","#year-to-date"]],["hero",["#edit-home"]]]){
+    await page.locator(".jumps [aria-controls="+view+"]").click();
+    for(const selector of controls){
+      await page.click(selector);
+      await expect(page.locator("#studio")).toBeVisible();
+      await noViolations(page,"#studio");
+      expect(await page.locator(".studio-scroll").evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+      await page.keyboard.press("Escape");
+    }
+  }
+  await page.click("#hero .game-link");
+  await page.click(".journal summary");
+  await noViolations(page,".journal");
+  await noErrors(page);
 });

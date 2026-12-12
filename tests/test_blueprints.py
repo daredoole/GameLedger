@@ -39,9 +39,10 @@ UNLOCKED, STARTED, ENDED = (
         (
             "game_started_scene",
             "GameLedger game started scene",
-            {"player", "platforms", "start_scene", "end_scene", "start_actions", "end_actions"},
+            {"title", "player", "platforms", "start_scene", "end_scene", "start_actions", "end_actions"},
         ),
         ("backlog_nudge", "GameLedger backlog nudge", {"backlog", "playing", "at", "weekdays", "phone", "actions"}),
+        ("session_energy", "GameLedger session energy", {"player", "platform", "meter", "rate", "actions"}),
         ("more_time", "GameLedger more time", {"player", "phone", "wait"}),
     ],
 )
@@ -145,6 +146,7 @@ async def test_scenes_follow_the_session(hass: HomeAssistant):
             "start_scene": "scene.game_on",
             "end_scene": "scene.evening",
             "platforms": ["steam", "xbox"],
+            "title": " ember vale ",
             "start_actions": [{"event": "on", "event_data": {"g": "{{ game }}", "p": "{{ platform }}"}}],
             "end_actions": [{"event": "off", "event_data": {"m": "{{ minutes }}"}}],
         },
@@ -152,6 +154,7 @@ async def test_scenes_follow_the_session(hass: HomeAssistant):
     on, off = async_capture_events(hass, "on"), async_capture_events(hass, "off")
     base = {"entry_id": "e1", "game": "Ember Vale", "platform": "steam", "platform_name": "Steam"}
     hass.bus.async_fire(STARTED, base)
+    hass.bus.async_fire(STARTED, base | {"game": "Another"})
     hass.bus.async_fire(STARTED, base | {"platform": "psn", "platform_name": "PlayStation"})  # not chosen
     hass.bus.async_fire(ENDED, base | {"minutes": 95})
     await hass.async_block_till_done()
@@ -315,3 +318,38 @@ async def test_more_time_lapses_without_an_answer(hass: HomeAssistant, freezer):
     hass.bus.async_fire("mobile_app_notification_action", {"action": "GL_APPROVE_q"})  # too late
     await settle()
     assert answers == []
+
+
+async def test_dedicated_session_meter(hass: HomeAssistant):
+    sensor = "sensor.console"
+    await use(
+        hass,
+        "session_energy",
+        {
+            "player": "e1",
+            "platform": "steam",
+            "meter": sensor,
+            "rate": 0.22,
+            "actions": [
+                {"event": "bill", "event_data": {"cost": "{{ cost }}", "kwh": "{{ kwh }}", "m": "{{ minutes }}"}}
+            ],
+        },
+    )
+    bills = async_capture_events(hass, "bill")
+    base = {
+        "entry_id": "e1",
+        "game": "Ember Vale",
+        "platform": "steam",
+        "game_id": "42",
+        "started_at": "2026-12-09T18:00:00Z",
+    }
+    for value in [1.5, 0.1, "unavailable"]:
+        hass.states.async_set(sensor, 1, {"unit_of_measurement": "kWh"})
+        hass.bus.async_fire(STARTED, base)
+        await settle()
+        hass.bus.async_fire(ENDED, base | {"started_at": "2026-12-09T16:00:00Z", "minutes": 1})
+        await settle()
+        hass.states.async_set(sensor, value, {"unit_of_measurement": "kWh"})
+        hass.bus.async_fire(ENDED, base | {"minutes": 30})
+        await settle()
+    assert [c.data for c in bills] == [{"kwh": 0.5, "cost": 0.11, "m": 30}]

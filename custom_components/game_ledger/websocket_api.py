@@ -231,13 +231,23 @@ async def ws_timeline(hass: HomeAssistant, connection: Any, msg: dict[str, Any],
         vol.Required("type"): f"{DOMAIN}/recent",
         **ENTRY,
         vol.Optional("limit", default=24): vol.All(int, vol.Range(min=1, max=200)),
+        vol.Optional("offset", default=0): vol.All(int, vol.Range(min=0, max=2147483647)),
+        vol.Optional("start", default=0): vol.All(int, vol.Range(min=0, max=253402300799)),
+        vol.Optional("end", default=253402300799): vol.All(int, vol.Range(min=0, max=253402300799)),
+        vol.Optional("platform", default=""): vol.All(str, vol.Length(max=40)),
+        vol.Optional("query", default=""): vol.All(str, vol.Length(max=100)),
     }
 )
 @websocket_api.async_response
 @_guard
 async def ws_recent(hass: HomeAssistant, connection: Any, msg: dict[str, Any], data: GameLedgerData) -> None:
     """Latest unlocks."""
-    connection.send_result(msg["id"], await hass.async_add_executor_job(data.store.recent, msg["limit"]))
+    connection.send_result(
+        msg["id"],
+        await hass.async_add_executor_job(
+            data.store.recent, msg["limit"], msg["offset"], msg["start"], msg["end"], msg["platform"], msg["query"]
+        ),
+    )
 
 
 @websocket_api.websocket_command(

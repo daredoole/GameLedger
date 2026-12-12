@@ -1155,23 +1155,33 @@ class Store:
 
     def games(self) -> list[dict[str, Any]]:
         """Every game, most recently played first, with the player's own status and any known genres."""
-        status = {(r["platform"], r["game_id"]): r["status"] for r in self.q("SELECT * FROM game_notes")}
-        genres = self.known_genres()
+        notes = {
+            (r["platform"], r["game_id"]): r for r in self.q("SELECT status, price, platform, game_id FROM game_notes")
+        }
+        releases: dict[str, str] = {}
+        genres = self.known_genres(releases)
         return [
             {
                 **self.game_view(g),
-                "status": status.get((g["platform"], g["game_id"])),
+                "status": notes.get((g["platform"], g["game_id"]), {}).get("status"),
+                "price": notes.get((g["platform"], g["game_id"]), {}).get("price"),
+                "first_seen": g["first_seen"],
+                "release_date": releases.get(f"{g['platform']}:{g['game_id']}"),
                 "genres": genres.get(f"{g['platform']}:{g['game_id']}", []),
             }
             for g in self.q("SELECT * FROM games ORDER BY COALESCE(last_played,0) DESC, minutes_total DESC")
         ]
 
-    def known_genres(self) -> dict[str, list[str]]:
+    def known_genres(self, releases: dict[str, str] | None = None) -> dict[str, list[str]]:
         """Genres from the store details fetched so far, by "platform:game_id"."""
         out: dict[str, list[str]] = {}
         for row in self.q("SELECT key, value FROM cache WHERE key LIKE 'details:%'"):
             value = json.loads(row["value"])
-            names = value.get("genres") if isinstance(value, dict) else None
+            if not isinstance(value, dict):
+                continue
+            if releases is not None and isinstance(value.get("release_date"), str):
+                releases[row["key"][len("details:") :]] = value["release_date"]
+            names = value.get("genres")
             if isinstance(names, list):
                 out[row["key"][len("details:") :]] = [n for n in names if isinstance(n, str)][:6]
         return out
@@ -1540,20 +1550,30 @@ class Store:
             counts[key] = counts.get(key, 0) + 1
         return [{"platform": p, "day": d, "count": c} for (p, d), c in sorted(counts.items(), key=lambda kv: kv[0][1])]
 
-    def recent(self, limit: int) -> list[dict[str, Any]]:
-        """Latest unlocks with their game name."""
+    def recent(
+        self, limit: int, offset: int = 0, start: int = 0, end: int = 253402300799, platform: str = "", query: str = ""
+    ) -> list[dict[str, Any]]:
+        """Dated unlocks in a half-open interval, with stable ordering for simultaneous awards."""
         return self.q(
             "SELECT a.platform, a.game_id, a.ach_id, a.name, a.description, a.unlocked_at, a.rarity, a.score, "
             "a.tier, a.icon_url, g.name AS game FROM achievements a JOIN games g USING(platform, game_id) "
-            "WHERE a.unlocked=1 AND a.unlocked_at>? ORDER BY a.unlocked_at DESC LIMIT ?",
+            "WHERE a.unlocked=1 AND a.unlocked_at>? AND a.unlocked_at>=? AND a.unlocked_at<? "
+            "AND (?='' OR a.platform=?) AND instr(lower(coalesce(a.name,'')||' '||coalesce(g.name,'')),lower(?))>0 "
+            "ORDER BY a.unlocked_at DESC, a.platform, a.game_id, a.ach_id LIMIT ? OFFSET ?",
             MIN_VALID_TS,
+            start,
+            end,
+            platform,
+            platform,
+            query,
             limit,
+            offset,
         )
 
     def sessions(self, days: int) -> list[dict[str, Any]]:
         """Closed and open sessions that ended within `days`."""
         return self.q(
-            "SELECT platform, game_id, name, start, end, device FROM sessions "
+            "SELECT platform, game_id, name, start, end, device, source FROM sessions "
             "WHERE end>=? AND end>start ORDER BY start",
             now() - days * 86400,
         )

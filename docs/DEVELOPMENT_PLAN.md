@@ -1,0 +1,74 @@
+# GameLedger development plan
+
+The features originally planned for 0.16 through 0.21 are bundled in 0.16.0. The headings below preserve the original planning milestones. Unchecked items still need verification.
+
+## Design direction
+
+The current game's landscape stays the visual anchor. Use its colours for a soft edge light. Keep the platform palette and text contrast independent of cover art. Midnight #08090d, graphite #14161c, elevated #1b1e26, white #f4f5fa, muted #b6bbcb and link blue #84b9f3 are the starting dark theme. Honor the existing theme controls. Use the system sans family with tight, bold titles and tabular numerals for comparable times.
+
+Desktop layout
+
+    [Home   Library   Insights   Achievements   Friends]     [Platform]
+    [Current game and primary action                landscape artwork]
+    [Weekly play with a seven-day chart] [What changed] [Next target]
+    [Recently played                                      covers ...]
+    [Recommendations, rediscoveries and friends                     ]
+
+On phones keep the fixed navigation, short captions, one main action per row and bottom sheets. A pile of equal-size status tiles would bury the game. Use a single editorial weekly strip and let the artwork carry the rest. Respect reduced motion, touch, keyboard and screen readers.
+
+## 0.16 · Interaction and performance
+
+- [x] Preserve view positions, animate navigation and selection, add cover depth and art-derived ambient colour.
+- [x] Make game transitions cinematic, support horizontal swipes and compact phone sheets. Respect reduced motion.
+- [x] Add pinch zoom, animated charts, changing numbers, progress feedback and interactive tooltips.
+- [x] Add skeleton loading, progressive images, cache/fallback handling and visible-first rendering.
+- [x] Verify phone widths, tablet, desktop, keyboard, controller and a 10,000-game library. Capture regression screenshots.
+
+## 0.17 · Home and game details
+
+- [x] Personalize the hero. Show weekly comparisons, habit insights, quick launch, progress, rediscoveries, near completions and friend activity. Support reordering and hiding sections.
+- [x] Expand game pages with artwork, gallery, official trailers and DLC where supplied, store links, ownership and interactive lifetime history.
+- [x] Add a dated gaming journal, personal review, related library titles, milestones, achievement targets and friend rankings. Keep existing notes, prices, ratings and cost per hour.
+
+## 0.18 · Library
+
+- [x] Sync personal shelves, pins and preferences across devices per user and player, retain local fallback and support backup and restore.
+- [x] Allow explicit separation and grouping of editions without altering source IDs or history.
+- [x] Add saved searches and automatic collections, density control, custom covers and a random picker.
+- [x] Build a backlog board with drag and drop plus keyboard and touch alternatives.
+
+## 0.19 · Achievements and social
+
+- [x] Browse and search all dated unlocks with pagination. Include rarity, tier styling, unlock celebrations and shareable achievement cards.
+- [x] Add a personal showcase, progress towards monthly challenges, optional levels, hunting guidance and friend comparisons.
+
+## 0.20 · Analytics
+
+- [x] Search the full gaming timeline across sessions and achievement history. Keep provenance and distinguish tracked and estimated time.
+- [x] Show changes in genres, platform share, playing habits, backlog, value, session patterns, matched year-to-date, gaming milestones and a monthly story.
+
+## 0.21 · Home Assistant
+
+- [x] Add per-game scenes and optional room controls, speaker announcements, phone and Discord reporting examples. Test without sending messages or changing live devices.
+- [x] Provide a living-room display and household overview, measured energy and cost per session, and a calendar combining play, known releases and personal goals.
+
+## 1.0 · Readiness
+
+- [x] Show source health, retry and conflict handling, image recovery and data origin. Include personal settings in a portable backup.
+- [ ] Verify Playnite on Windows, PlayStation and GOG with actual accounts. Keep preview labels until verified. Validate HACS listing and deployment when publishing.
+- [x] Keep Python and browser coverage at 100%. Run lint, typing, generated bundle checks, translations, complete suites, responsive screenshots and Firefox review before release.
+
+## 0.16.0 validation
+
+- 636 Python tests and 257 Chromium tests in the initial run passed with 100% coverage. Lint, type checking, generated bundle verification, documentation screenshots and site builds passed.
+- Firefox review covered Home, Library, the backlog board, Achievements and the monthly story on desktop, tablet and phone layouts. Browser tests include accessibility checks and a 10,000-game library.
+- Saved filters act as dynamic collections. Backlog age starts at first sync. Year comparisons use tracked time. The calendar includes unambiguous store release dates. Each level represents 25 dated unlocks.
+
+Two additional regression tests cover recovering from failed settings reads and writes. On a failed read, GameLedger keeps changes in the browser and reads the account again before retrying sync.
+
+## Verification and limitations
+
+- Local browser tests use fictional player records and simulated Home Assistant messages. Physical controller behaviour, actual account data and real energy meters still need device checks.
+- Home Assistant frontend preferences use a timestamp per player and viewer. They are a single record, so simultaneous edits on separate devices can overwrite one another. Download a settings backup before restoring.
+- The source status view uses the existing sync jobs. Retrying starts the existing sync action and clears failed cover URLs. Edition matching is a local display choice. It never deletes or merges the original session records.
+- Energy reports measure a dedicated meter difference with a fixed user-provided rate. The automation requires a matching session end and stops waiting on a restart.
