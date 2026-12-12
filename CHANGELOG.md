@@ -6,6 +6,8 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-12
+
 ### Added
 
 - Switch between Home, Library, Insights, Achievements and Friends from a shared navigation bar. Settings can bring back the single-page layout.
@@ -15,6 +17,10 @@ All notable changes to GameLedger are listed here. The format follows
 - Review the destination and matches before importing session history. Backup restores preview game matches and check duplicate records during restore.
 - Pick a game by time, mood and genre. Suggestions explain why a game fits and use recorded session lengths.
 - Connect Playnite with the optional Windows script extension (preview). Admins can import past PC sessions from GameActivity JSON files in Games settings.
+
+### Fixed
+
+- Publish the documentation and demo from the released commit through the main branch so the Pages environment accepts the deployment.
 
 ## [0.14.0] - 2026-12-11
 

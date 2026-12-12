@@ -43,4 +43,5 @@ tests (`npx playwright test modal`), set `UI_COVERAGE_REPORT_ONLY=1` to report c
 ## Releasing
 
 1. Bump the version in `manifest.json`, `const.py` and `pyproject.toml`, and add a CHANGELOG entry.
-2. Tag `vX.Y.Z` and push the tag. The release workflow checks the versions match, zips the integration for HACS and publishes a GitHub release.
+2. Tag the tested tip of `main` as `vX.Y.Z` and push the tag. The release workflow checks the versions match, zips the integration for HACS and publishes a GitHub release.
+3. Verify the separate Site run on `main`. Pages accepts only that branch. The release dispatch passes the tagged commit so Site refuses to publish a different build. To retry, run Site on `main` with the same release SHA.

@@ -2,9 +2,12 @@ name: Site
 
 # The documentation site and demo on GitHub Pages, built from each release so the demo matches what HACS installs.
 on:
-  push:
-    tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      release_sha:
+        description: Published commit to deploy (leave blank to rebuild main)
+        required: false
+        type: string
 
 permissions: {}
 
@@ -14,6 +17,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -21,6 +25,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Verify the release matches main before publishing
+        if: inputs.release_sha != '' && inputs.release_sha != github.sha
+        run: |
+          echo "::error::The released commit differs from main. Check the release before deploying."
+          exit 1
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: "3.13"
