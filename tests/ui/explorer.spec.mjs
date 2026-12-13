@@ -46,6 +46,7 @@ test("select a day, drill into its games, then apply it from fullscreen", async 
   await panel.getByRole("button", { name: "Zoom in" }).click();
   await expect(bar.locator("b")).toHaveText("1h 10m");
   const hit = page.locator(bars).nth(-2);
+  await hit.scrollIntoViewIfNeeded();
   const rect = await hit.boundingBox();
   await page.mouse.move(rect.x + rect.width / 2, rect.y + 10);
   await page.mouse.down();

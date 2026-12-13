@@ -170,16 +170,16 @@ test("an empty year and a failed load", async ({ page }) => {
 });
 
 test("Wrapped drops late answers after closing or switching years", async ({ page }) => {
-  await open(page, { data: data((d) => (d.wrapped = { [YEAR]: REVIEW })), delay: { wrapped: 500 } });
+  await open(page, { data: data((d) => (d.wrapped = { [YEAR]: REVIEW })), delay: { wrapped: 10000 } });
   await openIt(page);
   await expect(page.locator("#wrapped .wr-slides")).toHaveAttribute("aria-busy", "true");
   await expect(slides(page)).toHaveText(["Loading…"]);
   await page.getByRole("button", { name: "Close Wrapped" }).click();
-  await page.clock.runFor(600);
+  await page.clock.fastForward(11000);
   await openIt(page); // a second ask, then a third before it answers: only the last one lands
   await page.getByRole("button", { name: String(YEAR - 1) }).click();
   await page.getByRole("button", { name: String(YEAR) }).click();
-  await page.clock.runFor(600);
+  await page.clock.fastForward(11000);
   await expect(slides(page)).toHaveCount(7);
   await expect(page.locator("#wrapped .wr-slides")).not.toHaveAttribute("aria-busy", /.*/);
   await noErrors(page);
