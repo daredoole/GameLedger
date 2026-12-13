@@ -1762,6 +1762,15 @@ button.exhibit:is(:hover,:focus-visible){border-color:var(--prism)}
   .studio-body:has(.compare-controls) header{gap:10px;padding:12px 16px}
   .studio-body:has(.compare-controls) h2{font-size:18px}
 }
+.trim{margin-top:12px;border:1px solid var(--ring);border-radius:12px;background:var(--surface-2);font-size:14px}
+.trim summary{color:var(--link);padding:14px;cursor:pointer;font-weight:600}
+.trim>div{padding:0 14px 12px}
+.trim p,.trim small{color:var(--text-2);font-size:13px;line-height:1.5;margin:0 0 8px}
+.trim input{display:block;accent-color:var(--link);width:100%;min-height:40px;margin:0}
+.trim>div>div>div{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;padding:8px 0;border-top:1px solid var(--ring)}
+.trim small{width:100%;margin:0}
+.trim strong{font-variant-numeric:tabular-nums}
+.trim button{margin-left:10px}
 </style>
 </head>
 <body>
@@ -4994,6 +5003,41 @@ function sessionEditor(s){
   return h('section',{class:'session-editor'},h('h3',{text:tx('Session notes')}),text,preview,
     h('label',{},tx('Attach screenshot'),file),h('div',{class:'tools-line'},save,out));
 }
+// Preview only. The ledger supplies the midnight boundaries and the independent daily record.
+function trimPreview(s){
+  const duration=s.end-s.start;
+  if(!s.id||s.open||duration<=60)return null;
+  const title=tx('Preview a shorter session');
+  const box=h('details',{class:'trim'},h('summary',{},title));
+  const content=h('div');
+  box.append(content);
+  async function loadEvidence(){
+    content.replaceChildren(tx('Loading'));
+    try{
+      const days=await ws('session_preview',{session_id:s.id,platform:s.platform,game_id:s.game_id,start:s.start,end:s.end});
+      const slider=h('input',{type:'range',min:1,max:Math.floor((duration-1)/60),value:1,'aria-label':tx('Minutes to remove')});
+      const label=h('output',{'aria-live':'polite'}),rows=h('div');
+      function draw(){
+        const remove=Number(slider.value),end=s.end-remove*60;
+        label.textContent=tx('Remove {time} · New end {end}',{time:fmtDur(remove),end:sessionTime(end)});
+        rows.replaceChildren();
+        for(const day of days){
+          if(end>=day.end)continue;
+          const original=(day.other+day.end-day.start)/60;
+          const adjusted=(day.other+Math.max(0,end-day.start))/60;
+          const before=Math.max(day.minutes,original),after=Math.max(day.minutes,adjusted);
+          rows.append(h('div',{},h('b',{text:fmtDay(day.day,{dateStyle:'medium'})}),
+            h('strong',{text:fmtDur(before)+' → '+fmtDur(after)}),
+            day.minutes>adjusted?h('small',{text:tx('Daily record keeps at least {time}.',{time:fmtDur(day.minutes)})}):null));
+        }
+      }
+      slider.oninput=draw;draw();
+      content.replaceChildren(h('p',{text:tx('Preview only. No play time will change. Daily totals exclude estimates.')}),label,slider,rows);
+    }catch{content.replaceChildren(tx('Session unavailable.'),toolBtn(tx('Retry'),loadEvidence));}
+  }
+  box.ontoggle=()=>{if(box.open&&!content.hasChildNodes())loadEvidence();};
+  return box;
+}
 async function openSession(s){
   const dlg=$('#session'),g=D.games.find(g=>g.platform===s.platform&&g.id===s.game_id);
   const name=s.name||tx('Unknown game'),source=SOURCES[s.source];
@@ -5002,7 +5046,7 @@ async function openSession(s){
     h('h3',{text:name}),h('strong',{text:fmtDur((s.end-s.start)/60)})));
   const highlights=h('div',{class:'session-awards',text:tx('Loading')});
   const times=h('div',{class:'session-times'},h('time',{text:sessionTime(s.start)}),symbol('arrow'),h('time',{text:sessionTime(s.end)}));
-  const body=h('div',{class:'studio-scroll',tabindex:0},head,times,sessionContext(s),highlights,sessionEditor(s));
+  const body=h('div',{class:'studio-scroll',tabindex:0},head,times,sessionContext(s),highlights,trimPreview(s),sessionEditor(s));
   dlg.replaceChildren(h('div',{class:'modal studio-body'},h('header',{},h('h2',{text:tx('Session details')}),toolBtn(tx('Close'),()=>dlg.close())),body));
   dlg.showModal();
   try{

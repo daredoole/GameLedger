@@ -128,6 +128,7 @@ def async_register_commands(hass: HomeAssistant) -> None:
         ws_timeline,
         ws_recent,
         ws_sessions,
+        ws_session_preview,
         ws_game,
         ws_details,
         ws_friends,
@@ -295,6 +296,30 @@ async def ws_recent(hass: HomeAssistant, connection: Any, msg: dict[str, Any], d
 async def ws_sessions(hass: HomeAssistant, connection: Any, msg: dict[str, Any], data: GameLedgerData) -> None:
     """Play sessions with start and end times."""
     connection.send_result(msg["id"], await hass.async_add_executor_job(data.store.sessions, msg["days"]))
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/session_preview",
+        **ENTRY,
+        vol.Required("session_id"): vol.All(int, vol.Range(min=1, max=2**53 - 1)),
+        vol.Required("platform"): vol.In(SOURCES),
+        vol.Required("game_id"): str,
+        vol.Required("start"): vol.All(int, vol.Range(min=1, max=253402300799)),
+        vol.Required("end"): vol.All(int, vol.Range(min=1, max=253402300799)),
+    }
+)
+@websocket_api.async_response
+@_guard
+async def ws_session_preview(hass: HomeAssistant, connection: Any, msg: dict[str, Any], data: GameLedgerData) -> None:
+    """Return the evidence for a proposed trim, scoped to an unchanged closed session."""
+    days = await hass.async_add_executor_job(
+        data.store.session_preview, msg["session_id"], msg["platform"], msg["game_id"], msg["start"], msg["end"]
+    )
+    if days is None:
+        connection.send_error(msg["id"], "not_found", "Closed session not found")
+        return
+    connection.send_result(msg["id"], days)
 
 
 @websocket_api.websocket_command(
