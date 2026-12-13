@@ -75,7 +75,7 @@ Two of the browser regression tests cover recovering from failed settings reads 
 - [x] Let people complete and reopen dated goals in Monthly story. Show progress by month, support keyboard controls and keep older goals open until checked. Verified completion after clearing local storage and reloading simulated account settings.
 - [ ] Confirm the [HACS default listing](https://github.com/hacs/default/pull/16129) after maintainer review. Home Assistant validation and the default listing are separate checks.
 
-## Next · Insights and account sync
+## 0.18.0 · Insights and account sync
 
 - [x] [Publish 0.17.0](https://github.com/daredoole/GameLedger/releases/tag/v0.17.0) and [deploy the demo](https://github.com/daredoole/GameLedger/actions/runs/49030956134).
 - [x] Use the open space beside the Insights date controls for a running total and previous-period comparison. Keep the daily breakdown below. Support single-day and empty selections, keyboard navigation and phone layouts.
