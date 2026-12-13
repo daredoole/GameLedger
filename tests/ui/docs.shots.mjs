@@ -90,6 +90,10 @@ test("Games, Library and game details on desktop and mobile", async ({ page }) =
   await capture("backlog", page);
   await page.keyboard.press("Escape");
   await page.locator("[aria-controls=activity]").click();
+  await page.setViewportSize({ width: 1758, height: 1000 });
+  await expect(page.locator("#trend [role=slider]")).toBeVisible();
+  await capture("period", page.locator("#period"));
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.locator("#story").click();
   for (const goal of ["Finish the campaign", "Explore the new map"]) {
     await page.fill(".goal-form .search", goal);

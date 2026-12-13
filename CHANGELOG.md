@@ -6,6 +6,10 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Insights now shows how play time built up across the selected dates, with a dashed line for the preceding period when available. Zoom in or compare matching days with a tap, hover or the arrow keys. Selecting one day shows two bars for that day and the day before.
+
 ## [0.17.0] - 2026-12-12
 
 ### Added

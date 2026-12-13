@@ -1368,9 +1368,34 @@ body:has(#modal[open] .game-detail){overflow:hidden}
 .ach .pin{padding:6px 10px;margin-top:8px;font-size:12px}
 .split summary{cursor:pointer;font-weight:650}
 .game-detail span.split-item{cursor:default;background:none}
-#period{margin:12px 0 20px}
+#period{margin:12px 0 20px;container-type:inline-size}
+.period-overview{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:24px}
+.period-controls{min-width:0;container-type:inline-size}
+.period-controls>:first-child{margin-top:0}
+.period-controls>:last-child{margin-bottom:0}
+.period-visual{min-width:0;border-inline-start:1px solid var(--ring);padding-inline-start:24px}
+.period-visual .plot-head{margin-bottom:6px}
+#trend-key span::before{content:"";width:20px;border-top:3px solid var(--link);border-radius:1px}
+#trend-key span+span::before{border-top:2px dashed var(--text-2)}
+#trend [role=slider]{cursor:crosshair}
+#one-day>div{display:flex;justify-content:space-between;align-items:center;font-size:14px}
+.day-track{height:9px;background:var(--ring);border-radius:8px;margin-block:6px 18px}
+.day-track i{height:100%;border-radius:inherit}
+#timeline{margin-top:10px}
+#date-error:empty{display:none}
+@container (max-width: 975px){
+  .period-overview{grid-template-columns:minmax(0,1fr);gap:16px}
+  .period-visual{border-inline-start:0;padding-inline-start:0;border-top:1px solid var(--ring);padding-top:16px}
+}
+@container (min-width: 521px){
+  #date-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:end}
+  #date-form label:first-of-type{grid-column:1}
+  #date-form label{white-space:nowrap}
+  #date-form input{flex:1;width:0}
+  #date-error{grid-column:1/-1}
+}
 #date-form label{font-size:13px;color:var(--text-2);display:flex;align-items:center;gap:6px}
-#recap{font-size:14px;gap:8px 18px}
+#recap{font-size:14px;gap:8px 18px;overflow-wrap:anywhere}
 #recap b{color:var(--link)}
 #period summary{cursor:pointer;font-weight:600}
 #events{margin-block:12px}
@@ -1391,12 +1416,11 @@ body:has(#modal[open] .game-detail){overflow:hidden}
 #unknown{width:18px;height:18px;accent-color:var(--accent)}
 #date-form .btn,#shelves,#manage,#platform-choice,#bulk .btn{min-height:40px}
 #bulk .btn{max-width:100%}
-@media(max-width:560px){
+@container (max-width:520px){
   #date-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
   #date-form label{display:grid;gap:4px}
   #date-form input{width:100%;min-width:0;font-size:13px;padding-inline:4px}
   #date-form :is(button[type=submit],#date-error){grid-column:1/-1}
-  #date-error:empty{display:none}
   #recap{display:grid;gap:6px}
 }
 .feed{display:grid;gap:6px;margin-block:14px}
@@ -1525,7 +1549,8 @@ button.sync{background:none;border:0;padding:6px 0;cursor:pointer}
 .wrap:not([data-view=hero],[data-view=overview]) #home-options,.wrap:has(#home[hidden]) #home-options{display:none}
 @media(prefers-reduced-motion:no-preference){
   .cover img{animation:gl-reveal .28s ease-out}
-  .plot svg[role=img]{animation:gl-reveal .25s ease-out}
+  .plot svg[role=img],#trend svg{animation:gl-plot .2s ease-out}
+  @keyframes gl-plot{from{opacity:.55}}
   .quest progress{transition:opacity .25s}
   .quest progress::-webkit-progress-value{transition:width .35s ease-out}
 }
@@ -1645,18 +1670,27 @@ button.sync{background:none;border:0;padding:6px 0;cursor:pointer}
     <span class="note" id="tracking"></span>
   </div>
   <section id="period" class="card panel">
-    <form id="date-form" class="tools-line">
-      <button type="button" class="btn" id="recap-1">This month</button>
-      <button type="button" class="btn" id="recap-12">This year</button>
-      <label>From <input class="btn" type="date" id="date-start" required></label>
-      <label>To <input class="btn" type="date" id="date-end" required></label>
-      <button class="btn" type="submit">Apply dates</button><span id="date-error" role="alert"></span>
-    </form>
-    <div id="recap" class="tools-line"></div>
-    <div class="tools-line">
-      <button class="btn" id="story">Monthly story</button>
-      <button class="btn" id="year-to-date">Year to date</button>
-      <button class="btn" id="household" hidden>Household</button>
+    <div class="period-overview">
+      <div class="period-controls">
+        <form id="date-form" class="tools-line">
+          <button type="button" class="btn" id="recap-1">This month</button>
+          <button type="button" class="btn" id="recap-12">This year</button>
+          <label>From <input class="btn" type="date" id="date-start" required></label>
+          <label>To <input class="btn" type="date" id="date-end" required></label>
+          <button class="btn" type="submit">Apply dates</button><span id="date-error" role="alert"></span>
+        </form>
+        <div id="recap" class="tools-line"></div>
+        <div class="tools-line">
+          <button class="btn" id="story">Monthly story</button>
+          <button class="btn" id="year-to-date">Year to date</button>
+          <button class="btn" id="household" hidden>Household</button>
+        </div>
+      </div>
+      <div class="period-visual">
+        <div class="panel-head"><h3>Cumulative play time</h3><div class="legend" id="trend-key"></div></div>
+        <div class="chart" id="trend"></div>
+        <div id="one-day" hidden></div>
+      </div>
     </div>
     <details id="timeline" class="archive"><summary>Gaming timeline</summary>
       <input class="search" type="search" maxlength="100" aria-label="Search sessions and unlocks" placeholder="Search sessions and unlocks">
@@ -1963,7 +1997,7 @@ function applyLook(L){
   if(D.summary)syncViews();
   // Charts size to their box: redraw when the layout changes their width.
   const layout=L.order.join()+'|'+L.off.join()+'|'+L.density;
-  if(layout!==lastLayout){lastLayout=layout;if(D.summary){renderDaily();renderAch();renderHeat();}}
+  if(layout!==lastLayout){lastLayout=layout;if(D.summary){renderDaily();renderAch();renderHeat();drawTrend();}}
   const amb=$('#ambient');amb.dataset.kind=L.bg;
   const pic=PICKED.includes(L.bg)?imgUrl(L.img):L.bg==='url'?imgUrl(L.url):null;
   amb.classList.toggle('pick',!!pic);
@@ -2338,7 +2372,7 @@ function wirePlot(plot,draw){
         plot.contains($('#achchart'))&&state.range==='all'?parseDay(D.timeline.find(r=>pOk(r.platform)).day):rangeStart();
       const end=mini||calendar?today():rangeEnd();
       const days=Math.round((end-start)/864e5),scale=days/Math.max(1,frame.scrollWidth);
-      caption.textContent=mini||plot.querySelector('#daily,#heat,#achchart')?
+      caption.textContent=mini||plot.querySelector('#daily,#heat,#achchart,#trend')?
         spanLabel(addDays(start,Math.round(frame.scrollLeft*scale)),addDays(start,Math.round((frame.scrollLeft+frame.clientWidth)*scale))):spanLabel(start,end);
     }else caption.textContent='';
     frame.toggleAttribute('data-pan',!slider.hidden);
@@ -2386,7 +2420,7 @@ function wirePlot(plot,draw){
     frame.setAttribute('aria-label',title+' · '+reset.textContent);
   }
   function zoom(next,at){
-    if(next<0||next>=scales.length||next===level)return;
+    if(tools.hidden||next<0||next>=scales.length||next===level)return;
     const restore=position(at);
     level=next;
     if(!level||level===scales.length-1)frame.focus({preventScroll:true});
@@ -2440,7 +2474,7 @@ document.addEventListener('touchmove',hideTip,{passive:true});
 document.addEventListener('beforetoggle',e=>{if(e.target instanceof HTMLDialogElement)hideTip();},true);
 plotView.onclick=e=>{if(e.target===plotView)plotView.close();};
 function setupPlots(){
-  for(const [id,draw] of [['daily',renderDaily],['achchart',renderAch],['heat',renderHeat],['tod',renderTod]]){
+  for(const [id,draw] of [['daily',renderDaily],['achchart',renderAch],['heat',renderHeat],['tod',renderTod],['trend',drawTrend]]){
     const box=$('#'+id),panel=box.parentElement,head=panel.querySelector('.panel-head');
     head.className='plot-head';
     const caption=h('div',{class:'caption'},head.querySelector('h3'),head.querySelector('.sub'));
@@ -4286,6 +4320,110 @@ for(const n of [1,12])$('#recap-'+n).onclick=()=>{
   const end=today(),start=new Date(end.getFullYear(),n===1?end.getMonth():0,1);
   setPeriod(start,end);
 };
+// Each point is the balance at the end of a local calendar day. Bin once per
+// filter change, independent of row order and 23/25-hour daylight saving days.
+function runningTime(rows,start,days){
+  const values=new Float64Array(days+1);
+  for(const r of rows)values[1+Math.round((parseDay(r.day)-start)/864e5)]+=r.minutes;
+  for(let i=1;i<=days;i++)values[i]+=values[i-1];
+  return {start,values,estimated:rows.some(r=>r.est||r.kind==='month')};
+}
+let trend=[];
+function drawTrend(){
+  // Layout changes can precede the first visit to Insights.
+  if(!trend.length)return;
+  const box=$('#trend'),plot=box.closest('.plot'),bars=$('#one-day');
+  const days=trend[0].values.length-1,peak=Math.max(...trend.map(t=>t.values[days]));
+  const names=[tx('Selected period'),tx('Previous period')],colours=['var(--link)','var(--text-2)'];
+  const date=(t,i)=>addDays(t.start,i-1).toLocaleDateString(LOC,{month:'short',day:'numeric',year:'numeric'});
+  box.replaceChildren();bars.replaceChildren();
+  plot.hidden=days===1&&peak>0;
+  bars.hidden=!plot.hidden;
+  if(plot.hidden){
+    for(const [j,t] of trend.entries()){
+      const minutes=t.values[1];
+      bars.append(h('div',{},h('span',{text:date(t,1)+(t.estimated?' · '+tx('With estimates'):'')}),h('b',{text:fmtDur(minutes)})),
+        h('div',{class:'day-track'},h('i',{style:{width:minutes/peak*100+'%',background:colours[j]}})));
+    }
+    return;
+  }
+  const key=$('#trend-key');
+  key.replaceChildren();
+  plot.querySelector('.plot-tools').hidden=!peak;
+  if(!peak){
+    box.append(h('div',{class:'empty',text:tx('No play time recorded or estimated in this range.')}));
+    return;
+  }
+  for(const [j,t] of trend.entries()){
+    key.append(h('span',{title:spanLabel(t.start,addDays(t.start,days-1))},
+      names[j],t.estimated?' · '+tx('With estimates'):''));
+  }
+  const wide=plotView.contains(box),W=Math.max(box.clientWidth,160),H=wide?plotHeight(box):142;
+  const left=46,right=W-9,base=H-24,unit=peak>=60?60:1;
+  const step=niceStep(peak/unit,wide?5:3),ticks=Math.ceil(peak/unit/step);
+  const x=i=>left+(right-left)*i/days,y=v=>base-(base-9)*v/(unit*step*ticks);
+  const ax=S('g',{class:'axis'});
+  for(let i=0;i<=ticks;i++){
+    const py=y(i*unit*step);
+    ax.append(S('line',{x1:left,x2:right,y1:py,y2:py,stroke:i?C.grid:C.axis}),
+      S('text',{class:'unit',x:left-7,y:py+4,'text-anchor':'end',text:+(i*step).toFixed(2)+(unit===60?'h':'m')}));
+  }
+  const count=Math.min(days-1,Math.max(1,Math.floor((right-x(1))/94)));
+  for(let i=0;i<=count;i++){
+    const day=1+Math.round(i*(days-1)/count);
+    ax.append(S('text',{x:Math.min(right-30,x(day)),y:H-4,'text-anchor':'middle',
+      text:fmtDay(dkey(addDays(trend[0].start,day-1)),days>365?{month:'short',year:'2-digit'}:undefined)}));
+  }
+  const svg=S('svg',{viewBox:'0 0 '+W+' '+H,height:H},ax,
+    S('defs',{},S('linearGradient',{id:'trend-fill',x2:0,y2:'100%'},
+      S('stop',{offset:0,'stop-color':colours[0],'stop-opacity':.32}),
+      S('stop',{offset:1,'stop-color':colours[0],'stop-opacity':.025}))));
+  for(const [j,t] of trend.entries()){
+    // Keep the ends of plateaus, even on a multi-year chart.
+    let path='M'+left+' '+base;
+    for(let i=1;i<=days;i++){
+      const v=t.values[i];
+      if(v===t.values[i-1]&&v===t.values[i+1])continue;
+      path+='L'+x(i).toFixed(2)+' '+y(v).toFixed(2);
+    }
+    if(!j)svg.append(S('path',{d:path+'V'+base+'Z',fill:'url(#trend-fill)'}));
+    svg.append(S('path',{d:path,fill:'none',stroke:colours[j],'stroke-width':j?1.8:2.6,
+      'stroke-dasharray':j?'5 5':null,'stroke-linejoin':'round'}));
+  }
+  const guide=S('line',{y1:6,y2:base,stroke:C.cross,'stroke-dasharray':'3 3',visibility:'hidden'});
+  const dots=trend.map((t,j)=>S('circle',{r:4,fill:colours[j],stroke:C.surface,'stroke-width':1.5}));
+  let day=days;
+  const hit=S('rect',{x:left,y:0,width:right-left,height:base+5,fill:'transparent',tabindex:0,
+    role:'slider','aria-label':tx('Cumulative play time'),'aria-valuemin':1,'aria-valuemax':days});
+  function mark(i,ev){
+    day=Math.max(1,Math.min(days,i));
+    guide.setAttribute('x1',x(day));guide.setAttribute('x2',x(day));
+    const rows=trend.map((t,j)=>{
+      dots[j].setAttribute('cx',x(day));dots[j].setAttribute('cy',y(t.values[day]));
+      return {color:colours[j],value:fmtDur(t.values[day]),label:date(t,day)};
+    });
+    hit.setAttribute('aria-valuenow',day);
+    hit.setAttribute('aria-valuetext',rows.map(r=>r.label+' · '+r.value).join(', '));
+    if(ev){
+      guide.setAttribute('visibility','visible');
+      showTip(ev,tx('Cumulative play time'),rows,dots[0]);
+    }
+  }
+  function reset(){hideTip();guide.setAttribute('visibility','hidden');mark(days);}
+  hit.onpointermove=e=>mark(Math.round((e.clientX-hit.getBoundingClientRect().left)*days/(right-left)),e);
+  hit.onpointerleave=hit.onblur=reset;
+  hit.onfocus=e=>mark(day,e);
+  hit.onkeydown=e=>{
+    const next={ArrowLeft:day-1,ArrowDown:day-1,ArrowUp:day+1,ArrowRight:day+1,Home:1,End:days}[e.key];
+    if(next===undefined)return;
+    e.preventDefault();mark(next,e);
+    dots[0].scrollIntoView({block:'nearest',inline:'nearest'});
+  };
+  mark(days);
+  svg.append(guide,...dots,hit);
+  box.append(svg);pinScale(box,left,ax);
+}
+
 function renderPeriod(){
   const start=rangeStart(),end=rangeEnd();
   for(const el of [from,until]){
@@ -4295,18 +4433,22 @@ function renderPeriod(){
   const rows=dailyRows(start),games=new Map(),sum=rs=>rs.reduce((n,r)=>n+r.minutes,0);
   for(const r of rows)games.set(r.name,(games.get(r.name)||0)+r.minutes);
   const top=[...games].sort((a,b)=>b[1]-a[1])[0];
+  const days=Math.round((end-start)/864e5)+1;
+  trend=[runningTime(rows,start,days)];
   const summary=$('#recap'),minutes=sum(rows);
   summary.replaceChildren(h('b',{text:spanLabel(start,end)}),h('span',{text:fmtDur(minutes)}));
   if(top)summary.append(h('span',{text:top[0]+' · '+fmtDur(top[1])}));
   if(state.range!=='all'){
-    const before=addDays(start,-Math.round((end-start)/864e5)-1);
+    const before=addDays(start,-days);
     if(before>=addDays(today(),1-D.loadedDays)){
-      const previous=sum(dailyRows(before).filter(r=>r.day<dkey(start)));
+      const prior=dailyRows(before).filter(r=>r.day<dkey(start)),previous=sum(prior);
+      trend.push(runningTime(prior,before,days));
       summary.append(h('span',{class:'muted',text:tx('Previous period · {time} ({delta})',{
         time:fmtDur(previous),delta:(minutes<previous?'−':'+')+fmtDur(Math.abs(minutes-previous))}),
         title:spanLabel(before,addDays(start,-1))}));
-    }else summary.append(h('button',{class:'btn',text:tx('Compare periods'),onclick:()=>setPeriod(start,end)}));
+    }else if(before>=addDays(today(),-9199))summary.append(h('button',{class:'btn',text:tx('Compare periods'),onclick:()=>setPeriod(start,end)}));
   }
+  drawTrend();
   historyFeed($('#timeline'),state.range==='all'&&!interval?0:start/1000,addDays(end,1)/1000,true);
 }
 
@@ -4975,7 +5117,7 @@ $('#refresh').onclick=async()=>{const b=$('#refresh');b.disabled=true;b.textCont
   badImages.clear();
   try{await api('api/sync');}catch(e){}
   setTimeout(async()=>{await load();b.disabled=false;b.textContent=tx('Sync now');},12000);};
-let rT;new ResizeObserver(()=>{clearTimeout(rT);rT=setTimeout(()=>{if(D.summary&&(continuous||wrap.dataset.view==='activity')){renderDaily();renderAch();renderHeat();}},120);}).observe(document.querySelector('.wrap'));
+let rT;new ResizeObserver(()=>{clearTimeout(rT);rT=setTimeout(()=>{if(D.summary&&(continuous||wrap.dataset.view==='activity')){renderDaily();renderAch();renderHeat();drawTrend();}},120);}).observe(document.querySelector('.wrap'));
 applyLanguage();load();setInterval(refreshLive,60000);setInterval(load,300000);
 </script>
 </body>
