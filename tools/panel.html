@@ -1766,6 +1766,7 @@ button.exhibit:is(:hover,:focus-visible){border-color:var(--prism)}
 .trim summary{color:var(--link);padding:14px;cursor:pointer;font-weight:600}
 .trim>div{padding:0 14px 12px}
 .trim p,.trim small{color:var(--text-2);font-size:13px;line-height:1.5;margin:0 0 8px}
+.trim output b{display:block;color:var(--link);font-size:16px;margin:10px 0 6px}
 .trim input{display:block;accent-color:var(--link);width:100%;min-height:40px;margin:0}
 .trim>div>div>div{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;padding:8px 0;border-top:1px solid var(--ring)}
 .trim small{width:100%;margin:0}
@@ -5019,7 +5020,8 @@ function trimPreview(s){
       const label=h('output',{'aria-live':'polite'}),rows=h('div');
       function draw(){
         const remove=Number(slider.value),end=s.end-remove*60;
-        label.textContent=tx('Remove {time} · New end {end}',{time:fmtDur(remove),end:sessionTime(end)});
+        const proposed=tx('Session length')+' · '+fmtDur(duration/60)+' → '+fmtDur((end-s.start)/60);
+        label.replaceChildren(h('b',{text:proposed}),tx('Remove {time} · New end {end}',{time:fmtDur(remove),end:sessionTime(end)}));
         rows.replaceChildren();
         for(const day of days){
           if(end>=day.end)continue;

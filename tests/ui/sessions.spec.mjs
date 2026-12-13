@@ -183,6 +183,7 @@ test("shorter session previews use ledger midnight, preserve independent totals 
   const bar = trim.getByRole("slider");
   await expect(trim.locator("strong")).toHaveText(["2h 0m → 1h 59m"]);
   await bar.press("End");
+  await expect(trim.locator("output b")).toHaveText("Session length · 3h 0m → 1m");
   await expect(trim.locator("strong")).toHaveText(["1h 10m → 11m", "2h 0m → 1h 30m"]);
   await expect(trim.locator("small")).toContainText("Daily record keeps at least 1h 30m");
   await trim.locator("summary").click();

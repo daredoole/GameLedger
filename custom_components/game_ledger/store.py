@@ -1596,6 +1596,8 @@ class Store:
                 return None
             # Use the ledger's midnight boundaries. The browser may be in another time zone.
             first, last = self.day_of(start), self.day_of(end - 1)
+            # The shortest slider position retains between one and sixty seconds.
+            shortest_end = start + 1 + (end - start - 1) % 60
             days = []
             for day in iter_days(first, last):
                 lo = self.day_start(day)
@@ -1615,6 +1617,10 @@ class Store:
                     hi,
                     lo,
                 )
+                # Keep independent daily records private when no choice can reveal their effect.
+                retained = max(0, min(hi, shortest_end) - max(lo, start))
+                if evidence["minutes"] * 60 <= evidence["other"] + retained:
+                    evidence["minutes"] = 0
                 days.append({"day": day, "start": max(lo, start), "end": min(hi, end), **evidence})
             return days
 

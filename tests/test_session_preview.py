@@ -66,10 +66,13 @@ def test_preview_preserves_originals_and_splits_other_sessions(store):
     session = store.sessions(30)[1]
     assert session["id"] in {s["id"] for s in store.game_detail(STEAM, "900001")["sessions"]}
     assert store.session_preview(session["id"], STEAM, "900001", start, end) == [
-        {"day": "2026-12-07", "start": start, "end": start + 3600, "other": 7200, "minutes": 60},
-        {"day": "2026-12-08", "start": start + 3600, "end": end, "other": 4500, "minutes": 60},
+        {"day": "2026-12-07", "start": start, "end": start + 3600, "other": 7200, "minutes": 0},
+        {"day": "2026-12-08", "start": start + 3600, "end": end, "other": 4500, "minutes": 0},
     ]
     assert before == store.export()
+    store.attribute(STEAM, "900001", start, end, 120)
+    days = store.session_preview(session["id"], STEAM, "900001", start, end)
+    assert [d["minutes"] for d in days] == [0, 120]
 
 
 async def test_preview_requires_the_same_closed_session(hass, deps, clients, hass_ws_client):
