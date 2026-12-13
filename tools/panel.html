@@ -1696,6 +1696,72 @@ button.exhibit:is(:hover,:focus-visible){border-color:var(--prism)}
   button.exhibit .cover{transition:rotate .18s ease-out}
   button.exhibit:is(:hover,:focus-visible) .cover{rotate:0deg}
 }
+#session{width:min(620px,96vw)}
+#session .studio-scroll{overflow-wrap:anywhere}
+.session-game{display:flex;gap:20px;align-items:center;border-radius:14px;padding:18px;background:linear-gradient(110deg,rgba(var(--glow-1),.22),var(--surface-2))}
+.session-game .cover{width:clamp(66px,18vw,90px);aspect-ratio:2/3;border-radius:9px;flex:none;box-shadow:0 6px 18px #0003}
+.session-game small,.session-times,.session-editor label,.session-awards time,.session-editor output{color:var(--text-2);font-size:13px;line-height:1.5}
+.session-game h3{margin:5px 0;font-size:clamp(17px,3vw,23px);letter-spacing:-.03em}
+.session-game strong{font-size:clamp(27px,5vw,42px);letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.session-times,.session-awards>div,.session-picture{display:flex;align-items:center;gap:12px}
+.session-times{padding:15px 0;justify-content:space-between;border-bottom:1px solid var(--ring)}
+.session-times time:last-child{text-align:right}
+.session-times svg,.session-awards svg{flex:none;color:var(--link)}
+.session-awards>div{font-size:14px;padding:10px 0;border-bottom:1px solid var(--ring)}
+.session-awards time{margin-left:auto;text-align:right}
+.session-alerts p{border-left:3px solid var(--gold);padding:4px 12px;font-size:14px;line-height:1.5}
+.settings-copy details img{display:block;max-width:100%;max-height:130px}
+.session-editor h3{margin-bottom:10px}
+.session-editor textarea{width:100%;padding:12px;background:var(--surface-2);color:var(--text);border:1px solid var(--ring);border-radius:12px;font:inherit;resize:vertical}
+.session-editor label{display:grid;gap:6px;margin-top:12px}
+.session-editor input{min-width:0}
+.session-picture button:first-child{background:none;padding:0;border:none;cursor:zoom-in}
+.session-picture img{display:block;max-width:140px;max-height:110px;border-radius:9px}
+.session-picture:not(:empty){margin-top:12px}
+.session-editor .tools-line{margin-bottom:0}
+.session-editor output{flex:1}
+.sessions button{border:0;background:none;cursor:pointer;padding:0;min-height:40px;max-width:100%;text-align:left}
+.sessions button span{display:block;padding:10px 14px;color:var(--link);overflow-wrap:anywhere}
+.sessions button:hover span,.session-log button:hover{border-color:var(--link)}
+.session-log>div{display:block;padding:0}
+.session-log>div>button{display:grid;align-items:center;gap:10px;grid-template-columns:minmax(0,1fr) auto auto;border:0;background:none;
+  width:100%;font:inherit;color:var(--text);text-align:left;padding:12px 0;cursor:pointer;overflow-wrap:anywhere}
+.session-log button .symbol,.session-log button:hover b{color:var(--link)}
+.event-row{display:flex;align-items:center;gap:8px}
+.event-row .event{min-width:0}
+.event-row .btn{flex:none;min-width:40px;min-height:40px;padding:6px;color:var(--link)}
+@media(max-width:560px){
+  #session{margin:auto 0 0;width:100%;max-width:100%}
+  #session .studio-body{border-radius:18px 18px 0 0}
+  #session header{gap:10px;padding:12px 16px}
+  #session h2{font-size:19px}
+  .session-game{gap:12px;padding:12px}
+}
+#studio:has(.compare-controls){width:min(800px,96vw)}
+.compare-controls,.compare-controls fieldset{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.compare-controls fieldset{min-width:0;margin:0;padding:10px 14px 16px;border:1px solid var(--ring);border-radius:16px}
+.compare-controls legend{padding:0 6px;color:var(--link);font-weight:700}
+.compare-controls fieldset:last-child legend{color:var(--text)}
+.compare-controls label{display:grid;min-width:0;gap:5px;color:var(--text-2);font-size:13px}
+.compare-controls label:has(select){grid-column:1/-1}
+.compare-controls .btn{min-width:0;width:100%;padding:8px;min-height:42px;font-size:14px;color:var(--text)}
+.compare-toggle{display:flex;align-items:center;gap:8px;font-size:14px;min-height:46px;cursor:pointer}
+.compare-toggle input{width:18px;height:18px;accent-color:var(--link)}
+.compare-row{display:grid;grid-template-columns:1fr 32% 1fr;align-items:center;gap:8px;font-size:15px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;padding:9px 0}
+.compare-row:first-child{font-size:clamp(18px,4vw,28px);letter-spacing:-.03em}
+.compare-row span{text-align:center;font-size:14px;color:var(--text-2);letter-spacing:normal}
+.compare-row i{display:block;border-radius:5px;height:5px;background:currentColor;margin-top:5px}
+.compare-row>div:first-child{color:var(--link);text-align:right}
+.compare-row>div:first-child i{margin-left:auto}
+.compare-result+p{font-size:13px;line-height:1.5}
+@media(max-width:740px){
+  .compare-controls fieldset{grid-template-columns:minmax(0,1fr);padding:6px 8px 12px;gap:7px}
+  .compare-controls{gap:6px}
+  .compare-controls .btn{padding:3px;font-size:13px}
+  .compare-row span{font-size:12px}
+  .studio-body:has(.compare-controls) header{gap:10px;padding:12px 16px}
+  .studio-body:has(.compare-controls) h2{font-size:18px}
+}
 </style>
 </head>
 <body>
@@ -1797,6 +1863,7 @@ button.exhibit:is(:hover,:focus-visible){border-color:var(--prism)}
         <div class="tools-line">
           <button class="btn" id="story">Monthly story</button>
           <button class="btn" id="year-to-date">Year to date</button>
+          <button class="btn" id="compare-play">Compare play time</button>
           <button class="btn" id="household" hidden>Household</button>
         </div>
       </div>
@@ -1892,6 +1959,7 @@ button.exhibit:is(:hover,:focus-visible){border-color:var(--prism)}
 </div>
 <div id="celebrate" class="card" role="status" hidden></div>
 <dialog id="studio"></dialog>
+<dialog id="session" aria-label="Session details"></dialog>
 <dialog id="modal" aria-label="Details"></dialog>
 <dialog id="plot-view"></dialog>
 <dialog id="shot" aria-label="Screenshot"></dialog>
@@ -2667,8 +2735,8 @@ function inspectPeriod(first,last){
     for(const s of sessions.slice(offset,offset+20)){
       const from=Math.max(s.start,start),until=Math.min(s.end,end);
       const source=[PL[s.platform],s.device,SOURCES[s.source]&&tx(SOURCES[s.source])].filter(Boolean);
-      log.append(h('div',{},h('span',{},h('b',{text:s.name}),h('small',{text:source.join(' · ')}),
-        h('small',{text:time(from)+' – '+time(until)})),h('strong',{text:fmtDur((until-from)/60)})));
+      log.append(h('div',{},h('button',{onclick:()=>openSession(s)},h('span',{},h('b',{text:s.name}),h('small',{text:source.join(' · ')}),
+        h('small',{text:time(from)+' – '+time(until)})),h('strong',{text:fmtDur((until-from)/60)}),symbol('next'))));
     }
     offset+=20;more.hidden=offset>=sessions.length;
   }
@@ -3844,12 +3912,16 @@ function historyImport(){
 /* ---------- Settings: every account, its picture and sync, and the play history import ---------- */
 const AVATAR_PX=256,AVATAR_MAX=200000; // the server takes pictures up to 200 kB
 // An uploaded picture, cropped to a centred square and redrawn at 256 px so only plain pixels are sent.
-async function shrinkPicture(file,poster=false){
+async function shrinkPicture(file,poster=false,screen=false){
   if(!/^image\/(png|jpeg|webp)$/.test(file.type))throw new Error(tx('Pick a PNG, JPEG or WebP picture.'));
   const bitmap=await createImageBitmap(file),aspect=poster?2/3:1;
   const w=Math.min(bitmap.width,bitmap.height*aspect),height=w/aspect;
   const canvas=h('canvas',{width:AVATAR_PX,height:AVATAR_PX/aspect});
-  canvas.getContext('2d').drawImage(bitmap,(bitmap.width-w)/2,(bitmap.height-height)/2,w,height,0,0,canvas.width,canvas.height);
+  if(screen){
+    const scale=Math.min(1,800/Math.max(bitmap.width,bitmap.height));
+    canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+    canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);
+  }else canvas.getContext('2d').drawImage(bitmap,(bitmap.width-w)/2,(bitmap.height-height)/2,w,height,0,0,canvas.width,canvas.height);
   let url=canvas.toDataURL('image/webp',0.85);
   if(!url.startsWith('data:image/webp'))url=canvas.toDataURL('image/png'); // browsers without WebP encoding
   if(url.length>AVATAR_MAX)throw new Error(tx('That picture is too detailed to store; try a simpler one.'));
@@ -4303,8 +4375,9 @@ async function openGame(selection,start=0,fromRoute=false,index=-1,library=libLi
     if(sk.best>1)tiles.push([tn(sk.best,'{n} day','{n} days'),tx('longest streak')]);
     if(sk.current>1)tiles.push([tn(sk.current,'{n} day','{n} days'),tx('current streak')]);
     if(tiles.length)body.append(h('h4',{text:tx('Sessions and streaks')}),h('div',{class:'m-sessions'},...tiles.map(([b,t])=>h('div',{},h('b',{text:b}),h('span',{text:t})))));
-    if(det.sessions.length){body.append(h('h4',{text:tx('Recent sessions')}),h('div',{class:'sessions'},...det.sessions.slice(0,8).map(s=>h('span',{title:SOURCES[s.source]?tx('Imported from {source}',{source:tx(SOURCES[s.source])}):null,
-      text:new Date(s.start*1000).toLocaleDateString(LOC,{month:'short',day:'numeric'})+' · '+fmtDur((s.end-s.start)/60)+(s.device?' · '+s.device:'')+(SOURCES[s.source]?' · '+tx(SOURCES[s.source]):'')}))));}
+    if(det.sessions.length){body.append(h('h4',{text:tx('Recent sessions')}),h('div',{class:'sessions'},...det.sessions.slice(0,8).map(s=>
+      h('button',{onclick:()=>openSession({...s,platform:G.platform,game_id:G.id,name:G.name})},h('span',{title:SOURCES[s.source]?tx('Imported from {source}',{source:tx(SOURCES[s.source])}):null,
+      text:new Date(s.start*1000).toLocaleDateString(LOC,{month:'short',day:'numeric'})+' · '+fmtDur((s.end-s.start)/60)+(s.device?' · '+s.device:'')+(SOURCES[s.source]?' · '+tx(SOURCES[s.source]):'')})))));}
     body.append(companions(G,friends),news,achBox);drawAch();
     const bar=gameBar(dlg,library,index,notes,achBox,G);
     if(bar.querySelector('.step-next'))swipe(hero,bar);
@@ -4531,7 +4604,7 @@ function restorePrefs(remote,imported){
   prefKey=key;selected.clear();editing=false;newName.value='';action.value='star';$('#bulk-output').textContent='';
   lastPrefs=null;
   const keys=Object.keys(regions),valid=list=>Array.isArray(list)?list.filter(k=>keys.includes(k)):[];
-  books={showcase:showcasePrefs(saved?.showcase),target:[5,10,25,50,100].includes(saved?.target)?saved.target:10,level:saved?.level===true,
+  books={sessionNotes:sessionNotes(saved),showcase:showcasePrefs(saved?.showcase),target:[5,10,25,50,100].includes(saved?.target)?saved.target:10,level:saved?.level===true,
     plans:Array.isArray(saved?.plans)?saved.plans.filter(x=>typeof x?.text==='string'&&/^\d{4}-\d\d-\d\d$/.test(x.day)):[],
     records:recordsByGame(saved),order:[...new Set([...valid(saved?.order),...keys])],hidden:valid(saved?.hidden),compact:saved?.compact===true,searches:Array.isArray(saved?.searches)?saved.searches.filter(r=>typeof r?.name==='string'&&r.filters):[],
     lists:new Map([['star',[]],['pin',[]]]),goals:[],current:''};
@@ -4867,6 +4940,148 @@ function restorePreview(parts){
 
 // A page of 31 unlocks is enough to choose the next 30 events even if
 // every session is older. Advance the server cursor only for awards shown.
+// The end time changes as a live session grows. Key annotations by copy and start.
+const sessionKey=s=>JSON.stringify([s.platform,s.game_id,s.start]);
+function sessionNotes(saved){
+  return Object.fromEntries(Object.entries(saved?.sessionNotes||{}).filter(([key,n])=>
+    key.startsWith('[')&&typeof n?.text==='string').map(([key,n])=>[key,{text:n.text.slice(0,1000),picture:checkedPicture(n.picture)}]));
+}
+function sessionTime(t){
+  return new Date(t*1000).toLocaleString(LOC,{dateStyle:'medium',timeStyle:'short'});
+}
+function sessionContext(s){
+  const peers=[],overlaps=[];
+  for(const other of D.sessions){
+    if(sessionKey(other)===sessionKey(s))continue;
+    if(other.start<s.end&&other.end>s.start)overlaps.push(other);
+    if(other.platform===s.platform&&other.game_id===s.game_id&&other.end<=s.start)peers.push((other.end-other.start)/60);
+  }
+  const length=(s.end-s.start)/60,median=peers.length>=5?typicalMinutes(peers):0;
+  const alerts=h('div',{class:'session-alerts'});
+  if(median&&length>=Math.max(180,3*median))alerts.append(h('p',{text:tx('Possible idle time. This session lasted at least three hours and three times your usual {time}. No time was removed.',{time:fmtDur(median)})}));
+  for(const other of overlaps){
+    const duration=(Math.min(s.end,other.end)-Math.max(s.start,other.start))/60;
+    alerts.append(h('p',{text:tx('{time} overlaps with {game} on {platform}.',{time:fmtDur(duration),game:other.name||tx('Unknown game'),platform:PL[other.platform]})}));
+  }
+  return alerts;
+}
+function sessionEditor(s){
+  const key=sessionKey(s),old=books.sessionNotes[key],out=h('output');
+  const text=h('textarea',{maxlength:1000,rows:3,'aria-label':tx('Session notes'),placeholder:tx('Session notes'),text:old?.text});
+  let picture=old?.picture||'';
+  const preview=h('div',{class:'session-picture'});
+  const save=toolBtn(tx('Save'),async()=>{
+    if(HASS.user?.id==='demo'){out.textContent=tx('Preview only');return;}
+    const value={text:text.value.trim(),picture};
+    if(value.text||picture)books.sessionNotes[key]=value;else delete books.sessionNotes[key];
+    text.value=value.text;
+    savePrefs();await writing;
+    out.textContent=offline||conflict?tx('Check account sync before leaving this device.'):tx('Saved');
+  });
+  function draw(){
+    preview.replaceChildren();
+    if(picture)preview.append(h('button',{'aria-label':tx('Screenshot'),onclick:()=>openShot([{full:picture}],0)},img(picture,'')),
+      toolBtn(tx('Remove'),()=>{picture='';out.textContent='';draw();}));
+  }
+  draw();
+  text.oninput=()=>{out.textContent='';};
+  const file=h('input',{type:'file',accept:'image/png,image/jpeg,image/webp','aria-label':tx('Attach screenshot'),onchange:async()=>{
+    save.disabled=true;file.disabled=true;out.textContent='';
+    try{picture=await shrinkPicture(file.files[0],false,true);draw();}
+    catch(e){out.textContent=e.message;}
+    file.value='';file.disabled=false;save.disabled=false;
+  }});
+  return h('section',{class:'session-editor'},h('h3',{text:tx('Session notes')}),text,preview,
+    h('label',{},tx('Attach screenshot'),file),h('div',{class:'tools-line'},save,out));
+}
+async function openSession(s){
+  const dlg=$('#session'),g=D.games.find(g=>g.platform===s.platform&&g.id===s.game_id);
+  const name=s.name||tx('Unknown game'),source=SOURCES[s.source];
+  const meta=[PL[s.platform],s.device,source?tx('Imported from {source}',{source:tx(source)}):tx('Tracked')].filter(Boolean);
+  const head=h('div',{class:'session-game'},cover(g,name),h('div',{},h('small',{text:meta.join(' · ')}),
+    h('h3',{text:name}),h('strong',{text:fmtDur((s.end-s.start)/60)})));
+  const highlights=h('div',{class:'session-awards',text:tx('Loading')});
+  const times=h('div',{class:'session-times'},h('time',{text:sessionTime(s.start)}),symbol('arrow'),h('time',{text:sessionTime(s.end)}));
+  const body=h('div',{class:'studio-scroll',tabindex:0},head,times,sessionContext(s),highlights,sessionEditor(s));
+  dlg.replaceChildren(h('div',{class:'modal studio-body'},h('header',{},h('h2',{text:tx('Session details')}),toolBtn(tx('Close'),()=>dlg.close())),body));
+  dlg.showModal();
+  try{
+    const det=await ws('game',{platform:s.platform,game_id:s.game_id});
+    const awards=det.achievements.filter(a=>a.unlocked_at>=s.start&&a.unlocked_at<s.end).sort((a,b)=>a.unlocked_at-b.unlocked_at);
+    highlights.replaceChildren(...awards.map(a=>h('div',{},symbol('trophy'),h('b',{text:a.name||tx('Achievement')}),h('time',{text:sessionTime(a.unlocked_at)}))));
+  }catch{highlights.textContent=tx('Unlocks unavailable.');}
+}
+// Compare copies by their source ID, including games with identical titles.
+async function comparePlay(){
+  const content=h('div',{text:tx('Loading')});
+  showSheet(tx('Compare play time'),content);
+  const earliest=addDays(today(),-9199),start=rangeStart(),end=rangeEnd();
+  let {daily,sessions}=D;
+  if(D.loadedDays<9200){
+    try{[daily,sessions]=await Promise.all([ws('daily',{days:9200}),ws('sessions',{days:9200})]);}
+    catch{content.replaceChildren(toolBtn(tx('Retry'),comparePlay));return;}
+    if(!content.isConnected)return;
+  }
+  const prior=addDays(start,-(Math.round((end-start)/864e5)+1));
+  const result=h('div',{class:'compare-result','aria-live':'polite'});
+  const estimates=h('input',{type:'checkbox',checked:state.est==='on',onchange:draw});
+  const library=[...D.games].sort((a,b)=>a.name.localeCompare(b.name,LOC));
+  function side(letter,a,b){
+    const date=d=>h('input',{class:'btn',type:'date',min:dkey(earliest),max:dkey(today()),value:dkey(d),required:true,onchange:draw});
+    const first=date(a),last=date(b);
+    const option=(value,text)=>h('option',{value,text});
+    const platform=h('select',{class:'btn'},option('all',tx('All platforms')),PLATS.filter(hasP).map(p=>option(p,PL[p])));
+    platform.value=state.platform;
+    const game=h('select',{class:'btn',onchange:draw});
+    const accepts=p=>platform.value==='all'||platform.value===p;
+    function choices(){
+      game.replaceChildren(option('',tx('All games')),...library.filter(g=>accepts(g.platform))
+        .map(g=>option(gamePath(g),g.name+' · '+PL[g.platform])));
+    }
+    choices();
+    platform.onchange=()=>{choices();draw();};
+    const field=(label,el)=>h('label',{},label,el);
+    const el=h('fieldset',{},h('legend',{text:letter}),field(tx('Platform'),platform),field(tx('Games'),game),
+      field(tx('From'),first),field(tx('To'),last));
+    function stats(){
+      if(!first.validity.valid||!last.validity.valid||first.value>last.value)return null;
+      const days=new Set(),games=new Set();
+      let total=0,tracked=0,estimated=0,imported=0,replay=0;
+      for(const r of daily){
+        if(r.day<first.value||r.day>last.value||!accepts(r.platform)||!r.minutes||(!estimates.checked&&r.est))continue;
+        const key=gamePath(r);
+        if(game.value&&game.value!==key)continue;
+        total+=r.minutes;days.add(r.day);games.add(key);
+        if(r.kind==='month')replay+=r.minutes;
+        else if(r.est)estimated+=r.minutes;
+        else if(r.src)imported+=r.minutes;
+        else tracked+=r.minutes;
+      }
+      const from=parseDay(first.value)/1000,until=addDays(parseDay(last.value),1)/1000;
+      const count=sessions.filter(s=>s.start<until&&s.end>from&&accepts(s.platform)&&
+        (!game.value||game.value===gamePath({platform:s.platform,id:s.game_id}))).length;
+      return [total,days.size,games.size,count,tracked,imported,estimated,replay];
+    }
+    return {el,stats};
+  }
+  const left=side('A',start,end),right=prior<earliest?side('B',start,end):side('B',prior,addDays(start,-1));
+  function draw(){
+    const a=left.stats(),b=right.stats();
+    if(!a||!b){result.textContent=tx('Choose an end date on or after the start.');return;}
+    const labels=[tx('Play time'),tx('Days played'),tx('Games played'),tx('Sessions'),tx('Tracked'),tx('imported history'),tx('Estimated'),tx('Steam Replay monthly total, days estimated')];
+    result.replaceChildren(...labels.map((label,i)=>{
+      if(i>3&&!a[i]&&!b[i])return null;
+      const max=Math.max(a[i],b[i],1);
+      const bar=value=>h('div',{},h('b',{text:i===0||i>3?fmtDur(value):value}),h('i',{style:{width:100*value/max+'%'}}));
+      return h('div',{class:'compare-row'},bar(a[i]),h('span',{text:label}),bar(b[i]));
+    }).filter(Boolean));
+  }
+  draw();
+  content.replaceChildren(h('div',{class:'compare-controls'},left.el,right.el),
+    h('label',{class:'compare-toggle'},estimates,tx('With estimates')),result,
+    h('p',{class:'muted',text:tx('Undated hours are excluded. Sessions count if they overlap the selected dates. Play time comes from daily totals.')}));
+}
+$('#compare-play').onclick=comparePlay;
 function historyFeed(root,start,end,mixed){
   const input=root.querySelector('input'),more=root.querySelector('button'),out=root.querySelector('.feed');
   let offset,sessions,revision=0,timer;
@@ -4891,9 +5106,11 @@ function historyFeed(root,start,end,mixed){
         const open=()=>openGame([g]);
         if(mixed){
           const detail=award?'★ '+a.name:[fmtDur((a.end-a.start)/60),a.device,a.source].filter(Boolean).join(' · ');
-          out.append(h('button',{class:'event',disabled:!g,onclick:open},
+          const item=h('button',{class:'event',disabled:!g,onclick:open},
             h('time',{text:new Date((a.unlocked_at||a.start)*1000).toLocaleString(LOC,{dateStyle:'medium',timeStyle:'short'})}),
-            h('b',{text:a.game||a.name}),h('span',{text:PL[a.platform]+' · '+detail})));
+            h('b',{text:a.game||a.name}),h('span',{text:PL[a.platform]+' · '+detail}));
+          out.append(award?item:h('div',{class:'event-row'},item,
+            h('button',{class:'btn',title:tx('Session details'),'aria-label':tx('Session details')+' · '+(a.name||tx('Unknown game'))+' · '+sessionTime(a.start),onclick:()=>openSession(a)},symbol('notes'))));
         }else{
           const card=achCard(a,true);card.disabled=!g;card.onclick=open;
           out.append(h('div',{class:'award-row'},card,h('button',{class:'btn',text:tx('Save card'),onclick:()=>saveAward(a)})));
@@ -4977,6 +5194,7 @@ review.onclick=()=>{
     const details=h('details',{class:'archive'},h('summary',{text:tx('Details')}),
       h('p',{text:tx('Search')+' · '+(value?.q||'—')}));
     for(const r of records)if(r.objective)details.append(h('p',{text:tx('Next time')+' · '+r.objective}));
+    for(const n of Object.values(sessionNotes(value)))details.append(h('p',{text:tx('Session notes')+' · '+n.text},n.picture?img(n.picture,tx('Screenshot')):null));
     for(const item of [...plans,...entries])details.append(h('p',{text:item?.day+' · '+item?.text}));
     return h('section',{class:'settings-copy'},h('h3',{text:name}),
       h('p',{text:tx('Goals')+' · '+plans.length+'   /   '+tx('Journal entries')+' · '+entries.length}),
@@ -5239,11 +5457,12 @@ function swipe(hero,bar){
   },{passive:true});
 }
 
+const checkedPicture=value=>typeof value==='string'&&value.length<=AVATAR_MAX&&/^data:image\/(webp|png);base64,[a-zA-Z0-9+/=]+$/.test(value)?value:'';
 function recordsByGame(saved){
   const raw=saved?.records;
   return Object.fromEntries(Object.entries(raw||{}).filter(([k,r])=>k.startsWith('/game/')&&r&&typeof r==='object').map(([k,r])=>[k,{
     group:typeof r.group==='string'?r.group.slice(0,90):'',
-    art:typeof r.art==='string'&&r.art.length<=AVATAR_MAX&&/^data:image\/(webp|png);base64,[a-zA-Z0-9+/=]+$/.test(r.art)?r.art:'',
+    art:checkedPicture(r.art),
     objective:typeof r.objective==='string'?r.objective.slice(0,180):'',
     review:typeof r.review==='string'?r.review.slice(0,2000):'',
     entries:Array.isArray(r.entries)?r.entries.filter(x=>typeof x?.text==='string'&&/^\d{4}-\d\d-\d\d$/.test(x.day)):[]
@@ -5571,7 +5790,7 @@ function tvMode(on){
   },100);
 }
 function remoteKey(key){
-  const dialog=document.querySelector('dialog[open]');
+  const dialog=document.activeElement.closest('dialog[open]')||document.querySelector('dialog[open]');
   if(key==='Escape'){
     if(dialog)dialog.close();else tvMode(false);
     return;

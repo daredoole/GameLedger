@@ -132,7 +132,7 @@ test("the dashboard cards pass axe", async ({ page }) => {
 test("phone library tools, monthly story and journal stay accessible",async({page})=>{
   await page.setViewportSize({width:375,height:667});
   await open(page,{views:true});
-  for(const [view,controls] of [["collection",["#board","#library-tools"]],["activity",["#story","#year-to-date"]],["hero",["#edit-home","#edit-showcase"]]]){
+  for(const [view,controls] of [["collection",["#board","#library-tools"]],["activity",["#story","#year-to-date","#compare-play"]],["hero",["#edit-home","#edit-showcase"]]]){
     await page.locator(".jumps [aria-controls="+view+"]").click();
     for(const selector of controls){
       await page.click(selector);
@@ -150,5 +150,11 @@ test("phone library tools, monthly story and journal stay accessible",async({pag
   await page.click("#hero .game-link");
   await page.click(".journal summary");
   await noViolations(page,".journal");
+  const session = page.locator("#modal .sessions button").first();
+  await session.press("Enter");
+  await expect(page.locator("#session")).toBeVisible();
+  await noViolations(page,"#session");
+  await page.keyboard.press("Escape");
+  await expect(session).toBeFocused();
   await noErrors(page);
 });

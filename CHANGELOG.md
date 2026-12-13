@@ -6,6 +6,11 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Open session details from a game, the timeline or a chart breakdown. See dated unlocks, add a private note and screenshot, and spot overlaps or unusually long sessions. Flags leave the original time intact.
+- Compare play time, active days, games and session counts across two date ranges, platforms or games in Insights. Review imported and estimated time separately.
+
 ## [0.20.0] - 2026-12-13
 
 ### Added

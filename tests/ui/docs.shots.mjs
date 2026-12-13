@@ -96,6 +96,10 @@ test("Games, Library and game details on desktop and mobile", async ({ page }) =
   await page.fill("#objective", "Return to the observatory with the missing star map");
   await page.click(".next-time button");
   await capture("game", page.locator("#modal"));
+  await page.locator("#modal .sessions button").first().click();
+  await page.fill("#session textarea", "Found the missing star map behind the observatory.");
+  await capture("session", page.locator("#session"));
+  await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.locator('#view [data-v="list"]').click();
@@ -108,6 +112,10 @@ test("Games, Library and game details on desktop and mobile", async ({ page }) =
   await page.setViewportSize({ width: 1758, height: 1000 });
   await expect(page.locator("#trend [role=slider]")).toBeVisible();
   await capture("period", page.locator("#period"));
+  await page.click("#compare-play");
+  await page.locator(".compare-controls fieldset").first().locator("select").first().selectOption("steam");
+  await capture("comparison", page.locator("#studio"));
+  await page.keyboard.press("Escape");
   await page.locator("#daily .bar-hit").nth(-2).click();
   await page.locator("[data-section=daily] .selection button").click();
   await capture("explorer", page.locator("#studio"));

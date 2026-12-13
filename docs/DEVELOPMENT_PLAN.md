@@ -2,7 +2,7 @@
 
 The features originally planned for 0.16 through 0.21 are bundled in 0.16.0. The headings below preserve the original planning milestones. Unchecked items still need verification.
 
-## Active roadmap after 0.19.0
+## Active roadmap after 0.20.0
 
 The headings below describe release candidates. Check off individual changes as they pass verification.
 
@@ -21,13 +21,16 @@ The headings below describe release candidates. Check off individual changes as 
 
 ### 0.20 · Monthly Wrapped and personal showcase
 
+[Released 0.20.0](https://github.com/daredoole/GameLedger/releases/tag/v0.20.0) and [verified the public demo](https://github.com/daredoole/GameLedger/actions/runs/49174043885) on December 13, 2026.
+
 - [x] Turn the existing Monthly story into a short Wrapped sequence. Use the selected month and its previous month, explain estimates and keep the current goal editor and recap accessible. Include sparse months, touch, keyboard and reduced motion in testing.
 - [x] Let the viewer choose a game, an earned achievement and a personal record to feature in a personal showcase. Keep it private by default.
 
 ### 0.21 · Sessions
 
-- [ ] Add session detail pages with dated highlights, notes and attachments. Compare games, platforms and date ranges.
-- [ ] Flag overlaps and possible idle time. Preserve originals and support undo before allowing corrections. Explain undated, imported, tracked and estimated time.
+- [x] Add session details with dated unlocks, private notes and a screenshot. Compare games, platforms and date ranges independently in Insights.
+- [x] Flag overlaps and possible idle time without editing records. Show the source of dated play and explain the exclusion of undated hours.
+- [ ] Design reversible corrections. Preserve originals, preview the effect on totals and support undo before allowing edits.
 
 ### 0.22 · Achievement hunting
 
