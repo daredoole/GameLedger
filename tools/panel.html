@@ -1657,6 +1657,19 @@ button.sync{background:none;border:0;padding:6px 0;cursor:pointer}
 .dayparts span{grid-column:1/-1;border-radius:8px;background:var(--ring);overflow:hidden}
 .dayparts i{display:block;height:4px;border-radius:inherit;background:var(--link)}
 @media(max-width:620px){.dayparts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#studio .month-watch{display:inline-flex;align-items:center;gap:8px;margin-top:10px;padding:10px 16px;border-radius:24px;
+  font-weight:750;color:#171332;background:linear-gradient(115deg,#ff82cc,#beb0ff 62%,#65f6d0);border:none;min-height:44px;white-space:normal}
+.month-watch .symbol{fill:currentColor}
+.wr-month .wr-bar{justify-content:space-between}
+.wr-month .wr-slide:is([data-scene=intro],[data-scene=peak]) .wr-big{font-size:clamp(36px,min(8.4cqw,14cqh),110px)}
+.wr-days{width:96%;display:grid;grid-template-columns:repeat(7,1fr);gap:1.5%;rotate:-6deg;aspect-ratio:1.12;align-content:center}
+.wr-days span{position:relative;display:grid;place-items:center;aspect-ratio:1;border-radius:50%;isolation:isolate;
+  font-size:clamp(12px,2.2cqw,28px);font-weight:900;letter-spacing:-.04em}
+.wr-days span:before{content:"";position:absolute;inset:0;border:2px solid;border-radius:50%;background:#ff82cc;
+  opacity:calc(.12 + .88 * var(--amount));z-index:-1}
+.wr-days .peak{background:#171332;color:#ffdf54;scale:1.18;box-shadow:0 0 0 3px #fff9ef;rotate:12deg}
+.wr-days .peak:before{display:none}
+@container (width < 660px){.wr-month .wr-slide:is([data-scene=intro],[data-scene=peak]) .wr-big{font-size:12cqw}}
 </style>
 </head>
 <body>
@@ -3148,7 +3161,7 @@ function wrappedArt(scene){
   const c=h('canvas',{class:'wr-art',width:1080,height:1080,'aria-hidden':'true'});
   const x=c.getContext('2d');x.scale(1.8,1.8);wrappedPrint(x,scene);return c;
 }
-function wrappedSlides(r){
+function storyPages(){
   const out=[];
   const block=(cls,text)=>h('div',{class:'wr-'+cls,text});
   const title=text=>h('p',{class:'wr-title','data-long':text.length>36,text});
@@ -3160,6 +3173,10 @@ function wrappedSlides(r){
     out.push(page);
   };
   const stamp=(icon,text)=>h('div',{class:'wr-stamp'},symbol(icon),text);
+  return {out,scene,stamp,block,title};
+}
+function wrappedSlides(r){
+  const {out,scene,stamp,block,title}=storyPages();
   const change=r.previous_minutes?r.minutes-r.previous_minutes:null;
   const [top,...rest]=r.top_games;
   const nameOf=g=>g.name||tx('Unknown game');
@@ -5257,6 +5274,55 @@ function celebrate(summary,recent){
     toast.hidden=false;setTimeout(()=>toast.hidden=true,5000);
   }
 }
+// Monthly stories use dated activity only. Preserve the goal editor underneath the slideshow.
+function monthlyWrapped(month,label,daily,plans){
+  const first=dkey(month),now=today(),prior=new Date(month.getFullYear(),month.getMonth()-1,1);
+  const end=new Date(month.getFullYear(),month.getMonth()+1,0);
+  const until=now<end?now:end;
+  const priorEnd=addDays(month,-1);
+  if(now<end)priorEnd.setDate(Math.min(now.getDate(),priorEnd.getDate()));
+  const rows=D.daily.filter(r=>pOk(r.platform)&&r.day>=dkey(prior)&&r.day<=dkey(priorEnd)&&!r.est);
+  const previous=sumTime(rows),minutes=sumTime(daily);
+  const days=new Map(),games=new Map();
+  for(const r of daily){
+    days.set(r.day,(days.get(r.day)||0)+r.minutes);
+    const key=gamePath(r);
+    if(!games.has(key))games.set(key,{name:r.name||tx('Unknown game'),platform:r.platform,id:r.id,minutes:0});
+    games.get(key).minutes+=r.minutes;
+  }
+  const best=[...games.values()].sort((a,b)=>b.minutes-a.minutes).slice(0,3);
+  const [peak,amount]=[...days].sort((a,b)=>b[1]-a[1])[0];
+  const unlocks=D.timeline.filter(r=>pOk(r.platform)&&r.day>=first&&r.day<=dkey(until)).reduce((n,r)=>n+r.count,0);
+  const {out,scene,stamp,block,title}=storyPages();
+  const compare=previous&&dkey(prior)>=dkey(addDays(now,1-D.loadedDays));
+  const delta=Math.round(minutes)-Math.round(previous);
+  scene('intro',WR_PINK,label,wrappedArt('intro'),title(label),block('big',fmtDur(minutes)),
+    block('sub',tn(days.size,'of play over {n} day','of play over {n} days')),
+    compare?stamp('history',tx('Previous period · {time} ({delta})',{time:fmtDur(previous),delta:(delta<0?'−':'+')+fmtDur(Math.abs(delta))})):null,
+    compare?block('note',spanLabel(prior,priorEnd)):null,block('note',tx('Tracked and imported play only. Estimates are excluded.')));
+  const top=best[0];
+  const posters=h('div',{class:'wr-stack','aria-hidden':'true'},...best.map(r=>cover(D.games.find(g=>g.platform===r.platform&&g.id===r.id),r.name)));
+  scene('games',WR_MINT,tx('Your top game'),posters,title(top.name),block('big',fmtDur(top.minutes)),
+    stamp('controller',PL[top.platform]+' · '+tx('{pct}% of your play time',{pct:fmtInt(100*top.minutes/minutes)})),
+    best.length>1?h('ol',{class:'wr-list'},...best.slice(1).map(r=>h('li',{},r.name+' · '+PL[r.platform],h('span',{text:fmtDur(r.minutes)})))):null);
+  const calendar=h('div',{class:'wr-days','aria-hidden':'true'});
+  for(let i=1;i<=end.getDate();i++){
+    const k=dkey(addDays(month,i-1)),value=days.get(k);
+    calendar.append(h('span',{class:k===peak?'peak':'',style:'--amount:'+(value||0)/amount,text:i}));
+  }
+  calendar.firstChild.style.gridColumnStart=String((month.getDay()+6)%7+1);
+  scene('peak',WR_SUN,tx('Busiest day'),calendar,title(fmtDay(peak,{weekday:'long',month:'long',day:'numeric'})),block('big',fmtDur(amount)),
+    stamp('calendar',tx('{pct}% of your play time',{pct:fmtInt(100*amount/minutes)})));
+  if(unlocks||plans.length)scene('awards',WR_LILAC,tx('Achievements'),wrappedArt('awards'),block('big',fmtInt(unlocks)),
+    block('sub',tx('Unlocks in this period')),plans.length?stamp('star',tx('Goals completed · {done} of {total}',{done:plans.filter(p=>p.done).length,total:plans.length})):null);
+  const dlg=$('#wrapped');
+  wrappedFrom=document.activeElement;
+  const close=h('button',{class:'wr-control','aria-label':tx('Close Wrapped'),onclick:()=>dlg.close()},symbol('close'));
+  const slides=h('div',{class:'wr-slides',tabindex:0,role:'region','aria-label':tx('Slides')},...out);
+  const wr=h('div',{class:'wr wr-month'},h('div',{class:'wr-bar'},h('div',{class:'wr-brand'},symbol('controller'),tx('Monthly Wrapped')),close),slides);
+  dlg.setAttribute('aria-label',tx('Monthly Wrapped')+' · '+label);
+  dlg.replaceChildren(wr);dlg.showModal();wrappedControls(wr,slides,out);
+}
 function monthBook(){
   let month=new Date(today().getFullYear(),today().getMonth(),1);
   const pages=h('div',{class:'story monthly'}),heading=h('h3',{'aria-live':'polite'});
@@ -5322,6 +5388,8 @@ function monthBook(){
     );
     const best=leader&&D.games.find(g=>g.name===leader[0]&&pOk(g.platform));
     if(best)feature.prepend(cover(best,best.name));
+    if(minutes)feature.append(h('button',{class:'btn month-watch',onclick:()=>monthlyWrapped(month,heading.textContent,daily,plans)},
+      symbol('play'),tx('Monthly Wrapped')));
     if(plans.length){
       progress();feature.append(h('div',{class:'month-progress'},count,meter));
     }

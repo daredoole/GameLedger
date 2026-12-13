@@ -112,6 +112,11 @@ test("Games, Library and game details on desktop and mobile", async ({ page }) =
   await page.locator(".month-nav").scrollIntoViewIfNeeded();
   await expect(page.locator(".month-progress")).toContainText("1 of 2");
   await capture("month", page);
+  await page.click(".month-watch");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await expect(page.locator(".wr-days .peak")).toBeVisible();
+  await capture("monthly-wrapped", page.locator("#wrapped"));
   expect(missing).toEqual([]);
   expect(errors).toEqual([]);
 });
