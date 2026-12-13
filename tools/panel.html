@@ -1621,6 +1621,26 @@ button.sync{background:none;border:0;padding:6px 0;cursor:pointer}
   .studio-body:has(.breakdown) header{padding:14px;gap:10px}
   .studio-body:has(.breakdown) h2{font-size:18px}
 }
+
+/* A personal reminder follows the copy you last played. */
+.sleeve{align-items:flex-start}
+.home-game .next-note{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;line-height:1.4;
+  color:var(--link);overflow-wrap:anywhere;margin:6px 2px 0}
+.home-game .next-note:empty,.next-time .excerpt:empty,.next-time output:empty{display:none}
+.home-anniversary>.symbol{color:var(--link)}
+.next-time{margin-top:18px;border-left:3px solid var(--link);padding:4px 0 4px 15px}
+.next-time .context,.next-time form{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px}
+.next-time label{font-weight:680;margin-right:auto}
+.next-time .context small,.next-time .excerpt,.next-time output{color:var(--text-2);font-size:13px;line-height:1.5}
+.next-time .excerpt{margin-top:5px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.next-time form{margin-top:10px}
+.next-time input.search{width:auto;flex:1 1 220px;min-width:0;max-width:100%}
+.next-time .btn,.next-time input.search{min-height:44px}
+@media(max-width:540px){
+  .next-time{padding-left:10px}
+  .next-time input.search{flex-basis:120px}
+  .next-time output{flex-basis:100%}
+}
 </style>
 </head>
 <body>
@@ -3385,6 +3405,10 @@ function theirsGrid(rows,platform){
 function homeGame(e,list,i,start=0){
   return ()=>openGame(e.items,start,false,i,list);
 }
+function reminder(key){
+  const goal=books.records[key]?.objective;
+  return goal?tx('Next time')+' · '+goal:'';
+}
 function renderHome(){
   const home=$('#home'),all=mergedGames();
   $('#edit-home').hidden=home.hidden=!all.length;
@@ -3408,7 +3432,8 @@ function renderHome(){
     }
     return h('div',{class:'sleeve'},h('button',{class:'home-game',onclick:homeGame(e,recent,i,e.items.indexOf(g))},art,
       h('b',{text:e.name}),h('small',{},h('i',{style:{background:C[platform]}}),PL[platform]+' · '+ago(e.last),
-        session?' · '+fmtDur((session.end-session.start)/60):'')),link);
+        session?' · '+fmtDur((session.end-session.start)/60):''),
+      h('small',{class:'next-note','data-path':gamePath(g),text:reminder(gamePath(g))})),link);
   }));
   railState();
   const signals=$('#home-strip');
@@ -3416,6 +3441,14 @@ function renderHome(){
   function signal(kind,icon,title,detail,go){
     signals.append(h('button',{class:'home-signal '+kind,onclick:go},icon,
       h('span',{class:'home-copy'},h('b',{text:title}),h('small',{text:detail}))));
+  }
+  // Match the calendar date directly. Feb 29 has no anniversary the following year.
+  const now=today(),anniversary=(now.getFullYear()-1)+dkey(now).slice(4);
+  const memory=D.daily.filter(r=>r.day===anniversary&&!r.est&&r.minutes>0&&pOk(r.platform))
+    .sort((a,b)=>b.minutes-a.minutes).find(r=>D.games.some(g=>g.platform===r.platform&&g.id===r.id));
+  if(memory){
+    const g=D.games.find(g=>g.platform===memory.platform&&g.id===memory.id);
+    signal('home-anniversary',symbol('history'),tx('A year ago today'),g.name+' · '+fmtDur(memory.minutes),()=>openGame([g]));
   }
   const friend=D.friends.find(f=>pOk(f.platform)&&(f.game_name||f.online));
   if(friend)signal('home-friend',avatar(friend),friend.name,fStatus(friend),()=>openFriend(friend));
@@ -4090,8 +4123,9 @@ async function openGame(selection,start=0,fromRoute=false,index=-1,library=libLi
     const about=h('div',{},h('p',{class:'muted',text:tx('Loading game info…')}));const news=h('div');const achBox=h('div',{tabindex:-1});
     const notes=yourNotes(G,det.notes);notes.tabIndex=-1;
     const columns=h('div',{class:'game-columns'},notes);
+    const diary=journal(G,head,det.sessions[0]);
     const body=h('div',{class:'m-body'},stats,
-      items.length>1?splitRow(items):null,columns,journal(G,head),about);
+      items.length>1?splitRow(items):null,diary.prompt,columns,diary.details,about);
     const friends=det.friends||[];let cmp=null;
     const drawAch=()=>{
       achBox.replaceChildren();if(!det.achievements.length)return;
@@ -4828,10 +4862,11 @@ function settingsFile(value){
 review.onclick=()=>{
   const local=snapshot(),remote=conflict.remote;
   function copy(name,value,keep){
-    const entries=Object.values(recordsByGame(value)).flatMap(r=>r.entries);
+    const records=Object.values(recordsByGame(value)),entries=records.flatMap(r=>r.entries);
     const plans=Array.isArray(value?.plans)?value.plans:[];
     const details=h('details',{class:'archive'},h('summary',{text:tx('Details')}),
       h('p',{text:tx('Search')+' · '+(value?.q||'—')}));
+    for(const r of records)if(r.objective)details.append(h('p',{text:tx('Next time')+' · '+r.objective}));
     for(const item of [...plans,...entries])details.append(h('p',{text:item?.day+' · '+item?.text}));
     return h('section',{class:'settings-copy'},h('h3',{text:name}),
       h('p',{text:tx('Goals')+' · '+plans.length+'   /   '+tx('Journal entries')+' · '+entries.length}),
@@ -5035,18 +5070,37 @@ function recordsByGame(saved){
   return Object.fromEntries(Object.entries(raw||{}).filter(([k,r])=>k.startsWith('/game/')&&r&&typeof r==='object').map(([k,r])=>[k,{
     group:typeof r.group==='string'?r.group.slice(0,90):'',
     art:typeof r.art==='string'&&r.art.length<=AVATAR_MAX&&/^data:image\/(webp|png);base64,[a-zA-Z0-9+/=]+$/.test(r.art)?r.art:'',
+    objective:typeof r.objective==='string'?r.objective.slice(0,180):'',
     review:typeof r.review==='string'?r.review.slice(0,2000):'',
     entries:Array.isArray(r.entries)?r.entries.filter(x=>typeof x?.text==='string'&&/^\d{4}-\d\d-\d\d$/.test(x.day)):[]
   }]));
 }
-function journal(g,head){
+function journal(g,head,last){
   const key=gamePath(g),owner=books;
-  const record=books.records[key]||{group:'',art:'',review:'',entries:[]};
+  const record=books.records[key]||{group:'',art:'',review:'',objective:'',entries:[]};
   const out=h('span',{role:'status',class:'muted'});
   function commit(){
     owner.records[key]=record;
     savePrefs();out.textContent=HASS.user?.id==='demo'?tx('Preview only'):tx('Saved');
   }
+  const objective=h('input',{id:'objective',class:'search',maxlength:180,value:record.objective,placeholder:tx('What do you want to do next?')});
+  const submit=h('button',{class:'btn',type:'submit',text:tx('Save'),disabled:true});
+  const status=h('output'),excerpt=h('div',{class:'excerpt'});
+  objective.oninput=()=>{
+    status.textContent='';
+    submit.disabled=objective.value.trim()===record.objective;
+  };
+  const prompt=h('section',{class:'next-time'},
+    h('div',{class:'context'},h('label',{for:'objective',text:tx('Next time')}),
+      last?h('small',{text:tx('Last session')+' · '+shortDate(last.start)+' · '+fmtDur((last.end-last.start)/60)}):null),
+    excerpt,h('form',{onsubmit:e=>{
+      e.preventDefault();
+      record.objective=objective.value=objective.value.trim();
+      commit();status.textContent=out.textContent;submit.disabled=true;
+      for(const note of document.querySelectorAll('#continue .next-note')){
+        if(note.dataset.path===key)note.textContent=reminder(key);
+      }
+    }},objective,submit,status));
   const day=h('input',{type:'date',class:'btn','aria-label':tx('Date'),value:dkey(today())});
   const text=h('textarea',{maxlength:1000,'aria-label':tx('Journal entry'),placeholder:tx('Journal entry')});
   const add=toolBtn(tx('Add entry'),()=>{
@@ -5056,7 +5110,9 @@ function journal(g,head){
   day.oninput=text.oninput=check;check();
   const log=h('div',{class:'entries'});
   function draw(){
-    log.replaceChildren(...record.entries.slice().sort((a,b)=>b.day.localeCompare(a.day)).map(x=>
+    const ordered=record.entries.slice().sort((a,b)=>b.day.localeCompare(a.day));
+    excerpt.textContent=ordered.length?tx('Journal entry')+' · '+fmtDay(ordered[0].day)+' · '+ordered[0].text:'';
+    log.replaceChildren(...ordered.map(x=>
       h('article',{},h('time',{text:x.day}),h('p',{text:x.text}),toolBtn(tx('Remove'),()=>{
         record.entries=record.entries.filter(y=>y!==x);commit();draw();
       }))));
@@ -5088,11 +5144,12 @@ function journal(g,head){
     record.art=url;reset.hidden=!url;commit();head.querySelector('.cover').replaceWith(cover(g,g.name));
     renderHero();renderLibrary();renderHome();
   }
-  return h('details',{class:'journal'},h('summary',{text:tx('Journal and editions')}),
+  const details=h('details',{class:'journal'},h('summary',{text:tx('Journal and editions')}),
     h('div',{class:'tools-line'},day,add),text,log,review,
     h('b',{text:tx('Custom cover')}),h('div',{class:'tools-line'},art,reset),
     h('p',{text:tx('Use the same group name to combine editions, a unique name to separate a copy, or leave blank for automatic matching.')}),
     h('div',{class:'tools-line'},group,update,out));
+  return {prompt,details};
 }
 function companions(g,friends){
   const genre=D.games.find(x=>gamePath(x)===gamePath(g))?.genres;

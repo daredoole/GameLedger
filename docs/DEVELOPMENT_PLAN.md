@@ -11,12 +11,12 @@ The headings below describe release candidates. Check off individual changes as 
 - [x] Open the games behind a day, week, month or selection of bars. Keep platform, date and estimate filters consistent. Show sessions separately from estimates.
 - [x] Link calendar dates to the same breakdown. Support mouse, touch, keyboard, fullscreen and existing zoom controls.
 - [x] Connect cursors across related charts and support adjustable chart sizes. Check resize and motion preferences.
-- [ ] Review artwork, typography, controls, loading and empty states across all five views. Include Firefox widths 320, 390, 768, 1440, 1920 and 2560 in release review.
+- [x] Review artwork, typography, controls, loading and empty states across all five views. Include Firefox widths 320, 390, 768, 1440, 1920 and 2560 in release review.
 
 ### 0.20 · Personalize Home
 
-- [ ] Surface the last session, personal objective and latest journal entry on recently played titles and game pages.
-- [ ] Add a playable anniversary from dated history. Omit it when there is no evidence.
+- [x] Show the last session and a reminder on Recently played. Keep journal text inside game details, where the latest entry appears beside the reminder.
+- [x] Add a playable anniversary from dated history. Omit it when there is no evidence.
 - [ ] Add a play-style summary, monthly Wrapped stories, a personal showcase and evening recommendations informed by session habits.
 
 ### 0.21 · Sessions

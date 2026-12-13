@@ -80,6 +80,8 @@ test("Games, Library and game details on desktop and mobile", async ({ page }) =
   await capture("library", page.locator("#collection"));
   await page.locator("#library .tile", { hasText: "Starfall Tactics" }).click();
   await expect(page.locator(".m-actions .store-link")).toHaveCount(2);
+  await page.fill("#objective", "Return to the observatory with the missing star map");
+  await page.click(".next-time button");
   await capture("game", page.locator("#modal"));
   await page.keyboard.press("Escape");
   await page.setViewportSize({ width: 390, height: 844 });
