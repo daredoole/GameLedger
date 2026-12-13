@@ -17,7 +17,9 @@ The headings below describe release candidates. Check off individual changes as 
 
 - [x] Show the last session and a reminder on Recently played. Keep journal text inside game details, where the latest entry appears beside the reminder.
 - [x] Add a playable anniversary from dated history. Omit it when there is no evidence.
-- [ ] Add a play-style summary, monthly Wrapped stories, a personal showcase and evening recommendations informed by session habits.
+- [x] Show the median session length and the distribution of start times over 90 days. Filter recommendations by morning, afternoon, evening or night, time available, genre and mood. Show the sample size per game.
+- [ ] Turn the existing Monthly story into a short Wrapped sequence. Use the selected month and its previous month, explain estimates and keep the current goal editor and recap accessible. Include sparse months, touch, keyboard and reduced motion in testing.
+- [ ] Let the viewer choose games, achievements and milestones to feature in a personal showcase. Keep it private by default.
 
 ### 0.21 · Sessions
 
@@ -115,6 +117,13 @@ Two of the browser regression tests cover recovering from failed settings reads 
 - [x] [Publish 0.17.0](https://github.com/daredoole/GameLedger/releases/tag/v0.17.0) and [deploy the demo](https://github.com/daredoole/GameLedger/actions/runs/49030956134).
 - [x] Use the open space beside the Insights date controls for a running total and previous-period comparison. Keep the daily breakdown below. Support single-day and empty selections, keyboard navigation and phone layouts.
 - [x] Protect journals, goals and library settings when another device edits the same account. Check versions at save time, retain unsent edits and let the viewer resolve conflicts.
+
+## Local verification after 0.18.0
+
+- Firefox demo review covered Home, Library, Insights, Achievements and Friends at 320, 390, 768, 1440, 1920 and 2560 pixels. All 30 layouts fit the viewport horizontally. Review the same widths before release when changes affect navigation or the shared layout.
+- Select bars by mouse, keyboard or touch. Drag at the default scale to combine bars. Zoom to pan. A calendar selection and each play-time selection keep their dates through resizing. Applying dates changes the report.
+- A reminder belongs to a specific game and platform. The journal excerpt stays on the game page. Home only displays reminders entered for the copy last played.
+- Time-of-day controls appear after three recorded sessions in the last 90 calendar days. The local start time determines the group. A group with only one sample shows its count. The unfiltered time budget still uses all loaded sessions.
 
 ## Verification and limitations
 

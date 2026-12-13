@@ -89,3 +89,43 @@ test("hiding the hero hides Gaming Home and preserves the library", async ({page
   await expect(page.locator("#home")).toBeHidden();
   await expect(page.locator("#library")).toBeVisible();
 });
+
+test("time-of-day picks use local session starts, recent medians and the platform filter", async ({ page }) => {
+  const fixture = data(d => {
+    const other = { ...d.games.find(g => g.id === "900001"), platform: "xbox", id: "SECOND", minutes: 90000 };
+    d.games.push(other);
+    d.game["xbox/SECOND"] = { game: other, achievements: [], daily: [], sessions: [] };
+    const session = (hour, minutes, day = "2026-12-07") => {
+      const start = Date.parse(day + "T" + hour + ":00:00-05:00") / 1000;
+      return { platform: "steam", game_id: "900001", name: "Starfall Tactics", start, end: start + minutes * 60 };
+    };
+    d.sessions[371] = [session("18", 115, "2026-09-01"), session("05", 15), session("12", 90),
+      session("17", 20), session("21", 40), session("22", 100), session("04", 90, "2026-12-08")];
+  });
+  await open(page, { views: true, data: fixture });
+  const habits = page.locator("#habits"), picks = page.locator("#pick-results");
+  await expect(habits).toContainText("6 sessions");
+  await expect(habits.locator("strong")).toHaveText(["1", "1", "2", "2"]);
+  const evening = habits.getByRole("button", { name: /Evening/ });
+  await evening.press("Enter");
+  await expect(evening).toHaveAttribute("aria-pressed", "true");
+  await expect(habits).toContainText("Typical session · 30m");
+  await expect(picks.locator("button")).toHaveCount(1);
+  await expect(picks).toContainText("Steam · Evening · 2 sessions");
+  await picks.locator("button").click();
+  await expect(page.locator(".m-head .steam")).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Escape");
+  await expect(picks).toContainText("Typical session · 30m");
+  await page.selectOption("#pick-time", "15");
+  await expect(page.locator("#unknown-option")).toBeHidden();
+  await picks.getByRole("button", { name: "Try 30 min" }).click();
+  await expect(picks).toContainText("Starfall Tactics");
+  await habits.getByRole("button", { name: /Morning/ }).click();
+  await expect(picks).toContainText("Typical session · 15m");
+  await expect(evening).toHaveAttribute("aria-pressed", "false");
+  await habits.getByRole("button", { name: /Morning/ }).click();
+  await expect(page.locator("#unknown-option")).toBeVisible();
+  await page.selectOption("#platform-choice", "xbox");
+  await expect(habits).toBeEmpty();
+  await noErrors(page);
+});

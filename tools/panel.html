@@ -1299,7 +1299,7 @@ body:has(#modal[open] .game-detail){overflow:hidden}
   .home-strip{gap:12px}
   .home-signal{gap:7px;max-width:100%}
   .home-strip{display:grid;grid-template-columns:1fr}
-  .home-signal:nth-child(3){display:none}
+  .home-signal:nth-child(n+3){display:none}
   .home-signal .home-copy{width:100%}
   .pick-controls{display:grid;grid-template-columns:1fr 1fr;width:100%}
   .pick-controls select{width:100%;min-width:0;max-width:none}
@@ -1641,6 +1641,22 @@ button.sync{background:none;border:0;padding:6px 0;cursor:pointer}
   .next-time input.search{flex-basis:120px}
   .next-time output{flex-basis:100%}
 }
+
+#habits:not(:empty){display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;margin:16px 0}
+.habit-info{flex:1 1 220px;line-height:1.6}
+.habit-info b,.habit-info small{display:block}
+.habit-info small{font-size:13px;color:var(--text-2)}
+.dayparts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;flex:2 1 570px;min-width:0}
+.dayparts button{display:grid;grid-template-columns:1fr auto;gap:7px 6px;text-align:left;align-items:center;
+  padding:10px 12px;border-radius:10px;background:var(--surface-2);color:var(--text-2);border:1px solid var(--ring);
+  font:inherit;font-size:13px;cursor:pointer;min-height:52px;overflow-wrap:anywhere}
+.dayparts button:disabled{opacity:.72;cursor:default}
+.dayparts button:is(:enabled:hover,[aria-pressed=true]){color:var(--link);border-color:currentColor}
+.dayparts button[aria-pressed=true]{background:rgba(var(--ink),.08)}
+.dayparts strong{font-variant-numeric:tabular-nums;color:var(--text)}
+.dayparts span{grid-column:1/-1;border-radius:8px;background:var(--ring);overflow:hidden}
+.dayparts i{display:block;height:4px;border-radius:inherit;background:var(--link)}
+@media(max-width:620px){.dayparts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -1705,6 +1721,7 @@ button.sync{background:none;border:0;padding:6px 0;cursor:pointer}
           <select class="btn" id="pick-genre" aria-label="Genre preference"></select>
         </div>
       </div>
+      <div id="habits"></div>
       <label id="unknown-option" hidden><input type="checkbox" id="unknown"> Include games without session history</label>
       <div id="pick-results" aria-live="polite"></div>
     </section>
@@ -3462,7 +3479,9 @@ function renderHome(){
   menu.replaceChildren(h('option',{value:'',text:tx('Any genre')}),...genres.map(x=>h('option',{text:x})));
   menu.value=genres.includes(selected)?selected:'';
   menu.hidden=!genres.length;
-  const draw=()=>renderPicks(games,new Set(recent.slice(0,5)));
+  const habits={part:-1,sessions:D.sessions};
+  const draw=()=>renderPicks(games,new Set(recent.slice(0,5)),habits);
+  renderHabits(habits,draw);
   $('#unknown').onchange=draw;
   for(const select of document.querySelectorAll('.pick-controls select'))select.onchange=draw;
   draw();
@@ -3480,12 +3499,57 @@ for(const [id,dir] of [['back',-1],['next',1]]){
   button.onclick=()=>shelf.scrollBy({left:dir*shelf.clientWidth*.85});
 }
 
+// Bucket starts by local clock, using the same hours as Year on year.
+function daypart(session){
+  const hour=new Date(session.start*1000).getHours();
+  return hour<5||hour>=22?3:hour<12?0:hour<17?1:2;
+}
+function typicalMinutes(minutes){
+  minutes.sort((a,b)=>a-b);
+  const mid=Math.floor(minutes.length/2);
+  return Math.ceil((minutes[mid]+minutes[Math.floor((minutes.length-1)/2)])/2);
+}
+function renderHabits(habits,draw){
+  const box=$('#habits');
+  box.replaceChildren();
+  const cutoff=addDays(today(),-89)/1000;
+  const sessions=D.sessions.filter(s=>s.start>=cutoff&&pOk(s.platform));
+  if(sessions.length<3)return;
+  const groups=TOD.map(()=>[]);
+  for(const session of sessions)groups[daypart(session)].push(session);
+  const peak=Math.max(...groups.map(g=>g.length));
+  const title=h('b'),sub=h('small');
+  function describe(rows){
+    title.textContent=tx('Typical session · {time}',{time:fmtDur(typicalMinutes(rows.map(s=>(s.end-s.start)/60)))});
+    sub.textContent=tn(rows.length,'{n} session','{n} sessions')+' · '+tx('last {n} days',{n:90});
+  }
+  describe(sessions);
+  const parts=h('div',{class:'dayparts',role:'group','aria-label':tx('Filter picks by session start')});
+  TOD.forEach(([,label,hours],i)=>{
+    const count=groups[i].length;
+    const button=h('button',{'aria-pressed':'false',disabled:!count,title:hours,
+      'aria-label':tx(label)+' · '+hours+' · '+tn(count,'{n} session','{n} sessions')},
+      tx(label),h('strong',{text:fmtInt(count)}),h('span',{},h('i',{style:{width:count/peak*100+'%'}})));
+    button.onclick=()=>{
+      const select=button.getAttribute('aria-pressed')==='false';
+      for(const part of parts.children)part.setAttribute('aria-pressed',String(select&&part===button));
+      habits.part=select?i:-1;
+      habits.sessions=select?groups[i]:D.sessions;
+      describe(select?groups[i]:sessions);
+      draw();
+    };
+    parts.append(button);
+  });
+  box.append(h('div',{class:'habit-info','aria-live':'polite'},title,sub),parts);
+}
+
 // Choose by actual session length, never by estimated hours or a guessed time to beat.
-function renderPicks(games,recent){
+function renderPicks(games,recent,habits){
   let next=Infinity;
   const limit=Number($('#pick-time').value),mood=$('#pick-mood').value,genre=$('#pick-genre').value;
+  const {part,sessions}=habits;
   const samples=new Map(),affinity=new Map();
-  for(const s of D.sessions){
+  for(const s of sessions){
     const key=s.platform+'/'+s.game_id;
     if(!samples.has(key))samples.set(key,[]);
     samples.get(key).push((s.end-s.start)/60);
@@ -3497,9 +3561,9 @@ function renderPicks(games,recent){
     const fresh=e.status==='backlog'||(!e.minutes&&!e.last&&!e.unl);
     if(mood==='new'&&!fresh||mood==='familiar'&&!e.minutes||mood==='finish'&&!SHOW.nearly(e))continue;
     if(!mood&&['completed','beaten'].includes(e.status))continue;
-    const minutes=e.items.flatMap(g=>samples.get(g.platform+'/'+g.id)||[]).sort((a,b)=>a-b);
-    const mid=Math.floor(minutes.length/2);
-    const typical=minutes.length?Math.ceil((minutes[mid]+minutes[Math.floor((minutes.length-1)/2)])/2):0;
+    const minutes=e.items.flatMap(g=>samples.get(g.platform+'/'+g.id)||[]);
+    if(part>=0&&!minutes.length)continue;
+    const typical=minutes.length?typicalMinutes(minutes):0;
     if(limit&&typical>limit){next=Math.min(next,typical);continue;}
     if(limit&&!typical&&!$('#unknown').checked)continue;
     const favourite=e.genres.slice().sort((a,b)=>affinity.get(b)-affinity.get(a))[0];
@@ -3507,7 +3571,7 @@ function renderPicks(games,recent){
     const days=Math.floor((D.summary.now-e.last)/86400);
     const revisit=e.last&&days>=7;
     const chase=mood==='finish'||(!mood&&!limit&&SHOW.nearly(e));
-    const reason=chase?tn(e.tot-e.unl,'{n} achievement left','{n} achievements left'):
+    const reason=part>=0?tx('Typical session · {time}',{time:fmtDur(typical)}):chase?tn(e.tot-e.unl,'{n} achievement left','{n} achievements left'):
       limit?typical?tx('Typical session · {time}',{time:fmtDur(typical)}):tx('No session history'):
       e.status==='backlog'?tx('In your backlog'):fresh?tx('Never played'):
       revisit?tx('Back after {days} days',{days}):genreTime?tx('You play {genre}',{genre:favourite}):tx('{time} total',{time:fmtH(e.minutes)});
@@ -3523,19 +3587,20 @@ function renderPicks(games,recent){
     best.push(pick);kinds.add(pick.kind);
   }
   const list=best.map(r=>r.e);
-  $('#unknown-option').hidden=!limit;
+  $('#unknown-option').hidden=!limit||part>=0;
   const result=$('#pick-results');
   result.replaceChildren(...best.map(({e,reason,typical,count},i)=>{
     const art=cover(e.primary,e.name);
     art.setAttribute('aria-hidden','true');
-    const detail=limit&&mood==='finish'?typical?fmtDur(typical):tx('No session history'):e.genres.join(' · ');
-    return h('button',{class:'pick-game',onclick:homeGame(e,list,i)},art,
+    const copy=part<0?0:e.items.findIndex(g=>samples.has(g.platform+'/'+g.id));
+    const detail=part>=0?tx(TOD[part][1])+' · '+tn(count,'{n} session','{n} sessions'):limit&&mood==='finish'?typical?fmtDur(typical):tx('No session history'):e.genres.join(' · ');
+    return h('button',{class:'pick-game',onclick:homeGame(e,list,i,copy)},art,
       h('span',{class:'home-copy'},h('b',{text:e.name}),
-        h('small',{text:[PL[e.primary.platform],detail].filter(Boolean).join(' · ')}),h('small',{text:reason+(limit&&count?' · '+tn(count,'{n} session','{n} sessions'):'')})),symbol('next'));
+        h('small',{text:[PL[part<0?e.primary.platform:e.items[copy].platform],detail].filter(Boolean).join(' · ')}),h('small',{text:reason+(part<0&&limit&&count?' · '+tn(count,'{n} session','{n} sessions'):'')})),symbol('next'));
   }));
   const longer=[...$('#pick-time').options].find(o=>+o.value>=next);
   if(!best.length&&longer)result.append(h('button',{class:'btn',text:tx('Try {time}',{time:longer.textContent}),
-    onclick:()=>{$('#pick-time').value=longer.value;renderPicks(games,recent);}}));
+    onclick:()=>{$('#pick-time').value=longer.value;renderPicks(games,recent,habits);}}));
   if(!best.length)result.append(h('div',{class:'empty',text:tx('No matches. Try a different mood, time or genre.')}));
 }
 

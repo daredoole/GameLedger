@@ -34,7 +34,7 @@ hours per day and week, what you're playing now, achievements, friends and lifet
 - **Five views in Games.** Switch between Home, Library, Insights, Achievements and Friends. Choose a platform in the header to filter them together. In Settings, turn on **Show all sections on one page** for the original scrolling layout.
 - **Your week.** See the last seven days of tracked play, compare them with the previous seven and select a bar to explore that day. **Customize Home** rearranges or hides sections. **TV mode** enlarges controls and enables arrow keys and standard gamepads. Use the D-pad to move, A to choose and B or Escape to go back.
 - **Recently played.** Save a **Next time** reminder on the game page for the copy you last played. Clear the field and save to remove it. Your latest journal entry stays inside game details. Use the play button for supported Steam and GOG copies. **A year ago today** opens a game with recorded play on that date.
-- **What should I play?** Pick a time budget, mood or genre. Timed picks use the median recorded session in the loaded history. Games without session history are opt-in. Suggestions run locally in the Games page.
+- **What should I play?** Pick a time budget, mood or genre. With at least three sessions in the last 90 days, select Morning, Afternoon, Evening or Night to see games you started then. The time budget uses the median of matching sessions. Select the same period again to use the full loaded history. Games without session history are opt-in. Suggestions run locally in the Games page.
 - **Library.** Switch between grid and list views, search, filter and sort. Use **Select games** to create collections, favorite titles, pin games to the top or change statuses in bulk. A status change applies to each selected platform copy and keeps existing ratings, notes and prices.
 - **Library tools.** Save the current search as a dynamic collection, choose compact covers, pick a random matching game or back up your preferences. The **Backlog board** lets you drag an individual platform copy or choose a status from its menu. Unsorted titles start in the Backlog column until you assign a status.
 - **Insights.** Choose a month, year or custom date range. Follow the running total against the previous period. Hover, tap or use the arrow keys to compare matching days. Select one day for a comparison with the day before. Select a play-time bar or calendar day, then open **Games and sessions**. Drag across bars at 1× to combine dates. Zoom in to pan, or adjust **Chart height** in Look and feel. Choose **View unlocks** for the displayed period. The calendar and year-on-year panels keep their own time frames.
@@ -70,6 +70,8 @@ hours per day and week, what you're playing now, achievements, friends and lifet
 <img src="docs/images/month.webp" width="40%" alt="Monthly play, busiest day and progress on two personal goals">
 </p>
 </details>
+
+![Evening recommendations with their session counts and typical durations](docs/images/picks.webp)
 
 ![Insights showing cumulative play time for the selected dates and the preceding period](docs/images/period.webp)
 

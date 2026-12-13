@@ -8,6 +8,7 @@ All notable changes to GameLedger are listed here. The format follows
 
 ### Added
 
+- Filter **What should I play?** by morning, afternoon, evening or night. See session counts and typical lengths from the last 90 days.
 - Leave a **Next time** reminder for each platform copy and see it on Recently played. Game details show the last session and latest journal entry. Home also brings back a game you played a year ago when dated records are available.
 - Select a play-time bar, drag across several bars at 1× or pick a calendar day to see games, imported time, estimates and recorded sessions. Open a game or apply the selected dates to Insights.
 - Play time and achievements highlight matching dates on hover. Open unlocks for the displayed period and adjust chart height in Look and feel.
