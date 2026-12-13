@@ -100,6 +100,11 @@ test("Games, Library and game details on desktop and mobile", async ({ page }) =
   await page.fill("#session textarea", "Found the missing star map behind the observatory.");
   await capture("session", page.locator("#session"));
   await page.keyboard.press("Escape");
+  await page.locator("#modal .sessions button").nth(1).click();
+  await page.click("#session .trim summary");
+  await page.locator("#session .trim input").press("PageUp");
+  await capture("session-preview", page.locator("#session"));
+  await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.locator('#view [data-v="list"]').click();

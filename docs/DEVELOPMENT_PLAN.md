@@ -30,7 +30,23 @@ The headings below describe release candidates. Check off individual changes as 
 
 - [x] Add session details with dated unlocks, private notes and a screenshot. Compare games, platforms and date ranges independently in Insights.
 - [x] Flag overlaps and possible idle time without editing records. Show the source of dated play and explain the exclusion of undated hours.
-- [ ] Design reversible corrections. Preserve originals, preview the effect on totals and support undo before allowing edits.
+- [x] Document the accounting rules for a correction preview. Verify the daily minimum set by platform data and both daylight saving changes with synthetic sessions.
+- [x] Build the read-only preview for a closed session. Show the original and proposed duration, affected days, platform evidence and resulting totals.
+- [ ] Store corrections separately, add undo, and verify totals across consumers before enabling edits.
+
+#### How a correction should work
+
+Start with shortening the end of one closed session. Keep the original start, source, device and game. A flag alone must never change time. Use the selected player's store and Home Assistant time zone. Count elapsed seconds up to each local midnight, even when the clock changes.
+
+Compare daily totals for the same game and platform. Recalculate all sessions on each affected day, then take the larger of the session sum and the independent daily record. Leave estimates and undated lifetime hours separate. For a two-hour session shortened to one hour with no other sessions that day, the preview should show these results.
+
+| Independent daily record | Before | After | Time removed from day |
+| --- | --- | --- | --- |
+| None | 2 h | 1 h | 1 h |
+| 1 h 30 min | 2 h | 1 h 30 min | 30 min |
+| 2 h 30 min | 2 h 30 min | 2 h 30 min | 0 min |
+
+If the daily record wins, show why the total differs from the session duration. Never subtract the same overlap from two games. Keep the preview read-only until edits can be undone, including after a restart. Reject stale revisions, check player permissions and recheck the source session before applying a change. Test exports, restore, calendar entries, summaries, records, goals and Wrapped against the same effective intervals.
 
 ### 0.22 · Achievement hunting
 

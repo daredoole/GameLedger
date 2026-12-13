@@ -17,6 +17,7 @@ const answer = (msg) => {
       (a.name + " " + a.game).toLowerCase().includes(msg.query.toLowerCase())
     ).slice(msg.offset, msg.offset + msg.limit);
   if (kind === "daily" || kind === "sessions") return demo[kind][String(msg.days === 732 ? 9200 : msg.days)] ?? demo[kind]["371"];
+  if (kind === "session_preview") return demo.session_preview[msg.session_id];
   if (kind === "game") return demo.game[`${msg.platform}/${msg.game_id}`];
   if (kind === "sync") return { ok: true };
   return demo[kind];

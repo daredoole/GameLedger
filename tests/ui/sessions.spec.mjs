@@ -151,3 +151,64 @@ test("annual comparisons can retry older history and ignore a late response afte
   await expect(page.locator("#studio .month-nav")).toBeVisible();
   await noErrors(page);
 });
+
+test("shorter session previews use ledger midnight, preserve independent totals and never write", async ({ page }) => {
+  const split = at + 3600, end = split + 7200;
+  const fixture = data(d => {
+    d.game["steam/900001"].sessions = [
+      { id: 1, start: at, end, open: 1 },
+      { id: 2, start: at, end: at + 60, open: 0 },
+      { id: 3, start: at, end, open: 0 },
+    ];
+    d.session_preview = { 3: [
+      { day: "2026-12-08", start: at, end: split, other: 600, minutes: 0 },
+      { day: "2026-12-09", start: split, end, other: 0, minutes: 90 },
+    ] };
+  });
+  await page.setViewportSize({ width: 320, height: 740 });
+  await open(page, { views: true, user, data: fixture, fail: { session_preview: true } });
+  await detail(page);
+  await expect(page.locator("#session .trim")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  const recent = page.locator("#modal .sessions button");
+  await recent.nth(1).click();
+  await expect(page.locator("#session .trim")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await recent.last().click();
+  const trim = page.locator("#session .trim");
+  await trim.locator("summary").press("Enter");
+  await expect(trim).toContainText("Session unavailable");
+  await page.evaluate(() => { delete window.__GL__.fail.session_preview; });
+  await trim.getByText("Retry").click();
+  const bar = trim.getByRole("slider");
+  await expect(trim.locator("strong")).toHaveText(["2h 0m → 1h 59m"]);
+  await bar.press("End");
+  await expect(trim.locator("output b")).toHaveText("Session length · 3h 0m → 1m");
+  await expect(trim.locator("strong")).toHaveText(["1h 10m → 11m", "2h 0m → 1h 30m"]);
+  await expect(trim.locator("small")).toContainText("Daily record keeps at least 1h 30m");
+  await trim.locator("summary").click();
+  await trim.locator("summary").click();
+  await expect(bar).toHaveValue("179");
+  await expect(page.locator(".session-game strong")).toHaveText("3h 0m");
+  expect(await page.locator("#session .studio-scroll").evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  const calls = await page.evaluate(() => window.calls.filter(m => /session_preview|save_preferences/.test(m.type)));
+  expect(calls.filter(c => c.type.endsWith("session_preview")).map(c => c.session_id)).toEqual([3, 3]);
+  expect(calls.some(c => c.type.endsWith("save_preferences"))).toBe(false);
+  await noErrors(page);
+});
+
+test("developer preview selects daily evidence for the requested session", async ({ page }) => {
+  const fixture = data(d => {
+    d.game["steam/900001"].sessions = [{ id: 3, start: at, end: at + 3600, open: 0 }];
+    d.session_preview = {
+      1: [{ day: "2026-12-08", start: at, end: at + 3600, other: 0, minutes: 80 }],
+      3: [{ day: "2026-12-09", start: at, end: at + 3600, other: 0, minutes: 10 }],
+    };
+  });
+  await page.route("http://ledger.test/tools/preview/demo.json", route => route.fulfill({ json: fixture }));
+  await page.goto("http://ledger.test/tools/preview/index.html");
+  await detail(page);
+  await page.click("#session .trim summary");
+  await expect(page.locator("#session .trim strong")).toHaveText("1h 0m → 59m");
+  expect(await page.evaluate(() => window.previewErrors)).toEqual([]);
+});

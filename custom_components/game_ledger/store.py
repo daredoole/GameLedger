@@ -1573,10 +1573,56 @@ class Store:
     def sessions(self, days: int) -> list[dict[str, Any]]:
         """Closed and open sessions that ended within `days`."""
         return self.q(
-            "SELECT platform, game_id, name, start, end, device, source FROM sessions "
+            "SELECT id, platform, game_id, name, start, end, device, source, open FROM sessions "
             "WHERE end>=? AND end>start ORDER BY start",
             now() - days * 86400,
         )
+
+    def session_preview(
+        self, session_id: int, platform: str, game_id: str, start: int, end: int
+    ) -> list[dict[str, Any]] | None:
+        """Read daily evidence for a closed session without modifying history."""
+        with self.lock:
+            row = self.one(
+                "SELECT id FROM sessions WHERE id=? AND platform=? AND game_id=? "
+                "AND start=? AND end=? AND open=0 AND end>start",
+                session_id,
+                platform,
+                game_id,
+                start,
+                end,
+            )
+            if row is None:
+                return None
+            # Use the ledger's midnight boundaries. The browser may be in another time zone.
+            first, last = self.day_of(start), self.day_of(end - 1)
+            # The shortest slider position retains between one and sixty seconds.
+            shortest_end = start + 1 + (end - start - 1) % 60
+            days = []
+            for day in iter_days(first, last):
+                lo = self.day_start(day)
+                hi = self.day_start((date.fromisoformat(day) + timedelta(days=1)).isoformat())
+                (evidence,) = self.q(
+                    "SELECT COALESCE(SUM(MIN(end,?) - MAX(start,?)),0) AS other, "
+                    "COALESCE((SELECT minutes FROM daily WHERE platform=? AND game_id=? AND day=?),0) AS minutes "
+                    "FROM sessions WHERE platform=? AND game_id=? AND id!=? AND end>start AND start<? AND end>?",
+                    hi,
+                    lo,
+                    platform,
+                    game_id,
+                    day,
+                    platform,
+                    game_id,
+                    session_id,
+                    hi,
+                    lo,
+                )
+                # Keep independent daily records private when no choice can reveal their effect.
+                retained = max(0, min(hi, shortest_end) - max(lo, start))
+                if evidence["minutes"] * 60 <= evidence["other"] + retained:
+                    evidence["minutes"] = 0
+                days.append({"day": day, "start": max(lo, start), "end": min(hi, end), **evidence})
+            return days
 
     def import_sessions(
         self, platform: str, sessions: list[tuple[str, int, int]], source: str, preview: bool = False
@@ -1676,7 +1722,7 @@ class Store:
             ),
             "daily": [d for d in self.daily(9200) if d["platform"] == platform and d["id"] == game_id],
             "sessions": self.q(
-                "SELECT start, end, NULLIF(source, 'live') AS source, device FROM sessions "
+                "SELECT id, open, start, end, NULLIF(source, 'live') AS source, device FROM sessions "
                 "WHERE platform=? AND game_id=? ORDER BY start DESC LIMIT 20",
                 platform,
                 game_id,

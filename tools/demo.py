@@ -404,6 +404,11 @@ def main() -> None:
             "recent": store.recent(60),
             "history": store.recent(-1),
             "sessions": {str(days): store.sessions(days) for days in (371, 9200)},
+            "session_preview": {
+                str(s["id"]): store.session_preview(s["id"], s["platform"], s["game_id"], s["start"], s["end"])
+                for s in store.sessions(9200)
+                if not s["open"]
+            },
             "game": {f"{g['platform']}/{g['id']}": store.game_detail(g["platform"], g["id"]) for g in games},
             "friends": store.friends(),
             "friend": {
