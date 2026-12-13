@@ -160,10 +160,10 @@ test("shorter session previews use ledger midnight, preserve independent totals 
       { id: 2, start: at, end: at + 60, open: 0 },
       { id: 3, start: at, end, open: 0 },
     ];
-    d.session_preview = [
+    d.session_preview = { 3: [
       { day: "2026-12-08", start: at, end: split, other: 600, minutes: 0 },
       { day: "2026-12-09", start: split, end, other: 0, minutes: 90 },
-    ];
+    ] };
   });
   await page.setViewportSize({ width: 320, height: 740 });
   await open(page, { views: true, user, data: fixture, fail: { session_preview: true } });
@@ -194,4 +194,20 @@ test("shorter session previews use ledger midnight, preserve independent totals 
   expect(calls.filter(c => c.type.endsWith("session_preview")).map(c => c.session_id)).toEqual([3, 3]);
   expect(calls.some(c => c.type.endsWith("save_preferences"))).toBe(false);
   await noErrors(page);
+});
+
+test("developer preview selects daily evidence for the requested session", async ({ page }) => {
+  const fixture = data(d => {
+    d.game["steam/900001"].sessions = [{ id: 3, start: at, end: at + 3600, open: 0 }];
+    d.session_preview = {
+      1: [{ day: "2026-12-08", start: at, end: at + 3600, other: 0, minutes: 80 }],
+      3: [{ day: "2026-12-09", start: at, end: at + 3600, other: 0, minutes: 10 }],
+    };
+  });
+  await page.route("http://ledger.test/tools/preview/demo.json", route => route.fulfill({ json: fixture }));
+  await page.goto("http://ledger.test/tools/preview/index.html");
+  await detail(page);
+  await page.click("#session .trim summary");
+  await expect(page.locator("#session .trim strong")).toHaveText("1h 0m → 59m");
+  expect(await page.evaluate(() => window.previewErrors)).toEqual([]);
 });
