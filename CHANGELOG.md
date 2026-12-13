@@ -6,6 +6,8 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-13
+
 ### Added
 
 - Open session details from a game, the timeline or a chart breakdown. See dated unlocks, add a private note and screenshot, and spot overlaps or unusually long sessions. Flags leave the original time intact.
