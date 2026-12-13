@@ -1778,6 +1778,50 @@ button.exhibit:is(:hover,:focus-visible){border-color:var(--prism)}
 .correction p{flex-basis:100%;color:var(--text);font-size:14px}
 .correction .btn{margin:0;min-height:44px}
 .correction .btn:last-child{color:var(--link);border-color:var(--link)}
+.hunt-focus,.hunt-card,.hunt-progress,.rare-gallery:not(:empty){border:1px solid var(--ring);border-radius:16px;background:var(--surface)}
+.hunt-focus,.hunt-score,.hunt-head,.hunt-actions,.spoiler-switch,.hunt-plan label{display:flex;align-items:center;gap:12px}
+.hunt-focus{width:100%;text-align:left;padding:14px 18px;min-height:78px;color:var(--text);cursor:pointer;background:linear-gradient(112deg,rgba(var(--glow-1),.2),var(--surface))}
+.hunt-focus .cover,.rare-grid .cover{width:54px;aspect-ratio:2/3;flex:none;border-radius:8px;overflow:hidden}
+.hunt-focus span,.rare-grid span{display:grid;gap:5px;overflow-wrap:anywhere}
+.hunt-focus .symbol{margin-left:auto;flex:none}
+.hunt-focus small,.hunt-score small,.hunt-chart,.rare-grid small,.hunt-actions small,.hunt-card p,.hunt-plan small{font-size:13px;line-height:1.5;color:var(--text-2)}
+.hunt-focus b,.hunt-ring,.rare-grid strong{color:var(--link);font-size:18px}
+.hunt-head,.hunt-actions{justify-content:space-between;flex-wrap:wrap}
+.hunt-head{margin-bottom:12px}
+#cabinet .hunt-head h3{margin:0}
+.hunt-head button[aria-pressed=true]{background:var(--text);color:var(--surface)}
+.spoiler-switch,.hunt-plan label{cursor:pointer;font-size:14px;min-height:44px}
+.spoiler-switch input,.hunt-plan input{width:18px;height:18px;accent-color:var(--link)}
+.hunt-card{display:flex;flex-direction:column;overflow:hidden}
+.hunt-card .ach{border:0;border-radius:0;flex:1}
+.hunt-card .ach:focus-visible{outline-offset:-4px}
+@media(min-width:900px){
+  .hunt-card:only-child{flex-direction:row;align-items:center;background:var(--surface-2)}
+  .hunt-card:only-child p{flex:1}
+  .hunt-card:only-child .hunt-actions{max-width:42%}
+}
+.hunt-card p{margin:8px 14px;white-space:pre-line;overflow-wrap:anywhere}
+.hunt-actions{padding:10px 14px;gap:6px}
+.hunt-actions small{margin-right:auto}
+.hunt-actions button,.hunt-head button,.hunt-plan button,.ach .pin{min-height:42px;font-size:13px}
+.hunt-plan textarea{width:100%;height:auto;resize:vertical;margin-top:14px;padding:12px}
+.hunt-plan button{margin-top:14px}
+.hunt-progress{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center;padding:16px;margin:12px 0 20px;background:linear-gradient(110deg,rgba(var(--glow-1),.15),var(--surface-2))}
+.hunt-score small{display:block}
+.hunt-ring{display:grid;place-items:center;width:82px;aspect-ratio:1;border-radius:50%;background:conic-gradient(var(--link) var(--earned),var(--ring) 0);flex:none}
+.hunt-ring b{background:var(--surface);display:grid;place-items:center;width:84%;aspect-ratio:1;border-radius:50%;font-variant-numeric:tabular-nums}
+.hunt-chart input{display:block;width:100%;accent-color:var(--link);min-height:32px;margin:0}
+.hunt-bars{display:flex;gap:2px;align-items:end;height:52px;border-bottom:1px solid var(--ring);margin-top:6px}
+.hunt-bars i{flex:1;min-width:0;min-height:3px;background:var(--link);opacity:.5;border-radius:4px 4px 0 0}
+.hunt-bars i.current{opacity:1}
+.rare-gallery:not(:empty){padding:20px;background:linear-gradient(125deg,rgba(var(--glow-1),.15),var(--surface))}
+.rare-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:12px}
+.rare-grid button{display:flex;text-align:left;align-items:center;gap:14px;border-radius:12px;background:var(--surface-2);border:1px solid var(--ring);padding:14px;cursor:pointer;min-width:0}
+.rare-grid button:hover,.hunt-focus:hover{border-color:var(--link)}
+.rare-grid strong{font-size:24px;letter-spacing:-.04em}
+.ach.locked{opacity:1}
+.ach.locked b{color:var(--text-2)}
+@media(max-width:640px){.hunt-progress{grid-template-columns:minmax(0,1fr);gap:12px}.hunt-ring{width:68px;font-size:16px}.hunt-score{flex-wrap:wrap}.hunt-chart{overflow-wrap:anywhere}}
 </style>
 </head>
 <body>
@@ -1818,6 +1862,7 @@ button.exhibit:is(:hover,:focus-visible){border-color:var(--prism)}
   <section class="card hero" id="hero" tabindex="-1"><div class="hero-main"><span class="eyebrow">Loading</span></div></section>
   <div id="home" hidden>
     <section class="card" id="week"></section>
+    <div id="hunt-track" hidden></div>
     <section id="showcase" hidden></section>
     <div id="discover"></div>
     <section id="continue-row">
@@ -3438,6 +3483,8 @@ function renderTop(){
 
 /* ---------- recent achievements ---------- */
 function achCard(a,withGame){
+  const locked=a.unlocked===0||a.unlocked===false;
+  if(books.spoilers&&locked)a={...a,name:tx('Hidden achievement'),description:null,icon_url:null};
   const placeholder=()=>h('div',{class:'ph'},symbol('trophy'));
   const icon=a.icon_url?img(a.icon_url,''):placeholder();
   if(icon.tagName==='IMG')icon.onerror=()=>icon.replaceWith(placeholder());
@@ -3449,7 +3496,7 @@ function achCard(a,withGame){
     else meta.append(h('span',{text:tx('{pct}% of players',{pct:a.rarity.toFixed(0)})}));}
   if(a.tier)meta.append(h('span',{class:'pill tier '+a.tier,text:TIERS[a.tier]?tx(TIERS[a.tier]):a.tier}));
   else if(a.score)meta.append(h('span',{class:'pill',text:a.score+' G'}));
-  return h(withGame?'button':'div',{class:'ach'+(a.unlocked===0?' locked':'')},icon,h('div',{style:{minWidth:0}},h('b',{text:a.name||tx('Achievement')}),withGame?h('div',{class:'g',text:a.game}):null,a.description?h('div',{class:'d',text:a.description}):null,meta));
+  return h(withGame?'button':'div',{class:'ach'+(locked?' locked':'')},icon,h('div',{style:{minWidth:0}},h('b',{text:a.name||tx('Achievement')}),withGame?h('div',{class:'g',text:a.game}):null,a.description?h('div',{class:'d',text:a.description}):null,meta));
 }
 function renderRecent(){
   const el=$('#recent');const list=D.recent.filter(a=>pOk(a.platform)).slice(0,7);
@@ -4185,7 +4232,7 @@ function openFind(){
   const search=()=>{const q=input.value.trim();const seq=++findSeq;const base=findRows(q);draw(base);clearTimeout(timer);
     if(q.length<2)return;
     timer=setTimeout(async()=>{let r;try{r=await ws('search',{query:q});}catch(e){return;}
-      if(seq===findSeq)draw([...base,[tx('Achievements'),r.achievements.map(achRow)]]);},200);};
+      if(seq===findSeq)draw([...base,[tx('Achievements'),r.achievements.filter(a=>!books.spoilers||a.unlocked).map(achRow)]]);},200);};
   input.addEventListener('input',search);
   input.addEventListener('keydown',e=>{
     if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(items.length)setActive((active+(e.key==='ArrowDown'?1:-1)+items.length)%items.length);}
@@ -4298,6 +4345,8 @@ async function openGame(selection,start=0,fromRoute=false,index=-1,library=libLi
     // The native close event can run after this response. Check the live dialog.
     if(dlg.dataset.k!==key||(wasGame&&!dlg.open))return;
     const G={...det.game,name:det.game.name||g.name};
+    const earned=det.achievements.filter(a=>a.unlocked).map(a=>({...a,platform:G.platform,game_id:G.id}));
+    if(refreshHunts(earned))renderCabinet();
     const modal=h('div',{class:'modal game-detail'});
     const hero=h('div',{class:'m-hero'});
     if(hasImg(G,'hero'))setBanner(hero,G.hero[0]);
@@ -4327,6 +4376,7 @@ async function openGame(selection,start=0,fromRoute=false,index=-1,library=libLi
     const friends=det.friends||[];let cmp=null;
     const drawAch=()=>{
       achBox.replaceChildren();if(!det.achievements.length)return;
+      achBox.append(spoilerToggle(drawAch));
       if(!cmp){drawList();return;}
       const who=cmp.f.name,theirs=cmp.unlocks;
       achBox.append(h('div',{class:'panel-head',style:{marginTop:'18px'}},h('h4',{style:{margin:0},text:tx(G.platform==='psn'?'Trophies: you and {name}':'Achievements: you and {name}',{name:who})}),
@@ -4350,6 +4400,7 @@ async function openGame(selection,start=0,fromRoute=false,index=-1,library=libLi
       const all=det.achievements,word=achWord(G.platform),rated=all.some(a=>a.rarity!=null);
       const card=a=>achCard({...a,platform:G.platform,game_id:G.id},false);
       achBox.append(h('h4',{text:`${word} (${all.filter(a=>a.unlocked).length}/${all.length})`}));
+      achBox.append(completionChart(all));
       const hi=h('div',{class:'ach-hi'});
       const rarest=all.filter(a=>a.unlocked&&a.rarity!=null).sort((a,b)=>a.rarity-b.rarity)[0];
       const chase=all.filter(a=>!a.unlocked&&a.rarity!=null).sort((a,b)=>b.rarity-a.rarity).slice(0,3);
@@ -4620,7 +4671,7 @@ function restorePrefs(remote,imported){
   prefKey=key;selected.clear();editing=false;newName.value='';action.value='star';$('#bulk-output').textContent='';
   lastPrefs=null;
   const keys=Object.keys(regions),valid=list=>Array.isArray(list)?list.filter(k=>keys.includes(k)):[];
-  books={sessionNotes:sessionNotes(saved),showcase:showcasePrefs(saved?.showcase),target:[5,10,25,50,100].includes(saved?.target)?saved.target:10,level:saved?.level===true,
+  books={spoilers:saved?.spoilers===true,sessionNotes:sessionNotes(saved),showcase:showcasePrefs(saved?.showcase),target:[5,10,25,50,100].includes(saved?.target)?saved.target:10,level:saved?.level===true,
     plans:Array.isArray(saved?.plans)?saved.plans.filter(x=>typeof x?.text==='string'&&/^\d{4}-\d\d-\d\d$/.test(x.day)):[],
     records:recordsByGame(saved),order:[...new Set([...valid(saved?.order),...keys])],hidden:valid(saved?.hidden),compact:saved?.compact===true,searches:Array.isArray(saved?.searches)?saved.searches.filter(r=>typeof r?.name==='string'&&r.filters):[],
     lists:new Map([['star',[]],['pin',[]]]),goals:[],current:''};
@@ -4699,14 +4750,148 @@ $('#bulk-save').onclick=async()=>{
   output.textContent=tx('Saved');selected.clear();newName.value='';renderLibrary();
 };
 
+// Pinned objectives belong to one edition and one viewer. Keep the exact platform IDs.
+function spoilerToggle(redraw){
+  const input=h('input',{type:'checkbox',checked:books.spoilers,onchange:()=>{
+    books.spoilers=input.checked;savePrefs();renderCabinet();
+    if(redraw)redraw();
+    $(redraw?'#modal .spoiler-switch input':'#cabinet .spoiler-switch input').focus();
+  }});
+  return h('label',{class:'spoiler-switch'},input,tx('Hide locked achievements'));
+}
+function goalName(a){
+  return books.spoilers&&!a.unlocked&&!a.unlocked_at?tx('Hidden achievement'):a.name;
+}
+function refreshHunts(unlocks){
+  const known=new Map(unlocks.map(a=>[goalKey(a),a]));
+  let changed=false;
+  for(const pin of books.goals){
+    const earned=known.get(goalKey(pin));
+    if(!earned||pin.unlocked)continue;
+    pin.unlocked=1;pin.unlocked_at=earned.unlocked_at;
+    changed=true;
+  }
+  if(changed)savePrefs();
+  return changed;
+}
+function huntPlan(pin,priority){
+  const text=h('textarea',{rows:3,maxlength:300,class:'search','aria-label':tx('Hunting plan'),text:pin.plan});
+  const next=h('input',{type:'checkbox',checked:priority});
+  const save=toolBtn(tx('Save plan'),()=>{
+    pin.plan=text.value.trim();
+    if(next.checked)books.goals=[pin,...books.goals.filter(a=>a!==pin)];
+    else if(priority)books.goals=[...books.goals.filter(a=>a!==pin),pin];
+    savePrefs();renderCabinet();sheet.close();
+  });
+  showSheet(tx('Hunting plan'),h('div',{class:'hunt-plan'},h('small',{text:pin.game+' · '+PL[pin.platform]}),
+    h('h3',{text:goalName(pin)}),text,h('label',{},next,tx('Prioritize this objective')),save));
+}
+async function openObjective(game,award){
+  await openGame([game]);
+  const target=Array.from(document.querySelectorAll('#modal .pin')).find(b=>b.dataset.goal===goalKey(award));
+  if(target){
+    target.focus({preventScroll:true});
+    target.closest('.ach').scrollIntoView({block:'center'});
+  }
+}
+function pinnedHunts(){
+  refreshHunts([...D.recent,...(D.summary.rarest||[])]);
+  const entries=books.goals.filter(a=>pOk(a.platform)).map(pin=>{
+    const game=D.games.find(g=>g.platform===pin.platform&&g.id===pin.game_id);
+    const award={...pin,icon_url:null,rarity:Number.isFinite(pin.rarity)?pin.rarity:null,unlocked:Number(!!(pin.unlocked||pin.unlocked_at))};
+    return {game,pin,award};
+  }).filter(x=>x.game);
+  const waiting=entries.filter(x=>!x.award.unlocked&&!x.award.unlocked_at);
+  const tracker=$('#hunt-track');
+  tracker.replaceChildren();tracker.hidden=!waiting.length;
+  if(waiting.length){
+    const {game,award,pin}=waiting[0];
+    tracker.append(h('button',{class:'hunt-focus',onclick:()=>openObjective(game,award)},
+      cover(game,game.name),h('span',{},h('small',{text:tx('Next objective')+' · '+game.name}),
+        h('b',{text:goalName(award)}),!books.spoilers&&pin.plan?h('span',{text:pin.plan}):null),symbol('next')));
+  }
+  const cards=entries.map(({game,pin,award})=>{
+    const card=achCard(award,true);
+    card.onclick=()=>openObjective(game,award);
+    const done=award.unlocked||award.unlocked_at;
+    const actions=h('div',{class:'hunt-actions'},h('small',{text:done?tx('Unlocked'):tx('Locked')}),
+      done?null:toolBtn(tx('Hunting plan'),()=>huntPlan(pin,waiting[0].pin===pin)),toolBtn(tx('Unpin'),()=>{
+        books.goals=books.goals.filter(a=>a!==pin);savePrefs();renderCabinet();
+      }));
+    return h('div',{class:'hunt-card'},card,!books.spoilers&&pin.plan?h('p',{text:pin.plan}):null,actions);
+  });
+  return h('section',{class:'card panel hunt-panel'},h('div',{class:'hunt-head'},h('h3',{text:tx('Pinned')}),
+    spoilerToggle()),cards.length?h('div',{class:'cab-row'},cards):h('div',{class:'muted',text:tx('Pin achievements in a game to track them here.')}));
+}
+// Reconstruct dated progress only. An undated unlock cannot be placed on a calendar.
+function completionChart(all){
+  const earned=all.filter(a=>a.unlocked),byMonth=new Map();
+  for(const a of earned){
+    if(!a.unlocked_at)continue;
+    const month=dkey(new Date(a.unlocked_at*1000)).slice(0,7);
+    byMonth.set(month,(byMonth.get(month)||0)+1);
+  }
+  const total=all.length,pct=Math.round(100*earned.length/total);
+  const ring=h('div',{class:'hunt-ring'},h('b',{text:pct+'%'}));
+  ring.style.setProperty('--earned',100*earned.length/total+'%');
+  const summary=h('div',{class:'hunt-score'},ring,h('div',{},h('b',{text:tx('Completion')}),
+    h('small',{text:tx('{n}/{of} achievements',{n:earned.length,of:total})})));
+  const chart=h('div',{class:'hunt-chart'});
+  const months=[...byMonth.keys()].sort();
+  if(months.length){
+    let n=0;
+    const values=months.map(m=>n+=byMonth.get(m));
+    const cursor=h('input',{type:'range',min:0,max:months.length-1,value:months.length-1,'aria-label':tx('Dated unlocks')});
+    const label=h('output',{'aria-live':'polite'});
+    const bars=h('div',{class:'hunt-bars','aria-hidden':'true',style:{gap:'min(2px,'+20/months.length+'%)'}});
+    const nodes=values.map(value=>h('i',{style:{height:100*value/total+'%'}}));
+    bars.append(...nodes);
+    function draw(){
+      const i=Number(cursor.value),month=months[i];
+      const date=fmtDay(month+'-01',{month:'short',year:'numeric'});
+      label.textContent=tx('Dated unlocks')+' · '+date+' · +'+byMonth.get(month)+' · '+values[i]+'/'+total;
+      nodes.forEach((node,k)=>node.classList.toggle('current',i===k));
+      cursor.setAttribute('aria-valuetext',label.textContent);
+    }
+    cursor.oninput=draw;draw();
+    chart.append(label,bars);
+    if(months.length>1)chart.append(cursor);
+  }else chart.append(h('small',{text:tx('No dated unlocks yet.')}));
+  return h('div',{class:'hunt-progress'},summary,chart);
+}
+function rareGallery(list){
+  const entries=list.filter(a=>pOk(a.platform)&&a.rarity<=10&&a.rarity!=null);
+  const area=h('div',{class:'rare-gallery'});
+  if(!entries.length){area.hidden=true;return area;}
+  const grid=h('div',{class:'rare-grid'});
+  const title=h('h3',{text:tx('Rare achievements')});
+  const toggle=toolBtn(tx('Ultra rare · 1%'),()=>{ultra=!ultra;draw();});
+  let ultra=false;
+  function draw(){
+    toggle.setAttribute('aria-pressed',String(ultra));
+    const items=entries.filter(a=>!ultra||a.rarity<=1);
+    grid.replaceChildren();
+    for(const a of items){
+      const game=D.games.find(g=>g.platform===a.platform&&g.id===a.game_id);
+      if(!game)continue;
+      grid.append(h('button',{onclick:()=>openObjective(game,a)},cover(game,game.name),
+        h('span',{},h('strong',{text:a.rarity.toLocaleString(LOC,{maximumFractionDigits:2})+'%'}),
+          h('b',{text:a.name}),h('small',{text:game.name+' · '+PL[a.platform]}))));
+    }
+    if(!grid.childElementCount)grid.textContent=tx('None.');
+  }
+  draw();
+  area.append(h('div',{class:'hunt-head'},title,toggle),grid);
+  return area;
+}
 function goalKey(a){return JSON.stringify([a.platform,a.game_id,a.ach_id]);}
 function goalCard(a,g){
   const full={...a,platform:g.platform,game_id:g.id,game:g.name},card=achCard(full,false);
   const key=goalKey(full),has=x=>goalKey(x)===key;
-  const button=h('button',{class:'btn pin',onclick:()=>{
+  const button=h('button',{class:'btn pin','data-goal':key,onclick:()=>{
     if(books.goals.some(has))books.goals=books.goals.filter(x=>!has(x));
     else books.goals.push({platform:g.platform,game_id:g.id,ach_id:a.ach_id,name:a.name||tx('Achievement'),game:g.name,
-      unlocked_at:a.unlocked_at,rarity:a.rarity,tier:a.tier});
+      unlocked:Number(!!a.unlocked),unlocked_at:a.unlocked_at,rarity:a.rarity,tier:a.tier});
     savePrefs();renderCabinet();label();
   }});
   function label(){
@@ -4727,7 +4912,7 @@ function renderCabinet(){
   const box=$('#cabinet'),games=mergedGames().filter(e=>e.tot).sort((a,b)=>b.unl/b.tot-a.unl/a.tot);
   const panel=(title,cards,empty)=>h('section',{class:'card panel'},h('h3',{text:title}),
     cards.length?h('div',{class:'cab-row'},...cards):h('div',{class:'muted',text:empty}));
-  const unlocked=[...D.recent,...(D.summary.rarest||[])];
+
   function awards(list,limit=6){
     return list.filter(a=>pOk(a.platform)).slice(0,limit).flatMap(a=>{
       const g=D.games.find(x=>x.platform===a.platform&&x.id===a.game_id);
@@ -4737,15 +4922,15 @@ function renderCabinet(){
       return [card];
     });
   }
+  const rarest=D.summary.rarest||[],gallery=rareGallery(rarest);
   const archive=unlockHistory(null,null);
   archive.id='archive';
   const near=games.filter(SHOW.nearly);
   const friends=D.friends.filter(f=>pOk(f.platform)).slice(0,6);
   box.replaceChildren(h('h2',{text:tx('Trophy cabinet')+' · '+tn(games.filter(SHOW.done).length,'{n} game completed','{n} games completed')}),
-    quest(),panel(tx('Pinned'),awards(books.goals.map(a=>unlocked.find(x=>goalKey(x)===goalKey(a))||a),books.goals.length),tx('Pin achievements in a game to track them here.')),
+    quest(),pinnedHunts(),gallery.hidden?panel(tx('Rarest you have'),awards(rarest),tx('None.')):gallery,
     panel(tx('Nearly 100%'),near.slice(0,6).map((e,i)=>h('button',{class:'pick-game',onclick:homeGame(e,near,i)},
       cover(e.primary,e.name),h('span',{class:'home-copy'},h('b',{text:e.name}),h('small',{text:tn(e.tot-e.unl,'{n} achievement left','{n} achievements left')})),symbol('next'))),tx('None.')),
-    panel(tx('Rarest you have'),awards(D.summary.rarest||[]),tx('None.')),
     panel(tx('Recently unlocked'),awards(D.recent),tx('None.')),archive,
     friends.length?h('section',{class:'card panel'},h('h3',{text:tx('Compare with friends')}),
       h('div',{class:'tools-line'},...friends.map(f=>h('button',{class:'btn',onclick:()=>openFriend(f)},avatar(f),f.name)))):null);
@@ -5471,7 +5656,7 @@ function editShowcase(){
     h('div',{class:'tools-line'},save,toolBtn(tx('Cancel'),()=>sheet.close())),preview);
 }
 $('#edit-showcase').onclick=editShowcase;
-const regions={week:N('Last 7 days'),'continue-row':N('Recently played'),showcase:N('Personal showcase'),'home-strip':N('Friends and unlocks'),milestones:N('Milestones'),picks:N('What should I play?'),discover:N('Rediscover')};
+const regions={week:N('Last 7 days'),'hunt-track':N('Next objective'),'continue-row':N('Recently played'),showcase:N('Personal showcase'),'home-strip':N('Friends and unlocks'),milestones:N('Milestones'),picks:N('What should I play?'),discover:N('Rediscover')};
 function homeOrder(){
   const home=$('#home');
   for(const key of books.order){

@@ -52,7 +52,8 @@ If the daily record wins, show why the total differs from the session duration. 
 
 ### 0.22 · Achievement hunting
 
-- [ ] Pin objectives, hide spoilers, track completion over time and expand the rare achievement showcase. Design a compact tracker and hunting plan.
+- [x] Pin objectives by platform copy, prioritize a hunting plan and jump to the objective from Home. Hide locked names, descriptions and icons in game details and exclude locked results from search.
+- [x] Show completion over time and an artwork gallery of rare unlocks with a 1% filter. Count undated achievements in the ring only. Refresh older pins from the full achievement list when opening a game.
 
 ### 0.23 · Home Assistant
 
