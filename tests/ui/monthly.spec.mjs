@@ -59,7 +59,9 @@ test("a sparse month on a phone shows a fallback cover and respects platform and
   await expect(page.locator(active)).toContainText("5m");
   await expect(page.locator(active)).not.toContainText("Previous period");
   await expect(page.locator(".wr-month .wr-slide")).toHaveCount(3);
-  await page.click(".wr-month .wr-next");
+  const frame = page.locator(".wr-month .wr-slides");
+  await frame.dispatchEvent("touchstart", { touches: [{ identifier: 1, clientX: 210, clientY: 220 }] });
+  await frame.dispatchEvent("touchend", { changedTouches: [{ identifier: 1, clientX: 50, clientY: 210 }] });
   await expect(page.locator(active)).toContainText("Unknown game");
   await expect(page.locator(active + " .wr-visual")).toHaveCSS("animation-name", "none");
   await page.click(".wr-month .wr-next");

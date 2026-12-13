@@ -8,6 +8,7 @@ All notable changes to GameLedger are listed here. The format follows
 
 ### Added
 
+- Customize a private **Personal showcase** on Home. Feature a game, an earned achievement and a personal record, or leave any of the three empty.
 - Open **Monthly Wrapped** from Monthly story for a slideshow of tracked and imported time, your top games and busiest day. Return to the same month to manage goals.
 
 ## [0.19.0] - 2026-12-13

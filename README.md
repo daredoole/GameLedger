@@ -32,6 +32,7 @@ hours per day and week, what you're playing now, achievements, friends and lifet
 ## What you get
 
 - **Five views in Games.** Switch between Home, Library, Insights, Achievements and Friends. Choose a platform in the header to filter them together. In Settings, turn on **Show all sections on one page** for the original scrolling layout.
+- **Personal showcase.** At the bottom of Home, choose a platform copy, an earned achievement from recent, rare or pinned unlocks, and a personal record. Preview your choices, then save. Choose **None** to remove any item. Your selection belongs to your account and the selected player. **Customize Home** moves or hides it.
 - **Your week.** See the last seven days of tracked play, compare them with the previous seven and select a bar to explore that day. **Customize Home** rearranges or hides sections. **TV mode** enlarges controls and enables arrow keys and standard gamepads. Use the D-pad to move, A to choose and B or Escape to go back.
 - **Recently played.** Save a **Next time** reminder on the game page for the copy you last played. Clear the field and save to remove it. Your latest journal entry stays inside game details. Use the play button for supported Steam and GOG copies. **A year ago today** opens a game with recorded play on that date.
 - **What should I play?** Pick a time budget, mood or genre. With at least three sessions in the last 90 days, select Morning, Afternoon, Evening or Night to see games you started then. The time budget uses the median of matching sessions. Select the same period again to use the full loaded history. Games without session history are opt-in. Suggestions run locally in the Games page.
@@ -71,6 +72,8 @@ hours per day and week, what you're playing now, achievements, friends and lifet
 <img src="docs/images/month.webp" width="30%" alt="Monthly play, busiest day and progress on two personal goals">
 </p>
 </details>
+
+![Personal showcase with a featured game, achievement and longest streak](docs/images/showcase.webp)
 
 ![Evening recommendations with their session counts and typical durations](docs/images/picks.webp)
 

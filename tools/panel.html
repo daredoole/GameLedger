@@ -1670,6 +1670,32 @@ button.sync{background:none;border:0;padding:6px 0;cursor:pointer}
 .wr-days .peak{background:#171332;color:#ffdf54;scale:1.18;box-shadow:0 0 0 3px #fff9ef;rotate:12deg}
 .wr-days .peak:before{display:none}
 @container (width < 660px){.wr-month .wr-slide:is([data-scene=intro],[data-scene=peak]) .wr-big{font-size:12cqw}}
+.exhibits{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px}
+.exhibit{position:relative;display:flex;align-items:center;gap:16px;text-align:left;isolation:isolate;overflow:hidden;
+  padding:18px;border:1px solid var(--ring);color:var(--text);background:var(--surface-2);border-radius:16px;min-width:0;
+  font:inherit;line-height:1.35;min-height:132px;--prism:var(--link)}
+.exhibit:after{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 0 0,color-mix(in srgb,var(--prism) 16%,transparent),transparent 90%)}
+.exhibit.prize{--prism:var(--gold)}
+.exhibit.record{--prism:var(--text-2)}
+.exhibit.record:after{background:repeating-radial-gradient(ellipse at 110% 130%,transparent 0 15px,var(--ring) 16px 17px);opacity:.55}
+.exhibit .cover{flex:none;width:62px;aspect-ratio:2/3;border-radius:8px;box-shadow:0 6px 12px #0003;rotate:-5deg}
+.exhibit.prize .cover{rotate:4deg}
+.exhibit>span{min-width:0;display:grid;gap:5px;overflow-wrap:anywhere}
+.exhibit small{display:flex;align-items:center;gap:7px;font-weight:650;color:var(--prism);font-size:13px}
+.exhibit small .symbol{width:17px;height:17px;flex:none}
+.exhibit b{font-size:clamp(18px,1.55vw,24px);letter-spacing:-.03em;line-height:1.15}
+.exhibit.record b{font-size:30px}
+.exhibit span span{color:var(--text-2);font-size:13px}
+button.exhibit{cursor:pointer}
+button.exhibit:is(:hover,:focus-visible){border-color:var(--prism)}
+.exhibit-fields{display:grid;gap:14px;margin:18px 0}
+.exhibit-fields label{display:grid;gap:6px;font-size:14px;min-width:0}
+.exhibit-fields select{width:100%;min-width:0;min-height:44px;text-overflow:ellipsis}
+#studio:has(.exhibit-fields) .tools-line button{min-height:44px}
+@media(prefers-reduced-motion:no-preference){
+  button.exhibit .cover{transition:rotate .18s ease-out}
+  button.exhibit:is(:hover,:focus-visible) .cover{rotate:0deg}
+}
 </style>
 </head>
 <body>
@@ -1710,6 +1736,7 @@ button.sync{background:none;border:0;padding:6px 0;cursor:pointer}
   <section class="card hero" id="hero" tabindex="-1"><div class="hero-main"><span class="eyebrow">Loading</span></div></section>
   <div id="home" hidden>
     <section class="card" id="week"></section>
+    <section id="showcase" hidden></section>
     <div id="discover"></div>
     <section id="continue-row">
       <div class="home-head"><h2>Recently played</h2>
@@ -1741,6 +1768,7 @@ button.sync{background:none;border:0;padding:6px 0;cursor:pointer}
   </div>
 
   <div id="home-options"><button id="edit-home" class="btn">Customize Home</button>
+    <button id="edit-showcase" class="btn">Personal showcase</button>
     <button id="television" type="button" class="btn" aria-pressed="false">TV mode</button></div>
   <div class="filters" id="activity" tabindex="-1" role="toolbar" aria-label="Filters">
     <h2>Insights</h2>
@@ -2404,11 +2432,11 @@ function renderKpis(){
 
 /* Personal records and milestones: across every platform, so shown with All only. */
 const RECORDS={longest_session:N('Longest session'),best_day:N('Most play in a day'),longest_streak:N('Longest streak'),best_unlock_day:N('Most unlocks in a day')};
+const recordValue=x=>x.unit==='min'?fmtDur(x.value):x.unit==='days'?tn(x.value,'{n} day','{n} days'):fmtInt(x.value);
 function recordsCard(){
   const r=D.summary.records;if(state.platform!=='all'||!r)return [];
-  const val=x=>x.unit==='min'?fmtDur(x.value):x.unit==='days'?tn(x.value,'{n} day','{n} days'):fmtInt(x.value);
   const items=Object.entries(RECORDS).filter(([k])=>r.records[k]).map(([k,label])=>{const x=r.records[k];
-    return h('div',{class:'rec'},h('div',{class:'label',text:tx(label)}),h('div',{class:'rv',text:val(x)}),
+    return h('div',{class:'rec'},h('div',{class:'label',text:tx(label)}),h('div',{class:'rv',text:recordValue(x)}),
       h('div',{class:'sub',text:[x.game,x.day?fmtDay(x.day,{month:'short',day:'numeric',year:'numeric'}):''].filter(Boolean).join(' · ')}));});
   const m=r.milestones||{};
   const chips=[m.total_hours?tx('{n}+ hours played',{n:fmtInt(m.total_hours)}):'',m.achievements?tx('{n}+ achievements',{n:fmtInt(m.achievements)}):'',
@@ -3449,7 +3477,7 @@ function renderHome(){
   if(home.hidden)return;
   $('#milestones').replaceChildren(...recordsCard().flatMap(card=>[...card.querySelectorAll('.chips')]));
   const games=all.filter(e=>!['dropped','wishlist'].includes(e.status));
-  renderWeek(games);
+  renderWeek(games);renderShowcase();
   const recent=games.filter(e=>e.last&&!['beaten','completed'].includes(e.status))
     .sort((a,b)=>b.last-a.last).slice(0,12);
   const rail=$('#continue');
@@ -4503,7 +4531,7 @@ function restorePrefs(remote,imported){
   prefKey=key;selected.clear();editing=false;newName.value='';action.value='star';$('#bulk-output').textContent='';
   lastPrefs=null;
   const keys=Object.keys(regions),valid=list=>Array.isArray(list)?list.filter(k=>keys.includes(k)):[];
-  books={target:[5,10,25,50,100].includes(saved?.target)?saved.target:10,level:saved?.level===true,
+  books={showcase:showcasePrefs(saved?.showcase),target:[5,10,25,50,100].includes(saved?.target)?saved.target:10,level:saved?.level===true,
     plans:Array.isArray(saved?.plans)?saved.plans.filter(x=>typeof x?.text==='string'&&/^\d{4}-\d\d-\d\d$/.test(x.day)):[],
     records:recordsByGame(saved),order:[...new Set([...valid(saved?.order),...keys])],hidden:valid(saved?.hidden),compact:saved?.compact===true,searches:Array.isArray(saved?.searches)?saved.searches.filter(r=>typeof r?.name==='string'&&r.filters):[],
     lists:new Map([['star',[]],['pin',[]]]),goals:[],current:''};
@@ -5066,7 +5094,71 @@ function board(){
 $('#board').onclick=board;
 $('#edit-home').onclick=editHome;
 
-const regions={week:N('Last 7 days'),'continue-row':N('Recently played'),'home-strip':N('Friends and unlocks'),milestones:N('Milestones'),picks:N('What should I play?'),discover:N('Rediscover')};
+// A showcase is a private preference. Keep an earned title even after it leaves Recent.
+function showcasePrefs(value){
+  const a=value?.award;
+  const award=a&&typeof a.name==='string'&&typeof a.game_id==='string'&&PLATS.includes(a.platform)&&
+    typeof a.ach_id==='string'&&Number.isFinite(a.unlocked_at)&&a.unlocked_at>0?
+    {name:a.name,platform:a.platform,game_id:a.game_id,ach_id:a.ach_id,unlocked_at:a.unlocked_at}:null;
+  return {game:typeof value?.game==='string'?value.game:'',award,record:Object.hasOwn(RECORDS,value?.record)?value.record:''};
+}
+function showcaseCards(choice,preview){
+  const items=[];
+  const game=D.games.find(g=>gamePath(g)===choice.game);
+  const a=choice.award,award=a&&D.games.find(g=>g.platform===a.platform&&g.id===a.game_id);
+  function tile(kind,label,title,detail,g,icon){
+    const button=!preview&&g;
+    const el=h(button?'button':'div',{class:'exhibit '+kind},
+      h('span',{},h('small',{},symbol(icon),label),h('b',{text:title}),h('span',{text:detail})));
+    if(button)el.onclick=()=>openGame([g]);
+    if(g)el.prepend(cover(g,g.name));
+    items.push(el);
+  }
+  if(game&&(preview||pOk(game.platform)))tile('favorite',tx('Featured game'),game.name,PL[game.platform]+' · '+fmtDur(game.minutes),game,'star');
+  if(award&&(preview||pOk(a.platform)))tile('prize',tx('Achievement'),a.name,award.name+' · '+shortDate(a.unlocked_at),award,'trophy');
+  const record=D.summary.records?.records[choice.record];
+  if(record&&(preview||state.platform==='all'))tile('record',tx(RECORDS[choice.record]),recordValue(record),
+    [record.game,record.day&&shortDate(parseDay(record.day)/1000)].filter(Boolean).join(' · '),null,'trend');
+  return items;
+}
+function renderShowcase(){
+  const box=$('#showcase'),cards=showcaseCards(books.showcase,false);
+  box.hidden=!cards.length;
+  box.replaceChildren(h('div',{class:'home-head'},h('h2',{text:tx('Personal showcase')}),toolBtn(tx('Edit showcase'),editShowcase)),
+    h('div',{class:'exhibits'},...cards));
+}
+function editShowcase(){
+  const draft={...books.showcase};
+  const preview=h('div',{class:'exhibits','aria-live':'polite'});
+  const games=D.games.slice().sort((a,b)=>a.name.localeCompare(b.name));
+  const awards=new Map();
+  for(const item of [draft.award,...D.recent,...(D.summary.rarest||[]),...books.goals]){
+    if(!item?.unlocked_at)continue;
+    const game=D.games.find(g=>g.platform===item.platform&&g.id===item.game_id);
+    if(game)awards.set(goalKey(item),{...item,game:game.name,name:item.name||tx('Achievement')});
+  }
+  const save=toolBtn(tx('Save'),()=>{
+    books.showcase=showcasePrefs(draft);
+    savePrefs();renderShowcase();sheet.close();
+  });
+  const draw=()=>preview.replaceChildren(...showcaseCards(draft,true));
+  function menu(label,options,value,change){
+    const select=h('select',{class:'btn',onchange:()=>{change(select.value);draw();}},
+      h('option',{value:'',text:tx('None')}),options.map(([key,text])=>h('option',{value:key,text,selected:key===value})));
+    return h('label',{},label,select);
+  }
+  const fields=h('div',{class:'exhibit-fields'},
+    menu(tx('Featured game'),games.map(g=>[gamePath(g),g.name+' · '+PL[g.platform]]),draft.game,v=>{draft.game=v;}),
+    menu(tx('Achievement'),[...awards].map(([key,a])=>[key,a.name+' · '+a.game+' · '+PL[a.platform]]),
+      draft.award&&goalKey(draft.award),v=>{draft.award=awards.get(v);}),
+    menu(tx('Personal record'),Object.keys(RECORDS).filter(k=>D.summary.records?.records[k]).map(k=>[k,tx(RECORDS[k])]),
+      draft.record,v=>{draft.record=v;}));
+  draw();
+  showSheet(tx('Personal showcase'),h('p',{class:'muted',text:tx('Choose what appears on your Home page. Pick None to remove an item. Records appear on All platforms.')}),fields,
+    h('div',{class:'tools-line'},save,toolBtn(tx('Cancel'),()=>sheet.close())),preview);
+}
+$('#edit-showcase').onclick=editShowcase;
+const regions={week:N('Last 7 days'),'continue-row':N('Recently played'),showcase:N('Personal showcase'),'home-strip':N('Friends and unlocks'),milestones:N('Milestones'),picks:N('What should I play?'),discover:N('Rediscover')};
 function homeOrder(){
   const home=$('#home');
   for(const key of books.order){
