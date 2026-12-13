@@ -2,6 +2,41 @@
 
 The features originally planned for 0.16 through 0.21 are bundled in 0.16.0. The headings below preserve the original planning milestones. Unchecked items still need verification.
 
+## Active roadmap after 0.18.0
+
+The headings below describe release candidates. Check off individual changes as they pass verification.
+
+### 0.19 · Explore Insights
+
+- [ ] Open the games behind a day, week, month or selection of bars. Keep platform, date and estimate filters consistent. Show sessions separately from estimates.
+- [ ] Link calendar dates to the same breakdown. Support mouse, touch, keyboard, fullscreen and existing zoom controls.
+- [ ] Connect cursors across related charts and support adjustable chart sizes. Check resize and motion preferences.
+- [ ] Review artwork, typography, controls, loading and empty states across all five views. Include Firefox widths 320, 390, 768, 1440, 1920 and 2560 in release review.
+
+### 0.20 · Personalize Home
+
+- [ ] Surface the last session, personal objective and latest journal entry on recently played titles and game pages.
+- [ ] Add a playable anniversary from dated history. Omit it when there is no evidence.
+- [ ] Add a play-style summary, monthly Wrapped stories, a personal showcase and evening recommendations informed by session habits.
+
+### 0.21 · Sessions
+
+- [ ] Add session detail pages with dated highlights, notes and attachments. Compare games, platforms and date ranges.
+- [ ] Flag overlaps and possible idle time. Preserve originals and support undo before allowing corrections. Explain undated, imported, tracked and estimated time.
+
+### 0.22 · Achievement hunting
+
+- [ ] Pin objectives, hide spoilers, track completion over time and expand the rare achievement showcase. Design a compact tracker and hunting plan.
+
+### 0.23 · Home Assistant
+
+- [ ] Prototype artwork lighting, audio and display presets, a wall display, session recaps and energy reports. Use simulated devices first. Keep actions opt-in.
+
+### Before 1.0
+
+- [ ] Check Windows Playnite and GameActivity, PlayStation and GOG on real accounts. Verify Nintendo reports and Steam Replay fields before using them. Follow up on HACS listing and real controller and meter tests.
+- [ ] Keep full coverage, keyboard checks, responsive screenshots, translations, release package checks and live demo verification.
+
 ## Design direction
 
 The current game's landscape stays the visual anchor. Use its colours for a soft edge light. Keep the platform palette and text contrast independent of cover art. Midnight #08090d, graphite #14161c, elevated #1b1e26, white #f4f5fa, muted #b6bbcb and link blue #84b9f3 are the starting dark theme. Honor the existing theme controls. Use the system sans family with tight, bold titles and tabular numerals for comparable times.
