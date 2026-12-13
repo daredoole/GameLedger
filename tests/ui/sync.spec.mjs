@@ -5,7 +5,10 @@ const local = JSON.stringify(["glLibrary", user.id, null]);
 const goal = { day: "2026-12-09", text: "Find <five> keys" };
 const account = {
   version: 23, plans: [goal], q: "Starfall", lists: [],
-  records: { "/game/steam/900001": { entries: [{ day: "2026-12-08", text: "Reached the lighthouse" }] } },
+  records: {
+    "/game/steam/900001": { objective: "Explore the cave", entries: [{ day: "2026-12-08", text: "Reached the lighthouse" }] },
+    "/game/steam/900002": { review: "Worth playing again" },
+  },
 };
 const library = page => page.click("[aria-controls=collection]");
 const review = page => page.click("#review-settings");
@@ -26,6 +29,7 @@ test("a stale search never replaces another device's journal or goals", async ({
   await copies.last().locator("summary").click();
   await expect(copies.last()).toContainText(goal.text);
   await expect(copies.last()).toContainText("Reached the lighthouse");
+  await expect(copies.last()).toContainText("Explore the cave");
   const file = page.waitForEvent("download");
   await copies.first().getByText("Download settings").click();
   expect((await file).suggestedFilename()).toBe("gameledger-settings.json");

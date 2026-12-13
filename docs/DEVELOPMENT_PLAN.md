@@ -2,6 +2,43 @@
 
 The features originally planned for 0.16 through 0.21 are bundled in 0.16.0. The headings below preserve the original planning milestones. Unchecked items still need verification.
 
+## Active roadmap after 0.18.0
+
+The headings below describe release candidates. Check off individual changes as they pass verification.
+
+### 0.19 · Explore Insights
+
+- [x] Open the games behind a day, week, month or selection of bars. Keep platform, date and estimate filters consistent. Show sessions separately from estimates.
+- [x] Link calendar dates to the same breakdown. Support mouse, touch, keyboard, fullscreen and existing zoom controls.
+- [x] Connect cursors across related charts and support adjustable chart sizes. Check resize and motion preferences.
+- [x] Review artwork, typography, controls, loading and empty states across all five views. Include Firefox widths 320, 390, 768, 1440, 1920 and 2560 in release review.
+
+### 0.20 · Personalize Home
+
+- [x] Show the last session and a reminder on Recently played. Keep journal text inside game details, where the latest entry appears beside the reminder.
+- [x] Add a playable anniversary from dated history. Omit it when there is no evidence.
+- [x] Show the median session length and the distribution of start times over 90 days. Filter recommendations by morning, afternoon, evening or night, time available, genre and mood. Show the sample size per game.
+- [ ] Turn the existing Monthly story into a short Wrapped sequence. Use the selected month and its previous month, explain estimates and keep the current goal editor and recap accessible. Include sparse months, touch, keyboard and reduced motion in testing.
+- [ ] Let the viewer choose games, achievements and milestones to feature in a personal showcase. Keep it private by default.
+
+### 0.21 · Sessions
+
+- [ ] Add session detail pages with dated highlights, notes and attachments. Compare games, platforms and date ranges.
+- [ ] Flag overlaps and possible idle time. Preserve originals and support undo before allowing corrections. Explain undated, imported, tracked and estimated time.
+
+### 0.22 · Achievement hunting
+
+- [ ] Pin objectives, hide spoilers, track completion over time and expand the rare achievement showcase. Design a compact tracker and hunting plan.
+
+### 0.23 · Home Assistant
+
+- [ ] Prototype artwork lighting, audio and display presets, a wall display, session recaps and energy reports. Use simulated devices first. Keep actions opt-in.
+
+### Before 1.0
+
+- [ ] Check Windows Playnite and GameActivity, PlayStation and GOG on real accounts. Verify Nintendo reports and Steam Replay fields before using them. Follow up on HACS listing and real controller and meter tests.
+- [ ] Keep full coverage, keyboard checks, responsive screenshots, translations, release package checks and live demo verification.
+
 ## Design direction
 
 The current game's landscape stays the visual anchor. Use its colours for a soft edge light. Keep the platform palette and text contrast independent of cover art. Midnight #08090d, graphite #14161c, elevated #1b1e26, white #f4f5fa, muted #b6bbcb and link blue #84b9f3 are the starting dark theme. Honor the existing theme controls. Use the system sans family with tight, bold titles and tabular numerals for comparable times.
@@ -80,6 +117,13 @@ Two of the browser regression tests cover recovering from failed settings reads 
 - [x] [Publish 0.17.0](https://github.com/daredoole/GameLedger/releases/tag/v0.17.0) and [deploy the demo](https://github.com/daredoole/GameLedger/actions/runs/49030956134).
 - [x] Use the open space beside the Insights date controls for a running total and previous-period comparison. Keep the daily breakdown below. Support single-day and empty selections, keyboard navigation and phone layouts.
 - [x] Protect journals, goals and library settings when another device edits the same account. Check versions at save time, retain unsent edits and let the viewer resolve conflicts.
+
+## Local verification after 0.18.0
+
+- Firefox demo review covered Home, Library, Insights, Achievements and Friends at 320, 390, 768, 1440, 1920 and 2560 pixels. All 30 layouts fit the viewport horizontally. Review the same widths before release when changes affect navigation or the shared layout.
+- Select bars by mouse, keyboard or touch. Drag at the default scale to combine bars. Zoom to pan. A calendar selection and each play-time selection keep their dates through resizing. Applying dates changes the report.
+- A reminder belongs to a specific game and platform. The journal excerpt stays on the game page. Home only displays reminders entered for the copy last played.
+- Time-of-day controls appear after three recorded sessions in the last 90 calendar days. The local start time determines the group. A group with only one sample shows its count. The unfiltered time budget still uses all loaded sessions.
 
 ## Verification and limitations
 

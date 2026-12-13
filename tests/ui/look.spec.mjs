@@ -50,7 +50,7 @@ test("themes, accent and card opacity preview live and are saved for the user", 
 
   await dialog(page).getByLabel("Opacity").fill("60");
   expect(await rootVar(page, "--glass")).toBe("0.6");
-  await expect(dialog(page).locator("output").last()).toHaveText("60%");
+  await expect(dialog(page).locator("label").filter({ hasText: "Opacity" }).locator("output")).toHaveText("60%");
 
   await button(page, "Save").click();
   await expect(dialog(page)).toBeHidden();
@@ -195,7 +195,7 @@ test("reset returns to the default look", async ({ page }) => {
   await button(page, "Save").click();
   expect(await userData(page)).toEqual({
     v: 1, theme: "midnight", accent: null, bg: "ambient", game: null, img: null, video: null, url: "", blur: 70, show: 55, glass: 100, css: "",
-    order: SECTION_ORDER, off: [], density: "comfortable",
+    order: SECTION_ORDER, off: [], chartHeight: 240, density: "comfortable",
   });
   await expect(page.locator("#hero")).toBeVisible();
   await noErrors(page);

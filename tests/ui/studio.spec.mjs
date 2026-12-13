@@ -303,9 +303,13 @@ test("a year with no dated play and navigating away mid-request",async({page})=>
   await go(page,"activity");await page.click("#year-to-date");
   await expect(page.locator(".story")).toContainText("Days played");
   await page.keyboard.press("Escape");
-  await page.evaluate(()=>window.__GL__.delay={daily:500});
-  await page.click("#year-to-date");await page.keyboard.press("Escape");
-  await page.click("#story");await page.clock.runFor(600);
+  // Keep the response pending even when a loaded runner takes a second to switch dialogs.
+  await page.evaluate(()=>window.__GL__.delay={daily:10000});
+  await page.click("#year-to-date");
+  await expect(page.locator("#studio .story")).toHaveText("Loading");
+  await page.keyboard.press("Escape");
+  await page.click("#story");
+  await page.clock.fastForward(11000);
   await expect(page.locator(".story")).toContainText("Tracked");
   await noErrors(page);
 });

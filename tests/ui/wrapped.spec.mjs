@@ -150,7 +150,7 @@ test("less than last year, one-day streaks, a part of the style, and sharing", a
   await noErrors(page);
 });
 
-test("an empty year, a failed load, and answers that arrive too late", async ({ page }) => {
+test("an empty year and a failed load", async ({ page }) => {
   await open(page, {
     data: data((d) => (d.wrapped = { [YEAR]: { ...SPARSE, year: YEAR, minutes: 0 } })),
     fail: {},
@@ -166,16 +166,20 @@ test("an empty year, a failed load, and answers that arrive too late", async ({ 
   await expect(slides(page)).toContainText("Wrapped could not load.Try again in a moment.");
   await page.keyboard.press("Escape");
 
-  await open(page, { data: data((d) => (d.wrapped = { [YEAR]: REVIEW })), delay: { wrapped: 500 } });
+  await noErrors(page);
+});
+
+test("Wrapped drops late answers after closing or switching years", async ({ page }) => {
+  await open(page, { data: data((d) => (d.wrapped = { [YEAR]: REVIEW })), delay: { wrapped: 10000 } });
   await openIt(page);
   await expect(page.locator("#wrapped .wr-slides")).toHaveAttribute("aria-busy", "true");
   await expect(slides(page)).toHaveText(["Loading…"]);
   await page.getByRole("button", { name: "Close Wrapped" }).click();
-  await page.clock.runFor(600);
+  await page.clock.fastForward(11000);
   await openIt(page); // a second ask, then a third before it answers: only the last one lands
   await page.getByRole("button", { name: String(YEAR - 1) }).click();
   await page.getByRole("button", { name: String(YEAR) }).click();
-  await page.clock.runFor(600);
+  await page.clock.fastForward(11000);
   await expect(slides(page)).toHaveCount(7);
   await expect(page.locator("#wrapped .wr-slides")).not.toHaveAttribute("aria-busy", /.*/);
   await noErrors(page);
