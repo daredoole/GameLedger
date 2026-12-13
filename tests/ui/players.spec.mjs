@@ -144,3 +144,18 @@ test("a pending board move stays with the original player",async({page})=>{
   expect(await calls(page,"set_notes")).toMatchObject([{entry_id:ME,status_only:true}]);
   await noErrors(page);
 });
+
+test("switching players while a save is pending keeps conflicts with the original player", async ({ page }) => {
+  await open(page, { ...household(), user: { id: "viewer" }, delay: { save_preferences: 3000 } });
+  await page.evaluate(k => { window.userData[k] = { version: 8, q: "Starfall" }; }, "game_ledger_library_" + ME);
+  await page.fill("#q", "Velocity");
+  await button(page, "Alex").click();
+  await page.clock.runFor(3100);
+  await expect(button(page, "Alex")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#review-settings")).toBeHidden();
+  await expect(page.locator("#q")).toHaveValue("");
+  await button(page, "Player One").click();
+  await expect(page.locator("#review-settings")).toBeVisible();
+  await expect(page.locator("#q")).toHaveValue("Velocity");
+  await noErrors(page);
+});

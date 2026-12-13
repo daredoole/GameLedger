@@ -213,3 +213,26 @@ async def test_assist_answers_for_a_player(hass: HomeAssistant, deps, clients):
     assert await ask(hass, INTENT_NOW_PLAYING, name="alexandra") == "Alex is playing Beta on Steam."
     assert await ask(hass, INTENT_NOW_PLAYING, user_id="u-alex") == "You are playing Beta on Steam."
     assert await ask(hass, INTENT_NOW_PLAYING, name="Pal") == "Pal is playing Counter-Strike on Steam."
+
+
+async def test_preferences_compare_revisions_by_player(hass: HomeAssistant, deps, clients, hass_ws_client):
+    first, alex = await two_players(hass)
+    laptop, phone = await hass_ws_client(hass), await hass_ws_client(hass)
+
+    async def save(client, entry, expected, version):
+        await client.send_json_auto_id(
+            {
+                "type": "game_ledger/save_preferences",
+                "entry_id": entry.entry_id,
+                "expected": expected,
+                "value": {"version": version, "lists": [], "plans": [{"text": str(version)}]},
+            }
+        )
+        return await client.receive_json()
+
+    assert (await save(laptop, first, 0, 10))["success"]
+    assert (await save(phone, alex, 0, 20))["success"]
+    assert (await save(phone, first, 0, 30))["result"]["conflict"]["plans"] == [{"text": "10"}]
+    assert (await save(phone, first, 10, 10))["error"]["code"] == "invalid_version"
+    assert (await save(phone, first, 10, 31))["success"]
+    assert (await save(laptop, first, 10, 40))["result"]["conflict"]["version"] == 31

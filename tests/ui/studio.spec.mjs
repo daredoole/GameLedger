@@ -71,7 +71,7 @@ test("searches sync by player and can be restored explicitly",async({page})=>{
 });
 
 test("board supports dragging and selecting a status with retry on failure",async({page})=>{
-  await open(page,{views:true,user:{id:"test"},fail:{set_user_data:true,get_user_data:true},data:data(d=>{
+  await open(page,{views:true,user:{id:"test"},fail:{save_preferences:true,get_user_data:true},data:data(d=>{
     for(let i=0;i<30;i++)d.games.push({...d.games[0],name:"Extra "+i,id:"e"+i,status:null});
   })});
   await go(page,"collection");
@@ -372,12 +372,12 @@ test("a failed settings read never replaces another device's collections with de
   await page.click("#cloud-warning");
   await expect(page.locator("#shelves")).toHaveValue("@Favorites");
   await expect(page.locator("#library>button")).toHaveCount(1);
-  expect(await page.evaluate(()=>window.calls.filter(m=>m.type==="frontend/set_user_data"))).toHaveLength(0);
+  expect(await page.evaluate(()=>window.calls.filter(m=>m.type==="game_ledger/save_preferences"))).toHaveLength(0);
   await noErrors(page);
 });
 
 test("failed library writes retry from the local copy after reading the account",async({page})=>{
-  await open(page,{views:true,user:{id:"retry"},fail:{set_user_data:true}});
+  await open(page,{views:true,user:{id:"retry"},fail:{save_preferences:true}});
   await go(page,"collection");await page.fill("#q","Velocity");
   await expect(page.locator("#cloud-warning")).toBeVisible();
   await page.evaluate(()=>window.__GL__.fail={});

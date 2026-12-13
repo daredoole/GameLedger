@@ -9,6 +9,7 @@ import re
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components import websocket_api
+from homeassistant.components.frontend.storage import async_user_store
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
 from homeassistant.util import dt as dt_util
@@ -121,6 +122,7 @@ def async_register_commands(hass: HomeAssistant) -> None:
     """Register every command."""
     for command in (
         ws_summary,
+        ws_save_preferences,
         ws_games,
         ws_daily,
         ws_timeline,
@@ -146,6 +148,37 @@ def async_register_commands(hass: HomeAssistant) -> None:
         ws_import_history,
     ):
         websocket_api.async_register_command(hass, command)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/save_preferences",
+        **ENTRY,
+        vol.Required("expected"): vol.All(int, vol.Range(min=0, max=2**53 - 1)),
+        vol.Required("value"): vol.Schema(
+            {vol.Required("version"): vol.All(int, vol.Range(min=1, max=2**53 - 1)), vol.Required("lists"): list},
+            extra=vol.ALLOW_EXTRA,
+        ),
+    }
+)
+@websocket_api.async_response
+@_guard
+async def ws_save_preferences(hass: HomeAssistant, connection: Any, msg: dict[str, Any], data: GameLedgerData) -> None:
+    """Save only against the viewer's last confirmed revision for this player."""
+    store = await async_user_store(hass, connection.user.id)
+    key = f"game_ledger_library_{data.ledger.entry.entry_id}"
+    current = store.data.get(key)
+    version = current.get("version", 0) if isinstance(current, dict) else 0
+    if msg["expected"] != version:
+        connection.send_result(msg["id"], {"conflict": current})
+        return
+    if msg["value"]["version"] <= version:
+        connection.send_error(msg["id"], "invalid_version", "A new revision is required")
+        return
+    # UserStore assigns the new value before its first await. No other
+    # panel can pass the same revision check while the file is being saved.
+    await store.async_set_item(key, msg["value"])
+    connection.send_result(msg["id"], {})
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/summary", **ENTRY})
