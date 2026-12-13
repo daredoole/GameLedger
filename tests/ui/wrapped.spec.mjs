@@ -150,7 +150,7 @@ test("less than last year, one-day streaks, a part of the style, and sharing", a
   await noErrors(page);
 });
 
-test("an empty year, a failed load, and answers that arrive too late", async ({ page }) => {
+test("an empty year and a failed load", async ({ page }) => {
   await open(page, {
     data: data((d) => (d.wrapped = { [YEAR]: { ...SPARSE, year: YEAR, minutes: 0 } })),
     fail: {},
@@ -166,6 +166,10 @@ test("an empty year, a failed load, and answers that arrive too late", async ({ 
   await expect(slides(page)).toContainText("Wrapped could not load.Try again in a moment.");
   await page.keyboard.press("Escape");
 
+  await noErrors(page);
+});
+
+test("Wrapped drops late answers after closing or switching years", async ({ page }) => {
   await open(page, { data: data((d) => (d.wrapped = { [YEAR]: REVIEW })), delay: { wrapped: 500 } });
   await openIt(page);
   await expect(page.locator("#wrapped .wr-slides")).toHaveAttribute("aria-busy", "true");

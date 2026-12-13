@@ -45,7 +45,12 @@ test("select a day, drill into its games, then apply it from fullscreen", async 
   const panel = page.locator(daily);
   await panel.getByRole("button", { name: "Zoom in" }).click();
   await expect(bar.locator("b")).toHaveText("1h 10m");
-  await page.locator(bars).nth(-2).click();
+  const hit = page.locator(bars).nth(-2);
+  const rect = await hit.boundingBox();
+  await page.mouse.move(rect.x + rect.width / 2, rect.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(rect.x + rect.width / 2 + 2, rect.y + 10);
+  await page.mouse.up();
   await expect(bar.locator("b")).toHaveText("30m");
   await page.locator(bars).last().click();
   await panel.getByRole("button", { name: "Expand chart" }).click();
@@ -60,6 +65,7 @@ test("select a day, drill into its games, then apply it from fullscreen", async 
 test("calendar keyboard navigation and resize preserve a day without sessions", async ({ page }) => {
   await explore(page, 0);
   const cell = page.locator('#heat rect[tabindex="0"]');
+  await cell.press("Enter");
   await cell.press("ArrowLeft");
   await cell.press(" ");
   await page.setViewportSize({ width: 800, height: 860 });
