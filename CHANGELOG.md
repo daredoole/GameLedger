@@ -6,6 +6,8 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-13
+
 ### Added
 
 - Customize a private **Personal showcase** on Home. Feature a game, an earned achievement and a personal record, or leave any of the three empty.
