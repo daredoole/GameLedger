@@ -2,24 +2,27 @@
 
 The features originally planned for 0.16 through 0.21 are bundled in 0.16.0. The headings below preserve the original planning milestones. Unchecked items still need verification.
 
-## Active roadmap after 0.18.0
+## Active roadmap after 0.19.0
 
 The headings below describe release candidates. Check off individual changes as they pass verification.
 
-### 0.19 · Explore Insights
+### 0.19 · Explore Insights and personalize Home
+
+[Released 0.19.0](https://github.com/daredoole/GameLedger/releases/tag/v0.19.0) and [verified the public demo](https://github.com/daredoole/GameLedger/actions/runs/49171945314) on December 13, 2026.
 
 - [x] Open the games behind a day, week, month or selection of bars. Keep platform, date and estimate filters consistent. Show sessions separately from estimates.
 - [x] Link calendar dates to the same breakdown. Support mouse, touch, keyboard, fullscreen and existing zoom controls.
 - [x] Connect cursors across related charts and support adjustable chart sizes. Check resize and motion preferences.
 - [x] Review artwork, typography, controls, loading and empty states across all five views. Include Firefox widths 320, 390, 768, 1440, 1920 and 2560 in release review.
 
-### 0.20 · Personalize Home
-
 - [x] Show the last session and a reminder on Recently played. Keep journal text inside game details, where the latest entry appears beside the reminder.
 - [x] Add a playable anniversary from dated history. Omit it when there is no evidence.
 - [x] Show the median session length and the distribution of start times over 90 days. Filter recommendations by morning, afternoon, evening or night, time available, genre and mood. Show the sample size per game.
-- [ ] Turn the existing Monthly story into a short Wrapped sequence. Use the selected month and its previous month, explain estimates and keep the current goal editor and recap accessible. Include sparse months, touch, keyboard and reduced motion in testing.
-- [ ] Let the viewer choose games, achievements and milestones to feature in a personal showcase. Keep it private by default.
+
+### 0.20 · Monthly Wrapped and personal showcase
+
+- [x] Turn the existing Monthly story into a short Wrapped sequence. Use the selected month and its previous month, explain estimates and keep the current goal editor and recap accessible. Include sparse months, touch, keyboard and reduced motion in testing.
+- [x] Let the viewer choose a game, an earned achievement and a personal record to feature in a personal showcase. Keep it private by default.
 
 ### 0.21 · Sessions
 

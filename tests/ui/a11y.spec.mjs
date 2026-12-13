@@ -132,7 +132,7 @@ test("the dashboard cards pass axe", async ({ page }) => {
 test("phone library tools, monthly story and journal stay accessible",async({page})=>{
   await page.setViewportSize({width:375,height:667});
   await open(page,{views:true});
-  for(const [view,controls] of [["collection",["#board","#library-tools"]],["activity",["#story","#year-to-date"]],["hero",["#edit-home"]]]){
+  for(const [view,controls] of [["collection",["#board","#library-tools"]],["activity",["#story","#year-to-date"]],["hero",["#edit-home","#edit-showcase"]]]){
     await page.locator(".jumps [aria-controls="+view+"]").click();
     for(const selector of controls){
       await page.click(selector);

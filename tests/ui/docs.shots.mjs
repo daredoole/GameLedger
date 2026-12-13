@@ -75,6 +75,16 @@ test("Games, Library and game details on desktop and mobile", async ({ page }) =
   };
   await page.setViewportSize({ width: 1280, height: 1060 });
   await capture("overview", page);
+  await page.click("#edit-showcase");
+  const picks = page.locator(".exhibit-fields select");
+  await picks.nth(0).selectOption("/game/steam/900001");
+  await picks.nth(1).selectOption({ index: 3 });
+  await picks.nth(2).selectOption("longest_streak");
+  await page.click('#studio button:text-is("Save")');
+  await expect(page.locator("#showcase .exhibit")).toHaveCount(3);
+  await page.locator("#showcase").scrollIntoViewIfNeeded();
+  await page.locator("#showcase img").evaluateAll(images => Promise.all(images.map(img => img.decode())));
+  await capture("showcase", page.locator("#showcase"));
   await page.locator(".dayparts button").nth(2).click();
   await capture("picks", page.locator("#picks"));
   await page.locator(".dayparts button").nth(2).click();
@@ -112,6 +122,11 @@ test("Games, Library and game details on desktop and mobile", async ({ page }) =
   await page.locator(".month-nav").scrollIntoViewIfNeeded();
   await expect(page.locator(".month-progress")).toContainText("1 of 2");
   await capture("month", page);
+  await page.click(".month-watch");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await expect(page.locator(".wr-days .peak")).toBeVisible();
+  await capture("monthly-wrapped", page.locator("#wrapped"));
   expect(missing).toEqual([]);
   expect(errors).toEqual([]);
 });
