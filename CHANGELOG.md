@@ -6,6 +6,8 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-13
+
 ### Added
 
 - Filter **What should I play?** by morning, afternoon, evening or night. See session counts and typical lengths from the last 90 days.
