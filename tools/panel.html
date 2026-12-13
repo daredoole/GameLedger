@@ -1772,6 +1772,12 @@ button.exhibit:is(:hover,:focus-visible){border-color:var(--prism)}
 .trim small{width:100%;margin:0}
 .trim strong{font-variant-numeric:tabular-nums}
 .trim button{margin-left:10px}
+.restorable{padding:14px;border-radius:12px;margin-top:12px;background:var(--surface-2)}
+.restorable p{font-size:14px;color:var(--text-2);margin:6px 0 10px}
+.correction{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 0}
+.correction p{flex-basis:100%;color:var(--text);font-size:14px}
+.correction .btn{margin:0;min-height:44px}
+.correction .btn:last-child{color:var(--link);border-color:var(--link)}
 </style>
 </head>
 <body>
@@ -5004,9 +5010,48 @@ function sessionEditor(s){
   return h('section',{class:'session-editor'},h('h3',{text:tx('Session notes')}),text,preview,
     h('label',{},tx('Attach screenshot'),file),h('div',{class:'tools-line'},save,out));
 }
-// Preview only. The ledger supplies the midnight boundaries and the independent daily record.
+// Keep the editor mounted across a correction so unsaved notes and pictures survive.
+function sessionAction(s,slider){
+  const root=h('div',{class:'correction'}),out=h('p',{role:'status'});
+  const button=toolBtn(slider?tx('Apply correction'):tx('Undo correction'),()=>{
+    if(slider)slider.disabled=true;
+    const remove=slider?Number(slider.value):0;
+    const target=remove?s.end-remove*60:s.original_end;
+    const prompt=tx('Change this session from {before} to {after}?',{before:fmtDur((s.end-s.start)/60),after:fmtDur((target-s.start)/60)});
+    const cancel=toolBtn(tx('Cancel'),()=>{
+      if(slider)slider.disabled=false;
+      show();button.focus();
+    });
+    const save=toolBtn(tx('Confirm change'),async()=>{
+      save.disabled=cancel.disabled=true;
+      const editor=$('#session .session-editor');
+      let result;
+      try{
+        result=await ws('correct_session',{session_id:s.id,platform:s.platform,game_id:s.game_id,start:s.start,
+          end:s.end,revision:s.revision,remove});
+      }catch{
+        out.textContent=tx('Could not confirm the change. Reload session details to check the latest time.');
+        cancel.disabled=false;return;
+      }
+      if(root.isConnected){
+        $('#modal').close();sheet.close();
+        if($('#session').open)openSession({...s,...result},editor);
+      }
+      await load();
+    });
+    out.textContent=prompt;
+    root.replaceChildren(out,cancel,save);cancel.focus();
+  });
+  function show(){out.textContent='';root.replaceChildren(button);}
+  show();
+  return root;
+}
+
 function trimPreview(s){
   const duration=s.end-s.start;
+  const editable=D.summary.can_correct;
+  if(s.original_end)return h('div',{class:'restorable'},h('b',{text:tx('Corrected session')}),
+    h('p',{text:tx('Original length · {time}',{time:fmtDur((s.original_end-s.start)/60)})}),editable&&sessionAction(s,null));
   if(!s.id||s.open||duration<=60)return null;
   const title=tx('Preview a shorter session');
   const box=h('details',{class:'trim'},h('summary',{},title));
@@ -5034,13 +5079,16 @@ function trimPreview(s){
         }
       }
       slider.oninput=draw;draw();
-      content.replaceChildren(h('p',{text:tx('Preview only. No play time will change. Daily totals exclude estimates.')}),label,slider,rows);
+      const info=editable?tx('Check daily totals before applying. You can undo this change. Estimates are excluded.'):
+        tx('Preview only. No play time will change. Daily totals exclude estimates.');
+      content.replaceChildren(h('p',{text:info}),label,slider,rows);
+      if(editable)content.append(sessionAction(s,slider));
     }catch{content.replaceChildren(tx('Session unavailable.'),toolBtn(tx('Retry'),loadEvidence));}
   }
   box.ontoggle=()=>{if(box.open&&!content.hasChildNodes())loadEvidence();};
   return box;
 }
-async function openSession(s){
+async function openSession(s,editor=sessionEditor(s)){
   const dlg=$('#session'),g=D.games.find(g=>g.platform===s.platform&&g.id===s.game_id);
   const name=s.name||tx('Unknown game'),source=SOURCES[s.source];
   const meta=[PL[s.platform],s.device,source?tx('Imported from {source}',{source:tx(source)}):tx('Tracked')].filter(Boolean);
@@ -5048,9 +5096,10 @@ async function openSession(s){
     h('h3',{text:name}),h('strong',{text:fmtDur((s.end-s.start)/60)})));
   const highlights=h('div',{class:'session-awards',text:tx('Loading')});
   const times=h('div',{class:'session-times'},h('time',{text:sessionTime(s.start)}),symbol('arrow'),h('time',{text:sessionTime(s.end)}));
-  const body=h('div',{class:'studio-scroll',tabindex:0},head,times,sessionContext(s),highlights,trimPreview(s),sessionEditor(s));
+  const body=h('div',{class:'studio-scroll',tabindex:0},head,times,sessionContext(s),highlights,trimPreview(s),editor);
   dlg.replaceChildren(h('div',{class:'modal studio-body'},h('header',{},h('h2',{text:tx('Session details')}),toolBtn(tx('Close'),()=>dlg.close())),body));
   dlg.showModal();
+  if(s.original_end)body.focus();
   try{
     const det=await ws('game',{platform:s.platform,game_id:s.game_id});
     const awards=det.achievements.filter(a=>a.unlocked_at>=s.start&&a.unlocked_at<s.end).sort((a,b)=>a.unlocked_at-b.unlocked_at);

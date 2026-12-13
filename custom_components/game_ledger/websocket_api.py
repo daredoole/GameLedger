@@ -129,6 +129,7 @@ def async_register_commands(hass: HomeAssistant) -> None:
         ws_recent,
         ws_sessions,
         ws_session_preview,
+        ws_correct_session,
         ws_game,
         ws_details,
         ws_friends,
@@ -182,6 +183,12 @@ async def ws_save_preferences(hass: HomeAssistant, connection: Any, msg: dict[st
     connection.send_result(msg["id"], {})
 
 
+def _can_correct(hass: HomeAssistant, data: GameLedgerData, user: Any) -> bool:
+    """History edits require explicit ownership even when a player is unlinked."""
+    person = hass.states.get(data.ledger.entry.options.get(CONF_PERSON) or "")
+    return bool(user.is_admin or (person and person.attributes.get("user_id") == user.id))
+
+
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/summary", **ENTRY})
 @websocket_api.async_response
 @_guard
@@ -194,6 +201,7 @@ async def ws_summary(hass: HomeAssistant, connection: Any, msg: dict[str, Any], 
     summary["status"] = ledger.status
     summary["players"] = _players(hass)
     summary["player"] = data.ledger.entry.entry_id
+    summary["can_correct"] = _can_correct(hass, data, connection.user)
     connection.send_result(msg["id"], summary)
 
 
@@ -296,6 +304,44 @@ async def ws_recent(hass: HomeAssistant, connection: Any, msg: dict[str, Any], d
 async def ws_sessions(hass: HomeAssistant, connection: Any, msg: dict[str, Any], data: GameLedgerData) -> None:
     """Play sessions with start and end times."""
     connection.send_result(msg["id"], await hass.async_add_executor_job(data.store.sessions, msg["days"]))
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/correct_session",
+        **ENTRY,
+        vol.Required("revision"): vol.All(int, vol.Range(min=0, max=2**53 - 1)),
+        vol.Required("remove"): vol.All(int, vol.Range(min=0, max=2880)),
+        vol.Required("session_id"): vol.All(int, vol.Range(min=1, max=2**53 - 1)),
+        vol.Required("platform"): vol.In(SOURCES),
+        vol.Required("game_id"): str,
+        vol.Required("start"): vol.All(int, vol.Range(min=1, max=253402300799)),
+        vol.Required("end"): vol.All(int, vol.Range(min=1, max=253402300799)),
+    }
+)
+@websocket_api.async_response
+@_guard
+async def ws_correct_session(hass: HomeAssistant, connection: Any, msg: dict[str, Any], data: GameLedgerData) -> None:
+    """Only a linked player or administrator can change a completed session."""
+    if not _can_correct(hass, data, connection.user):
+        connection.send_error(msg["id"], "unauthorized", "Only the linked player or an admin can correct sessions")
+        return
+    result = await hass.async_add_executor_job(
+        data.store.correct_session,
+        msg["session_id"],
+        msg["platform"],
+        msg["game_id"],
+        msg["start"],
+        msg["end"],
+        msg["revision"],
+        msg["remove"],
+    )
+    if result is None:
+        connection.send_error(msg["id"], "conflict", "Session changed or correction is invalid")
+        return
+    await data.coordinator.async_request_refresh()
+    await async_update_statistics(hass, data.ledger.entry, data.store, full=True)
+    connection.send_result(msg["id"], result)
 
 
 @websocket_api.websocket_command(
@@ -676,6 +722,8 @@ def _rows(fields: dict[Any, Any]) -> Any:
 def _session(row: dict[str, Any]) -> dict[str, Any]:
     if not 0 < row["end"] - row["start"] <= 2 * 86400:
         raise vol.Invalid("a session ends after it starts, within two days")
+    if "original_end" in row and not row["end"] < row["original_end"] <= row["start"] + 2 * 86400:
+        raise vol.Invalid("invalid original session end")
     return row
 
 
@@ -711,6 +759,7 @@ def _session(row: dict[str, Any]) -> dict[str, Any]:
                             vol.Optional("name"): TEXT,
                             vol.Required("start"): vol.All(int, vol.Range(min=0, max=4_102_444_800)),
                             vol.Required("end"): vol.All(int, vol.Range(min=0, max=4_102_444_800)),
+                            vol.Optional("original_end"): vol.All(int, vol.Range(min=0, max=4_102_444_800)),
                             vol.Optional("source"): vol.Any(None, vol.All(str, vol.Length(max=32))),
                             vol.Optional("device"): vol.Any(None, vol.All(str, vol.Length(max=100))),
                         },

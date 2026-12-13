@@ -35,7 +35,7 @@ def compute(store: Store) -> dict[str, Any]:
             per_day[r["day"]] = per_day.get(r["day"], 0) + r["minutes"]
         records: dict[str, dict[str, Any]] = {}
         longest = store.one(
-            "SELECT platform, game_id, name, start, end FROM sessions WHERE open=0 AND end>start "
+            "SELECT platform, game_id, name, start, end FROM play_sessions WHERE open=0 AND end>start "
             "ORDER BY end-start DESC, start LIMIT 1"
         )
         if longest:
