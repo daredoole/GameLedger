@@ -1,0 +1,153 @@
+import { data, expect, noErrors, open, test } from "./fixtures.mjs";
+
+const user = { id: "reader" }, key = "game_ledger_library_default";
+const at = Date.parse("2026-12-09T01:00:00-05:00") / 1000;
+const session = {
+  name: "Starfall Tactics", game_id: "900001", platform: "steam", device: "Steam Deck",
+  start: at, end: at + 14400, source: "steam_log",
+};
+const detail = async page => {
+  await page.click("#hero .game-link");
+  await page.locator("#modal .sessions button").first().click();
+};
+const screen = {
+  name: "screen.png", mimeType: "image/png",
+  buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==", "base64"),
+};
+
+test("session highlights exclude the end boundary, explain flags and preserve private notes across devices", async ({ page }) => {
+  const fixture = data(d => {
+    d.sessions[371] = [
+      ...Array.from({ length: 5 }, (_, i) => ({ ...session, start: at - (i+1)*86400, end: at - (i+1)*86400 + 1800 })),
+      { ...session, platform: "xbox", game_id: "1A2B3C4D", name: "Velocity Circuit", start: at - 900, end: at + 1200 },
+      { ...session, name: null, game_id: "other", start: at + 5, end: at + 65 },
+      session, { ...session, start: session.end, end: session.end + 100 },
+    ];
+    const game = d.game["steam/900001"];
+    game.sessions = [session];
+    game.achievements = [60, 0, 14400, -1].map(n => ({
+      ach_id: String(n), name: n === 0 ? "" : "Win " + n, unlocked: 1, unlocked_at: at + n,
+    }));
+  });
+  await open(page, { views: true, user, data: fixture });
+  await detail(page);
+  await expect(page.locator(".session-alerts p")).toHaveCount(3);
+  await expect(page.locator(".session-alerts")).toContainText("usual 30m");
+  await expect(page.locator(".session-alerts")).toContainText("20m overlaps with Velocity Circuit");
+  await expect(page.locator(".session-game")).toContainText("4h 0m");
+  await expect(page.locator(".session-awards b")).toHaveText(["Achievement", "Win 60"]);
+  const editor = page.locator(".session-editor");
+  const file = editor.locator("input");
+  await file.setInputFiles({ ...screen, mimeType: "text/plain" });
+  await expect(editor.locator("output")).toContainText("PNG");
+  await file.setInputFiles(screen);
+  await editor.locator(".session-picture button").first().click();
+  await expect(page.locator("#shot img")).toHaveAttribute("src", /^data:image/);
+  await page.click("#shot .m-close");
+  const note = "Found <strong>north</strong> gate";
+  await editor.locator("textarea").fill(note);
+  await editor.getByText("Save", { exact: true }).click();
+  await expect(editor.locator("output")).toHaveText("Saved");
+  const userData = await page.evaluate(() => structuredClone(window.userData));
+  expect(Object.values(userData[key].sessionNotes)[0].text).toEqual(note);
+  await page.evaluate(() => localStorage.clear());
+  await open(page, { views: true, user, userData, data: fixture });
+  await detail(page);
+  await expect(editor.locator("textarea")).toHaveValue(note);
+  await editor.getByText("Remove").click();
+  await editor.locator("textarea").fill("");
+  await editor.getByText("Save", { exact: true }).click();
+  await expect(editor.locator("output")).toHaveText("Saved");
+  expect(await page.evaluate(k => window.userData[k].sessionNotes, key)).toEqual({});
+  await page.click("#session header button");
+  await expect(page.locator("#modal")).toBeVisible();
+  await noErrors(page);
+});
+
+test("timeline details still work when unlocks and account sync are unavailable", async ({ page }) => {
+  const fixture = data(d => { d.sessions[371] = [{ ...session, name: null, source: "live" }]; });
+  await open(page, { views: true, user, data: fixture, fail: { game: true, save_preferences: true } });
+  await page.click("[aria-controls=activity]");
+  await page.click("#timeline summary");
+  await page.locator("#events .event-row .btn").first().click();
+  await expect(page.locator(".session-awards")).toHaveText("Unlocks unavailable.");
+  await page.fill("#session textarea", "Try again later");
+  await page.click(".session-editor .tools-line button");
+  await expect(page.locator(".session-editor output")).toContainText("account sync");
+  await noErrors(page);
+});
+
+test("drilling into a session on a phone keeps the original breakdown and demo read-only", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await open(page, { views: true, user: { id: "demo" }, data: data(d => { d.sessions[371] = [session]; }) });
+  await page.click("[aria-controls=activity]");
+  await page.locator("#daily .bar-hit").last().press("Enter");
+  await page.click("[data-section=daily] .selection button");
+  await page.locator(".session-log button").first().click();
+  await expect(page.locator(".session-alerts")).toBeEmpty();
+  await page.fill("#session textarea", "Test");
+  await page.click(".session-editor .tools-line button");
+  await expect(page.locator(".session-editor output")).toHaveText("Preview only");
+  expect(await page.locator("#session .studio-scroll").evaluate(e => e.scrollWidth <= e.clientWidth)).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#studio")).toBeVisible();
+  await noErrors(page);
+});
+
+test("compare copies, platforms and dates independently without changing Insights", async ({ page }) => {
+  const fixture = data(d => {
+    const row = { platform: "steam", name: session.name, id: session.game_id, day: "2026-12-09", minutes: 15 };
+    d.daily[371] = d.daily[9200] = [{ ...row, day: "2026-11-01" }, row, { ...row, src: "imported" }, { ...row, est: true },
+      { ...row, kind: "month", est: true }, { ...row, id: "other", minutes: 5 }, { ...row, platform: "xbox" }];
+    d.sessions[371] = d.sessions[9200] = [session, { ...session, game_id: "other" }];
+    d.daily[9200].unshift({ ...row, day: "2003-12-09" });
+  });
+  await page.setViewportSize({ width: 320, height: 740 });
+  await open(page, { views: true, user, data: fixture });
+  await page.click("[aria-controls=activity]");
+  await page.click("#compare-play");
+  const a = page.locator(".compare-controls fieldset").first(), b = page.locator(".compare-controls fieldset").last();
+  const totals = page.locator(".compare-row").first().locator("b");
+  await expect(totals).toHaveText(["1h 20m", "15m"]);
+  await a.locator("select").nth(1).selectOption("/game/steam/900001");
+  await expect(totals).toHaveText(["1h 0m", "15m"]);
+  await expect(page.locator(".compare-row").nth(3).locator("b")).toHaveText(["1", "0"]);
+  await page.click(".compare-toggle input");
+  await expect(totals).toHaveText(["30m", "15m"]);
+  await a.locator("select").first().selectOption("xbox");
+  await expect(totals).toHaveText(["15m", "15m"]);
+  await b.locator("input").first().fill("2026-12-09");
+  await expect(page.locator(".compare-result")).toContainText("Choose an end date");
+  await b.locator("input").last().fill("");
+  await b.locator("input").last().fill("2026-12-09");
+  await expect(totals).toHaveText(["15m", "50m"]);
+  expect(await page.locator("#studio .studio-scroll").evaluate(e => e.scrollWidth <= e.clientWidth)).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#date-start")).toHaveValue("2026-11-10");
+  await page.click('#f-range [data-v="all"]');
+  await expect(page.locator("#date-start")).not.toHaveValue("2026-11-10");
+  await page.click("#compare-play");
+  await expect(a.locator("input").first()).toHaveValue("2003-12-09");
+  await expect(b.locator("input").first()).toHaveValue("2003-12-09");
+  await noErrors(page);
+});
+
+test("annual comparisons can retry older history and ignore a late response after switching tools", async ({ page }) => {
+  await open(page, { views: true, user });
+  await page.click("[aria-controls=activity]");
+  await page.click('#f-range [data-v="365"]');
+  await page.evaluate(() => { window.__GL__.fail.sessions = true; });
+  await page.click("#compare-play");
+  await expect(page.locator("#studio .studio-scroll button")).toHaveText("Retry");
+  await page.evaluate(() => { delete window.__GL__.fail.sessions; });
+  await page.click("#studio .studio-scroll button");
+  await expect(page.locator(".compare-controls fieldset").last().locator("input").first()).toHaveValue("2024-12-10");
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => { window.__GL__.delay.sessions = 6000; });
+  await page.click("#compare-play");
+  await page.keyboard.press("Escape");
+  await page.click("#story");
+  await page.clock.runFor(6100);
+  await expect(page.locator("#studio .month-nav")).toBeVisible();
+  await noErrors(page);
+});

@@ -4,6 +4,10 @@ const user = { id: "reader" }, key = "game_ledger_library_default";
 const local = JSON.stringify(["glLibrary", user.id, null]);
 const goal = { day: "2026-12-09", text: "Find <five> keys" };
 const account = {
+  sessionNotes: {
+    '["steam","900001",100]': { text: "Revisit the east gate", picture: "data:image/png;base64,AA==" },
+    '["steam","900001",200]': { text: "Other note", picture: "https://untrusted.invalid/image.png" },
+  },
   version: 23, plans: [goal], q: "Starfall", lists: [],
   records: {
     "/game/steam/900001": { objective: "Explore the cave", entries: [{ day: "2026-12-08", text: "Reached the lighthouse" }] },
@@ -28,6 +32,8 @@ test("a stale search never replaces another device's journal or goals", async ({
   const copies = page.locator(".settings-copy");
   await copies.last().locator("summary").click();
   await expect(copies.last()).toContainText(goal.text);
+  await expect(copies.last()).toContainText("Revisit the east gate");
+  await expect(copies.last().locator("img")).toHaveCount(1);
   await expect(copies.last()).toContainText("Reached the lighthouse");
   await expect(copies.last()).toContainText("Explore the cave");
   const file = page.waitForEvent("download");
