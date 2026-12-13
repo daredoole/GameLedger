@@ -93,6 +93,10 @@ test("Games, Library and game details on desktop and mobile", async ({ page }) =
   await page.setViewportSize({ width: 1758, height: 1000 });
   await expect(page.locator("#trend [role=slider]")).toBeVisible();
   await capture("period", page.locator("#period"));
+  await page.locator("#daily .bar-hit").nth(-2).click();
+  await page.locator("[data-section=daily] .selection button").click();
+  await capture("explorer", page.locator("#studio"));
+  await page.keyboard.press("Escape");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.locator("#story").click();
   for (const goal of ["Finish the campaign", "Explore the new map"]) {

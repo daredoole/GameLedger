@@ -6,6 +6,11 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Select a play-time bar, drag across several bars at 1× or pick a calendar day to see games, imported time, estimates and recorded sessions. Open a game or apply the selected dates to Insights.
+- Play time and achievements highlight matching dates on hover. Open unlocks for the displayed period and adjust chart height in Look and feel.
+
 ## [0.18.0] - 2026-12-13
 
 ### Added

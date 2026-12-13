@@ -1553,7 +1553,7 @@ button.sync{background:none;border:0;padding:6px 0;cursor:pointer}
 .wrap:not([data-view=hero],[data-view=overview]) #home-options,.wrap:has(#home[hidden]) #home-options{display:none}
 @media(prefers-reduced-motion:no-preference){
   .cover img{animation:gl-reveal .28s ease-out}
-  .plot svg[role=img],#trend svg{animation:gl-plot .2s ease-out}
+  .plot svg:is([role=img],[role=group]),#trend svg{animation:gl-plot .2s ease-out}
   @keyframes gl-plot{from{opacity:.55}}
   .quest progress{transition:opacity .25s}
   .quest progress::-webkit-progress-value{transition:width .35s ease-out}
@@ -1590,6 +1590,37 @@ button.sync{background:none;border:0;padding:6px 0;cursor:pointer}
 @media(max-width:580px){#studio .tools-line:has(h3){display:grid;grid-template-columns:1fr 1fr}#studio .tools-line h3{grid-column:1/-1;grid-row:1}}
 .studio-scroll input[type=file],.journal input[type=file]{min-height:44px;padding:4px 0}
 .studio-scroll input::file-selector-button,.journal input::file-selector-button{font:inherit;background:var(--surface-2);color:var(--text);border:1px solid var(--ring);min-height:36px;border-radius:8px;padding:6px 12px;cursor:pointer}
+#daily svg{user-select:none}
+#daily .bar-hit[role=button],#heat [role=button]{cursor:pointer}
+#daily .bar-hit.linked rect{fill:var(--text);fill-opacity:.1}
+#daily .bar-hit.picked rect{fill:var(--link);fill-opacity:.16}
+#heat rect:is(.picked,:focus-visible){stroke:var(--text);stroke-width:2px;stroke-dasharray:none;outline:none}
+.selection{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;min-height:48px;margin-top:8px;font-size:13px;color:var(--text-2)}
+.selection:empty{display:none}
+.selection>span{display:grid;gap:2px;margin-right:auto}
+.selection b{font-size:16px;color:var(--text);font-variant-numeric:tabular-nums}
+.selection small{font-size:12px}
+.selection .btn{display:flex;align-items:center;gap:8px;min-height:42px;white-space:normal;color:var(--link);font-weight:600}
+.break-total{display:flex;align-items:center;flex-wrap:wrap;gap:6px 16px;color:var(--text-2);font-size:13px;padding:4px 0 16px;border-bottom:1px solid var(--ring)}
+.break-total strong{margin-right:auto;font-size:30px;color:var(--text);letter-spacing:-.04em}
+.breakdown>button,.session-log>div{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:12px;
+  width:100%;padding:12px 0;background:none;text-align:left;border:0;color:var(--text);border-bottom:1px solid var(--ring);overflow-wrap:anywhere}
+.breakdown>button:enabled{cursor:pointer}
+.breakdown>button:enabled:is(:hover,:focus-visible) b{color:var(--link);text-decoration:underline}
+.breakdown .cover{width:44px;height:60px;border-radius:6px}
+.breakdown img{width:100%;height:100%;object-fit:cover}
+.breakdown small,.session-log small{display:block;font-size:12px;color:var(--text-2);margin-top:4px}
+.breakdown strong,.session-log strong{font-variant-numeric:tabular-nums;font-weight:600;font-size:14px}
+.breakdown .share,.breakdown .share i{display:block;height:5px;border-radius:5px}
+.breakdown .share{margin-top:8px;background:var(--ring)}
+.session-log>div{grid-template-columns:minmax(0,1fr) auto}
+.session-log~button{margin:16px 10px 0 0}
+@media(max-width:540px){
+  .selection .btn{min-height:44px}
+  .break-total strong{width:100%}
+  .studio-body:has(.breakdown) header{padding:14px;gap:10px}
+  .studio-body:has(.breakdown) h2{font-size:18px}
+}
 </style>
 </head>
 <body>
@@ -1965,6 +1996,7 @@ function cleanLook(o){
     css:typeof o.css==='string'?o.css.slice(0,CSS_MAX):'',
     order:withNew(ord),
     off:Array.isArray(o.off)?[...new Set(o.off.filter(k=>k==='hero'||Object.hasOwn(SECTIONS,k)))]:[],
+    chartHeight:num(o.chartHeight,180,440,240),
     density:o.density==='compact'?'compact':'comfortable'};
 }
 function readLocalLook(){try{return cleanLook(JSON.parse(localStorage.glLook||'null'));}catch(e){return cleanLook(null);}}
@@ -2001,7 +2033,7 @@ function applyLook(L){
   $('#highlights').toggleAttribute('data-off',L.off.includes('kpis'));
   if(D.summary)syncViews();
   // Charts size to their box: redraw when the layout changes their width.
-  const layout=L.order.join()+'|'+L.off.join()+'|'+L.density;
+  const layout=L.order.join()+'|'+L.off.join()+'|'+L.density+'|'+L.chartHeight;
   if(layout!==lastLayout){lastLayout=layout;if(D.summary){renderDaily();renderAch();renderHeat();drawTrend();}}
   const amb=$('#ambient');amb.dataset.kind=L.bg;
   const pic=PICKED.includes(L.bg)?imgUrl(L.img):L.bg==='url'?imgUrl(L.url):null;
@@ -2130,6 +2162,7 @@ function openLook(){
       h('section',{},h('h4',{text:tx('Background')}),kinds,h('div',{style:{marginTop:'12px'}},gameBox,steamBox,wallBox,urlBox),sliders),
       h('section',{},h('h4',{text:tx('Cards')}),h('div',{class:'look-row'},slider(tx('Opacity'),'glass',40,100,'%'))),
       h('section',{},h('h4',{text:tx('Layout')}),density,
+        h('div',{class:'look-row',style:{marginTop:'14px'}},slider(tx('Chart height'),'chartHeight',180,440,'px')),
         h('label',{class:'look-row',style:{marginTop:'12px'}},heroBox,tx('Show what you are playing at the top')),layoutList,
         h('p',{class:'muted look-note',text:tx('Untick a section to hide it; the arrows move it up or down the page.')})),
       h('section',{},h('h4',{text:tx('Custom CSS')}),css,h('p',{class:'muted look-note',text:tx('Styles this page for your user only, on every device. If it breaks the page, open it with ?safe at the end of the address and reset here.')}))),
@@ -2463,9 +2496,15 @@ function wirePlot(plot,draw){
   frame.onpointerdown=e=>{
     if(e.pointerType!=='mouse'||e.button!==0||frame.scrollWidth<=frame.clientWidth)return;
     drag={x:e.clientX,left:frame.scrollLeft};
-    frame.setPointerCapture(e.pointerId);
+    drag.pointer=e.pointerId;
   };
-  frame.onpointermove=e=>{if(drag)frame.scrollLeft=drag.left+drag.x-e.clientX;};
+  frame.onpointermove=e=>{
+    if(!drag||!(e.buttons&1))return;
+    if(Math.abs(drag.x-e.clientX)>4){
+      frame.setPointerCapture(drag.pointer);frame.scrollLeft=drag.left+drag.x-e.clientX;
+    }
+  };
+  frame.onpointerup=frame.onpointercancel=()=>{drag=null;};
   frame.onlostpointercapture=()=>{drag=null;};
   // Touch browsers finish a tap with pointerleave. Reopen the point on click.
   frame.onclick=e=>{
@@ -2499,15 +2538,126 @@ function pinScale(box,width,axis){
   box.prepend(scale);
 }
 function plotHeight(box){
-  return plotView.contains(box)?Math.max(200,Math.min(620,Math.round(innerHeight*.55))):240;
+  return plotView.contains(box)?Math.max(200,Math.min(620,Math.round(innerHeight*.55))):shown.chartHeight;
 }
 
 /* ---------- daily stacked bars ---------- */
 function niceStep(max,target=4){const raw=max/target;const p=Math.pow(10,Math.floor(Math.log10(raw)));const f=raw/p;return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p;}
 function legend(el,items,shape){el.replaceChildren(...items.map(([n,c])=>h('span',{},h('i',{class:shape,style:{background:c}}),n)));}
 function platformsShown(){return state.platform==='all'?PLATS.filter(hasP):[state.platform];}
+// Keep a chart selection local. The report filters only change on Apply dates.
+function inspectPeriod(first,last){
+  const a=parseDay(first),b=parseDay(last),start=a/1000,end=addDays(b,1)/1000;
+  const library=new Map(D.games.map(g=>[g.platform+'/'+g.id,g]));
+  const groups=new Map();
+  let total=0;
+  for(const r of D.daily){
+    if(r.day<first||r.day>last||!pOk(r.platform)||!eOk(r)||!r.minutes)continue;
+    const key=r.platform+'/'+r.id;
+    if(!groups.has(key))groups.set(key,{game:library.get(key),row:r,minutes:0,estimate:0,replay:0,imported:0});
+    const group=groups.get(key);
+    group.minutes+=r.minutes;total+=r.minutes;
+    if(r.kind==='month')group.replay+=r.minutes;
+    else if(r.est)group.estimate+=r.minutes;
+    else if(r.src)group.imported+=r.minutes;
+  }
+  const games=h('div',{class:'breakdown'});
+  for(const {game,row,minutes,estimate,replay,imported} of [...groups.values()].sort((x,y)=>y.minutes-x.minutes)){
+    const source=[PL[row.platform]];
+    if(estimate)source.push(tx('Estimated')+' '+fmtDur(estimate));
+    if(replay){
+      const whole=a.getDate()===1&&addDays(b,1).getDate()===1;
+      source.push((whole?tx('exact, from Steam Replay'):tx('Steam Replay monthly total, days estimated'))+' · '+fmtDur(replay));
+    }
+    if(imported)source.push(tx('imported history')+' '+fmtDur(imported));
+    const name=row.name||tx('Unknown game');
+    const item=h('button',{disabled:!game},cover(game,name),
+      h('span',{},h('b',{text:name}),h('small',{text:source.join(' · ')}),
+        h('span',{class:'share'},h('i',{style:{width:100*minutes/total+'%',background:C[row.platform]}}))),
+      h('strong',{text:fmtDur(minutes)}));
+    if(game)item.onclick=()=>openGame([game]);
+    games.append(item);
+  }
+  // A session may span several local dates. Only count the overlap, including
+  // on daylight saving boundaries. Daily totals may also include non-session data.
+  const sessions=D.sessions.filter(s=>pOk(s.platform)&&s.end>start&&s.start<end).reverse();
+  const log=h('div',{class:'session-log'});
+  const time=t=>new Date(t*1000).toLocaleString(LOC,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+  let offset=0;
+  const more=toolBtn(tx('Show more'),next);
+  function next(){
+    for(const s of sessions.slice(offset,offset+20)){
+      const from=Math.max(s.start,start),until=Math.min(s.end,end);
+      const source=[PL[s.platform],s.device,SOURCES[s.source]&&tx(SOURCES[s.source])].filter(Boolean);
+      log.append(h('div',{},h('span',{},h('b',{text:s.name}),h('small',{text:source.join(' · ')}),
+        h('small',{text:time(from)+' – '+time(until)})),h('strong',{text:fmtDur((until-from)/60)})));
+    }
+    offset+=20;more.hidden=offset>=sessions.length;
+  }
+  next();
+  const title=first===last?shortDate(start):spanLabel(a,b);
+  showSheet(title,h('div',{class:'break-total'},h('strong',{text:fmtDur(total)}),
+    h('span',{text:tx('Games played')+' · '+groups.size}),h('span',{text:tx('Sessions')+' · '+sessions.length})),
+    games,h('h3',{text:tx('Recorded sessions')}),
+    sessions.length?log:h('p',{class:'muted',text:tx('No individual sessions recorded for these dates.')}),more,
+    toolBtn(tx('Apply dates'),()=>{sheet.close();if(plotView.open)plotView.close();setPeriod(a,b);}));
+}
+function selectionBar(box){
+  const plot=box.closest('.plot');
+  let bar=plot.querySelector('.selection');
+  if(!bar){
+    bar=h('div',{class:'selection'});
+    plot.querySelector('.timeline').after(bar);
+  }
+  bar.replaceChildren();
+  return bar;
+}
+function choosePeriod(bar,first,last,minutes){
+  bar.dataset.first=first;bar.dataset.last=last;
+  const title=first===last?fmtDay(first,{month:'short',day:'numeric',year:'numeric'}):spanLabel(parseDay(first),parseDay(last));
+  const view=toolBtn(tx('Games and sessions'),()=>inspectPeriod(first,last));
+  view.append(symbol('arrow'));
+  bar.replaceChildren(h('span',{'aria-live':'polite'},h('b',{text:fmtDur(minutes)}),h('small',{text:title})),view);
+}
+function activateMark(mark,label,choose){
+  mark.setAttribute('role','button');
+  mark.setAttribute('aria-label',label);
+  mark.onclick=choose;
+  mark.onkeydown=e=>{
+    if(e.key==='Enter'||e.key===' '){e.preventDefault();choose();}
+  };
+}
+function barSelection(box,svg,bar,buckets){
+  const marks=[...svg.querySelectorAll('.bar-hit')];
+  const frame=box.parentElement;
+  let anchor=null;
+  function choose(i,j){
+    const lo=Math.min(i,j),hi=Math.max(i,j);
+    marks.forEach((g,k)=>g.classList.toggle('picked',k>=lo&&k<=hi));
+    const minutes=buckets.slice(lo,hi+1).reduce((n,b)=>n+ptot(b),0);
+    choosePeriod(bar,buckets[lo].first,buckets[hi].last,minutes);
+  }
+  const lo=buckets.findIndex(b=>b.first===bar.dataset.first);
+  const hi=buckets.findIndex(b=>b.last===bar.dataset.last);
+  if(lo>=0&&hi>=lo)choose(lo,hi);
+  // Mouse drag selects at 1×. A zoomed frame retains its built-in pan gesture.
+  marks.forEach((mark,i)=>{
+    mark.dataset.first=buckets[i].first;mark.dataset.last=buckets[i].last;
+    const b=buckets[i];
+    if(ptot(b))activateMark(mark,b.label+' · '+fmtDur(ptot(b)),()=>choose(i,i));
+    mark.onpointerdown=e=>{
+      anchor=null;
+      if(e.pointerType==='mouse'&&e.button===0&&!frame.hasAttribute('data-pan')&&ptot(b))anchor=i;
+    };
+    mark.onpointerenter=e=>{
+      if(e.buttons!==1)anchor=null;
+      if(anchor!==null)choose(anchor,i);
+    };
+  });
+}
+
 function renderDaily(){
-  const box=$('#daily');box.replaceChildren();
+  const box=$('#daily'),bar=selectionBar(box);box.replaceChildren();
   const start=rangeStart(),end=rangeEnd();const nDays=Math.round((end-start)/864e5)+1;
   const mode=nDays>400?'month':nDays>100?'week':'day';
   const buckets=[];const idx=new Map();
@@ -2517,6 +2667,7 @@ function renderDaily(){
     else if(mode==='week'){const w=addDays(d,-((d.getDay()+6)%7));key=dkey(w);label=tx('Week of {date}',{date:fmtDay(key)});}
     else{key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');label=d.toLocaleDateString(LOC,{month:'long',year:'numeric'});}
     if(!idx.has(key)){idx.set(key,buckets.length);buckets.push({key,label,...Object.fromEntries(PLATS.flatMap(p=>[[p,0],[p+'E',0]])),games:new Map(),first:dkey(d)});}
+    buckets[idx.get(key)].last=dkey(d);
     idx.set(dkey(d),idx.get(key));
   }
   for(const r of dailyRows(start)){const b=buckets[idx.get(r.day)];b[r.platform]+=r.minutes;
@@ -2533,7 +2684,7 @@ function renderDaily(){
   const W=box.clientWidth||600,H=plotHeight(box),m={l:40,r:8,t:10,b:26},pw=W-m.l-m.r,ph=H-m.t-m.b;
   const maxH=Math.max(...buckets.map(b=>(ptot(b))/60),0.5);const step=niceStep(maxH);const top=Math.ceil(maxH/step)*step;
   const y=v=>m.t+ph-(v/top)*ph;const band=pw/buckets.length;const bw=Math.max(1.5,Math.min(28,band*0.72));
-  const svg=S('svg',{viewBox:`0 0 ${W} ${H}`,height:H,role:'img','aria-label':mode==='day'?tx('Play time per day'):mode==='week'?tx('Play time per week'):tx('Play time per month')});
+  const svg=S('svg',{viewBox:`0 0 ${W} ${H}`,height:H,role:'group','aria-label':mode==='day'?tx('Play time per day'):mode==='week'?tx('Play time per week'):tx('Play time per month')});
   svg.append(S('defs',{},...ps.map(p=>hatch('hatch-d-'+p,C[p]))));
   const ax=S('g',{class:'axis'});
   for(let v=0;v<=top+1e-9;v+=step){ax.append(S('line',{x1:m.l,x2:W-m.r,y1:y(v),y2:y(v),stroke:v===0?C.axis:C.grid,'stroke-width':1}));
@@ -2549,22 +2700,27 @@ function renderDaily(){
     segs.forEach(([p,v,est],j)=>{const hh=Math.max(1,(v/60)/top*ph-(j>0?2:0));const yy=base-hh-(j>0?2:0);const last=j===segs.length-1;const r=last?Math.min(4,bw/2,hh):0;
       const d=`M${x},${yy+hh}V${yy+r}${r?`Q${x},${yy} ${x+r},${yy}`:''}H${x+bw-r}${r?`Q${x+bw},${yy} ${x+bw},${yy+r}`:''}V${yy+hh}Z`;
       g.append(S('path',{d,fill:est?`url(#hatch-d-${p})`:C[p],class:'seg-fill'}));base=yy;});
-    const show=ev=>{const topG=[...b.games.entries()].sort((a,c)=>c[1]-a[1])[0];
+    const show=ev=>{guideAch(b.last);const topG=[...b.games.entries()].sort((a,c)=>c[1]-a[1])[0];
       showTip(ev,b.label,[...ps.map(p=>({color:C[p],value:fmtDur(b[p]),label:PL[p]+(b[p+'E']>=1?' '+tx(mode==='month'?'(~{time} estimated)':'(~{time} spread across days)',{time:fmtDur(b[p+'E'])}):'')})),
         ...(b.replay>=1?[{value:fmtDur(b.replay),label:mode==='month'?tx('exact, from Steam Replay'):tx('Steam Replay monthly total, days estimated')}]:[]),
         ...(b.imported>=1?[{value:fmtDur(b.imported),label:tx('imported history')}]:[]),
         ...(topG?[{value:topG[0],label:tx('most played')}]:[])],g);};
-    g.addEventListener('pointermove',show);g.addEventListener('focus',show);g.addEventListener('pointerleave',hideTip);g.addEventListener('blur',hideTip);
+    const leave=()=>{guideAch(null);hideTip();};
+    g.addEventListener('pointermove',show);g.addEventListener('focus',show);g.addEventListener('pointerleave',leave);g.addEventListener('blur',leave);
     svg.append(g);});
   box.append(svg);pinScale(box,m.l,ax);
+  bar.textContent=tx('Select a bar or drag across dates');
+  barSelection(box,svg,bar,buckets);
   const rows=buckets.filter(b=>ptot(b)>0).reverse();
   $('#daily-table').replaceChildren(h('table',{},h('thead',{},h('tr',{},h('th',{text:mode==='day'?tx('Day'):mode==='week'?tx('Week'):tx('Month')}),...ps.map(p=>h('th',{text:PL[p]})),h('th',{text:tx('Estimated')}),h('th',{text:tx('Most played')}))),
     h('tbody',{},...rows.map(b=>h('tr',{},h('td',{text:b.label}),...ps.map(p=>h('td',{text:fmtDur(b[p])})),h('td',{text:fmtDur(ps.reduce((a,p)=>a+b[p+'E'],0))}),h('td',{text:([...b.games.entries()].sort((a,c)=>c[1]-a[1])[0])[0]}))))));
 }
 
 /* ---------- achievements cumulative ---------- */
+let guideAch;
 function renderAch(){
-  const box=$('#achchart');box.replaceChildren();const ps0=platformsShown();const withAch=ps0.filter(p=>D.timeline.some(r=>r.platform===p));const ps=withAch.length?withAch:ps0;
+  guideAch=hideTip;
+  const box=$('#achchart'),bar=selectionBar(box);box.replaceChildren();const ps0=platformsShown();const withAch=ps0.filter(p=>D.timeline.some(r=>r.platform===p));const ps=withAch.length?withAch:ps0;
   const tl=D.timeline.filter(r=>pOk(r.platform));
   legend($('#ach-legend'),ps.map(p=>[PL[p],C[p]]),'ln');
   box.closest('.plot').querySelector('.plot-tools').hidden=!tl.length;
@@ -2594,14 +2750,37 @@ function renderAch(){
   if(box.parentElement.clientWidth<440)legend($('#ach-legend'),ps.map(p=>[PL[p]+' '+fmtInt(series[p].at(-1)),C[p]]),'ln');
   else for(const e of ends){svg.append(S('line',{x1:W-m.r+8,x2:W-m.r+20,y1:e.y,y2:e.y,stroke:C[e.p],'stroke-width':2,'stroke-linecap':'round'}));
     svg.append(S('text',{x:W-m.r+25,y:e.y+4,fill:C.text,'font-size':12,text:PL[e.p]+' '+fmtInt(e.v)}));}
-  const cross=S('line',{y1:m.t,y2:m.t+ph,stroke:C.cross,'stroke-width':1,opacity:0});const dots=ps.map(p=>S('circle',{r:4,fill:C[p],stroke:surf(),'stroke-width':2,opacity:0}));
+  const cross=S('line',{y1:m.t,y2:m.t+ph,stroke:C.cross,'stroke-width':1,opacity:0,class:'ach-guide'});const dots=ps.map(p=>S('circle',{r:4,fill:C[p],stroke:surf(),'stroke-width':2,opacity:0}));
   svg.append(cross,...dots);
   const hit=S('rect',{class:'track',x:m.l,y:m.t,width:pw,height:ph,fill:'transparent'});
-  hit.addEventListener('pointermove',ev=>{const r=svg.getBoundingClientRect();const px=(ev.clientX-r.left)*W/r.width;const i=Math.max(0,Math.min(pts.length-1,Math.round((px-m.l)/pw*(pts.length-1))));
+  const clear=()=>{cross.setAttribute('opacity',0);dots.forEach(d=>d.setAttribute('opacity',0));};
+  function highlight(i){
     cross.setAttribute('x1',x(i));cross.setAttribute('x2',x(i));cross.setAttribute('opacity',1);
     ps.forEach((p,j)=>{dots[j].setAttribute('cx',x(i));dots[j].setAttribute('cy',y(series[p][i]));dots[j].setAttribute('opacity',1);});
-    showTip(ev,fmtDay(pts[i],{month:'short',day:'numeric',year:'numeric'}),ps.map(p=>({color:C[p],value:fmtInt(series[p][i]),label:PL[p]})));});
-  hit.addEventListener('pointerleave',()=>{cross.setAttribute('opacity',0);dots.forEach(d=>d.setAttribute('opacity',0));hideTip();});
+  }
+  guideAch=day=>{
+    if(!day||day<sk){clear();return;}
+    // Use the latest plotted value at or before the end of the selected bar.
+    const next=pts.findIndex(k=>k>day);
+    highlight(next<0?pts.length-1:next-1);
+  };
+  const linked=day=>{
+    for(const g of document.querySelectorAll('#daily .bar-hit'))g.classList.toggle('linked',day>=g.dataset.first&&day<=g.dataset.last);
+  };
+  hit.addEventListener('pointermove',ev=>{
+    const r=svg.getBoundingClientRect(),px=(ev.clientX-r.left)*W/r.width;
+    const i=Math.max(0,Math.min(pts.length-1,Math.round((px-m.l)/pw*(pts.length-1))));
+    highlight(i);linked(pts[i]);
+    showTip(ev,fmtDay(pts[i],{month:'short',day:'numeric',year:'numeric'}),ps.map(p=>({color:C[p],value:fmtInt(series[p][i]),label:PL[p]})));
+  });
+  hit.addEventListener('pointerleave',()=>{clear();linked('');hideTip();});
+  const unlocks=tl.filter(r=>r.day>=sk&&r.day<=dkey(end)).reduce((n,r)=>n+r.count,0);
+  bar.append(h('span',{},h('b',{text:fmtInt(unlocks)}),h('small',{text:tx('Unlocks in this period')})));
+  if(unlocks)bar.append(toolBtn(tx('View unlocks'),()=>{
+    const archive=unlockHistory(sk,end);
+    showSheet(tx('Unlock history'),archive);
+    archive.open=true;
+  }));
   svg.append(hit);box.append(svg);pinScale(box,m.l,ax);
   const months=new Map();for(const r of tl){if(r.day<sk)continue;const k=r.day.slice(0,7);const e=months.get(k)||{};e[r.platform]=(e[r.platform]||0)+r.count;months.set(k,e);}
   $('#ach-table').replaceChildren(h('table',{},h('thead',{},h('tr',{},h('th',{text:tx('Month')}),...ps.map(p=>h('th',{text:tx('{platform} unlocks',{platform:PL[p]})})))),
@@ -2611,7 +2790,7 @@ function renderAch(){
 /* ---------- heatmap ---------- */
 function binOf(m){let b=0;for(let i=0;i<HEAT_BINS.length;i++)if(m>HEAT_BINS[i])b=i+1;return b;}
 function renderHeat(){
-  const box=$('#heat');box.replaceChildren();
+  const box=$('#heat'),bar=selectionBar(box);box.replaceChildren();
   const end=today();const start=addDays(end,-364-((end.getDay()+6)%7));
   const per=new Map(),top=new Map(),estPer=new Map();
   for(const r of D.daily){if(!pOk(r.platform)||!eOk(r))continue;per.set(r.day,(per.get(r.day)||0)+r.minutes);if(r.est)estPer.set(r.day,(estPer.get(r.day)||0)+r.minutes);
@@ -2620,7 +2799,7 @@ function renderHeat(){
   const W=box.clientWidth||600;const left=38,topPad=23;
   const gap=W<700?2:3,cell=(W-left-20)/weeks-gap;
   const rowHeight=Math.min(40,Math.floor(cell)),H=topPad+7*(rowHeight+gap);
-  const svg=S('svg',{viewBox:`0 0 ${W} ${H}`,height:H,role:'img','aria-label':tx('Play calendar, last 12 months')});
+  const svg=S('svg',{viewBox:`0 0 ${W} ${H}`,height:H,role:'group','aria-label':tx('Play calendar, last 12 months')});
   const ax=S('g',{class:'axis'});[wd(0),'',wd(2),'',wd(4),'',''].forEach((t,i)=>t&&ax.append(S('text',{class:'unit',x:0,y:topPad+i*(rowHeight+gap)+rowHeight*.5+4,text:t})));
   let lastMonth=-1;
   for(let w=0;w<weeks;w++){for(let d=0;d<7;d++){const day=addDays(start,w*7+d);if(day>end)continue;const k=dkey(day);
@@ -2629,7 +2808,33 @@ function renderHeat(){
       const r=S('rect',{x:left+w*(cell+gap),y:topPad+d*(rowHeight+gap),width:cell,height:rowHeight,rx:Math.min(3,cell/4),fill:HEAT[binOf(mins)],'fill-opacity':mostlyEst?.55:null,
         stroke:mostlyEst?HEAT[binOf(mins)]:null,'stroke-dasharray':mostlyEst?'2 2':null,'stroke-width':mostlyEst?1:null});
       r.addEventListener('pointermove',ev=>{const t=top.get(k);showTip(ev,fmtDay(k,{weekday:'short',month:'short',day:'numeric',year:'numeric'}),[{value:mins?fmtDur(mins):tx('No play'),label:mins?(em>=1?(em>=mins-0.5?tx('estimated'):tx('played, ~{time} estimated',{time:fmtDur(em)})):tx('played')):''},...(t&&mins?[{value:t[0],label:tx('most played')}]:[])]);});
+      if(mins){
+        r.setAttribute('tabindex',-1);
+        const pick=()=>{
+          for(const cell of svg.querySelectorAll('.picked'))cell.classList.remove('picked');
+          r.classList.add('picked');
+          for(const c of svg.querySelectorAll('[tabindex="0"]'))c.setAttribute('tabindex',-1);
+          r.setAttribute('tabindex',0);
+          choosePeriod(bar,k,k,mins);
+        };
+        activateMark(r,fmtDay(k)+' · '+fmtDur(mins),pick);
+        if(k===bar.dataset.first)pick();
+      }
       r.addEventListener('pointerleave',hideTip);svg.append(r);}}
+  const cells=[...svg.querySelectorAll('[role=button]')];
+  if(cells.length){
+    if(!svg.querySelector('.picked')){
+      bar.textContent=tx('Select a day to see what you played');
+      cells.at(-1).setAttribute('tabindex',0);
+    }
+    svg.onkeydown=e=>{
+      const step={ArrowLeft:-1,ArrowRight:1}[e.key];
+      if(!step)return;
+      e.preventDefault();
+      const cell=cells[Math.max(0,Math.min(cells.length-1,cells.indexOf(e.target)+step))];
+      e.target.setAttribute('tabindex',-1);cell.setAttribute('tabindex',0);cell.focus();
+    };
+  }
   svg.prepend(ax);box.append(svg);pinScale(box,left,ax);
   const labels=[tx('None'),'<30m','30m–1h','1–2h','2–4h','4h+'];
   $('#heat-legend').replaceChildren(...(estPer.size?[h('i',{style:{background:HEAT[3],opacity:.55,outline:'1px dashed '+HEAT[3],outlineOffset:'-1px'}}),h('span',{text:tx('Estimated'),style:{marginRight:'10px'}})]:[]),
@@ -4278,6 +4483,13 @@ function goalCard(a,g){
   }
   label();card.lastChild.append(button);return card;
 }
+function unlockHistory(first,end){
+  const archive=h('details',{class:'card panel archive'},h('summary',{text:tx('Unlock history')}),
+    h('input',{class:'search',type:'search',maxlength:100,placeholder:tx('Search games and achievements'),'aria-label':tx('Search games and achievements')}),
+    h('div',{class:'feed'}),h('button',{class:'btn'}));
+  historyFeed(archive,first?parseDay(first)/1000:0,end?addDays(end,1)/1000:253402300799,false);
+  return archive;
+}
 function renderCabinet(){
   const box=$('#cabinet'),games=mergedGames().filter(e=>e.tot).sort((a,b)=>b.unl/b.tot-a.unl/a.tot);
   const panel=(title,cards,empty)=>h('section',{class:'card panel'},h('h3',{text:title}),
@@ -4292,10 +4504,8 @@ function renderCabinet(){
       return [card];
     });
   }
-  const archive=h('details',{class:'card panel archive',id:'archive'},h('summary',{text:tx('Unlock history')}),
-    h('input',{class:'search',type:'search',maxlength:100,placeholder:tx('Search games and achievements'),'aria-label':tx('Search games and achievements')}),
-    h('div',{class:'feed'}),h('button',{class:'btn'}));
-  historyFeed(archive,0,253402300799,false);
+  const archive=unlockHistory(null,null);
+  archive.id='archive';
   const near=games.filter(SHOW.nearly);
   const friends=D.friends.filter(f=>pOk(f.platform)).slice(0,6);
   box.replaceChildren(h('h2',{text:tx('Trophy cabinet')+' · '+tn(games.filter(SHOW.done).length,'{n} game completed','{n} games completed')}),
@@ -5101,6 +5311,11 @@ document.addEventListener('keydown',e=>{
 function syncSeg(id,key){document.querySelectorAll(`#${id} button`).forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.v===state[key]));
   b.onclick=()=>{state[key]=b.dataset.v;if(key==='range'){interval=null;remember('gsRange',state.range);}if(key==='platform'){selected.clear();remember('gsPlatform',state.platform);}if(key==='est')remember('gsEst',state.est);
     syncSeg(id,key);if(key==='range'&&state.range==='all'&&D.loadedDays<9200)load();else renderAll();};});}
+function clearSelection(){
+  for(const bar of document.querySelectorAll('.selection')){
+    delete bar.dataset.first;delete bar.dataset.last;
+  }
+}
 function drawInsights(){
   renderPeriod();renderDaily();renderAch();renderHeat();renderTod();renderMix();renderTop();renderRecent();
 }
@@ -5113,6 +5328,7 @@ function renderAll(){
     state.platform='all';syncSeg('f-platform','platform');
   }
   hideTip();
+  clearSelection();
   renderSync();renderHero();renderKpis();renderFriends();syncViews();
   if(continuous||wrap.dataset.view==='activity')drawInsights();
   renderHome();renderLibrary();renderCabinet();
@@ -5177,7 +5393,11 @@ $('#refresh').onclick=async()=>{const b=$('#refresh');b.disabled=true;b.textCont
   badImages.clear();
   try{await api('api/sync');}catch(e){}
   setTimeout(async()=>{await load();b.disabled=false;b.textContent=tx('Sync now');},12000);};
-let rT;new ResizeObserver(()=>{clearTimeout(rT);rT=setTimeout(()=>{if(D.summary&&(continuous||wrap.dataset.view==='activity')){renderDaily();renderAch();renderHeat();drawTrend();}},120);}).observe(document.querySelector('.wrap'));
+let rT,wrapWidth;
+new ResizeObserver(([entry])=>{
+  if(wrapWidth===entry.contentRect.width)return;
+  wrapWidth=entry.contentRect.width;
+  clearTimeout(rT);rT=setTimeout(()=>{if(D.summary&&(continuous||wrap.dataset.view==='activity')){renderDaily();renderAch();renderHeat();drawTrend();}},120);}).observe(document.querySelector('.wrap'));
 applyLanguage();load();setInterval(refreshLive,60000);setInterval(load,300000);
 </script>
 </body>

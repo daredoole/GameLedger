@@ -8,9 +8,9 @@ The headings below describe release candidates. Check off individual changes as 
 
 ### 0.19 · Explore Insights
 
-- [ ] Open the games behind a day, week, month or selection of bars. Keep platform, date and estimate filters consistent. Show sessions separately from estimates.
-- [ ] Link calendar dates to the same breakdown. Support mouse, touch, keyboard, fullscreen and existing zoom controls.
-- [ ] Connect cursors across related charts and support adjustable chart sizes. Check resize and motion preferences.
+- [x] Open the games behind a day, week, month or selection of bars. Keep platform, date and estimate filters consistent. Show sessions separately from estimates.
+- [x] Link calendar dates to the same breakdown. Support mouse, touch, keyboard, fullscreen and existing zoom controls.
+- [x] Connect cursors across related charts and support adjustable chart sizes. Check resize and motion preferences.
 - [ ] Review artwork, typography, controls, loading and empty states across all five views. Include Firefox widths 320, 390, 768, 1440, 1920 and 2560 in release review.
 
 ### 0.20 · Personalize Home
