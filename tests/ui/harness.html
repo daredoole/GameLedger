@@ -18,6 +18,14 @@ const answer = (msg) => {
     window.userData[msg.key] = msg.value;
     return null;
   }
+  if (kind === "save_preferences") {
+    const key = "game_ledger_library_" + (msg.entry_id || "default");
+    const current = window.userData[key] ?? null;
+    if ((current?.version ?? 0) !== msg.expected) return { conflict: current };
+    if (msg.value.version <= msg.expected) throw new Error("invalid_version");
+    window.userData[key] = msg.value;
+    return {};
+  }
   // Households: cfg.players maps an entry_id to that player's data; an unknown one is not loaded.
   const data = msg.entry_id && cfg.players ? cfg.players[msg.entry_id] : cfg.data;
   if (!data) throw new Error("not_loaded");

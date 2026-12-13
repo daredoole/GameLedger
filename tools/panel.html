@@ -1447,7 +1447,11 @@ details.archive>summary{font-weight:750;cursor:pointer;padding:6px 0}
 .lanes .cover{grid-row:span 2;width:50px}
 .lanes article select{width:100%;min-height:34px}
 #library.compact:not(.as-list){grid-template-columns:repeat(auto-fill,minmax(min(128px,45%),1fr));gap:14px 10px}
-#cloud-warning{color:var(--warn)}
+#cloud-warning,#review-settings{color:var(--warn)}
+#review-settings{margin-bottom:14px;white-space:normal}
+.settings-copy{background:var(--surface-2);padding:16px 20px;border-radius:var(--r);margin-block:14px;overflow-wrap:anywhere}
+.settings-copy h3,.settings-copy .tools-line{margin:0}
+.settings-copy .tools-line{margin-top:12px}
 @media(max-width:640px){
   #studio,#studio:has(.lanes){margin:auto 0 0;max-width:100%;width:100%}
   #studio .modal{border-radius:20px 20px 0 0;padding-bottom:env(safe-area-inset-bottom)}
@@ -1620,6 +1624,7 @@ button.sync{background:none;border:0;padding:6px 0;cursor:pointer}
     </nav>
     <select class="btn" id="platform-choice" aria-label="Platform"></select>
   </div>
+  <button class="btn" id="review-settings" hidden>Settings changed on another device · Review changes</button>
   <button id="season" hidden></button>
   <div class="actions" id="action" hidden></div>
   <section class="card hero" id="hero" tabindex="-1"><div class="hero-main"><span class="eyebrow">Loading</span></div></section>
@@ -4155,18 +4160,26 @@ const selected=new Set(),collection=$('#shelves'),action=$('#bulk-action'),newNa
 const defaults={sort:'recent',show:'played',q:'',status:'',genre:''};
 function restorePrefs(remote,imported){
   const key=JSON.stringify(['glLibrary',HASS.user?.id,D.summary.player]);
-  if(!imported){
-    const retrying=!$('#cloud-warning').hidden&&remote!==readFailed;
-    offline=remote===readFailed;
-    $('#cloud-warning').hidden=!offline;
-    if(key===prefKey&&(document.querySelector('dialog[open]')||(!retrying&&!(remote?.version>version))))return;
-  }
-  prefKey=key;selected.clear();editing=false;newName.value='';action.value='star';$('#bulk-output').textContent='';
   let saved;
   try{saved=JSON.parse(localStorage.getItem(key));}catch(e){}
-  if(remote?.version>(saved?.version||0))saved=remote;
-  version=Number.isSafeInteger(saved?.version)?saved.version:0;
-  if(imported)saved=imported;
+  if(!imported){
+    const retrying=!warning.hidden&&remote!==readFailed;
+    if(key===prefKey&&(conflict||document.querySelector('dialog[open]')))return;
+    offline=remote===readFailed;
+    warning.hidden=!offline;
+    if(key===prefKey&&!retrying&&!(remote?.version>version))return;
+    conflict=null;review.hidden=true;
+    const pending=Number.isSafeInteger(saved?.pending);
+    // A cached revision is the last known base while the account is offline.
+    baseVersion=pending?saved.pending:(saved?.version||0);
+    if(!offline&&pending&&baseVersion!==(remote?.version||0)){
+      conflict={remote};review.hidden=false;
+    }else if(!pending&&remote?.version>baseVersion){
+      saved=remote;baseVersion=remote.version;
+    }
+    version=Number.isSafeInteger(saved?.version)?saved.version:0;
+  }else saved=imported;
+  prefKey=key;selected.clear();editing=false;newName.value='';action.value='star';$('#bulk-output').textContent='';
   lastPrefs=null;
   const keys=Object.keys(regions),valid=list=>Array.isArray(list)?list.filter(k=>keys.includes(k)):[];
   books={target:[5,10,25,50,100].includes(saved?.target)?saved.target:10,level:saved?.level===true,
@@ -4180,7 +4193,7 @@ function restorePrefs(remote,imported){
   if(books.lists.has(saved?.current))books.current=saved.current;
   applyFilters(saved);
   // A failed read must never seed the account with an empty library.
-  if(!imported&&(offline||!saved||saved===remote||(saved.version&&saved.version===remote?.version))){
+  if(!imported&&(offline||conflict||!saved||saved===remote||(saved.version&&saved.version===remote?.version))){
     lastPrefs=JSON.stringify(snapshot());
     if(saved===remote&&saved)remember(key,JSON.stringify(saved));
   }
@@ -4567,28 +4580,76 @@ const toolBtn=(text,onclick)=>h('button',{class:'btn',text,onclick});
 const filterState=()=>Object.fromEntries(Object.keys(defaults).map(k=>[k,state[k]]));
 const cloudKey=id=>'game_ledger_library_'+(id||'default');
 const readFailed=Symbol('offline');
-let lastPrefs,version,writing=Promise.resolve(),offline=false;
+let lastPrefs,version,writing=Promise.resolve(),offline=false,baseVersion=0,conflict;
+const warning=$('#cloud-warning'),review=$('#review-settings');
 function snapshot(){
   return {...filterState(),...books,lists:[...books.lists]};
 }
 function savePrefs(){
   if(HASS.user?.id==='demo')return;
-  const value=snapshot(),json=JSON.stringify(value);
+  const json=JSON.stringify(snapshot());
   if(lastPrefs===json)return;
   lastPrefs=json;
   version=Math.max(Date.now(),version+1);
-  const payload={...JSON.parse(json),version},key=cloudKey(D.summary.player),owner=prefKey;
-  remember(owner,JSON.stringify(payload));
-  if(HASS.user?.id&&!offline)writing=writing.then(async()=>{
-    const ok=await HASS.callWS({type:'frontend/set_user_data',key,value:payload}).then(()=>true,()=>false);
-    $('#cloud-warning').hidden=ok||owner!==prefKey;
+  const value={...JSON.parse(json),version},entry_id=D.summary.player,owner=prefKey;
+  remember(owner,JSON.stringify({...value,pending:baseVersion}));
+  if(!HASS.user?.id||offline||conflict)return;
+  writing=writing.then(async()=>{
+    // An earlier write in this queue may have advanced or invalidated the base.
+    if(offline||conflict)return;
+    try{
+      const result=await HASS.callWS({type:'game_ledger/save_preferences',entry_id,expected:baseVersion,value});
+      if('conflict' in result){
+        conflict={remote:result.conflict};
+        review.hidden=false;
+        return;
+      }
+      baseVersion=value.version;
+      // Keep the latest queued input even if the browser closes mid-save.
+      remember(owner,JSON.stringify(version===baseVersion?value:{...JSON.parse(lastPrefs),version,pending:baseVersion}));
+    }catch{
+      offline=true;warning.hidden=false;
+    }
   });
 }
+function settingsFile(value){
+  download('gameledger-settings.json',JSON.stringify({format:'gameledger-library-1',player:D.summary.player,value}),'application/json');
+}
+review.onclick=()=>{
+  const local=snapshot(),remote=conflict.remote;
+  function copy(name,value,keep){
+    const entries=Object.values(recordsByGame(value)).flatMap(r=>r.entries);
+    const plans=Array.isArray(value?.plans)?value.plans:[];
+    const details=h('details',{class:'archive'},h('summary',{text:tx('Details')}),
+      h('p',{text:tx('Search')+' · '+(value?.q||'—')}));
+    for(const item of [...plans,...entries])details.append(h('p',{text:item?.day+' · '+item?.text}));
+    return h('section',{class:'settings-copy'},h('h3',{text:name}),
+      h('p',{text:tx('Goals')+' · '+plans.length+'   /   '+tx('Journal entries')+' · '+entries.length}),
+      details,h('div',{class:'tools-line'},toolBtn(tx('Download settings'),()=>settingsFile(value||{lists:[]})),
+      toolBtn(tx('Keep this copy'),()=>{
+        conflict=null;review.hidden=true;
+        baseVersion=remote?.version||0;
+        if(keep){
+          version=Math.max(version,baseVersion);
+          lastPrefs=null;savePrefs();
+        }else{
+          remember(prefKey,JSON.stringify(remote));
+          prefKey=null;restorePrefs(remote);
+        }
+        sheet.close();renderAll();
+      })));
+  }
+  showSheet(tx('Review changes'),h('p',{text:tx('Choose which settings to keep on both devices. You can download either copy first.')}),
+    copy(tx('This device'),local,true),copy(tx('Home Assistant account'),remote,false));
+};
 async function fetchPrefs(id){
   if(!HASS.user?.id||HASS.user.id==='demo')return;
   try{
     await writing;
-    return (await HASS.callWS({type:'frontend/get_user_data',key:cloudKey(id)})).value;
+    const {value}=await HASS.callWS({type:'frontend/get_user_data',key:cloudKey(id)});
+    // Edits can arrive while the read is in flight, including during a player switch.
+    await writing;
+    return value;
   }catch{return readFailed;}
 }
 function toolsMenu(){
@@ -4615,8 +4676,7 @@ function toolsMenu(){
     const i=Math.floor(Math.random()*libList.length);sheet.close();homeGame(libList[i],libList,i)();
   });
   pick.disabled=!libList.length;
-  const backup=toolBtn(tx('Download settings'),()=>download('gameledger-settings.json',
-    JSON.stringify({format:'gameledger-library-1',player:D.summary.player,value:snapshot()}),'application/json'));
+  const backup=toolBtn(tx('Download settings'),()=>settingsFile(snapshot()));
   const result=h('p',{role:'status',class:'muted'});
   const file=h('input',{type:'file',accept:'.json','aria-label':tx('Restore settings'),onchange:async()=>{
     restore.hidden=true;
