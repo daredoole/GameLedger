@@ -121,6 +121,12 @@ for (const language of ["en", "de", "es", "fr"]) {
     const check = page.locator("#pad-check");
     await expect(check.locator(".pad-unit")).toHaveCount(2);
     expect(await check.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    const lines = await check.getByRole("button").evaluate(button => {
+      const label = document.createRange();
+      label.selectNodeContents(button);
+      return label.getClientRects().length;
+    });
+    expect(lines).toBe(1);
     await expect(check).toHaveAccessibleName(await page.locator("#test-pad").innerText());
     await page.keyboard.press("Escape");
     await expect(check).toBeHidden();
