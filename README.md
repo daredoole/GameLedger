@@ -45,6 +45,7 @@ hours per day and week, what you're playing now, achievements, friends and lifet
 - **Session flags.** Overlapping records show how much time they share. A possible idle flag appears after at least five prior sessions on the same copy when play lasts at least three hours and three times the median. These hints use the loaded history and leave recorded time unchanged.
 - **Monthly story** combines recorded play, personal goals and known release dates from cached listings. Choose **Monthly Wrapped** for a slideshow of tracked and imported time, favorite games, busiest day, unlocks and goals. For the current month it compares the same dates in the previous month when available. Check off goals to track monthly progress or uncheck one to reopen it. **Year to date** compares tracked time through the same calendar date in both years. It divides game time equally among known genres. Price per hour uses lifetime play for games with prices. Backlog age starts at first sync. **Household** shows each player’s current game or lifetime play time.
 - **Achievements.** Browse rare unlocks, find games close to 100% and compare shared games with friends. Open a game and pin an achievement from its list to see it in the trophy cabinet. Choose a monthly challenge, enable optional levels or use **Unlock history** to download an SVG card.
+- **Achievement hunting.** Choose **Hunting plan** on a locked pin to add a note and make it your next objective on Home. Select it to jump to that achievement on the right platform. Hide locked names, descriptions and icons to avoid spoilers. The completion ring counts every unlock, while the chart lets you scrub through months with dated unlocks. Browse rare achievements earned by up to 10% of players and filter to 1% or less.
 - **Game details.** See sessions, streaks and achievements. Save your status, rating, notes and price paid. Open a tracked copy in its store or search the store by title if a product link is unavailable. **Play** starts Steam or GOG Galaxy on your device. Bookmark a game to come back to it.
 - **Journal and editions.** Write dated entries, keep a personal review or upload cover art. Give two copies the same group name to display them together. Use a unique name to split editions or clear the field to restore automatic matching. These changes preserve the original game IDs and history. Steam listings can include trailer and add-on links when available.
 - **Dashboard cards.** Now playing, play time per day and a gamer card, ready in the card picker with a visual editor. They follow your theme, light or dark.
@@ -76,6 +77,10 @@ hours per day and week, what you're playing now, achievements, friends and lifet
 <img src="docs/images/month.webp" width="30%" alt="Monthly play, busiest day and progress on two personal goals">
 </p>
 </details>
+
+![Pinned objectives, hunting plan and rare achievements](docs/images/hunting.webp)
+
+![Completion ring and dated unlocks by month](docs/images/completion.webp)
 
 ![Personal showcase with a featured game, achievement and longest streak](docs/images/showcase.webp)
 

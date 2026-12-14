@@ -156,3 +156,28 @@ test("a linked player reviews a correction before saving", async ({page})=>{
   await page.getByRole("button",{name:"Apply correction"}).click();
   await page.locator("#session").screenshot({path:OUT("session-correction"),animations:"disabled"});
 });
+
+test("Achievement hunting and dated progress", async ({ page }) => {
+  const { missing, errors } = await serve(page, "tools/preview/demo.json");
+  await page.clock.install({ time: now });
+  await page.setViewportSize({ width: 1280, height: 1040 });
+  await page.goto("http://site.test/demo/");
+  await page.click("#hero .game-link");
+  const pins = page.locator("#modal .ach-list .locked .pin");
+  for (let i = 0; i < 3; i++) await pins.nth(i).click();
+  await page.locator(".hunt-progress").screenshot({ path: OUT("completion"), animations: "disabled" });
+  await page.keyboard.press("Escape");
+  await page.click("[aria-controls=cabinet]");
+  await page.locator(".hunt-actions button").first().click();
+  await page.fill(".hunt-plan textarea", "Try the northern route with a scout ship.");
+  await page.click(".hunt-plan button");
+  await page.addStyleTag({ content: ".demo-bar,.top,.deck { display: none !important }" });
+  await page.locator(".rare-grid img").evaluateAll(imgs => Promise.all(imgs.map(img => {
+    img.loading = "eager";
+    return img.decode();
+  })));
+  await page.locator("#cabinet").evaluate(el => el.scrollIntoView());
+  await page.screenshot({ path: OUT("hunting"), animations: "disabled" });
+  expect(missing).toEqual([]);
+  expect(errors).toEqual([]);
+});

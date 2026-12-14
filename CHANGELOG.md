@@ -9,6 +9,7 @@ All notable changes to GameLedger are listed here. The format follows
 ### Added
 
 - Shorten a closed session after checking the daily impact. The linked player or an administrator can confirm the change and restore the original end later. JSON backups preserve both times.
+- Plan your next achievement from the trophy cabinet, jump to it from Home and hide spoilers. Explore progress by month and filter the rare achievement gallery to the top 1%.
 
 ## [0.21.0] - 2026-12-13
 
