@@ -1698,6 +1698,9 @@ class Store:
             }
             known = self.q("SELECT start, end FROM sessions WHERE platform=? AND end>start", platform)
             matched: dict[str, str] = {}
+            sample: list[dict[str, Any]] = []
+            total_seconds = 0
+            first: int | None = None
             added = overlapping = unknown = 0
             for game_id, start, end in sessions:
                 if game_id not in names:
@@ -1706,8 +1709,13 @@ class Store:
                 if any(s["start"] < end and start < s["end"] for s in known):
                     overlapping += 1
                     continue
-                matched[game_id] = names[game_id]
-                if not preview:
+                first = start if first is None else min(first, start)
+                if preview:
+                    matched[game_id] = names[game_id]
+                    total_seconds += end - start
+                    if len(sample) < 10:
+                        sample.append({"name": names[game_id], "start": start, "seconds": end - start})
+                else:
                     self.run(
                         "INSERT INTO sessions(platform, game_id, name, start, end, open, source) VALUES(?,?,?,?,?,0,?)",
                         platform,
@@ -1721,7 +1729,6 @@ class Store:
                 added += 1
             if added and not preview:
                 self.rebuild_estimates()
-            first = min((s[1] for s in sessions if s[0] in names), default=None)
             result: dict[str, Any] = {
                 "added": added,
                 "overlapping": overlapping,
@@ -1730,6 +1737,8 @@ class Store:
             }
             if preview:
                 result["matched"] = list(matched.values())[:10]
+                result["sample"] = sample
+                result["total_seconds"] = total_seconds
             return result
 
     def tracking_start(self) -> int | None:

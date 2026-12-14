@@ -69,9 +69,14 @@ If the daily record wins, show why the total differs from the session duration. 
 - [x] Check the lifetime date and streak fields against public Steam Replay data. Show year-by-year streaks in Insights and first-play dates and best single-year runs on individual Steam games. Keep other copies separate. Cover missing fields, leap days, cached older years, unavailable Replays and local time zone boundaries.
 - [ ] After release, confirm the scheduled Steam sync backfills the new fields on an existing installation. Verify that record events and historical play totals are unaffected by the milestones.
 
+### Verify imported sessions
+
+- [x] Preview exact durations and local start times for the first ten eligible Steam or Playnite sessions. Check the total across the whole batch, skip overlaps and confirm that cancelling leaves history alone.
+- [ ] On Windows, compare a completed GameActivity session with the game, date, time zone and duration in the preview. Cancel and repeat to verify the same result, then import into a test library. Preview the same file again and check that nothing new is offered.
+
 ### Before 1.0
 
-- [ ] Check Windows Playnite and GameActivity, PlayStation and GOG on real accounts. Verify Nintendo reports before using them. Follow up on HACS listing and real controller and meter tests.
+- [ ] Check Windows Playnite and GameActivity, PlayStation and GOG on real accounts. Verify Nintendo reports before using them. Follow up on Marketplace catalog listing and real controller and meter tests.
 - [ ] Keep full coverage, keyboard checks, responsive screenshots, translations, release package checks and live demo verification.
 
 ## Design direction
@@ -127,7 +132,7 @@ On phones keep the fixed navigation, short captions, one main action per row and
 ## 1.0 · Readiness
 
 - [x] Show source health, retry and conflict handling, image recovery and data origin. Include personal settings in a portable backup.
-- [ ] Verify Playnite on Windows, PlayStation and GOG with actual accounts. Keep preview labels until verified. Validate HACS listing and deployment when publishing.
+- [ ] Verify Playnite on Windows, PlayStation and GOG with actual accounts. Keep preview labels until verified. Validate Marketplace catalog listing and deployment when publishing.
 - [x] Keep Python and browser coverage at 100%. Run lint, typing, generated bundle checks, translations, complete suites, responsive screenshots and Firefox review before release.
 
 ## 0.16.0 validation
@@ -145,7 +150,7 @@ Two of the browser regression tests cover recovering from failed settings reads 
 - [x] Align the goal date with the selected month in Monthly story. Tested keyboard entry across New Year, narrow layouts down to 320 pixels and English and German views in Firefox. The current month defaults to today and other months start on the first.
 - [x] Keep weekly chart tooltips visible when moving keyboard focus immediately after closing game details. Verify both event orders.
 - [x] Let people complete and reopen dated goals in Monthly story. Show progress by month, support keyboard controls and keep older goals open until checked. Verified completion after clearing local storage and reloading simulated account settings.
-- [ ] Confirm the [HACS default listing](https://github.com/hacs/default/pull/16129) after maintainer review. Still open on December 13, 2026. Home Assistant validation and the default listing are separate checks.
+- [ ] Confirm the [Marketplace catalog listing](https://github.com/hacs/default/pull/16129) after maintainer review. Still open on December 13, 2026. Home Assistant validation and the default listing are separate checks.
 
 ## 0.18.0 · Insights and account sync
 

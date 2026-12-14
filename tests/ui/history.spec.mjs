@@ -225,7 +225,8 @@ test("GameActivity imports send only dated session fields and handle invalid fil
   const fixture = data(d => {
     d.summary.playnite=true;
     d.summary.configured.steam=false;
-    d.import_game_activity={added:1,overlapping:1,not_in_library:0};
+    d.import_game_activity={added:1,overlapping:1,not_in_library:0,total_seconds:1800,
+      matched:["Orbit Golf"],sample:[{name:"Orbit Golf",start:Date.parse("2025-02-04T18:15:00Z")/1000,seconds:1800}]};
   });
   await open(page,{user:ADMIN,data:fixture});
   await openLook(page);
@@ -236,8 +237,14 @@ test("GameActivity imports send only dated session fields and handle invalid fil
   const file=(Items,name="a.json")=>({name,mimeType:"application/json",buffer:Buffer.from(JSON.stringify({Id,Items}))});
   await input.setInputFiles([]);
   await input.setInputFiles([file([item,null,{...item,ElapsedSeconds:0}]),file([item],"b.json")]);
+  await expect(result.locator("li strong")).toHaveText("Orbit Golf");
+  await expect(result.locator("time")).toHaveAttribute("datetime","2025-02-04T18:15:00.000Z");
+  await expect(result.locator("time")).toContainText("1:15:00");
+  await expect(result.locator("li .elapsed")).toHaveText("0:30:00");
+  await expect(input).toBeDisabled();
   await page.click(".confirm-import");
   await expect(result).toContainText("Added 1 · Already tracked 1");
+  await expect(input).toBeEnabled();
   const sent=await calls(page,"import_game_activity");
   expect(sent[0].rows).toEqual([[Id,item.DateSession,1800],[Id,item.DateSession,1800]]);
   await page.evaluate(()=>window.__GL__.data.import_game_activity.added=0);
@@ -312,6 +319,32 @@ test("review the destination and cancel either session import without a write", 
   await expect(page.locator(".confirm-import")).toBeVisible();
   await page.keyboard.press("Escape");
   for(const k of ["import_game_activity","import_steam_log"])expect(await calls(page,k)).toMatchObject([{preview:true}]);
+  await noErrors(page);
+});
+
+test("preview totals include unsampled sessions and preserve exact durations on a phone",async({page})=>{
+  const title="<img src=x>"+"a".repeat(80);
+  const sample=Array.from({length:10},(_,i)=>({name:title,start:1741518000+i*7200,seconds:3907}));
+  const d=answer({added:11,overlapping:1,not_in_library:2,matched:[title,"Another game"],sample,total_seconds:39070+86400});
+  await page.setViewportSize({width:320,height:740});
+  await open(page,{user:ADMIN,data:d});
+  await openLook(page);
+  const input=page.getByLabel("Steam process log");
+  await input.setInputFiles(FILE);
+  const review=status(page).locator(".import-review");
+  await expect(review).toContainText("New sessions · 10 of 11");
+  await expect(review).toContainText("Total duration · 34:51:10");
+  await expect(review.locator("li")).toHaveCount(10);
+  await expect(review.locator("li .elapsed").first()).toHaveText("1:05:07");
+  await expect(review.locator("li strong").first()).toHaveText(title);
+  await expect(review.locator("img")).toHaveCount(0);
+  await expect(status(page)).toContainText("Another game");
+  expect(await review.evaluate(e=>e.scrollWidth<=e.clientWidth)).toBe(true);
+  await expect(status(page).getByText("Cancel")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(review).toHaveCount(0);
+  await expect(input).toBeEnabled();
+  expect(await calls(page,"import_steam_log")).toMatchObject([{preview:true}]);
   await noErrors(page);
 });
 

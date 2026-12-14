@@ -6,8 +6,13 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Check the start and duration of the first ten new Steam or Playnite sessions before importing. The total includes every eligible session in the batch.
+
 ### Fixed
 
+- Show the first newly imported Steam session date even when the file begins with duplicates.
 - Open GameLedger directly in Marketplace from the README and website. The setup guide also covers adding the repository by hand and using HACS on older versions.
 - Keep the weekly goal test on the same week as its sample sessions when the calendar rolls over.
 

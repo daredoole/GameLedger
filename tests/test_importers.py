@@ -105,6 +105,13 @@ def test_imported_sessions_skip_unknown_games_and_recorded_time(store: Store):
         ("20", ts("2026-10-04 18:00:00"), ts("2026-10-04 18:30:00")),
         ("20", ts("2026-10-04 18:20:00"), ts("2026-10-04 18:40:00")),  # overlaps the one just added
     ]
+    preview = store.import_sessions(STEAM, sessions, STEAM_LOG, preview=True)
+    assert preview["total_seconds"] == 5400
+    assert preview["sample"] == [
+        {"name": "Ember Vale", "start": sessions[0][1], "seconds": 3600},
+        {"name": "Quiet Harbor", "start": sessions[4][1], "seconds": 1800},
+    ]
+    assert not store.q("SELECT 1 FROM sessions WHERE source=?", STEAM_LOG)
     result = store.import_sessions(STEAM, sessions, STEAM_LOG)
     assert result == {"added": 2, "overlapping": 2, "not_in_library": 2, "first": ts("2026-09-30 18:00:00")}
     rows = store.q("SELECT game_id, name, open, source FROM sessions WHERE source=? ORDER BY start", STEAM_LOG)
@@ -115,6 +122,23 @@ def test_imported_sessions_skip_unknown_games_and_recorded_time(store: Store):
     # The same file again adds nothing.
     again = store.import_sessions(STEAM, sessions, STEAM_LOG)
     assert again["added"] == 0 and again["overlapping"] == 4
+
+
+def test_preview_limits_the_sample_but_counts_all_new_seconds(store: Store):
+    add_game(store, STEAM, "10", "Ember Vale")
+    start = ts("2026-10-04 19:00:00")
+    sessions = [("10", start + n * 90, start + n * 90 + 77) for n in range(13)]
+    store.import_sessions(STEAM, sessions[:1], STEAM_LOG)
+    preview = store.import_sessions(STEAM, sessions, STEAM_LOG, preview=True)
+    assert preview["first"] == sessions[1][1]
+    assert preview["total_seconds"] == 12 * 77
+    assert len(preview["sample"]) == 10
+    assert preview["sample"][-1]["start"] == sessions[10][1]
+    assert preview["matched"] == ["Ember Vale"]
+    assert store.import_sessions(STEAM, sessions, STEAM_LOG)["first"] == sessions[1][1]
+    repeated = store.import_sessions(STEAM, sessions, STEAM_LOG, preview=True)
+    assert repeated["first"] == repeated["total_seconds"] == repeated["added"] == 0
+    assert repeated["sample"] == repeated["matched"] == []
 
 
 def test_importing_nothing_known(store: Store):
