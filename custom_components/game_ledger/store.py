@@ -1850,6 +1850,15 @@ class Store:
                 result["sample"] = [
                     {"name": name, "start": start, "seconds": end - start} for _, _, name, start, end, _ in pending[:10]
                 ]
+                # Older panels display the original ten-row sample. Send the remainder
+                # once, sharing repeated titles so browsing never resubmits a large log.
+                if len(pending) > 10:
+                    titles: dict[str, int] = {}
+                    result["remaining"] = [
+                        [titles.setdefault(name, len(titles)), start, end - start]
+                        for _, _, name, start, end, _ in pending[10:]
+                    ]
+                    result["titles"] = list(titles)
                 result["total_seconds"] = sum(end - start for _, _, _, start, end, _ in pending)
             elif pending:
                 with self.db:

@@ -8,6 +8,7 @@ All notable changes to GameLedger are listed here. The format follows
 
 ### Added
 
+- Review every new session in a Steam log or Playnite GameActivity import. Search by game, browse ten sessions at a time or show the newest first. **Import all** shows how many sessions will be saved across all pages.
 - **Test controller** on Home shows which buttons the browser detects and how far the left stick moves before TV mode navigates. Check multiple controllers without opening a game or changing your library.
 
 ### Tests

@@ -332,6 +332,18 @@ async def test_import_game_activity(hass, hook, hass_ws_client, hass_read_only_a
 
     await admin.send_json_auto_id({"type": "game_ledger/summary"})
     assert (await admin.receive_json())["result"]["playnite"] is True
+    # The newest session can be far beyond the initial ten. Preview in chronological
+    # order even for an unsorted file with a duplicate and an unsynced title.
+    many = [[GUID, f"2025-02-04T{hour:02}:15:00Z", 120 + hour] for hour in reversed(range(13))]
+    many.extend([many[0], ["0" + GUID[1:], "2025-02-04T14:00:00Z", 3600]])
+    batch = (await upload(admin, many, preview=True))["result"]
+    assert batch["added"] == 13 and batch["overlapping"] == batch["not_in_library"] == 1
+    assert batch["titles"] == ["Starfield Run"]
+    assert batch["remaining"] == [[0, batch["first"] + hour * 3600, 120 + hour] for hour in range(10, 13)]
+    assert batch["total_seconds"] == sum(range(120, 133))
+    assert (await upload(admin, many, preview=True))["result"] == batch
+    assert not store.q("SELECT 1 FROM sessions")
+
     row = [GUID, "2025-02-04T18:15:00.0000000Z", 1800]
     assert (await upload(member, [row]))["error"]["code"] == "unauthorized"
     for invalid in [
