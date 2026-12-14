@@ -1,0 +1,130 @@
+blueprint:
+  name: GameLedger room restoration lab
+  description: >-
+    Staging fixture for a local Home Assistant test instance. Use only simulated
+    lights, a simulated receiver and one or more GameLedger playing sensors.
+    A restart or a scene or automation reload interrupts recovery.
+  domain: automation
+  homeassistant:
+    min_version: "2024.10.0"
+  input:
+    playing:
+      name: Playing sensors for this room
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - domain: binary_sensor
+              integration: game_ledger
+    lights:
+      name: Dimmable lights
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - domain: light
+    brightness:
+      name: Light level during play
+      default: 35
+      selector:
+        number:
+          min: 1
+          max: 100
+          unit_of_measurement: "%"
+    receiver:
+      name: Receiver
+      selector:
+        entity:
+          filter:
+            - domain: media_player
+    source:
+      name: Gaming input
+      selector:
+        text: {}
+
+mode: single
+max_exceeded: silent
+triggers:
+  - trigger: state
+    entity_id: !input playing
+    from: "off"
+    to: "on"
+variables:
+  players: !input playing
+  lights: !input lights
+  receiver: !input receiver
+  source: !input source
+  brightness: !input brightness
+  # Reproducing a full media player scene can change volume, power or playback.
+  # Capture only the source for a targeted select_source call.
+  previous_source: "{{ state_attr(receiver, 'source') }}"
+  # MediaPlayerEntityFeature.SELECT_SOURCE
+  select_source_flag: 2048
+  snapshot: "{{ 'gl_before_' ~ this.entity_id.split('.')[1] }}"
+conditions:
+  - condition: template
+    value_template: >-
+      {% set dimmable = expand(lights)
+          | selectattr('attributes.supported_color_modes', 'defined')
+          | rejectattr('attributes.supported_color_modes', 'eq', ['onoff']) | list %}
+      {{ dimmable | count == lights | count and lights | count > 0 and lights | select('has_value') | list | count == lights | count
+         and players | select('has_value') | list | count == players | count
+         and states(receiver) in ['on', 'idle']
+         and state_attr(receiver, 'supported_features') | int(0) | bitwise_and(select_source_flag)
+         and previous_source in (state_attr(receiver, 'source_list') or [])
+         and source in (state_attr(receiver, 'source_list') or []) }}
+actions:
+  - action: scene.create
+    data:
+      scene_id: "{{ snapshot }}"
+      snapshot_entities: !input lights
+  - condition: template
+    value_template: >-
+      {{ (state_attr('scene.' ~ snapshot, 'entity_id') or []) | sort == lights | sort }}
+  - action: media_player.select_source
+    target:
+      entity_id: !input receiver
+    data:
+      source: !input source
+  - wait_template: "{{ state_attr(receiver, 'source') == source }}"
+    timeout: "00:00:10"
+    continue_on_timeout: false
+  - if:
+      - condition: template
+        value_template: "{{ players | select('is_state', 'off') | list | count == players | count }}"
+    then:
+      - action: media_player.select_source
+        target:
+          entity_id: !input receiver
+        data:
+          source: "{{ previous_source }}"
+      - stop: Play ended before the receiver acknowledged the change.
+  - action: light.turn_on
+    target:
+      entity_id: !input lights
+    data:
+      brightness_pct: !input brightness
+    continue_on_error: true
+  - wait_template: "{{ players | select('is_state', 'off') | list | count == players | count }}"
+    timeout: "24:00:00"
+    continue_on_timeout: false
+  # A later manual change wins. Do not apply a partial snapshot over a
+  # different input, manual light setting or a device that went offline.
+  - condition: template
+    value_template: >-
+      {% set level = (brightness * 255 / 100) | round(0) %}
+      {% set current = expand(lights) | selectattr('state', 'eq', 'on')
+          | selectattr('attributes.brightness', 'defined')
+          | selectattr('attributes.brightness', 'in', [level - 1, level, level + 1]) | list %}
+      {{ current | count == lights | count and states(receiver) in ['on', 'idle']
+         and state_attr(receiver, 'source') == source
+         and previous_source in (state_attr(receiver, 'source_list') or [])
+         and (state_attr('scene.' ~ snapshot, 'entity_id') or []) | sort == lights | sort }}
+  - action: media_player.select_source
+    target:
+      entity_id: !input receiver
+    data:
+      source: "{{ previous_source }}"
+  - action: scene.turn_on
+    target:
+      entity_id: "{{ 'scene.' ~ snapshot }}"

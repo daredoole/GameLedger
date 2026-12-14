@@ -60,6 +60,7 @@ If the daily record wins, show why the total differs from the session duration. 
 - [x] Prototype artwork lighting, audio and display presets in a simulated Game room. Keep the controls temporary and send no device commands.
 - [x] Add a wall display following live play or a selected session, a recap with dated unlocks and an energy estimate using editable power and price. Keep dedicated meter readings separate.
 - [x] Test dedicated meter reports with simulated Home Assistant events, including direct switches, overlapping starts, invalid units and resets that recover before play ends.
+- [x] Exercise lighting snapshots and source-only receiver recovery with the Home Assistant scene engine and simulated hardware. Verify overlapping players, offline devices, unsupported inputs, manual changes, a delayed receiver and unchanged volume. Keep the prototype in the test suite.
 - [ ] Before offering device controls, verify the existing opt-in scene and meter blueprints on test hardware. Check overlapping play, unavailable devices, meter resets and returning the room to its prior state.
 
 ### Before 1.0
