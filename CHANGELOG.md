@@ -6,14 +6,14 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
-### Added
-
-- Move through TV mode with the left stick or D-pad. Hold a direction to keep moving. Confirm and Back respond once per press, and switching tabs pauses controller input.
-
 ### Fixed
 
 - Open GameLedger directly in Marketplace from the README and website. The setup guide also covers adding the repository by hand and using HACS on older versions.
 - Keep the weekly goal test on the same week as its sample sessions when the calendar rolls over.
+
+### Changed
+
+- Move through TV mode with the left stick or D-pad. Hold a direction to keep moving. Confirm and Back respond once per press, and switching tabs pauses controller input.
 
 ## [0.23.0] - 2026-12-14
 
