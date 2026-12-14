@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+import sqlite3
 from unittest.mock import patch
 
 import pytest
@@ -224,3 +225,59 @@ async def test_only_admins_with_steam_import(hass, deps, clients, hass_ws_client
     assert (await send(admin, text=LOG, time_zone="Mars/Olympus"))["error"]["code"] == "invalid_format"
     too_big = "x" * (IMPORT_MAX_BYTES + 1)
     assert (await send(admin, text=too_big))["error"]["code"] == "invalid_format"
+
+
+async def test_sync_between_preview_and_import_requires_a_new_review(hass, deps, clients, hass_ws_client):
+    entry = await setup(hass)
+    store = entry.runtime_data.store
+    await hass.async_add_executor_job(add_game, store, STEAM, "10", "Ember Vale")
+    ws = await hass_ws_client(hass)
+    with patch("custom_components.game_ledger.websocket_api.async_update_statistics") as stats:
+        before = (await send(ws, text=LOG, preview=True))["result"]
+        assert before["added"] == 1
+        await hass.async_add_executor_job(add_game, store, STEAM, "77", "Quiet Harbor")
+        changed = await send(ws, text=LOG, expected_preview=before["revision"])
+        assert changed["result"] == {"conflict": True}
+        assert not stats.called
+        assert not await hass.async_add_executor_job(store.q, "SELECT 1 FROM sessions WHERE source=?", STEAM_LOG)
+        after = (await send(ws, text=LOG, preview=True))["result"]
+        assert after["added"] == 2
+        accepted = await send(ws, text=LOG, expected_preview=after["revision"])
+        assert accepted["result"]["added"] == 2 and stats.call_count == 1
+        assert (await send(ws, text=LOG, expected_preview="bad"))["error"]["code"] == "invalid_format"
+
+
+def test_review_includes_sessions_beyond_the_first_ten(store: Store):
+    add_game(store, STEAM, "10", "Ember Vale")
+    start = ts("2026-10-04 19:00:00")
+    rows = [("10", start + n * 90, start + n * 90 + 77) for n in range(11)]
+    first = store.import_sessions(STEAM, rows, STEAM_LOG, preview=True)
+    rows[-1] = ("10", start + 1000, start + 1077)
+    second = store.import_sessions(STEAM, rows, STEAM_LOG, preview=True)
+    assert first["sample"] == second["sample"]
+    assert first["total_seconds"] == second["total_seconds"]
+    assert first["revision"] != second["revision"]
+
+
+def test_review_cannot_move_to_another_player(store: Store):
+    add_game(store, STEAM, "10", "Ember Vale")
+    rows = [("10", ts("2026-10-04 19:00:00"), ts("2026-10-04 19:30:00"))]
+    preview = store.import_sessions(STEAM, rows, STEAM_LOG, preview=True, player="one")
+    result = store.import_sessions(STEAM, rows, STEAM_LOG, expected_preview=preview["revision"], player="two")
+    assert result == {"conflict": True}
+    assert not store.q("SELECT 1 FROM sessions")
+
+
+def test_failed_import_leaves_no_partial_batch(store: Store):
+    add_game(store, STEAM, "10", "Ember Vale")
+    start = ts("2026-10-04 19:00:00")
+    rows = [("10", start, start + 77), ("10", start + 100, start + 177)]
+    preview = store.import_sessions(STEAM, rows, STEAM_LOG, preview=True)
+    store.run(
+        "CREATE TRIGGER fail_second BEFORE INSERT ON sessions WHEN EXISTS (SELECT 1 FROM sessions) "
+        "BEGIN SELECT RAISE(ABORT, 'second insert failed'); END"
+    )
+    with pytest.raises(sqlite3.IntegrityError, match="second insert failed"):
+        store.import_sessions(STEAM, rows, STEAM_LOG, expected_preview=preview["revision"])
+    assert not store.q("SELECT 1 FROM sessions")
+    assert store.import_sessions(STEAM, rows, STEAM_LOG, preview=True) == preview

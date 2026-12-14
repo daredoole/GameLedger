@@ -541,6 +541,7 @@ async def ws_search(hass: HomeAssistant, connection: Any, msg: dict[str, Any], d
 @websocket_api.websocket_command(
     {
         vol.Required("type"): f"{DOMAIN}/import_steam_log",
+        vol.Optional("expected_preview"): vol.All(str, vol.Match(r"^[0-9a-f]{64}\Z")),
         vol.Optional("preview", default=False): bool,
         **ENTRY,
         vol.Required("text"): vol.All(str, vol.Length(max=IMPORT_MAX_BYTES)),
@@ -563,6 +564,7 @@ async def ws_import_steam_log(hass: HomeAssistant, connection: Any, msg: dict[st
 @websocket_api.websocket_command(
     {
         vol.Required("type"): f"{DOMAIN}/import_game_activity",
+        vol.Optional("expected_preview"): vol.All(str, vol.Match(r"^[0-9a-f]{64}\Z")),
         vol.Optional("preview", default=False): bool,
         **ENTRY,
         vol.Required("rows"): vol.All(
@@ -611,7 +613,18 @@ async def _import_sessions(
     sessions: list[tuple[str, int, int]],
     source: str,
 ) -> None:
-    result = await hass.async_add_executor_job(data.store.import_sessions, platform, sessions, source, msg["preview"])
+    result = await hass.async_add_executor_job(
+        data.store.import_sessions,
+        platform,
+        sessions,
+        source,
+        msg["preview"],
+        msg.get("expected_preview"),
+        data.ledger.entry.entry_id,
+    )
+    if result.get("conflict"):
+        connection.send_result(msg["id"], result)
+        return
     result["found"] = len(sessions)
     if result["added"] and not msg["preview"]:
         await data.coordinator.async_request_refresh()

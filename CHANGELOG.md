@@ -6,6 +6,10 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Steam and Playnite imports now stop if a sync changes the sessions you reviewed. Choose the files again to see the new preview.
+
 ## [0.24.0] - 2026-12-14
 
 ### Added

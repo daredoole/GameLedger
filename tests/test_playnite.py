@@ -334,7 +334,10 @@ async def test_import_game_activity(hass, hook, hass_ws_client, hass_read_only_a
     with patch("custom_components.game_ledger.websocket_api.async_update_statistics") as stats:
         preview = (await upload(admin, rows, preview=True))["result"]
         assert not stats.called
-        first = (await upload(admin, rows))["result"]
+        revision = preview.pop("revision")
+        first = (await upload(admin, rows, expected_preview=revision))["result"]
+        stale = await upload(admin, rows, expected_preview=revision)
+        assert stale["result"] == {"conflict": True}
         assert preview.pop("matched") == ["Starfield Run"]
         assert preview.pop("sample") == [{"name": "Starfield Run", "start": first["first"], "seconds": 1800}]
         assert preview.pop("total_seconds") == 1800
