@@ -4406,6 +4406,9 @@ let controllerTimer,waitForRelease=false;
 // A background tab can suspend the timer before it observes the loss of focus.
 function pauseController(){waitForRelease=true;}
 window.addEventListener('blur',pauseController);
+// A wake-up press can be the first input the browser exposes, even on a second pad.
+window.addEventListener('gamepadconnected',pauseController);
+window.addEventListener('gamepaddisconnected',pauseController);
 document.addEventListener('visibilitychange',pauseController);
 const padButtons=[[0,'Enter'],[1,'Escape'],[12,'ArrowUp'],[13,'ArrowDown'],[14,'ArrowLeft'],[15,'ArrowRight']];
 function padKey(pad){

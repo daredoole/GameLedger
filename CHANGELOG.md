@@ -6,6 +6,10 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- TV mode waits for buttons and sticks to be released when a controller connects or disconnects. Waking a controller can no longer accidentally open a game or close a dialog.
+
 ## [0.27.0] - 2026-12-14
 
 ### Added

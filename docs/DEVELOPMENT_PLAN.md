@@ -93,6 +93,7 @@ If the daily record wins, show why the total differs from the session duration. 
 - [x] Check TV navigation across the Library grid, compact covers, short rows, list view and an empty platform. Simulate controller input across a loading boundary in a 10,000-game library.
 - [x] Check a quick switch away and back between controller polls in Firefox and Chromium. Wait for release before accepting Confirm or Back so the first input cannot open or dismiss a dialog.
 - [x] Check buttons already held when entering TV mode. Confirm and Back must wait for release. Verify with simulated input in Firefox and Chromium, including the first fresh press.
+- [x] Reproduce a held confirmation opening a game when a second controller connects. Wait for neutral input after connecting or disconnecting a controller. Retest fresh presses and dialog navigation in Firefox and Chromium with simulated input.
 - [ ] Repeat on a physical controller in the Home Assistant panel. Check long lists, drift at rest, a second connected controller and switching away from the page while holding a button.
 
 ### Steam Replay history
