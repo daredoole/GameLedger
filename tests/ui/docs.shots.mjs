@@ -255,3 +255,24 @@ test("Controller check", async ({page}) => {
   await expect(box.locator(".pad-key[data-seen]")).toHaveCount(6);
   await box.screenshot({path:OUT("controller-check"),animations:"disabled"});
 });
+
+test("Browse all sessions", async ({page}) => {
+  const titles=["Orbital Harbor","Sunrise Rally","Starfield Run"];
+  const rows=Array.from({length:24},(_,i)=>[i%3,1738689300+i*86400,3600+i*107]);
+  const data=demo(d=>{
+    d.summary.playnite=true;
+    d.summary.tz="America/New_York";
+    d.import_game_activity={added:24,overlapping:1,not_in_library:0,
+      total_seconds:rows.reduce((n,row)=>n+row[2],0),titles,
+      sample:rows.slice(0,10).map(([i,start,seconds])=>({name:titles[i],start,seconds})),
+      remaining:rows.slice(10)};
+  });
+  await open(page,{data,now,user:{id:"admin",is_admin:true}});
+  await page.getByRole("button",{name:"Settings"}).click();
+  const input=page.getByLabel("GameActivity files");
+  await input.setInputFiles(join(import.meta.dirname,"fixtures","gameactivity","6f2c1e0a-1b2c-4d5e-8f90-0123456789ab.json"));
+  const section=page.locator("#settings section").filter({has:input});
+  await section.getByRole("button",{name:"Newest first"}).click();
+  await expect(section.locator("time").first()).toContainText("Feb 27");
+  await section.getByRole("status").screenshot({path:OUT("session-browser"),animations:"disabled"});
+});

@@ -312,11 +312,18 @@ days: 14
 
 The gear button on the **Games** page opens **Settings**. You’ll find every account with its picture, name and when it last synced (or what went wrong), the Steam play history import and every option for admins (the same ones as in Home Assistant's **Configure**; saving restarts GameLedger), and a link to change accounts and sign-ins.
 
-Under **History and data**, admins can preview a Steam log or Playnite GameActivity files. Check the player, skipped counts and total duration of new sessions. The first ten new sessions show the game, start time and exact duration. For Playnite, **Skipped on this device** counts incomplete records and sessions under a minute or over 24 hours. **Already tracked** counts overlaps, including duplicates in the same batch. **Outside library** counts sessions for games that haven’t synced. Choose **Cancel** to leave history unchanged or **Import** to save all eligible sessions. If a sync changes which sessions qualify, GameLedger saves none of them. Choose the same files again to review the changes.
+Under **History and data**, admins can preview a Steam log or Playnite GameActivity files. Check the player, skipped counts and total duration of new sessions. Each new session shows the game, start time and exact duration. For more than ten sessions, use the arrows to browse the full batch, search by game or turn on **Newest first** to check your latest play. The duration above the results follows your search. The count and duration below show the full batch. **Import all** saves every eligible session, including those outside the search results. For Playnite, **Skipped on this device** counts incomplete records and sessions under a minute or over 24 hours. **Already tracked** counts overlaps, including duplicates in the same batch. **Outside library** counts sessions for games that haven’t synced. Choose **Cancel** to leave history unchanged or **Import** to save all eligible sessions. If a sync changes which sessions qualify, GameLedger saves none of them. Choose the same files again to review the changes.
 
 The preview shows the date and time in Home Assistant’s time zone first. If your device uses a different zone, its time appears below. The GMT offset distinguishes repeated hours when the clocks go back. If the browser cannot display the home zone, the preview shows only **This device**. For Steam logs, use a device set to the gaming PC’s original time zone. Steam records local clock times.
 
 ![Playnite preview with one new session, one overlap and three records skipped on the device](docs/images/session-clocks.webp)
+
+<details>
+<summary>Reviewing a larger import</summary>
+
+![Session preview showing game search, newest sessions first, the first ten of 24 sessions and the full import count](docs/images/session-browser.webp)
+
+</details>
 
 For a GameLedger backup, the preview checks game identities across the file. The restore checks for duplicate history as it processes each part.
 

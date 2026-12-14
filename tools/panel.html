@@ -1496,6 +1496,16 @@ body:has(#modal[open] .game-detail){overflow:hidden}
 .import-review li>span:first-child{display:grid;gap:3px;flex:1 1 140px;min-width:0}
 .import-review li strong{color:var(--text);font-size:13px}
 .import-review .elapsed{color:var(--link);font-variant-numeric:tabular-nums;font-weight:650}
+.review-find,.review-pages{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.review-find input[type=search]{min-width:0;flex:1 1 165px;min-height:44px}
+.review-find .btn,.review-pages .btn{min-height:44px;min-width:44px;display:grid;place-items:center}
+.review-find .btn[aria-pressed=true]{color:var(--link);border-color:currentColor;background:rgba(var(--glow-1),.10)}
+.review-pages{justify-content:space-between;font-variant-numeric:tabular-nums;color:var(--text)}
+.review-empty{padding:18px;text-align:center;background:var(--surface-2);border-radius:10px}
+.review-find input::placeholder{color:var(--text-2);opacity:1}
+.review-find .btn[aria-pressed=true]::before{content:'✓';margin-right:6px}
+.review-find .btn{display:flex;align-items:center}
+.review-find input:focus-visible{outline:2px solid var(--link);outline-offset:2px}
 #settings [role=status] b{display:block;color:var(--text);margin-bottom:6px}
 .wrap:has(#hero[data-off]) button[aria-controls=hero]{display:none}
 #cabinet .tools-line button{display:flex;align-items:center;gap:10px}
@@ -5685,18 +5695,70 @@ function importReview(r){
   }
   const different=home&&home.resolvedOptions().timeZone!==device.resolvedOptions().timeZone;
   const zone=home?tx('Home Assistant time · {zone}',{zone:D.summary.tz}):tx('This device');
-  return h('div',{class:'import-review'},
-    h('div',{class:'import-heading'},
-      h('strong',{text:tx('New sessions · {shown} of {total}',{shown:fmtInt(r.sample.length),total:fmtInt(r.added)})}),
-      h('span',{class:'elapsed',text:tx('Total duration · {time}',{time:duration(r.total_seconds)})})),
-    h('span',{text:zone}),
-    h('ol',{tabindex:0,'aria-label':tx('Sessions')},r.sample.map(row=>h('li',{},
+  const heading=h('strong'),list=h('ol',{tabindex:0,'aria-label':tx('Sessions')});
+  const elapsed=h('span',{class:'elapsed',text:tx('Total duration · {time}',{time:duration(r.total_seconds)})});
+  const review=h('div',{class:'import-review'},
+    h('div',{class:'import-heading'},heading,elapsed),
+    h('span',{text:zone}));
+  function show(rows){
+    list.replaceChildren(...rows.map(row=>h('li',{},
       h('span',{},h('strong',{text:row.name}),
         h('time',{datetime:new Date(row.start*1000).toISOString(),text:(home||device).format(row.start*1000)}),
         different&&h('span',{text:tx('This device')+' · '+device.format(row.start*1000)})),
-      h('span',{class:'elapsed',text:duration(row.seconds)})))));
+      h('span',{class:'elapsed',text:duration(row.seconds)}))));
+    list.scrollTop=0;
+  }
+  if(!r.remaining){
+    heading.textContent=tx('New sessions · {shown} of {total}',{shown:fmtInt(r.sample.length),total:fmtInt(r.added)});
+    show(r.sample);
+    review.append(list);
+    return review;
+  }
+  // Browse the same revision without sending the log again or changing the batch.
+  const rows=r.sample.concat(r.remaining.map(([index,start,seconds])=>({name:r.titles[index],start,seconds})));
+  const size=10;
+  let offset=0,newest=false,filtered=rows;
+  const note=h('span',{text:tx('Import saves all {n} new sessions ({time}), even during a search.',{n:fmtInt(r.added),time:duration(r.total_seconds)})});
+  const search=h('input',{type:'search','aria-label':tx('Search games'),placeholder:tx('Search games'),oninput:reset});
+  const order=h('button',{type:'button',class:'btn',text:tx('Newest first'),'aria-label':tx('Newest first'),'aria-pressed':'false',onclick:()=>{
+    newest=!newest;
+    order.setAttribute('aria-pressed',String(newest));
+    reset();
+  }});
+  const nav=(dir,label,step)=>h('button',{type:'button',class:'btn','aria-label':label,title:label,onclick:()=>{
+    offset+=step;
+    draw();
+    list.focus();
+  }},symbol(dir));
+  const prev=nav('prev',tx('Previous sessions'),-size),next=nav('next',tx('Next sessions'),size);
+  const count=h('span'),empty=h('span',{class:'review-empty',text:tx('No sessions match your search.')});
+  const controls=h('div',{class:'review-pages'},prev,count,next);
+  function draw(){
+    const page=filtered.slice(offset,offset+size);
+    const range=page.length?fmtInt(offset+1)+'–'+fmtInt(offset+page.length):fmtInt(0);
+    heading.textContent=tx('Matching sessions · {n}',{n:fmtInt(filtered.length)});
+    show(page);
+    list.hidden=!page.length;
+    empty.hidden=!!page.length;
+    controls.hidden=!page.length;
+    count.textContent=tx('{range} of {count}',{range,count:fmtInt(filtered.length)});
+    prev.disabled=offset===0;
+    next.disabled=offset+size>=filtered.length;
+  }
+  function reset(){
+    const query=search.value.trim().toLowerCase();
+    filtered=rows.filter(row=>row.name.toLowerCase().includes(query));
+    if(newest)filtered.reverse();
+    const seconds=filtered.reduce((sum,row)=>sum+row.seconds,0);
+    elapsed.textContent=tx('Total duration · {time}',{time:duration(seconds)});
+    offset=0;
+    draw();
+  }
+  review.append(h('div',{class:'review-find'},search,order),list,empty,controls,note);
+  draw();
+  return review;
 }
-function confirmImport(out,summary,review,toggle=null,empty=false){
+function confirmImport(out,summary,review,toggle=null,empty=false,action=tx('Import')){
   const dlg=$('#settings'),input=out.parentElement.querySelector('input[type=file]');
   const owner=D.summary.player;
   const name=D.summary.players?.find(p=>p.entry_id===owner)?.name||tx('Current player');
@@ -5711,7 +5773,7 @@ function confirmImport(out,summary,review,toggle=null,empty=false){
       resolve(owner===D.summary.player&&ok);
     }
     const cancel=h('button',{class:'btn',text:tx('Cancel'),onclick:close});
-    const button=h('button',{class:'btn primary confirm-import',disabled:empty,text:tx('Import'),onclick:()=>finish(true)});
+    const button=h('button',{class:'btn primary confirm-import',disabled:empty,text:action,onclick:()=>finish(true)});
     out.replaceChildren(h('b',{text:tx('Player')+' · '+name}),h('div',{class:'import-details'},h('span',{text:summary}),review),h('span',{class:'tools-line'},
       cancel,toggle?h('button',{class:'btn',text:toggle,onclick:()=>finish('review')}):null,button));
     dlg.addEventListener('close',close);
@@ -5727,9 +5789,10 @@ async function previewSessions(type,msg,out,skipped=''){
     n:r.added,tracked:r.overlapping,unknown:r.not_in_library});
   const sample=r.sample||[];
   const review=sample.length?importReview(r):null;
-  const others=(r.matched||[]).filter(name=>!sample.some(row=>row.name===name));
+  const others=r.remaining?[]:(r.matched||[]).filter(name=>!sample.some(row=>row.name===name));
   const content=skipped?[h('div',{class:'import-skips',text:skipped}),review]:review;
-  if(!await confirmImport(out,[info,...others].join(' · '),content))return null;
+  const action=r.remaining?tx('Import all ({n})',{n:fmtInt(r.added)}):undefined;
+  if(!await confirmImport(out,[info,...others].join(' · '),content,null,false,action))return null;
   const result=await ws(type,{...msg,expected_preview:r.revision});
   if(result.conflict){
     out.textContent=tx('History changed. Nothing was imported. Choose the files again to review the updated sessions.');

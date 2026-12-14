@@ -119,6 +119,7 @@ If the daily record wins, show why the total differs from the session duration. 
 - [x] Show Home Assistant’s local date first in Steam and Playnite previews. Check a device across midnight, repeated hours, a missing or unsupported home zone and a 320-pixel screen with synthetic sessions.
 - [x] Delay a file read, close Settings and switch players before it finishes. Check that Steam, GameActivity and PC history files never reach a different player’s preview.
 - [x] Explain why GameActivity records were skipped on the device. Use the same five-record sample for browser and Home Assistant tests. Cover cancellation, identical previews, one confirmed import, a repeat with nothing new and unchanged lifetime totals.
+- [x] Review sessions beyond the first ten before importing Steam or Playnite history. Verify local search, newest first, the full import count, cancellation and changed data outside the first page. Keep the real Windows test open below.
 - [ ] On Windows, compare a completed GameActivity session with the game, date, time zone and duration in the preview. Cancel and repeat to verify the same result, then import into a test library. Preview the same file again and check that nothing new is offered.
 
 ### Before 1.0
