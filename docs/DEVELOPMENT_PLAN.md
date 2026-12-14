@@ -95,6 +95,7 @@ If the daily record wins, show why the total differs from the session duration. 
 
 ### TV mode
 
+- [x] Add a local controller check to Home. Show each controller’s D-pad, A and B buttons, stick position and navigation threshold. Check held inputs, disconnects and returning to TV mode with simulated input in Chromium and Firefox.
 - [x] Test the D-pad and left stick with multiple controllers, held directions, stick drift, dialogs and tab switching in browser tests.
 - [x] Check TV navigation across the Library grid, compact covers, short rows, list view and an empty platform. Simulate controller input across a loading boundary in a 10,000-game library.
 - [x] Check a quick switch away and back between controller polls in Firefox and Chromium. Wait for release before accepting Confirm or Back so the first input cannot open or dismiss a dialog.
@@ -116,6 +117,7 @@ If the daily record wins, show why the total differs from the session duration. 
 - [x] Recheck the player and every eligible session when confirming a Steam or Playnite import. Test a library sync after preview, a change outside the first ten rows, a player switch and a failed write halfway through a batch.
 - [x] Show Home Assistant’s local date first in Steam and Playnite previews. Check a device across midnight, repeated hours, a missing or unsupported home zone and a 320-pixel screen with synthetic sessions.
 - [x] Delay a file read, close Settings and switch players before it finishes. Check that Steam, GameActivity and PC history files never reach a different player’s preview.
+- [x] Explain why GameActivity records were skipped on the device. Use the same five-record sample for browser and Home Assistant tests. Cover cancellation, identical previews, one confirmed import, a repeat with nothing new and unchanged lifetime totals.
 - [ ] On Windows, compare a completed GameActivity session with the game, date, time zone and duration in the preview. Cancel and repeat to verify the same result, then import into a test library. Preview the same file again and check that nothing new is offered.
 
 ### Before 1.0

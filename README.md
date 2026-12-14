@@ -312,11 +312,11 @@ days: 14
 
 The gear button on the **Games** page opens **Settings**. You’ll find every account with its picture, name and when it last synced (or what went wrong), the Steam play history import and every option for admins (the same ones as in Home Assistant's **Configure**; saving restarts GameLedger), and a link to change accounts and sign-ins.
 
-Under **History and data**, admins can preview a Steam log or Playnite GameActivity files. Check the player, skipped counts and total duration of new sessions. The first ten new sessions show the game, start time and exact duration. Choose **Cancel** to leave history unchanged or **Import** to save all eligible sessions. If a sync changes which sessions qualify, GameLedger saves none of them. Choose the same files again to review the changes.
+Under **History and data**, admins can preview a Steam log or Playnite GameActivity files. Check the player, skipped counts and total duration of new sessions. The first ten new sessions show the game, start time and exact duration. For Playnite, **Skipped on this device** counts incomplete records and sessions under a minute or over 24 hours. **Already tracked** counts overlaps, including duplicates in the same batch. **Outside library** counts sessions for games that haven’t synced. Choose **Cancel** to leave history unchanged or **Import** to save all eligible sessions. If a sync changes which sessions qualify, GameLedger saves none of them. Choose the same files again to review the changes.
 
 The preview shows the date and time in Home Assistant’s time zone first. If your device uses a different zone, its time appears below. The GMT offset distinguishes repeated hours when the clocks go back. If the browser cannot display the home zone, the preview shows only **This device**. For Steam logs, use a device set to the gaming PC’s original time zone. Steam records local clock times.
 
-![A Playnite session on February 5 in Tokyo and February 4 on the device](docs/images/session-clocks.webp)
+![Playnite preview with one new session, one overlap and three records skipped on the device](docs/images/session-clocks.webp)
 
 For a GameLedger backup, the preview checks game identities across the file. The restore checks for duplicate history as it processes each part.
 
@@ -342,6 +342,18 @@ The palette button on the **Games** page opens **Look and feel**. Everything pre
 - **Custom CSS** for anything else. It only styles this page, for your user. If a rule breaks the page, add `?safe` to the address to open it without your CSS, then fix or reset it.
 
 Background images load straight from their site (Steam's CDN, Wallhaven or your link) in your browser, so that site sees the request.
+
+### Test a controller
+
+In **Games → Home**, select **Test controller** next to **TV mode**. Keep the tab active and press a button to wake the controller. If the browser blocks access, try opening Home Assistant over HTTPS.
+
+- Press A, B and each direction on the D-pad. Each button gets a checkmark when the browser sees it.
+- Move the left stick. The dashed line shows where TV mode starts moving the selection. If the dot crosses that line at rest, the stick may be drifting.
+- Check each connected controller separately. Choose **Close**, press Escape or hold B for two seconds to return. Release the buttons and center the sticks before navigating again.
+
+The test runs locally in your browser. GameLedger does not save or send the readings.
+
+![Controller test with all six buttons checked and the left stick pointing right](docs/images/controller-check.webp)
 
 ## Households
 
@@ -476,7 +488,7 @@ automation:
 1. In GameLedger, reconfigure (or add) **PC games** and turn on **Playnite reports here**. The next screen shows an address. If it starts with `/api/webhook/`, Home Assistant does not know its own local address: put it in front, such as `https://homeassistant.local:8123/api/webhook/…`. Use your HTTPS address if Home Assistant has one: over plain HTTP, anyone watching your home network could read the secret id.
 2. Close Playnite. Copy the [GameLedger folder](playnite/GameLedger) with its two files into the Playnite data folder under `Extensions`. For a standard Windows install the manifest should be at `%AppData%\Playnite\Extensions\GameLedger\extension.yaml`. Portable installations use the Playnite folder. Restart Playnite.
 3. Choose **Extensions → Connect GameLedger** and paste the full address. Playnite sends the library at startup and after updates, then reports starts, a heartbeat every three minutes and stops for the current game. Check the PC games library in Home Assistant. To disconnect, submit an empty address. Windows protects the saved address for your user.
-4. For past sessions, sync the library first. As a Home Assistant admin, open **Games → Settings → Playnite history**. Choose per-game JSON files from `ExtensionsData\playnite-gameactivity-plugin\GameActivity` in your Playnite data folder. The importer targets [GameActivity 3.7](https://github.com/Lacro59/playnite-gameactivity-plugin/tree/v3.7). Keep the original `<game-id>.json` filenames. GameLedger can read the ID from the filename or the file contents. When the two IDs disagree, the whole batch stops before preview. Only game IDs, dated starts and durations leave the browser. Choose up to 5,000 sessions per batch and 32 MB per file. An invalid date or missing offset rejects the batch. Sessions under a minute, over a day, outside the synced library or overlapping PC history are skipped. Reimporting the same records is safe.
+4. For past sessions, sync the library first. As a Home Assistant admin, open **Games → Settings → Playnite history**. Choose per-game JSON files from `ExtensionsData\playnite-gameactivity-plugin\GameActivity` in your Playnite data folder. The importer targets [GameActivity 3.7](https://github.com/Lacro59/playnite-gameactivity-plugin/tree/v3.7). Keep the original `<game-id>.json` filenames. GameLedger can read the ID from the filename or the file contents. When the two IDs disagree, the whole batch stops before preview. Only game IDs, dated starts and durations leave the browser. Choose up to 5,000 sessions per batch and 32 MB per file. A missing date or non-integer duration counts as an incomplete record. An invalid date string or missing time zone offset rejects the batch. Sessions under a minute, over a day, outside the synced library or overlapping PC history are skipped. Reimporting the same records is safe.
 
 The address works only from your home network and is a secret: anyone with it can add play to your history. To get a new one, turn Playnite off and on again in the PC games step.
 

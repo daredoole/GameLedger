@@ -17,10 +17,11 @@ async function noViolations(page, include) {
 
 for (const [name, opts] of [
   ["dark", {}],
-  ["light", { themes: { darkMode: false }, storage: { gsLook: JSON.stringify({ theme: "light" }) } }],
+  ["light", { themes: { darkMode: false }, storage: { glLook: JSON.stringify({ theme: "light" }) } }],
 ]) {
   test(`every view passes axe in ${name}`, async ({ page }) => {
     await open(page, { user: ADMIN, ...opts });
+    expect(await page.evaluate(() => document.documentElement.dataset.theme ?? "dark")).toBe(name);
     await noViolations(page);
     await page.locator("#library .tile").first().click();
     await expect(page.locator("#modal")).toBeVisible();
@@ -44,6 +45,20 @@ for (const [name, opts] of [
     await page.getByRole("button", { name: "Wrapped" }).click();
     await expect(page.locator("#wrapped")).toBeVisible();
     await noViolations(page, "#wrapped");
+  });
+}
+
+for (const name of ["midnight", "light"]) {
+  test(`Controller check passes axe in ${name}`, async ({ page }) => {
+    await open(page, { views: true, storage: { glLook: JSON.stringify({ theme: name }) } });
+    await page.evaluate(() => Object.defineProperty(navigator, "getGamepads", {
+      value: () => [{ buttons: [{ pressed: true }], axes: [0.8, 0] }],
+    }));
+    await page.click("#test-pad");
+    expect(await page.evaluate(() => document.documentElement.dataset.theme ?? "midnight")).toBe(name);
+    await page.locator("#pad-check").evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
+    await noViolations(page, "#pad-check");
+    await noErrors(page);
   });
 }
 

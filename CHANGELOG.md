@@ -6,18 +6,24 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Test controller** on Home shows which buttons the browser detects and how far the left stick moves before TV mode navigates. Check multiple controllers without opening a game or changing your library.
+
 ### Tests
 
 - Check that delayed game details never replace a friend’s profile, even on a slow device.
 
 ### Changed
 
+- Playnite history now shows how many records the device skipped for missing fields or durations outside the supported range. Check the counts before confirming and again after import.
 - Steam and Playnite session previews show Home Assistant’s date first, with your device’s time below when the zones differ. GMT offsets distinguish repeated hours when clocks go back.
 
 ### Fixed
 
 - In TV mode, Left and Right now move through annual and monthly Wrapped and game screenshots without moving focus to another control. Back closes the gallery first and returns to the same game.
 - Closing Settings or changing players while a Steam, Playnite or PC history file is loading now cancels the pending preview before sending it to Home Assistant.
+- Primary buttons such as Save and active TV mode choose black or white text to stay readable with the light theme and custom accent colours.
 
 ## [0.28.0] - 2026-12-14
 
