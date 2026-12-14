@@ -181,3 +181,20 @@ test("Achievement hunting and dated progress", async ({ page }) => {
   expect(missing).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+test("Game room preview and wall display", async ({ page }) => {
+  const { missing, errors } = await serve(page, "tools/preview/demo.json");
+  await page.clock.install({ time: now });
+  await page.setViewportSize({ width: 1440, height: 1060 });
+  await page.goto("http://site.test/demo/");
+  await page.click(".room-launch");
+  await expect(page.locator(".room-awards svg")).toBeVisible();
+  await page.locator(".room-picture img").evaluateAll(imgs => Promise.all(imgs.map(img => img.decode())));
+  const dialog = page.locator("#game-room");
+  await dialog.screenshot({ path: OUT("game-room"), animations: "disabled" });
+  await page.click(".room-header button");
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await dialog.screenshot({ path: OUT("wall-display"), animations: "disabled" });
+  expect(missing).toEqual([]);
+  expect(errors).toEqual([]);
+});

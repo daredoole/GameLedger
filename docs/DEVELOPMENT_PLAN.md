@@ -57,7 +57,9 @@ If the daily record wins, show why the total differs from the session duration. 
 
 ### 0.23 · Home Assistant
 
-- [ ] Prototype artwork lighting, audio and display presets, a wall display, session recaps and energy reports. Use simulated devices first. Keep actions opt-in.
+- [x] Prototype artwork lighting, audio and display presets in a simulated Game room. Keep the controls temporary and send no device commands.
+- [x] Add a wall display following live play or a selected session, a recap with dated unlocks and an energy estimate using editable power and price. Keep dedicated meter readings separate.
+- [ ] Before offering device controls, verify the existing opt-in scene and meter blueprints on test hardware. Check overlapping play, unavailable devices, meter resets and returning the room to its prior state.
 
 ### Before 1.0
 

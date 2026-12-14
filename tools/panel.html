@@ -1822,6 +1822,82 @@ button.exhibit:is(:hover,:focus-visible){border-color:var(--prism)}
 .ach.locked{opacity:1}
 .ach.locked b{color:var(--text-2)}
 @media(max-width:640px){.hunt-progress{grid-template-columns:minmax(0,1fr);gap:12px}.hunt-ring{width:68px;font-size:16px}.hunt-score{flex-wrap:wrap}.hunt-chart{overflow-wrap:anywhere}}
+.room-launch{display:inline-flex;gap:10px;align-items:center;min-height:44px;color:var(--text)}
+#game-room{width:min(1020px,96vw);max-height:94dvh;border:1px solid var(--ring);border-radius:20px;background:var(--surface);overflow:auto;overscroll-behavior:contain}
+#game-room [hidden]{display:none}
+.room-header,.room-audio,.room-awards{display:flex;align-items:center;gap:10px}
+.room-header{padding:14px 22px;position:sticky;top:0;z-index:2;background:var(--surface);border-bottom:1px solid var(--ring)}
+.room-header>div{margin-right:auto;overflow-wrap:anywhere}
+.room-header span{color:var(--text-2);font-size:13px}
+#game-room .room-close{display:grid;place-items:center;flex:0 0 44px;padding:0}
+.room-header h2{margin:0;font-size:21px;letter-spacing:-.03em}
+#game-room :is(.btn,input){min-height:44px;min-width:0;white-space:normal;overflow-wrap:anywhere}
+.room-stage{position:relative;isolation:isolate;overflow:hidden;background:#090b12;color:#fff;display:grid;align-content:end;min-height:clamp(300px,38vh,460px)}
+.room-picture{position:absolute;inset:0;z-index:-1;display:flex;align-items:center;justify-content:center;gap:3%;padding-bottom:3%}
+.room-picture img{width:100%;height:100%;object-fit:cover;display:block}
+.room-glow{position:absolute;inset:4% 10% 12%;z-index:-1;opacity:var(--room-light);filter:blur(45px) saturate(1.9);background:linear-gradient(115deg,var(--accent),var(--surface),var(--accent))}
+.room-screen{height:79%;width:66%;border:5px solid #08090d;border-radius:9px;box-shadow:0 9px 22px #000a;background:linear-gradient(145deg,var(--accent),var(--bg));filter:brightness(var(--room-screen));overflow:hidden}
+.room-speaker{width:5%;height:55%;display:flex;align-items:center;flex-direction:column;justify-content:space-evenly;background:linear-gradient(110deg,#222630,#07080c);border:2px solid #08090d;border-radius:8px;box-shadow:0 6px 14px #0008}
+.room-speaker:before,.room-speaker:after{content:"";width:80%;aspect-ratio:1;border-radius:50%;background:radial-gradient(#15161c 25%,#040506 30%,#292b31 65%,#040506 67%);box-shadow:0 0 0 1px #000}
+.room-speaker:before{width:53%}
+.room-speaker:after{outline:2px solid rgb(255 255 255 / var(--room-audio))}
+.private-audio .room-speaker{opacity:.28}
+.room-caption{background:linear-gradient(transparent,#08090df2 45%);padding:72px 28px 23px;display:grid;gap:4px 22px;grid-template-columns:minmax(0,1fr) auto;align-items:end;overflow-wrap:anywhere}
+.room-caption span{grid-column:1/-1;font-size:15px;font-weight:550}
+.room-caption strong,.room-caption b{font-size:clamp(24px,3.3vw,48px);font-weight:740;letter-spacing:-.045em;line-height:1.08}
+.room-caption b{font-weight:500;font-variant-numeric:tabular-nums}
+.room-content{display:grid;grid-template-columns:1fr 1fr;gap:20px 34px;padding:22px 28px}
+.room-content>*{min-width:0}
+.room-content h3{font-size:16px;margin:0 0 10px;letter-spacing:-.02em}
+.room-presets{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.room-presets [aria-pressed=true]{background:var(--text);color:var(--surface);font-weight:650}
+.room-audio{margin:14px 0 6px;color:var(--text-2)}
+.room-levels label{display:grid;grid-template-columns:minmax(80px,1fr) 45px 44%;align-items:center;gap:8px;cursor:pointer}
+.room-levels output{text-align:right;font-variant-numeric:tabular-nums;color:var(--link)}
+.room-levels input{width:100%;accent-color:var(--link);cursor:pointer;margin:0}
+.room-report{border-left:1px solid var(--ring);padding-left:30px}
+.room-report select{display:block;width:100%;text-overflow:ellipsis}
+.room-recap{display:grid;gap:12px;overflow-wrap:anywhere;margin-top:14px;color:var(--text-2)}
+.room-awards{align-items:start;color:var(--text)}
+.room-awards svg{color:var(--link)}
+.room-awards small{display:block;margin-top:4px;color:var(--text-2);font-size:14px}
+.room-energy{grid-column:1/-1;display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:15px;align-items:center;border-top:1px solid var(--ring);padding-top:16px}
+.room-energy h3{margin:0 0 3px}
+.room-energy output{color:var(--link);font-size:20px;font-weight:650;font-variant-numeric:tabular-nums}
+.room-energy label,.room-note{font-size:14px;color:var(--text-2)}
+.room-energy input{display:block;width:100%;margin-top:4px;background:var(--surface-2);border:1px solid var(--ring);border-radius:10px;color:var(--text);padding:8px 12px}
+.room-note{grid-column:1/-1;margin:0}
+#game-room.on-wall{width:100vw;max-width:none;height:100dvh;max-height:none;border:0;border-radius:0}
+.on-wall .room-content,.on-wall .room-header>div,.on-wall .room-speaker{display:none}
+.on-wall .room-header{position:absolute;right:0;background:transparent;border:0}
+.on-wall .room-header button{background:#0a0d15e6;color:white}
+.on-wall .room-stage{min-height:100dvh}
+.on-wall .room-picture{padding:0}
+.on-wall .room-screen{width:100%;height:100%;border:0;border-radius:0}
+.on-wall .room-caption{padding:18vh 5vw 7vh;background:linear-gradient(transparent,#08090ded 60%)}
+.on-wall .room-caption :is(strong,b){font-size:clamp(36px,6vw,130px)}
+.on-wall .room-caption span{font-size:clamp(16px,2vw,54px)}
+@media(prefers-reduced-motion:no-preference){
+  .room-glow,.room-speaker,.room-screen{transition:opacity .18s,filter .18s}
+}
+@media(max-width:760px){
+  .room-content{grid-template-columns:minmax(0,1fr);padding:16px;gap:16px}
+  .room-report{border:0;border-top:1px solid var(--ring);padding:15px 0 0}
+  .room-header{padding:10px 12px;gap:6px}
+  .room-header h2{font-size:16px}
+  .room-header .btn{padding:6px 8px}
+  #game-room:not(.on-wall){width:100%;max-width:100%;margin:auto 0 0;border-radius:18px 18px 0 0}
+  .room-stage{min-height:clamp(230px,60vw,300px)}
+  .room-picture{padding-bottom:8%}
+  .room-caption{padding:58px 16px 16px;gap:4px 8px}
+  .room-energy{grid-template-columns:1fr 1fr;align-items:end}
+  .room-energy>div{grid-column:1/-1}
+  .room-caption span{font-size:13px}
+  .room-levels label{padding:3px 0}
+  .room-levels label{grid-template-columns:minmax(75px,1fr) 42px 37%}
+  .room-presets .btn{padding:5px}
+  .on-wall .room-caption{grid-template-columns:1fr}
+}
 </style>
 </head>
 <body>
@@ -2019,6 +2095,7 @@ button.exhibit:is(:hover,:focus-visible){border-color:var(--prism)}
   </div>
 </div>
 <div id="celebrate" class="card" role="status" hidden></div>
+<dialog id="game-room" aria-label="Game room"></dialog>
 <dialog id="studio"></dialog>
 <dialog id="session" aria-label="Session details"></dialog>
 <dialog id="modal" aria-label="Details"></dialog>
@@ -2107,6 +2184,7 @@ const symbols={
   trophy:'M6 3h12v5c0 9-12 9-12 0ZM6 5H2q0 7 6 7m10-7h4q0 7-6 7m-4 3v5m-4 1h8',
   history:'M3 5v5h5M3 10a9 9 0 1 1 1 7M12 7v5l3 2',
   star:'M12 2l3 6.5 7 .9-5 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5-5 7-.9Z',
+  audio:'M3 9h4l5-5v16l-5-5H3ZM16 8q4 4 0 8m3-11q7 7 0 14',
   house:'M3 10l9-7 9 7v11h-6v-7H9v7H3Z',
   trend:'M3 3v18h18M6 15l5-6 4 3 6-8',
   people:'M15 21v-2a6 6 0 0 0-12 0v2M13 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M17 4a4 4 0 0 1 0 7m1 3q4 1 4 7',
@@ -2492,7 +2570,8 @@ function renderHero(){
   if(game&&game.ach_total)meta.append(h('span',{},symbol('trophy'),tx('{n}/{of} achievements',{n:game.ach_unlocked||0,of:game.ach_total})));
   main.append(meta);el.append(main);
   if(game){
-    main.append(h('div',{class:'hero-buttons'},h('button',{class:'btn game-link',type:'button'},tx('View game'),symbol('arrow')),live?null:playLink(game)));
+    main.append(h('div',{class:'hero-buttons'},h('button',{class:'btn game-link',type:'button'},tx('View game'),symbol('arrow')),live?null:playLink(game),
+      h('button',{class:'btn room-launch',type:'button',onclick:e=>{e.stopPropagation();gameRoom();}},symbol('house'),tx('Game room'))));
     main.onclick=e=>{if(!e.target.closest('a'))openGame([game]);};
   }
   const footer=h('div',{class:'hero-foot'},limitRow(s.screen_time));
@@ -2502,6 +2581,133 @@ function renderHero(){
     prof.append(h('div',{class:'prof',title:PL[p]},av,h('div',{},h('b',{text:pr.name||PL[p]}),h('span',{text:p==='xbox'&&pr.score?fmtInt(pr.score)+' G':p==='psn'&&pr.score?tx('Level {n}',{n:fmtInt(pr.score)}):PL[p]}))));}
   footer.append(prof);
   el.append(footer);
+}
+
+// The room is a disposable simulation. Only read the ledger and existing art.
+// Keep a selected session fixed while the default view follows live play.
+let refreshRoom;
+function gameRoom(){
+  const dialog=$('#game-room');
+  const close=h('button',{class:'btn room-close','aria-label':tx('Close'),onclick:()=>dialog.close()},symbol('close'));
+  const wall=toolBtn(tx('Wall display'),()=>{
+    const on=dialog.classList.toggle('on-wall');
+    dialog.scrollTop=0;
+    wall.setAttribute('aria-pressed',String(on));
+    wall.textContent=on?tx('Back to controls'):tx('Wall display');
+  });
+  wall.setAttribute('aria-pressed','false');
+  const picture=h('div',{class:'room-picture','aria-hidden':'true'});
+  const status=h('span'),title=h('strong'),duration=h('b');
+  const stage=h('div',{class:'room-stage'},picture,h('div',{class:'room-caption'},status,title,duration));
+  const session=h('select',{class:'btn','aria-label':tx('Session')});
+  const recap=h('div',{class:'room-recap'});
+  const presets=h('div',{class:'room-presets',role:'group','aria-label':tx('Room preset')});
+  const profile=h('div',{class:'room-profile'});
+  const levels=h('div',{class:'room-levels'});
+  const options=[
+    [tx('Cinema'),85,45,90,tx('Surround')],
+    [tx('Focus'),35,25,100,tx('Headphones')],
+    [tx('Late night'),15,10,40,tx('Headphones')]
+  ];
+  const sliders=[tx('Artwork lighting'),tx('Volume'),tx('Screen brightness')].map((name,i)=>{
+    const output=h('output');
+    const input=h('input',{type:'range',min:0,max:100,'aria-label':name});
+    input.oninput=()=>{
+      output.textContent=input.value+'%';
+      input.setAttribute('aria-valuetext',output.textContent);
+      stage.style.setProperty(['--room-light','--room-audio','--room-screen'][i],Number(input.value)/100);
+    };
+    levels.append(h('label',{},name,output,input));
+    return input;
+  });
+  function choose(n){
+    const preset=options[n];
+    [...presets.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(n===i)));
+    profile.textContent=preset[4];
+    stage.classList.toggle('private-audio',n!==0);
+    sliders.forEach((slider,i)=>{slider.value=preset[1+i];slider.oninput();});
+  }
+  options.forEach(([name],i)=>presets.append(toolBtn(name,()=>choose(i))));
+  choose(0);
+
+  const watts=h('input',{type:'number',inputmode:'decimal',step:'any',min:0,max:10000,required:true,value:320});
+  const rate=h('input',{type:'number',inputmode:'decimal',step:'any',min:0,max:1000,required:true,value:0.16});
+  const cost=h('output',{'aria-live':'polite'});
+  const energy=h('div',{class:'room-energy'},h('div',{},h('h3',{text:tx('Estimated session energy')}),cost),
+    h('label',{},tx('Average power (W)'),watts),h('label',{},tx('Price per kWh'),rate));
+  let seconds=0;
+  function estimate(){
+    const kwh=seconds*watts.valueAsNumber/3600000;
+    cost.textContent=watts.validity.valid&&rate.validity.valid?
+      kwh.toLocaleString(LOC,{maximumFractionDigits:4})+' kWh · '+money(kwh*rate.valueAsNumber):tx('Check the power and price.');
+  }
+  watts.oninput=rate.oninput=estimate;
+  const controls=h('div',{class:'room-controls'},presets,h('div',{class:'room-audio'},symbol('audio'),profile),levels);
+  const report=h('div',{class:'room-report'},h('h3',{text:tx('Session recap')}),session,recap);
+  const header=h('div',{class:'room-header'},h('div',{},h('h2',{text:tx('Game room')}),h('span',{text:tx('Simulation only')})),wall,close);
+  const note=h('p',{class:'room-note',text:tx('No devices change. Energy uses the power and price above. Presets do not affect the estimate.')});
+  dialog.replaceChildren(header,stage,h('div',{class:'room-content'},controls,report,energy,note));
+  dialog.onclose=()=>{refreshRoom=null;dialog.classList.remove('on-wall');$('.room-launch')?.focus({preventScroll:true});};
+
+  let previous,previousReport;
+  function draw(){
+    const playing=(D.summary.live||[]).filter(s=>pOk(s.platform));
+    const live=playing[0];
+    const completed=D.sessions.filter(s=>pOk(s.platform)&&!s.open&&s.end>s.start&&
+      !playing.some(item=>sessionKey(item)===sessionKey(s))).sort((a,b)=>b.end-a.end);
+    const selected=completed.find(s=>sessionKey(s)===session.value);
+    const history=completed.slice(0,100);
+    if(selected&&!history.includes(selected))history.push(selected);
+    const s=selected||live||history[0];
+    session.replaceChildren(h('option',{value:'',text:live?tx('Now playing'):tx('Latest session')}),
+      ...history.map(item=>h('option',{value:sessionKey(item),text:sessionTime(item.start)+' · '+(item.name||tx('Unknown game'))+' · '+PL[item.platform]})));
+    if(selected)session.value=sessionKey(selected);
+    session.disabled=!history.length;
+    energy.hidden=!s;
+    if(!s){
+      picture.replaceChildren();previous=previousReport=null;
+      title.textContent=tx('No sessions yet');duration.textContent=status.textContent=recap.textContent='';
+      return;
+    }
+    const game=D.games.find(g=>g.platform===s.platform&&g.id===s.game_id);
+    const name=s.name||tx('Unknown game');
+    const key=sessionKey(s);
+    if(previous!==key){
+      previous=key;
+      const art=hasImg(game,'hero')?game.hero:game?.cover;
+      picture.replaceChildren();
+      const screen=h('div',{class:'room-screen'});
+      const glow=h('div',{class:'room-glow'});
+      const speaker=()=>h('div',{class:'room-speaker'});
+      picture.append(glow,speaker(),screen,speaker());
+      if(art?.length){
+        for(const el of [screen,glow])el.append(imgList(art,'',i=>i.remove()));
+      }
+    }
+    const reportKey=key+'/'+s.end+'/'+(live===s);
+    if(previousReport!==reportKey){
+      previousReport=reportKey;
+      const awardList=h('div',{class:'room-awards',text:tx('Loading')});
+      const prior=history.filter(item=>item.platform===s.platform&&item.game_id===s.game_id&&item.end<=s.start);
+      const comparison=prior.length?tx('Typical session · {time}',{time:fmtDur(typicalMinutes(prior.map(item=>(item.end-item.start)/60)))}):null;
+      recap.replaceChildren(h('span',{text:sessionTime(s.start)+(live===s?'':' – '+sessionTime(s.end))}),
+        comparison?h('span',{text:comparison}):null,awardList);
+      // Each request owns a separate node, so a late answer cannot replace a newer recap.
+      ws('game',{platform:s.platform,game_id:s.game_id}).then(detail=>{
+        const awards=detail.achievements.filter(a=>a.unlocked&&a.unlocked_at>=s.start&&a.unlocked_at<s.end);
+        awardList.replaceChildren(symbol('trophy'),h('span',{},tn(awards.length,'{n} achievement','{n} achievements'),
+          ...awards.slice(0,2).map(a=>h('small',{text:a.name||tx('Achievement')}))));
+      }).catch(()=>{awardList.textContent=tx('Unlocks unavailable.');});
+    }
+    seconds=s.end-s.start;
+    status.textContent=[s===live?tx('Now playing'):tx('Session recap'),PL[s.platform],s.device].filter(Boolean).join(' · ');
+    title.textContent=name;
+    duration.textContent=fmtDur(seconds/60);
+    estimate();
+  }
+  session.onchange=draw;
+  refreshRoom=draw;
+  draw();dialog.showModal();dialog.scrollTop=0;
 }
 
 /* ---------- sync status ---------- */
@@ -6112,7 +6318,7 @@ function renderAll(){
   clearSelection();
   renderSync();renderHero();renderKpis();renderFriends();syncViews();
   if(continuous||wrap.dataset.view==='activity')drawInsights();
-  renderHome();renderLibrary();renderCabinet();
+  renderHome();renderLibrary();renderCabinet();refreshRoom?.();
 }
 function renderPlayers(){
   const el=$('#players'),ps=(D.summary&&D.summary.players)||[];
@@ -6152,7 +6358,18 @@ async function load(){
     if(state.player){state.player=null;delete localStorage.gsPlayer;return load();} // that player was removed
     $('#sync').replaceChildren(h('span',{class:'dot bad'}),h('span',{class:'err',text:tx('GameLedger is not loaded. Check Settings → Devices & services.')}));}
 }
-async function refreshLive(){try{D.summary=await api('api/summary');renderSync();renderHero();}catch(e){}}
+async function refreshLive(){
+  try{
+    const summary=await api('api/summary');
+    // The sessions list normally refreshes every five minutes. At the end of a
+    // live game, fetch the closed interval before showing a previous session.
+    if(refreshRoom&&(D.summary.live||[]).some(old=>pOk(old.platform)&&
+      !(summary.live||[]).some(current=>sessionKey(current)===sessionKey(old)))){
+      await load();return;
+    }
+    D.summary=summary;renderSync();renderHero();refreshRoom?.();
+  }catch(e){}
+}
 syncSeg('f-range','range');syncSeg('f-platform','platform');syncSeg('f-top','top');syncSeg('f-est','est');
 $('#q').addEventListener('input',e=>{state.q=e.target.value;state.shown=0;renderLibrary();});
 $('#sort').addEventListener('change',e=>{state.sort=e.target.value;renderLibrary();});
