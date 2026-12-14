@@ -17,10 +17,11 @@ async function noViolations(page, include) {
 
 for (const [name, opts] of [
   ["dark", {}],
-  ["light", { themes: { darkMode: false }, storage: { gsLook: JSON.stringify({ theme: "light" }) } }],
+  ["light", { themes: { darkMode: false }, storage: { glLook: JSON.stringify({ theme: "light" }) } }],
 ]) {
   test(`every view passes axe in ${name}`, async ({ page }) => {
     await open(page, { user: ADMIN, ...opts });
+    expect(await page.evaluate(() => document.documentElement.dataset.theme ?? "dark")).toBe(name);
     await noViolations(page);
     await page.locator("#library .tile").first().click();
     await expect(page.locator("#modal")).toBeVisible();

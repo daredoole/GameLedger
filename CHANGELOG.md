@@ -22,6 +22,7 @@ All notable changes to GameLedger are listed here. The format follows
 ### Fixed
 
 - Closing Settings or changing players while a Steam, Playnite or PC history file is loading now cancels the pending preview before sending it to Home Assistant.
+- Primary buttons such as Save and active TV mode choose black or white text to stay readable with the light theme and custom accent colours.
 
 ## [0.28.0] - 2026-12-14
 
