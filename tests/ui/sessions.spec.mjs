@@ -278,12 +278,18 @@ test("a late confirmation cannot reopen a session or overwrite a newly selected 
     await page.click("#session .correction button:last-child");
     await page.keyboard.press("Escape");
     if(reopen)await page.locator("#modal .sessions button").last().click();
+    else{
+      await page.keyboard.press("Escape");
+      await page.click("#hero .game-link");
+      await expect(page.locator("#modal .sessions")).toBeVisible();
+    }
     await page.clock.runFor(6100);
     if(reopen){
       await expect(page.locator(".session-game strong")).toHaveText("4h 0m");
       await page.keyboard.press("Escape");
-      await page.keyboard.press("Escape");
     }
+    await expect(page.locator("#modal .sessions")).toBeVisible();
+    await page.keyboard.press("Escape");
     await expect(page.locator("#session")).toBeHidden();
   }
   await noErrors(page);

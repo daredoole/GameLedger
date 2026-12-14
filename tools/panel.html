@@ -5033,9 +5033,9 @@ function sessionAction(s,slider){
         out.textContent=tx('Could not confirm the change. Reload session details to check the latest time.');
         cancel.disabled=false;return;
       }
-      if(root.isConnected){
+      if(root.isConnected&&$('#session').open){
         $('#modal').close();sheet.close();
-        if($('#session').open)openSession({...s,...result},editor);
+        openSession({...s,...result},editor);
       }
       await load();
     });
