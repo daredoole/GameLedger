@@ -5,7 +5,6 @@ All notable changes to GameLedger are listed here. The format follows
 [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
-
 ### Added
 
 - Check Playnite reporting on Windows PowerShell 5.1, including switching games when a previous game's stop arrives late. Live Playnite support remains in preview.
