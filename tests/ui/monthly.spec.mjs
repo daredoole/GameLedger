@@ -1,4 +1,4 @@
-import { data, expect, noErrors, open, test } from "./fixtures.mjs";
+import { data, expect, noErrors, open, test, tvController } from "./fixtures.mjs";
 
 const active = "#wrapped .wr-slide[data-active]";
 const start = async (page, fixture) => {
@@ -191,5 +191,24 @@ test("game history reveals measured PC dates in batches and preserves the reader
   await days.locator("summary").click();
   await expect(days.locator("li")).toHaveCount(13);
   await expect(days.locator("button")).toBeHidden();
+  await noErrors(page);
+});
+
+test("TV mode moves through monthly Wrapped and returns to the month", async ({page})=>{
+  await open(page,{views:true,data:data(d=>d.daily[371]=[row("2026-12-02",45)])});
+  const press=await tvController(page);
+  await page.click("#television");
+  await page.click("[aria-controls=activity]");
+  await page.click("#story");
+  await page.click(".month-watch");
+  const slide=page.locator(active);
+  await expect(slide).toContainText("45m");
+  await press(15);
+  await expect(slide).toContainText("Starfall Tactics");
+  await press(14);
+  await expect(slide).toContainText("45m");
+  await press(1);
+  await expect(page.locator(".month-watch")).toBeFocused();
+  await expect(page.locator("#television")).toHaveAttribute("aria-pressed","true");
   await noErrors(page);
 });

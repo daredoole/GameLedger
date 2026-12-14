@@ -16,6 +16,7 @@ All notable changes to GameLedger are listed here. The format follows
 
 ### Fixed
 
+- In TV mode, Left and Right now move through annual and monthly Wrapped and game screenshots without moving focus to another control. Back closes the gallery first and returns to the same game.
 - Closing Settings or changing players while a Steam, Playnite or PC history file is loading now cancels the pending preview before sending it to Home Assistant.
 
 ## [0.28.0] - 2026-12-14
