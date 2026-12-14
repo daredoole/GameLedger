@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 from homeassistant import config_entries
 from homeassistant.components import webhook
@@ -11,6 +12,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers.network import NoURLAvailableError
 import pytest
+from pytest_homeassistant_custom_component.common import async_capture_events
 import voluptuous as vol
 
 from custom_components.game_ledger import playnite
@@ -134,6 +136,107 @@ async def test_reports_become_pc_games_and_sessions(hass: HomeAssistant, hook, h
     response = await client.post(f"/api/webhook/{HOOK}", json={"event": "playing", "game": game()})
     assert response.status == 200  # Home Assistant answers unknown webhooks the same, to reveal nothing
     assert ledger.playnite_now is None
+
+
+async def test_playnite_stop_and_game_activity_preview(hass, hook, hass_client_no_auth, hass_ws_client):
+    """A stop before the next poll is enough to recognise a session in GameActivity."""
+    entry = await setup(hass, data=DATA)
+    client = await hass_client_no_auth()
+    ws = await hass_ws_client(hass)
+    ended = async_capture_events(hass, "game_ledger_session_ended")
+    url = f"/api/webhook/{HOOK}"
+    start = 1_738_692_900  # 2025-02-04 18:15 UTC
+    with patch("custom_components.game_ledger.ledger.now", return_value=start) as timestamp:
+        assert (await client.post(url, json={"event": "playing", "game": game()})).status == 200
+        timestamp.return_value += 77
+        stopped = {"event": "stopped", "game": game(id=GUID.lower(), minutes=121)}
+        assert (await client.post(url, json=stopped)).status == 200
+    await hass.async_block_till_done()
+    assert [event.data["ended_at"] for event in ended] == ["2025-02-04T18:16:17+00:00"]
+    assert ended[0].data["minutes"] == 1
+    assert not entry.runtime_data.store.live()
+
+    # The same play in a different time zone, plus one older session missing from the PC history.
+    rows = [[GUID, "2025-02-04T13:15:00-05:00", 77], [GUID, "2025-02-04T17:15:00Z", 125]]
+
+    async def upload(preview=True):
+        await ws.send_json_auto_id({"type": "game_ledger/import_game_activity", "rows": rows, "preview": preview})
+        return (await ws.receive_json())["result"]
+
+    with patch("custom_components.game_ledger.websocket_api.async_update_statistics") as stats:
+        preview = await upload()
+        assert preview["sample"] == [{"name": "Starfield Run", "start": start - 3600, "seconds": 125}]
+        assert preview["overlapping"] == 1
+        assert await upload() == preview
+        assert not stats.called
+        assert (await upload(preview=False))["added"] == 1
+        repeat = await upload()
+        assert repeat["added"] == 0 and repeat["overlapping"] == 2 and not repeat["sample"]
+        assert stats.call_count == 1
+
+
+async def test_playnite_late_stops(hass, hook, clock):
+    """A delayed report can update totals without stopping another game or reviving expired play."""
+    entry = await setup(hass, data=DATA)
+    ledger, store = entry.runtime_data.ledger, entry.runtime_data.store
+    await ledger.playnite_report({"event": "playing", "game": game()})
+    other = game(id="B2", name="Other")
+    clock.tick(43)
+    await ledger.playnite_report({"event": "playing", "game": other})
+    clock.tick(11)
+    await ledger.playnite_report({"event": "stopped", "game": game(minutes=121)})
+    assert [s["game_id"] for s in store.live()] == ["pn-b2"]
+    assert store.one("SELECT minutes_total FROM games WHERE game_id=?", GAME_ID)["minutes_total"] == 121
+    clock.tick(60)
+    await ledger.run_job(ledger.jobs["pc"])
+    last_seen = now()
+    clock.tick(playnite.PLAYNITE_GAP)
+    await ledger.playnite_report({"event": "stopped", "game": other})
+    assert store.one("SELECT open, end FROM sessions WHERE game_id='pn-b2'") == {"open": 0, "end": last_seen}
+
+
+async def test_playnite_stop_does_not_extend_a_process_session(hass, hook, clock):
+    sensor = "binary_sensor.other_game"
+    hass.states.async_set(sensor, "on")
+    entry = await setup(hass, data={**DATA, CONF_PC_GAMES: [sensor]})
+    ledger, store = entry.runtime_data.ledger, entry.runtime_data.store
+    await ledger.playnite_report({"event": "playing", "game": game()})
+    last_seen = now()
+    clock.tick(33)
+    hass.states.async_set(sensor, "off")
+    stop = {"event": "stopped", "game": game()}
+    await ledger.playnite_report(stop)
+    await ledger.playnite_report(stop)
+    assert store.q("SELECT game_id, end, open FROM sessions") == [{"game_id": sensor, "end": last_seen, "open": 0}]
+
+
+async def test_playnite_stop_during_pc_poll(hass, hook, clock):
+    """An in-flight poll must not reopen a game after its stop report."""
+    entry = await setup(hass, data=DATA)
+    ledger, store = entry.runtime_data.ledger, entry.runtime_data.store
+    await ledger.playnite_report({"event": "playing", "game": game()})
+    clock.tick(61)
+    polling = asyncio.Event()
+    resume = asyncio.Event()
+    presence = ledger._presence
+
+    async def delayed_presence(*args):
+        polling.set()
+        await resume.wait()
+        await presence(*args)
+
+    with patch.object(ledger, "_presence", delayed_presence):
+        tick = asyncio.create_task(ledger.async_tick())
+        await asyncio.wait_for(polling.wait(), timeout=5)
+        clock.tick(17)
+        with patch.object(ledger, "db", AsyncMock(wraps=ledger.db)) as db:
+            stop = asyncio.create_task(ledger.playnite_report({"event": "stopped", "game": game()}))
+            await asyncio.sleep(0)  # let the stop handler reach its first await
+            resume.set()
+            writes_started = db.called
+            await asyncio.gather(tick, stop)
+            assert not writes_started  # the poll still owned the PC session
+    assert store.q("SELECT start, end, open FROM sessions") == [{"start": now() - 78, "end": now(), "open": 0}]
 
 
 async def test_without_playnite_there_is_no_webhook(hass: HomeAssistant, hook, hass_client_no_auth):

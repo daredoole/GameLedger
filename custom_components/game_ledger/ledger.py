@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Awaitable, Callable
+from contextlib import nullcontext
 from dataclasses import dataclass, field
 from datetime import datetime
 from functools import partial
@@ -137,6 +138,7 @@ class Ledger:
         self.pc = pc
         self.idle_after = idle_minutes * 60
         self.devices = devices or []
+        self._pc_lock = asyncio.Lock()
         self.playnite_now: dict[str, Any] | None = None  # the game Playnite last reported as playing
         self.idle_state: dict[str, Any] = {}
         self.idle_minutes: dict[str, float] = {}
@@ -210,7 +212,9 @@ class Ledger:
                 if self.is_closed():
                     return ran  # unloading: the store is about to close
                 if time.time() >= job.due:
-                    await self.run_job(job)
+                    # A scheduled PC poll and a Playnite report both update the same live session.
+                    async with self._pc_lock if job.name == "pc" else nullcontext():
+                        await self.run_job(job)
                     ran = True
             if ran:
                 if after:
@@ -681,12 +685,25 @@ class Ledger:
     async def playnite_report(self, payload: dict[str, Any]) -> int:
         """A report from the Playnite add-on: play times, and the game started or stopped."""
         ts = now()
-        games = payload["games"] if payload["event"] == "library" else [payload["game"]]
-        stored = await self.db(self.store.apply_playnite, games, ts)
-        if payload["event"] != "library":
-            self.playnite_now = {**payload["game"], "at": ts} if payload["event"] == "playing" else None
+        async with self._pc_lock:
+            if payload["event"] == "library":
+                return await self.db(self.store.apply_playnite, payload["games"], ts)
+
+            game = payload["game"]
+            stopped_id = None
+            if payload["event"] == "stopped":
+                current = self.playnite_now
+                game_id = playnite_game_id(game["id"])
+                if not current or playnite_game_id(current["id"]) != game_id:
+                    # A delayed stop can still carry new lifetime minutes.
+                    return await self.db(self.store.apply_playnite, [game], ts)
+                if 0 <= ts - current["at"] < PLAYNITE_GAP:
+                    stopped_id = game_id
+
+            stored = await self.db(self.store.apply_playnite, [game], ts, stopped_id)
+            self.playnite_now = {**game, "at": ts} if payload["event"] == "playing" else None
             await self.run_job(self.jobs["pc"])  # the webhook exists only with the PC games account
-        return stored
+            return stored
 
     # ---- GOG ----------------------------------------------------------------------------
     async def gog_sync(self) -> int:

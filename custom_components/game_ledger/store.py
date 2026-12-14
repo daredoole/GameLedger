@@ -850,7 +850,7 @@ class Store:
                 added_total += added
             return added_total
 
-    def apply_playnite(self, games: list[dict[str, Any]], ts: int) -> int:
+    def apply_playnite(self, games: list[dict[str, Any]], ts: int, stopped_id: str | None = None) -> int:
         """Playnite games among the PC games: names, launcher, last played and lifetime minutes.
 
         A game's first play time is its baseline; growth after it is placed just before `ts`.
@@ -867,6 +867,16 @@ class Store:
                     )
                 if game.get("minutes") is not None:
                     self.record_total(*key, game["minutes"], ts)
+            if stopped_id is not None:
+                # The following PC poll closes the session and fires its event. Keep the
+                # time between the last poll and the stop, even for a very short game.
+                self.run(
+                    "UPDATE sessions SET end=? WHERE platform=? AND game_id=? AND open=1 AND end<?",
+                    ts,
+                    PC,
+                    stopped_id,
+                    ts,
+                )
         return len(games)
 
     def apply_retro_titles(self, titles: list[dict[str, Any]]) -> int:
