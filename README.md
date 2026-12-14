@@ -402,7 +402,7 @@ automation:
 
 [![Import the session energy blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fdaredoole%2FGameLedger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fgame_ledger%2Fsession_energy.yaml)
 
-**GameLedger session energy** reads a dedicated kWh meter at session start and end and calculates cost at a fixed rate. Choose your own report actions.
+**GameLedger session energy** monitors a dedicated cumulative kWh meter and calculates cost at a fixed rate. It skips reports after an observed reset or missing reading. When a poll closes one game and starts the next, the new `game_ledger_session_started` event includes `previous_started_at` for the handoff. [Setup and limits](docs/ROOMS.md).
 
 [![Import the backlog nudge blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fdaredoole%2FGameLedger%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fgame_ledger%2Fbacklog_nudge.yaml)
 

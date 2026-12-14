@@ -328,3 +328,14 @@ def test_platform_device_works_with_either_registry():
     with patch("custom_components.game_ledger.entity.dr.async_get", return_value=new):
         platform_device(MagicMock(), "e1", STEAM)
     new.async_get_device_by_identifier.assert_called_once_with((DOMAIN, f"e1_{STEAM}"), "e1")
+
+
+async def test_game_switch_identifies_the_previous_session(hass, entry, store):
+    events = capture(hass)
+    ledger = Ledger(hass, entry, store, idle_minutes=10)
+    await ledger._presence(STEAM, "10", "First", 1000, 300)
+    await ledger._presence(STEAM, "11", "Second", 1120, 300)
+    await hass.async_block_till_done()
+    first, second = events[STARTED]
+    assert "previous_started_at" not in first.data
+    assert second.data["previous_started_at"] == first.data["started_at"] == events[ENDED][0].data["started_at"]

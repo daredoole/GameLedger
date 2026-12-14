@@ -2,9 +2,11 @@ blueprint:
   name: GameLedger session energy
   description: >-
     Measure the change in a dedicated cumulative kWh sensor while playing.
-    Choose a single player and platform per meter. Only the first session
-    on an occupied meter is reported. A restart, timeout, missing reading or
-    meter reset skips the report. Actions receive game, minutes, kwh and cost.
+    Choose one player and platform per dedicated meter. Overlapping starts
+    are ignored. Direct game switches can share a boundary reading when
+    GameLedger supplies previous_started_at. A restart, timeout, invalid
+    reading, change of units or observed meter reset cancels the report.
+    Actions receive game, minutes, kwh and cost.
   domain: automation
   author: GameLedger
   source_url: https://github.com/daredoole/GameLedger/blob/main/blueprints/automation/game_ledger/session_energy.yaml
@@ -21,6 +23,7 @@ blueprint:
       selector:
         select:
           options:
+            - retro
             - steam
             - xbox
             - psn
@@ -46,7 +49,8 @@ blueprint:
       selector:
         action: {}
 
-mode: single
+mode: parallel
+max: 2
 max_exceeded: silent
 triggers:
   - trigger: event
@@ -60,23 +64,62 @@ variables:
   baseline: "{{ states(meter) }}"
   game: "{{ trigger.event.data.game }}"
 conditions:
+  # Only a direct handoff from the ledger may start while the first report finishes.
   - condition: template
-    value_template: "{{ is_number(baseline) and state_attr(meter, 'unit_of_measurement') == 'kWh' }}"
+    value_template: "{{ this.attributes.current == 0 or trigger.event.data.previous_started_at is defined }}"
+  - condition: template
+    value_template: >-
+      {{ is_number(baseline) and baseline | float >= 0
+         and state_attr(meter, 'unit_of_measurement') == 'kWh' }}
 actions:
-  - wait_for_trigger:
-      - trigger: event
-        event_type: game_ledger_session_ended
-        event_data:
-          entry_id: !input player
-          platform: !input platform
-          started_at: "{{ trigger.event.data.started_at }}"
-    timeout: "24:00:00"
-    continue_on_timeout: false
-  - condition: template
-    value_template: "{{ wait.trigger.event.data.game_id == trigger.event.data.game_id }}"
+  # Watch every reading. An end-to-end comparison alone misses a reset that
+  # recovers above the starting value before play stops.
+  - variables:
+      remaining: 86400
+      finished: false
+      minutes: 0
+  - repeat:
+      sequence:
+        - wait_for_trigger:
+            - trigger: event
+              id: ended
+              event_type: game_ledger_session_ended
+              event_data:
+                entry_id: !input player
+                platform: !input platform
+                started_at: "{{ trigger.event.data.started_at }}"
+            - trigger: state
+              id: reading
+              entity_id: !input meter
+          timeout:
+            seconds: "{{ remaining }}"
+          continue_on_timeout: false
+        - variables:
+            remaining: "{{ wait.remaining }}"
+        - if:
+            - condition: template
+              value_template: "{{ wait.trigger.id == 'reading' }}"
+          then:
+            - if:
+                - condition: template
+                  value_template: >-
+                    {% set old = wait.trigger.from_state %}
+                    {% set new = wait.trigger.to_state %}
+                    {{ old is none or new is none or not is_number(old.state) or not is_number(new.state)
+                       or new.attributes.get('unit_of_measurement') != 'kWh'
+                       or old.attributes.get('last_reset') != new.attributes.get('last_reset')
+                       or new.state | float < old.state | float }}
+              then:
+                - stop: The dedicated meter reset or lost a valid reading.
+          else:
+            - variables:
+                finished: "{{ wait.trigger.event.data.game_id == trigger.event.data.game_id }}"
+                minutes: "{{ wait.trigger.event.data.minutes }}"
+      until:
+        - condition: template
+          value_template: "{{ finished }}"
   - variables:
       final: "{{ states(meter) }}"
-      minutes: "{{ wait.trigger.event.data.minutes }}"
   - condition: template
     value_template: >-
       {{ is_number(final) and state_attr(meter, 'unit_of_measurement') == 'kWh'

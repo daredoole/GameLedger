@@ -355,7 +355,7 @@ class Ledger:
         return not await self.db(self.store.pending_achievement_loads)
 
     def _fire_sessions(self, changes: list[tuple[str, dict[str, Any]]]) -> None:
-        for kind, row in changes:
+        for index, (kind, row) in enumerate(changes):
             data = {
                 "game_id": row["game_id"],
                 "game": row["name"],
@@ -364,6 +364,10 @@ class Ledger:
             }
             if kind == SESSION_ENDED:
                 data |= {"ended_at": _iso(row["end"]), "minutes": round((row["end"] - row["start"]) / 60)}
+            elif index:
+                # A single presence poll can end one game and start another before
+                # automations have finished processing the first event.
+                data["previous_started_at"] = _iso(changes[index - 1][1]["start"])
             self._fire(kind, row["platform"], data)
 
     def device_in_use(self) -> str | None:
