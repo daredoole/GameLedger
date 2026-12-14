@@ -1656,7 +1656,7 @@ button.sync{background:none;border:0;padding:6px 0;cursor:pointer}
 .pad-cross :nth-child(1){grid-area:1/2}.pad-cross :nth-child(2){grid-area:3/2}.pad-cross :nth-child(3){grid-area:2/1}.pad-cross :nth-child(4){grid-area:2/3}
 .pad-key{background:var(--surface);color:var(--text-2);border:1px solid var(--ring);border-radius:9px;display:grid;place-items:center;position:relative;font-size:18px;font-weight:700}
 .pad-key[data-seen]::after{content:"✓";position:absolute;right:-5px;top:-5px;background:var(--surface);color:var(--link);font-size:12px;line-height:17px;width:17px;border-radius:100%}
-.pad-key[data-held]{background:var(--link);color:var(--on-accent)}
+.pad-key[data-held]{background:var(--link);color:var(--surface)}
 .pad-actions{display:grid;gap:12px;text-align:start}
 .pad-actions>div{display:flex;align-items:center;gap:12px}
 .pad-actions .pad-key{flex:none;border-radius:50%;width:40px;aspect-ratio:1}
@@ -2430,10 +2430,20 @@ function readColours(){
   return before!==Object.values(C).join()+HEAT.join();
 }
 const customCss=(()=>{const el=document.createElement('style');el.id='gl-custom';document.head.append(el);return el;})();
+// Pick the stronger contrast against the actual accent, including custom colours.
+function accentText(hex){
+  const [r,g,b]=hex.slice(1).match(/../g).map(pair=>{
+    const c=parseInt(pair,16)/255;
+    return c<=0.04045?c/12.92:((c+0.055)/1.055)**2.4;
+  });
+  const light=0.2126*r+0.7152*g+0.0722*b;
+  return (light+0.05)/0.05>=1.05/(light+0.05)?'#000000':'#ffffff';
+}
 function applyLook(L){
   shown=L;const r=document.documentElement;const theme=themeOf(L);
   if(theme==='midnight')delete r.dataset.theme;else r.dataset.theme=theme;
   if(L.accent)r.style.setProperty('--accent',L.accent);else r.style.removeProperty('--accent');
+  r.style.setProperty('--on-accent',accentText(L.accent||THEMES[theme][3]));
   r.style.setProperty('--glass',String(L.glass/100));r.style.setProperty('--bg-blur',L.blur+'px');r.style.setProperty('--bg-show',String(L.show/100));
   // Custom CSS is text in a <style>: it styles this page only and cannot run script. ?safe opens without it.
   customCss.textContent=QP.has('safe')?'':L.css;

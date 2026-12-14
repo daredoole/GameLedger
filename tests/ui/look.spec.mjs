@@ -66,6 +66,28 @@ test("themes, accent and card opacity preview live and are saved for the user", 
   await noErrors(page);
 });
 
+test("primary buttons stay legible with a custom accent and after resetting it", async ({ page }) => {
+  await open(page, { storage: { glLook: JSON.stringify({ theme: "light" }) } });
+  await openLook(page);
+  const save = button(page, "Save");
+  const accent = dialog(page).getByLabel("Accent colour");
+  await expect(save).toHaveCSS("color", "rgb(0, 0, 0)");
+  // The stronger text colour switches between these adjacent greys.
+  await accent.fill("#757575");
+  await expect(save).toHaveCSS("color", "rgb(255, 255, 255)");
+  await accent.fill("#767676");
+  await expect(save).toHaveCSS("color", "rgb(0, 0, 0)");
+  await accent.fill("#101010");
+  await expect(save).toHaveCSS("color", "rgb(255, 255, 255)");
+  await accent.fill("#eeeeee");
+  await expect(save).toHaveCSS("color", "rgb(0, 0, 0)");
+  await accent.fill("#000000");
+  await expect(save).toHaveCSS("color", "rgb(255, 255, 255)");
+  await button(page, "Use theme colour").click();
+  await expect(save).toHaveCSS("color", "rgb(0, 0, 0)");
+  await noErrors(page);
+});
+
 test("Cancel, Escape and the close button undo the preview", async ({ page }) => {
   await open(page);
   for (const leave of [
