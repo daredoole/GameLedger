@@ -67,6 +67,7 @@ If the daily record wins, show why the total differs from the session duration. 
 ### TV mode
 
 - [x] Test the D-pad and left stick with multiple controllers, held directions, stick drift, dialogs and tab switching in browser tests.
+- [x] Check TV navigation across the Library grid, compact covers, short rows, list view and an empty platform. Simulate controller input across a loading boundary in a 10,000-game library.
 - [ ] Repeat on a physical controller in the Home Assistant panel. Check long lists, drift at rest, a second connected controller and switching away from the page while holding a button.
 
 ### Steam Replay history
