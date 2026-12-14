@@ -113,6 +113,7 @@ If the daily record wins, show why the total differs from the session duration. 
 - [x] Preview exact durations and local start times for the first ten eligible Steam or Playnite sessions. Check the total across the whole batch, skip overlaps and confirm that cancelling leaves history alone.
 - [x] Test a Playnite stop between PC polls and a delayed stop after switching games. With sample data, verify that GameActivity skips recorded play across time zones, repeated previews agree and importing once leaves nothing new to add.
 - [x] Recheck the player and every eligible session when confirming a Steam or Playnite import. Test a library sync after preview, a change outside the first ten rows, a player switch and a failed write halfway through a batch.
+- [x] Delay a file read, close Settings and switch players before it finishes. Check that Steam, GameActivity and PC history files never reach a different player’s preview.
 - [ ] On Windows, compare a completed GameActivity session with the game, date, time zone and duration in the preview. Cancel and repeat to verify the same result, then import into a test library. Preview the same file again and check that nothing new is offered.
 
 ### Before 1.0

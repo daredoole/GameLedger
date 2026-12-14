@@ -159,3 +159,70 @@ test("switching players while a save is pending keeps conflicts with the origina
   await expect(page.locator("#q")).toHaveValue("Velocity");
   await noErrors(page);
 });
+
+for(const [label,type,name,text] of [
+  ["Steam process log","import_steam_log","log.txt","[2025-03-04 14:00:00] log"],
+  ["GameActivity files","import_game_activity","12345678-0000-0000-0000-000000000001.json",
+    JSON.stringify({Items:[{DateSession:"2025-03-04T14:00:00Z",ElapsedSeconds:1800}]})],
+  ["PC history file","import_days","history.json",
+    JSON.stringify({format:"gameledger-days-1",rows:[["steam","123","2025-03-04",1800]]})],
+]){
+  test(`leaving Settings while reading the ${label} cancels before preview`, async ({page})=>{
+    const home=household();
+    home.data.summary.playnite=true;
+    await open(page,{...home,user:{id:"u-me",is_admin:true}});
+    await page.click("#prefs");
+    await page.evaluate(()=>{
+      const read=File.prototype.text;
+      File.prototype.text=async function(){
+        const value=await read.call(this);
+        await new Promise(resolve=>{window.finishReading=resolve;});
+        return value;
+      };
+    });
+    const input=page.getByLabel(label);
+    await input.setInputFiles({name,mimeType:name.endsWith("txt")?"text/plain":"application/json",buffer:Buffer.from(text)});
+    await page.waitForFunction(()=>!!window.finishReading);
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#settings")).toBeHidden();
+    if(type!=="import_steam_log"){
+      await button(page,"Alex").click();
+      await expect(button(page,"Alex")).toHaveAttribute("aria-pressed","true");
+    }
+    if(type==="import_days")await page.click("#prefs");
+    await page.evaluate(()=>window.finishReading());
+    expect(await calls(page,type)).toHaveLength(0);
+    await noErrors(page);
+  });
+}
+
+test("reopening Settings drops the earlier file and accepts a fresh preview for the selected player", async ({page})=>{
+  const home=household(d=>{
+    d.import_steam_log={added:1,overlapping:0,not_in_library:0,matched:["Orbit Golf"]};
+  });
+  await open(page,{...home,user:{id:"admin",is_admin:true}});
+  await button(page,"Alex").click();
+  await expect(button(page,"Alex")).toHaveAttribute("aria-pressed","true");
+  await page.click("#prefs");
+  await page.evaluate(()=>{
+    const read=File.prototype.text;
+    File.prototype.text=async function(){
+      File.prototype.text=read;
+      await new Promise(resolve=>{window.finishReading=resolve;});
+      return "first log";
+    };
+  });
+  const input=page.getByLabel("Steam process log");
+  const file={name:"log.txt",mimeType:"text/plain",buffer:Buffer.from("fresh log")};
+  await input.setInputFiles(file);
+  await page.waitForFunction(()=>!!window.finishReading);
+  await page.keyboard.press("Escape");
+  await page.click("#prefs");
+  await page.evaluate(()=>window.finishReading());
+  await input.setInputFiles(file);
+  await expect(page.locator(".confirm-import")).toBeVisible();
+  await expect(page.locator("#settings")).toContainText("Orbit Golf");
+  expect(await calls(page,"import_steam_log")).toMatchObject([{entry_id:ALEX,preview:true,text:"fresh log"}]);
+  await page.keyboard.press("Escape");
+  await noErrors(page);
+});

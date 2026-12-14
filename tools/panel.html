@@ -4318,11 +4318,15 @@ function achRow(a){
 /* ---------- Play history import (admins, Steam and Playnite) ---------- */
 const IMPORT_MAX=3000000; // the server's limit; Home Assistant's websocket takes 4 MiB
 const SOURCES={game_activity:N('GameActivity'),steam_log:N("Steam's log")}; // where an imported session came from
+// File reads can outlive Settings or finish while another player is loading.
+function currentImport(owner,out){
+  return owner===D.summary.player&&(!state.player||state.player===owner)&&out.isConnected&&$('#settings').open;
+}
 // Read GameActivity locally. Only send dated session fields, never hardware details or paths.
 function activityImport(){
   const out=h('div',{class:'muted look-note',role:'status'});
   const input=h('input',{type:'file',multiple:true,accept:'.json,application/json','aria-label':tx('GameActivity files'),onchange:async()=>{
-    const files=Array.from(input.files);
+    const files=Array.from(input.files),owner=D.summary.player;
     if(!files.length)return;
     input.value='';
     input.disabled=true;
@@ -4332,6 +4336,7 @@ function activityImport(){
         out.textContent=tx('Reading {file}…',{file:file.name});
         if(file.size>32000000)throw new Error(tx('Choose files smaller than 32 MB each.'));
         const text=await file.text();
+        if(!currentImport(owner,out))return;
         let game;
         try{game=JSON.parse(text);}
         catch{throw new Error(tx('Choose per-game JSON files from GameActivity.'));}
@@ -4372,6 +4377,7 @@ function pcHistoryImport(){
     try{
       let report;
       try{report=JSON.parse(await f.text());}catch{report=null;}
+      if(!currentImport(owner,out))return;
       const rows=report?.rows;
       if(report?.format!=='gameledger-days-1'||!Array.isArray(rows)||!rows.length||rows.length>5000||
         !rows.every(row=>Array.isArray(row)&&row.length===4&&['steam','epic'].includes(row[0])&&
@@ -4382,7 +4388,7 @@ function pcHistoryImport(){
       while(true){
         const request=limited?{rows,limit_steam:true}:{rows};
         const r=await ws('import_days',request);
-        if(owner!==D.summary.player||!out.isConnected||!$('#settings').open)return;
+        if(!currentImport(owner,out))return;
         const skipped=tx('Already covered {existing} · Unmatched {unknown} · Over total {over}',{existing:r.existing,unknown:r.unknown,over:r.over_budget});
         const limits=r.steam_limits||[];
         if(!r.added&&!limits.length){out.textContent=tx('Nothing new to add')+' · '+skipped;return;}
@@ -4427,10 +4433,13 @@ function historyImport(){
   const input=h('input',{type:'file',accept:'.txt,text/plain','aria-label':tx('Steam process log'),onchange:async()=>{
     const f=input.files[0];if(!f)return;input.value='';
     if(f.size>IMPORT_MAX){out.textContent=tx('That file is too large: 3 MB at most.');return;}
+    const owner=D.summary.player;
     input.disabled=true;
     out.textContent=tx('Reading {file}…',{file:f.name});
     try{
-      const r=await previewSessions('import_steam_log',{text:await f.text(),time_zone:Intl.DateTimeFormat().resolvedOptions().timeZone},out);if(!r)return;
+      const text=await f.text();
+      if(!currentImport(owner,out))return;
+      const r=await previewSessions('import_steam_log',{text,time_zone:Intl.DateTimeFormat().resolvedOptions().timeZone},out);if(!r)return;
       const parts=[];
       if(r.overlapping)parts.push(tn(r.overlapping,'{n} session already tracked','{n} sessions already tracked'));
       if(r.not_in_library)parts.push(tn(r.not_in_library,'{n} session of tools or games not in your library','{n} sessions of tools or games not in your library'));
@@ -5630,7 +5639,7 @@ async function previewSessions(type,msg,out){
   const player=D.summary.player;
   const r=await ws(type,{...msg,preview:true});
   if(!r.added)return r;
-  if(player!==D.summary.player||!out.isConnected||!$('#settings').open)return null;
+  if(!currentImport(player,out))return null;
   const info=tx('Ready to add {n} · Already tracked {tracked} · Outside library {unknown}',{
     n:r.added,tracked:r.overlapping,unknown:r.not_in_library});
   const sample=r.sample||[];

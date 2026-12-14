@@ -6,6 +6,10 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Closing Settings or changing players while a Steam, Playnite or PC history file is loading now cancels the pending preview before sending it to Home Assistant.
+
 ## [0.28.0] - 2026-12-14
 
 ### Added
