@@ -47,6 +47,20 @@ for (const [name, opts] of [
   });
 }
 
+for (const name of ["midnight", "light"]) {
+  test(`Controller check passes axe in ${name}`, async ({ page }) => {
+    await open(page, { views: true, storage: { glLook: JSON.stringify({ theme: name }) } });
+    await page.evaluate(() => Object.defineProperty(navigator, "getGamepads", {
+      value: () => [{ buttons: [{ pressed: true }], axes: [0.8, 0] }],
+    }));
+    await page.click("#test-pad");
+    expect(await page.evaluate(() => document.documentElement.dataset.theme ?? "midnight")).toBe(name);
+    await page.locator("#pad-check").evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
+    await noViolations(page, "#pad-check");
+    await noErrors(page);
+  });
+}
+
 test("no sideways scrolling at 320 px, with room for wider fonts than these", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 780 });
   await open(page, { user: ADMIN });

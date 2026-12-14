@@ -237,3 +237,21 @@ test("Session clocks", async ({page}) => {
   await expect(section.locator("time")).toContainText("Feb 5");
   await section.getByRole("status").screenshot({path:OUT("session-clocks"),animations:"disabled"});
 });
+
+test("Controller check", async ({page}) => {
+  await open(page,{data:demo(),now,views:true});
+  await page.evaluate(()=>{
+    window.pad={buttons:[],axes:[0,0]};
+    Object.defineProperty(navigator,"getGamepads",{value:()=>[window.pad]});
+  });
+  await page.click("#test-pad");
+  for(const index of [0,1,12,13,14,15]){
+    await page.evaluate(i=>window.pad.buttons={[i]:{pressed:true}},index);
+    await page.clock.runFor(150);
+  }
+  await page.evaluate(()=>{window.pad.buttons=[];window.pad.axes=[0.76,-0.32];});
+  await page.clock.runFor(150);
+  const box=page.locator("#pad-check");
+  await expect(box.locator(".pad-key[data-seen]")).toHaveCount(6);
+  await box.screenshot({path:OUT("controller-check"),animations:"disabled"});
+});

@@ -1638,6 +1638,36 @@ button.sync{background:none;border:0;padding:6px 0;cursor:pointer}
 .tv .btn{min-height:50px}
 .tv :focus,body:has(.tv) dialog :focus{outline:3px solid var(--link);outline-offset:3px;scroll-margin-block:96px}
 .tv #television{background:var(--accent);color:var(--on-accent)}
+#pad-check{width:min(610px,94vw);border:1px solid var(--ring);border-radius:20px;background:var(--surface);padding:clamp(16px,4vw,26px);overflow-wrap:anywhere}
+#pad-check header,.pad-line{display:flex;align-items:center;gap:12px;justify-content:space-between}
+#pad-check h2{font-size:clamp(20px,4vw,26px);margin:0}
+#pad-check button{min-height:44px;flex:none;white-space:nowrap}
+#pad-check p{font-size:14px;line-height:1.5;color:var(--text-2);margin:10px 0 0}
+.pad-unit{margin-top:18px;padding:16px;border:1px solid var(--ring);border-radius:15px;background:radial-gradient(ellipse at 22% 40%,rgba(var(--glow-1),.10),transparent 65%),var(--surface-2)}
+.pad-line{gap:6px 12px;flex-wrap:wrap}
+.pad-line b{display:flex;gap:9px;align-items:center}
+.pad-line span{color:var(--link);font-size:14px;font-weight:650}
+.pad-deck{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:10px;margin-top:18px;text-align:center;align-items:center;font-size:13px;color:var(--text-2)}
+.pad-field,.pad-cross{margin:0 auto 10px;width:min(122px,100%);aspect-ratio:1;position:relative}
+.pad-field{border-radius:50%;border:1px solid var(--axis);background:linear-gradient(var(--axis),var(--axis)) center/1px 100% no-repeat,linear-gradient(var(--axis),var(--axis)) center/100% 1px no-repeat,var(--surface)}
+.pad-field::before{content:"";position:absolute;inset:20%;border:1px dashed var(--link);background:rgba(var(--glow-1),.09);border-radius:4px}
+.pad-field i{position:absolute;translate:-50% -50%;width:15%;aspect-ratio:1;border-radius:50%;background:var(--link);box-shadow:0 0 0 4px rgba(var(--glow-1),.17)}
+.pad-cross{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:3px}
+.pad-cross :nth-child(1){grid-area:1/2}.pad-cross :nth-child(2){grid-area:3/2}.pad-cross :nth-child(3){grid-area:2/1}.pad-cross :nth-child(4){grid-area:2/3}
+.pad-key{background:var(--surface);color:var(--text-2);border:1px solid var(--ring);border-radius:9px;display:grid;place-items:center;position:relative;font-size:18px;font-weight:700}
+.pad-key[data-seen]::after{content:"✓";position:absolute;right:-5px;top:-5px;background:var(--surface);color:var(--link);font-size:12px;line-height:17px;width:17px;border-radius:100%}
+.pad-key[data-held]{background:var(--link);color:var(--on-accent)}
+.pad-actions{display:grid;gap:12px;text-align:start}
+.pad-actions>div{display:flex;align-items:center;gap:12px}
+.pad-actions .pad-key{flex:none;border-radius:50%;width:40px;aspect-ratio:1}
+.pad-axes{font-size:13px;font-variant-numeric:tabular-nums;text-align:center;margin-top:12px;color:var(--text-2)}
+@media(max-width:500px){
+  .pad-unit{padding:12px}
+  .pad-deck{grid-template-columns:1fr 1fr;gap:16px}
+  .pad-actions{grid-column:1/-1;grid-template-columns:1fr 1fr;gap:12px}
+  .pad-actions>div{gap:8px}
+  .pad-actions .pad-key{width:34px}
+}
 #television{display:flex;align-items:center;gap:10px}
 #home-options{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0}
 #home-options .btn{margin:0;min-height:42px}
@@ -2064,7 +2094,8 @@ button.exhibit:is(:hover,:focus-visible){border-color:var(--prism)}
 
   <div id="home-options"><button id="edit-home" class="btn">Customize Home</button>
     <button id="edit-showcase" class="btn">Personal showcase</button>
-    <button id="television" type="button" class="btn" aria-pressed="false">TV mode</button></div>
+    <button id="television" type="button" class="btn" aria-pressed="false">TV mode</button>
+    <button id="test-pad" type="button" class="btn" aria-haspopup="dialog">Test controller</button></div>
   <div class="filters" id="activity" tabindex="-1" role="toolbar" aria-label="Filters">
     <h2>Insights</h2>
     <div class="seg" id="f-range" aria-label="Time range">
@@ -2188,6 +2219,7 @@ button.exhibit:is(:hover,:focus-visible){border-color:var(--prism)}
   </div>
 </div>
 <div id="celebrate" class="card" role="status" hidden></div>
+<dialog id="pad-check" aria-label="Test controller"></dialog>
 <dialog id="game-room" aria-label="Game room"></dialog>
 <dialog id="studio"></dialog>
 <dialog id="session" aria-label="Session details"></dialog>
@@ -6645,23 +6677,101 @@ $('#story').onclick=monthBook;
 $('#year-to-date').onclick=compareYears;
 $('#household').onclick=household;
 
-// Poll gamepads only while the user has explicitly selected TV mode.
+// Poll only while TV mode or the local controller test is active.
 const television=$('#television');television.prepend(symbol('controller'));
-let controllerTimer,waitForRelease=false;
+let controllerTimer,waitForRelease=false,controllerEpoch=0;
 // A background tab can suspend the timer before it observes the loss of focus.
-function pauseController(){waitForRelease=true;}
+function pauseController(){waitForRelease=true;controllerEpoch++;}
 window.addEventListener('blur',pauseController);
 // A wake-up press can be the first input the browser exposes, even on a second pad.
 window.addEventListener('gamepadconnected',pauseController);
 window.addEventListener('gamepaddisconnected',pauseController);
 document.addEventListener('visibilitychange',pauseController);
 const padButtons=[[0,'Enter'],[1,'Escape'],[12,'ArrowUp'],[13,'ArrowDown'],[14,'ArrowLeft'],[15,'ArrowRight']];
+// Test the same six controls and stick threshold without dispatching navigation.
+const padCheck=$('#pad-check');
+const padThreshold=0.6;
+function controllerReadout(slot){
+  const dot=h('i'),axes=h('div',{class:'pad-axes'}),activity=h('span',{role:'status'});
+  const keys=['A','B','↑','↓','←','→'].map(text=>h('span',{class:'pad-key',text}));
+  const unit=h('section',{class:'pad-unit'},
+    h('div',{class:'pad-line'},h('b',{},symbol('controller'),tx('Controller {n}',{n:fmtInt(slot+1)})),activity),
+    h('div',{class:'pad-deck'},
+      h('div',{},h('div',{class:'pad-field','aria-hidden':'true'},dot),tx('Left stick')),
+      h('div',{},h('div',{class:'pad-cross'},keys.slice(2)),tx('D-pad')),
+      h('div',{class:'pad-actions'},h('div',{},keys[0],tx('Choose')),h('div',{},keys[1],tx('Back')))),
+    axes);
+  const labels={Enter:tx('Choose'),Escape:tx('Back'),ArrowUp:tx('Move up'),ArrowDown:tx('Move down'),ArrowLeft:tx('Move left'),ArrowRight:tx('Move right')};
+  // A hold belongs to one controller and must start after a release in this tab.
+  let readyAt,backSince;
+  function update(pad){
+    const [x=0,y=0]=pad.axes;
+    dot.style.left=(50+50*x)+'%';
+    dot.style.top=(50+50*y)+'%';
+    for(const [i,[button]] of padButtons.entries()){
+      const held=!!pad.buttons[button]?.pressed;
+      keys[i].toggleAttribute('data-held',held);
+      if(held)keys[i].toggleAttribute('data-seen',true);
+    }
+    const count=keys.filter(key=>key.hasAttribute('data-seen')).length;
+    const coords='X '+fmtInt(x*100)+'% · Y '+fmtInt(y*100)+'% · '+tx('{n} of 6 tested',{n:fmtInt(count)});
+    if(axes.textContent!==coords)axes.textContent=coords;
+    const label=labels[padKey(pad)]||tx('Neutral');
+    if(activity.textContent!==label)activity.textContent=label;
+    if(!pad.buttons[1]?.pressed){readyAt=controllerEpoch;backSince=null;}
+    else if(readyAt===controllerEpoch){
+      backSince??=performance.now();
+      if(performance.now()-backSince>=2000)padCheck.close();
+    }
+  }
+  return {unit,update};
+}
+$('#test-pad').onclick=()=>{
+  const status=h('p',{role:'status'}),list=h('div');
+  const readers=new Map();
+  const close=toolBtn(tx('Close'),()=>padCheck.close());
+  padCheck.replaceChildren(h('header',{},h('h2',{text:tx('Test controller')}),close),status,list);
+  padCheck.showModal();
+  pauseController();
+  const poll=()=>{
+    let pads=[];
+    let message;
+    if(document.hidden||!document.hasFocus())message=tx('Return to this tab to resume testing.');
+    else{
+      try{pads=navigator.getGamepads();}
+      catch{message=tx('Controller access is unavailable. Try opening Games over HTTPS in a browser.');}
+    }
+    for(const [slot,reader] of readers){
+      if(!pads[slot]){reader.unit.remove();readers.delete(slot);}
+    }
+    for(const [slot,pad] of pads.entries()){
+      if(!pad)continue;
+      if(!readers.has(slot)){
+        const reader=controllerReadout(slot);
+        readers.set(slot,reader);
+        list.append(reader.unit);
+      }
+      readers.get(slot).update(pad);
+    }
+    if(!message)message=readers.size?
+      tx('Press each button to mark it. The dashed line marks where TV navigation starts. Hold B for 2 seconds to close.'):
+      tx('No controller detected. Connect one and press a button with this tab active.');
+    if(status.textContent!==message)status.textContent=message;
+  };
+  const timer=setInterval(poll,100);
+  padCheck.addEventListener('close',()=>{
+    clearInterval(timer);
+    list.remove();
+    pauseController();
+  },{once:true});
+  poll();
+};
 function padKey(pad){
   for(const [i,key] of padButtons){
     if(pad.buttons[i]?.pressed)return key;
   }
   const [x=0,y=0]=pad.axes;
-  if(Math.max(Math.abs(x),Math.abs(y))<0.6)return '';
+  if(Math.max(Math.abs(x),Math.abs(y))<padThreshold)return '';
   if(Math.abs(x)>Math.abs(y))return x<0?'ArrowLeft':'ArrowRight';
   return y<0?'ArrowUp':'ArrowDown';
 }
@@ -6679,7 +6789,7 @@ function tvMode(on){
   waitForRelease=true;
   let last='',repeatAt=0;
   const poll=()=>{
-    if(document.hidden||!document.hasFocus()){waitForRelease=true;return;}
+    if(padCheck.open||document.hidden||!document.hasFocus()){waitForRelease=true;return;}
     let pads;
     try{pads=navigator.getGamepads();}catch{clearInterval(controllerTimer);return;}
     let key='';
