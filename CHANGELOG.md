@@ -12,6 +12,7 @@ All notable changes to GameLedger are listed here. The format follows
 
 ### Fixed
 
+- Open GameLedger directly in Marketplace from the README and website. The setup guide also covers adding the repository by hand and using HACS on older versions.
 - Keep the weekly goal test on the same week as its sample sessions when the calendar rolls over.
 
 ## [0.23.0] - 2026-12-14
