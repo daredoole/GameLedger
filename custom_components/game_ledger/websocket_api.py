@@ -559,6 +559,7 @@ def _day_rows(rows: list[list[Any]]) -> list[list[Any]]:
 @websocket_api.websocket_command(
     {
         vol.Required("type"): f"{DOMAIN}/import_days",
+        vol.Optional("limit_steam", default=False): bool,
         **ENTRY,
         vol.Optional("expected_preview"): vol.All(str, vol.Match(r"^[0-9a-f]{64}\Z")),
         vol.Required("rows"): vol.All(
@@ -583,7 +584,14 @@ async def ws_import_days(hass: HomeAssistant, connection: Any, msg: dict[str, An
     """Review measured PC days first, then save only the reviewed gaps."""
     platforms = {p for p in (STEAM, EPIC) if getattr(data.ledger, p) is not None}
     result = await hass.async_add_executor_job(
-        data.store.import_days, msg["rows"], data.ledger.entry.entry_id, platforms, msg.get("expected_preview")
+        partial(
+            data.store.import_days,
+            msg["rows"],
+            data.ledger.entry.entry_id,
+            platforms,
+            msg.get("expected_preview"),
+            limit_steam=msg["limit_steam"],
+        )
     )
     if "expected_preview" in msg and result.get("added"):
         await data.coordinator.async_request_refresh()

@@ -376,3 +376,48 @@ async def test_pc_days_require_admin_and_matching_preview(
     assert (await send_days(admin, rows))["result"]["added"] == 0
     repeat = (await send_days(admin, rows))["result"]
     assert (await send_days(admin, rows, expected_preview=repeat["revision"]))["result"]["added"] == 0
+
+
+def test_steam_rounding_requires_a_separate_matching_preview(store: Store):
+    baseline = ts("2025-02-01 20:00:00")
+    played = ts("2025-01-03 16:00:00")
+    rows = [[STEAM, "17", "2025-01-03", 659]]
+    store.upsert_game(STEAM, "17", name="Starfall", last_played=played)
+    store.record_total(STEAM, "17", 10, baseline)
+    args = (rows, "owner", {STEAM})
+    initial = store.import_days(*args)
+    assert initial["added"] == 0 and initial["over_budget"] == 1
+    limited = store.import_days(*args, limit_steam=True)
+    assert (
+        limited["steam_limits"]
+        == initial["steam_limits"]
+        == [{"id": "17", "name": "Starfall", "day": "2025-01-03", "logged": 659, "seconds": 600}]
+    )
+    assert limited["added"] == 1 and limited["seconds"] == 600 and limited["over_budget"] == 0
+    assert store.import_days(*args, initial["revision"], limit_steam=True) == {"conflict": True}
+    assert store.import_days(*args, limited["revision"]) == {"conflict": True}
+    assert not store.export()["daily"]
+    store.set_meta("steam_replay", {"2025": {"months": {"17": {"2025-01": [600, 1]}}}})
+    assert store.import_days(*args, limited["revision"], limit_steam=True) == {"conflict": True}
+    assert store.import_days(*args, limit_steam=True)["steam_limits"] == []
+    store.set_meta("steam_replay", {})
+    assert store.import_days(*args, limited["revision"], limit_steam=True)["added"] == 1
+    assert not store.import_days(*args, limit_steam=True)["added"]
+    assert store.export()["games"][0]["minutes_total"] == 10
+    assert store.year_review(2025)["accuracy"]["pc_seconds"] == 600
+
+
+def test_never_offer_rounding_for_other_dates_multiple_days_or_other_stores(store: Store):
+    baseline = ts("2025-02-01 20:00:00")
+    played = ts("2025-01-03 16:00:00")
+    for platform in [STEAM, EPIC]:
+        store.upsert_game(platform, "17", name="Starfall", last_played=played)
+        store.record_total(platform, "17", 10, baseline)
+    for rows in (
+        [[STEAM, "17", "2025-01-03", 660]],
+        [[STEAM, "17", "2025-01-02", 620]],
+        [[EPIC, "17", "2025-01-03", 620]],
+        [[STEAM, "17", "2025-01-03", 620], [STEAM, "17", "2025-01-04", 700]],
+    ):
+        result = store.import_days(rows, "owner", {STEAM, EPIC}, limit_steam=True)
+        assert result["over_budget"] == len(rows) and not result["steam_limits"] and not result["added"]

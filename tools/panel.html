@@ -4378,21 +4378,38 @@ function pcHistoryImport(){
           typeof row[1]==='string'&&typeof row[2]==='string'&&Number.isInteger(row[3]))){
         out.textContent=tx('Choose the gameledger-history.json file created by the collector.');return;
       }
-      const r=await ws('import_days',{rows});
-      if(owner!==D.summary.player||!out.isConnected||!$('#settings').open)return;
-      const skipped=tx('Already covered {existing} · Unmatched {unknown} · Over total {over}',{existing:r.existing,unknown:r.unknown,over:r.over_budget});
-      if(!r.added){out.textContent=tx('Nothing new to add')+' · '+skipped;return;}
-      const review=h('div',{class:'import-review'},
-        h('div',{class:'import-heading'},
-          h('strong',{text:tx('Game-days · {shown} of {total}',{shown:fmtInt(r.sample.length),total:fmtInt(r.added)})}),
-          h('span',{class:'elapsed',text:tx('Total duration · {time}',{time:fmtDur(r.seconds/60)})})),
-        h('ol',{tabindex:0,'aria-label':tx('PC play history')},r.sample.map(row=>h('li',{},
-          h('span',{},h('strong',{text:row.name}),h('time',{datetime:row.day,text:row.day+' · '+row.platform})),
-          h('span',{class:'elapsed',text:fmtDur(row.seconds/60)})))));
-      if(!await confirmImport(out,skipped,review))return;
-      const saved=await ws('import_days',{rows,expected_preview:r.revision});
-      if(saved.conflict){out.textContent=tx('History changed. Choose the file again to review the missing days.');return;}
-      out.textContent=tx('Dated {time} of existing playtime. Lifetime totals are unchanged.',{time:fmtDur(saved.seconds/60)});
+      let limited=false;
+      while(true){
+        const request=limited?{rows,limit_steam:true}:{rows};
+        const r=await ws('import_days',request);
+        if(owner!==D.summary.player||!out.isConnected||!$('#settings').open)return;
+        const skipped=tx('Already covered {existing} · Unmatched {unknown} · Over total {over}',{existing:r.existing,unknown:r.unknown,over:r.over_budget});
+        const limits=r.steam_limits||[];
+        if(!r.added&&!limits.length){out.textContent=tx('Nothing new to add')+' · '+skipped;return;}
+        const review=h('div',{class:'import-review'});
+        if(limits.length){
+          review.append(h('strong',{text:limited?tx('Included at Steam totals'):tx('Skipped · Steam totals')}),
+            h('span',{text:tx('The log exceeds the lifetime total by less than a minute. Check each date before using the lower time.')}),
+            h('ol',{tabindex:0,'aria-label':tx('Steam totals')},limits.map(row=>h('li',{},
+              h('span',{},h('strong',{text:row.name}),h('time',{datetime:row.day,text:row.day})),
+              h('span',{class:'elapsed',text:pcDuration(row.logged)+' → '+pcDuration(row.seconds)})))));
+        }
+        if(r.added)review.append(
+          h('div',{class:'import-heading'},
+            h('strong',{text:tx('Game-days · {shown} of {total}',{shown:fmtInt(r.sample.length),total:fmtInt(r.added)})}),
+            h('span',{class:'elapsed',text:tx('Total duration · {time}',{time:pcDuration(r.seconds)})})),
+          h('ol',{tabindex:0,'aria-label':tx('PC play history')},r.sample.map(row=>h('li',{},
+            h('span',{},h('strong',{text:row.name}),h('time',{datetime:row.day,text:row.day+' · '+row.platform})),
+            h('span',{class:'elapsed',text:pcDuration(row.seconds)})))));
+        const toggle=limits.length?(limited?tx('Skip these dates'):tx('Review with Steam totals')):null;
+        const action=await confirmImport(out,skipped,review,toggle,!r.added);
+        if(!action)return;
+        if(action==='review'){limited=!limited;continue;}
+        const saved=await ws('import_days',{...request,expected_preview:r.revision});
+        if(saved.conflict){out.textContent=tx('History changed. Choose the file again to review the missing days.');return;}
+        out.textContent=tx('Dated {time} of existing playtime. Lifetime totals are unchanged.',{time:pcDuration(saved.seconds)});
+        break;
+      }
       load();
     }catch{out.textContent=tx('Could not import these days. Check the file and try again.');}
     finally{input.disabled=false;}
@@ -5587,7 +5604,7 @@ function importReview(r){
       h('span',{},h('strong',{text:row.name}),h('time',{datetime:new Date(row.start*1000).toISOString(),text:time.format(row.start*1000)})),
       h('span',{class:'elapsed',text:duration(row.seconds)})))));
 }
-function confirmImport(out,summary,review){
+function confirmImport(out,summary,review,toggle=null,empty=false){
   const dlg=$('#settings'),input=out.parentElement.querySelector('input[type=file]');
   const owner=D.summary.player;
   const name=D.summary.players?.find(p=>p.entry_id===owner)?.name||tx('Current player');
@@ -5599,13 +5616,14 @@ function confirmImport(out,summary,review){
       dlg.removeEventListener('close',close);
       input.disabled=wasDisabled;
       out.replaceChildren();
-      resolve(ok&&owner===D.summary.player);
+      resolve(owner===D.summary.player&&ok);
     }
-    const button=h('button',{class:'btn primary confirm-import',text:tx('Import'),onclick:()=>finish(true)});
+    const cancel=h('button',{class:'btn',text:tx('Cancel'),onclick:close});
+    const button=h('button',{class:'btn primary confirm-import',disabled:empty,text:tx('Import'),onclick:()=>finish(true)});
     out.replaceChildren(h('b',{text:tx('Player')+' · '+name}),h('div',{class:'import-details'},h('span',{text:summary}),review),h('span',{class:'tools-line'},
-      h('button',{class:'btn',text:tx('Cancel'),onclick:close}),button));
+      cancel,toggle?h('button',{class:'btn',text:toggle,onclick:()=>finish('review')}):null,button));
     dlg.addEventListener('close',close);
-    button.previousElementSibling.focus();
+    cancel.focus();
   });
 }
 async function previewSessions(type,msg,out){

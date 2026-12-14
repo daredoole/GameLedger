@@ -22,7 +22,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 RL, FN = "Rocket League", "Fortnite"
 EPIC = {RL: "Sugar", FN: "Fortnite"}
-TOOLS = {"223850", "250820", "431960", "992490", "993090", "1182480", "3018410"}
+TOOLS = {"223850", "250820", "431960", "992490", "993090", "1182480", "2828500", "3018410"}
 STEAM_LOG = re.compile(
     r"gameprocess_log(?:[._ (\-].*)?\.txt(?:\.(?:\d+|old|bak|previous))?|gameprocess_log\.(?:old|bak|previous|\d+)",
     re.I,

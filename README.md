@@ -212,6 +212,15 @@ After an import, open **Games → Insights → PC play history**. The shortcut s
 
 Use **Monthly story** to jump to a month with recorded play. The play calendar ends on the last date of a custom range. Annual **Wrapped** also offers earlier years. It shows estimates separately in **Data accuracy**. A day with no known start time contributes to playtime without inventing a session or a time of day.
 
+If a Steam log exceeds a whole-minute lifetime total by less than one minute, the preview normally skips it. **Review with Steam totals** lets you compare the logged and shorter durations before deciding. It appears only for a single date matching the last play, with no measured time for that game and no conflict with Steam Replay. The first and latest lifetime readings must agree. **Skip these dates** returns to the original preview. Only **Import** saves the reviewed days.
+
+<details>
+<summary>Example of a Steam duration review</summary>
+
+![Steam preview with a shorter lifetime total and a separate review button](docs/images/steam-duration-review.webp)
+
+</details>
+
 For example, to combine two exported reports in the same folder, run
 
 ```sh

@@ -4,13 +4,19 @@ The features originally planned for 0.16 through 0.21 are bundled in 0.16.0. The
 
 ## Active roadmap for 0.27.0 and beyond
 
+### Next · Recover verified Steam dates
+
+- [x] Exclude the Jackbox launcher before checking for overlapping game time in both daily reports and process logs.
+- [x] For a single date matching Steam's last play, offer a separate preview if the log is less than a minute above the unchanged lifetime reading. Show both durations, keep the default strict and recheck at confirmation. Keep larger conflicts, other dates and Replay discrepancies out.
+- [ ] Verify the released collector and the installed review flow on a test profile. Continue hardware and account checks below.
+
 ### 0.27 · Explain and reconcile play time
 
 - [x] Build annual Wrapped, rankings and records from measured game time. Compare the same calendar dates, keep five-minute streaks and recalculate old records without sending spurious notifications.
 - [x] Filter recognized software and media. Count simultaneous game sessions once, identify streaming overlap and group matching store copies for rankings. Preserve source data, lifetime totals and household screen time.
 - [x] Explain the numbers in **Data accuracy**. Show imported time, estimates, undated totals, missing durations, excluded apps, overlapping days and unusually long days.
 - [x] Expand the imported days for one game and platform under Play history. Show the exact total, most recent dates first and a keyboard-accessible way to reveal earlier days. Keep estimates and timed sessions separate.
-- [ ] Verify the released demo and installed integration against a pre-update export. Confirm that historical years, per-game dates and lifetime totals still agree.
+- [x] Verified the [released demo](https://github.com/daredoole/GameLedger/actions/runs/49375207381) and installed 0.27.0 against a pre-update export. Historical years, per-game dates and lifetime totals agreed. Checked the served UI in Firefox at six widths in four languages.
 
 ### 0.26 · Explore imported history
 
@@ -93,6 +99,7 @@ If the daily record wins, show why the total differs from the session duration. 
 - [x] Check TV navigation across the Library grid, compact covers, short rows, list view and an empty platform. Simulate controller input across a loading boundary in a 10,000-game library.
 - [x] Check a quick switch away and back between controller polls in Firefox and Chromium. Wait for release before accepting Confirm or Back so the first input cannot open or dismiss a dialog.
 - [x] Check buttons already held when entering TV mode. Confirm and Back must wait for release. Verify with simulated input in Firefox and Chromium, including the first fresh press.
+- [x] Check the connected controller at rest. The left stick stayed below the navigation threshold throughout a 15-second sample. Firefox did not expose a controller to the page during that check.
 - [x] Reproduce a held confirmation opening a game when a second controller connects. Wait for neutral input after connecting or disconnecting a controller. Retest fresh presses and dialog navigation in Firefox and Chromium with simulated input.
 - [ ] Repeat on a physical controller in the Home Assistant panel. Check long lists, drift at rest, a second connected controller and switching away from the page while holding a button.
 
