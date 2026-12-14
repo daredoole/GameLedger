@@ -6,6 +6,8 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-14
+
 ### Added
 
 - Compare the longest streak from each available Steam Replay in Insights. Open a Steam game to see its first play date and best reported annual streak when available. These dates leave your play time and personal records unchanged.
