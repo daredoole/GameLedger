@@ -6,6 +6,10 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- The room restoration test now waits for the receiver to confirm both input changes and leaves the lights alone if someone changes them while it waits. Household automations are unchanged.
+
 ## [0.22.0] - 2026-12-13
 
 ### Added
