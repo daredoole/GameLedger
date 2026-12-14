@@ -6,7 +6,7 @@ $listener.Start()
 $port = $listener.LocalEndpoint.Port
 $listener.Stop()
 $receiver = [Net.HttpListener]::new()
-$receiver.Prefixes.Add("http://127.0.0.1:$port/")
+$receiver.Prefixes.Add("http://localhost:$port/")
 $receiver.Start()
 function Read-Report {
     param($Expected)
@@ -32,7 +32,7 @@ try {
     & $module {
         param($Port, $Game)
         $script:PlayniteApi = @{Database=@{Games=(@($Game)*201)}}
-        Start-LedgerWorker "http://127.0.0.1:$Port/api/webhook/test" 1
+        Start-LedgerWorker "http://localhost:$Port/api/webhook/test" 1
     } $port $game
     OnLibraryUpdated
     if ((Read-Report 'library').games.Count -ne 200) { throw 'First batch' }
@@ -73,7 +73,7 @@ try {
 $testData = Join-Path ([IO.Path]::GetTempPath()) ([Guid]::NewGuid().ToString())
 $module = Import-Module (Join-Path $PSScriptRoot 'GameLedger/GameLedger.psm1') -Force -PassThru
 $receiver = [Net.HttpListener]::new()
-$receiver.Prefixes.Add("http://127.0.0.1:$port/")
+$receiver.Prefixes.Add("http://localhost:$port/")
 $receiver.Start()
 try {
     $dialogs = [PSCustomObject]@{ Answer = 'invalid'; ErrorShown = $false }
@@ -86,7 +86,7 @@ try {
     } $testData $dialogs $game
     ConnectGameLedger
     if (-not $dialogs.ErrorShown) { throw 'Invalid address accepted' }
-    $dialogs.Answer = "http://127.0.0.1:$port/api/webhook/test"
+    $dialogs.Answer = "http://localhost:$port/api/webhook/test"
     ConnectGameLedger
     $null = Read-Report 'library'
     OnApplicationStopped
