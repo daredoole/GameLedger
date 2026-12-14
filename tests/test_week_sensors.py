@@ -97,7 +97,7 @@ async def test_the_sensors(hass, deps, clients):
     entry = await setup(hass)
     store = entry.runtime_data.store
     await hass.async_block_till_done(wait_background_tasks=True)  # the first sync is done
-    today = datetime.now(TZ)
+    today = datetime.now(store.tz)
 
     def fill():
         store.run("DELETE FROM daily")
