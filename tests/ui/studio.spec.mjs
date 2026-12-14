@@ -257,7 +257,7 @@ test("TV controls work with arrows, D-pad and controller buttons only while enab
   await expect(page.locator("#hero .game-link")).toBeFocused();
   await page.keyboard.press("ArrowRight");await page.keyboard.press("ArrowLeft");
   const button=async n=>{
-    await page.evaluate(i=>{window.pad={buttons:{[i]:{pressed:true}}};},n);
+    await page.evaluate(i=>{window.pad={buttons:{[i]:{pressed:true}},axes:[]};},n);
     await page.clock.runFor(250);
     await page.evaluate(()=>window.pad=null);await page.clock.runFor(110);
   };
@@ -270,6 +270,90 @@ test("TV controls work with arrows, D-pad and controller buttons only while enab
   await page.evaluate(()=>Object.defineProperty(navigator,"getGamepads",{value:()=>{throw Error();}}));
   await page.click("#television");await page.clock.runFor(150);
   await page.click("#television");await noErrors(page);
+});
+
+test("TV mode uses the active stick, ignores drift and repeats only movement",async({page})=>{
+  await open(page,{views:true});
+  await page.clock.pauseAt(await page.evaluate(()=>Date.now()+1000));
+  await page.evaluate(()=>{
+    const idle={buttons:[],axes:[0.1,-0.05]};
+    window.pad={buttons:[],axes:[-0.35,0.42]};
+    Object.defineProperty(navigator,"getGamepads",{value:()=>[null,{buttons:[],axes:[]},idle,window.pad]});
+  });
+  const move=async(x,y,ms=100,button=null)=>{
+    await page.evaluate(([x,y,i])=>{
+      window.pad={axes:[x,y],buttons:i===null?[]:{[i]:{pressed:true}}};
+    },[x,y,button]);
+    await page.clock.runFor(ms);
+  };
+  await page.click("#television");
+  const hero=page.locator("#hero .game-link");
+  await page.clock.runFor(700);
+  await expect(hero).toBeFocused();
+  await move(0.8,0.3);
+  await expect(hero).not.toBeFocused();
+  await page.clock.runFor(400);
+  await move(-1,0);
+  await expect(hero).toBeFocused();
+  await page.evaluate(()=>{
+    window.steps=0;
+    document.addEventListener("focusin",()=>window.steps++);
+  });
+  await move(0.2,1,800);
+  expect(await page.evaluate(()=>window.steps)).toBe(3);
+  await move(0,-1,800);
+  await expect(hero).toBeFocused();
+  await move(0,-1,100,15);
+  await move(-1,0);
+  await expect(hero).toBeFocused();
+  await move(0,0,1100,0);
+  await expect(page.locator("#modal")).toBeVisible();
+  await move(0,0);
+  await move(0,0,1100,1);
+  await expect(page.locator("#modal")).toBeHidden();
+  await expect(page.locator("#television")).toHaveAttribute("aria-pressed","true");
+  await move(0,0);
+  await page.keyboard.press("Escape");
+  await noErrors(page);
+});
+
+test("TV mode discards background input and stays inside a dialog",async({page})=>{
+  await open(page,{views:true});
+  await page.evaluate(()=>{
+    window.pad={buttons:{0:{pressed:true}},axes:[]};
+    Object.defineProperty(navigator,"getGamepads",{value:()=>[window.pad]});
+    Object.defineProperty(document,"hidden",{configurable:true,value:true});
+  });
+  await page.click("#television");
+  await page.clock.runFor(250);
+  await page.evaluate(()=>delete document.hidden);
+  await page.clock.runFor(250);
+  await expect(page.locator("#modal")).toBeHidden();
+  await page.evaluate(()=>{
+    window.pad=null;
+    const dialog=document.createElement("dialog");
+    dialog.id="loading";
+    dialog.textContent="Loading";
+    document.body.append(dialog);
+    dialog.showModal();
+  });
+  await page.clock.runFor(150);
+  await page.keyboard.press("ArrowDown");
+  await page.evaluate(()=>{window.pad={buttons:{0:{pressed:true}},axes:[]};});
+  await page.clock.runFor(150);
+  await expect(page.locator("#loading")).toBeVisible();
+  await page.evaluate(()=>{
+    const dialog=document.querySelector("#loading");
+    dialog.append(document.createElement("button"),document.createElement("button"));
+  });
+  await page.keyboard.press("ArrowUp");
+  await expect(page.locator("#loading button").last()).toBeFocused();
+  await page.evaluate(()=>document.activeElement.blur());
+  await page.keyboard.press("ArrowDown");
+  await expect(page.locator("#loading button").first()).toBeFocused();
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await noErrors(page);
 });
 
 test("settings migrate from Home Assistant, filters use the active shelf, archive ignores stale responses",async({page})=>{

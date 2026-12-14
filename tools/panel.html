@@ -6341,19 +6341,40 @@ $('#household').onclick=household;
 // Poll gamepads only while the user has explicitly selected TV mode.
 const television=$('#television');television.prepend(symbol('controller'));
 let controllerTimer;
+const padButtons=[[0,'Enter'],[1,'Escape'],[12,'ArrowUp'],[13,'ArrowDown'],[14,'ArrowLeft'],[15,'ArrowRight']];
+function padKey(pad){
+  for(const [i,key] of padButtons){
+    if(pad.buttons[i]?.pressed)return key;
+  }
+  const [x=0,y=0]=pad.axes;
+  if(Math.max(Math.abs(x),Math.abs(y))<0.6)return '';
+  if(Math.abs(x)>Math.abs(y))return x<0?'ArrowLeft':'ArrowRight';
+  return y<0?'ArrowUp':'ArrowDown';
+}
 function tvMode(on){
   wrap.classList.toggle('tv',on);
   television.setAttribute('aria-pressed',String(on));
   clearInterval(controllerTimer);
   if(!on){television.focus();return;}
   $('#hero .game-link')?.focus();
-  let last='';
+  let last='',repeatAt=0,waitForRelease=false;
   controllerTimer=setInterval(()=>{
-    let pad;
-    try{pad=Array.from(navigator.getGamepads()).find(Boolean);}catch{clearInterval(controllerTimer);return;}
-    const key=pad&&['0','1','12','13','14','15'].find(i=>pad.buttons[i]?.pressed);
-    if(key&&key!==last)remoteKey({0:'Enter',1:'Escape',12:'ArrowUp',13:'ArrowDown',14:'ArrowLeft',15:'ArrowRight'}[key]);
+    if(document.hidden||!document.hasFocus()){waitForRelease=true;return;}
+    let pads;
+    try{pads=navigator.getGamepads();}catch{clearInterval(controllerTimer);return;}
+    let key='';
+    for(const pad of pads){
+      if(pad&&(key=padKey(pad)))break;
+    }
+    if(!key){last='';waitForRelease=false;return;}
+    if(waitForRelease)return;
+    const now=performance.now();
+    if(key===last&&now<repeatAt)return;
+    repeatAt=now+(key===last?200:500);
     last=key;
+    // A held confirm or back must never carry over into another dialog.
+    waitForRelease=key==='Enter'||key==='Escape';
+    remoteKey(key);
   },100);
 }
 function remoteKey(key){
@@ -6363,10 +6384,14 @@ function remoteKey(key){
     return;
   }
   const active=document.activeElement;
-  if(key==='Enter'){active.click();return;}
+  if(key==='Enter'){
+    if((dialog||wrap).contains(active)&&active.matches('button:enabled,a[href],summary,select:enabled'))active.click();
+    return;
+  }
   const controls=[...(dialog||wrap).querySelectorAll('button:enabled,a[href],summary,select:enabled')].filter(b=>b.getClientRects().length);
   const i=controls.indexOf(active),direction=['ArrowLeft','ArrowUp'].includes(key)?-1:1;
-  const next=controls[(i+direction+controls.length)%controls.length];
+  if(!controls.length)return;
+  const next=controls[i<0?(direction>0?0:controls.length-1):(i+direction+controls.length)%controls.length];
   next.focus();next.scrollIntoView({block:'nearest',inline:'nearest'});
 }
 television.onclick=()=>tvMode(!wrap.classList.contains('tv'));
