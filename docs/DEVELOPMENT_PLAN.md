@@ -2,9 +2,11 @@
 
 The features originally planned for 0.16 through 0.21 are bundled in 0.16.0. The headings below preserve the original planning milestones. Unchecked items still need verification.
 
-## Active roadmap after 0.24.0
+## Active roadmap after 0.25.0
 
 ### 0.25 · Fill gaps from Steam and Epic on PC
+
+[Released 0.25.0](https://github.com/daredoole/GameLedger/releases/tag/v0.25.0) and [verified the public demo](https://github.com/daredoole/GameLedger/actions/runs/49353778693) on December 14, 2026.
 
 - [x] Provide one offline collector for Windows, Linux and macOS, including copied folders and the existing Steam and Epic exports. Keep private paths and raw data on the computer. Read only direct pairs from extended Steam archives and exclude conflicting reports.
 - [x] Preview missing dates per game, separate measured play from estimates, skip existing history and leave lifetime totals intact. Recheck the selection before saving.
@@ -75,6 +77,7 @@ If the daily record wins, show why the total differs from the session duration. 
 - [x] Test the D-pad and left stick with multiple controllers, held directions, stick drift, dialogs and tab switching in browser tests.
 - [x] Check TV navigation across the Library grid, compact covers, short rows, list view and an empty platform. Simulate controller input across a loading boundary in a 10,000-game library.
 - [x] Check a quick switch away and back between controller polls in Firefox and Chromium. Wait for release before accepting Confirm or Back so the first input cannot open or dismiss a dialog.
+- [x] Check buttons already held when entering TV mode. Confirm and Back must wait for release. Verify with simulated input in Firefox and Chromium, including the first fresh press.
 - [ ] Repeat on a physical controller in the Home Assistant panel. Check long lists, drift at rest, a second connected controller and switching away from the page while holding a button.
 
 ### Steam Replay history
@@ -166,7 +169,7 @@ Two of the browser regression tests cover recovering from failed settings reads 
 - [x] Align the goal date with the selected month in Monthly story. Tested keyboard entry across New Year, narrow layouts down to 320 pixels and English and German views in Firefox. The current month defaults to today and other months start on the first.
 - [x] Keep weekly chart tooltips visible when moving keyboard focus immediately after closing game details. Verify both event orders.
 - [x] Let people complete and reopen dated goals in Monthly story. Show progress by month, support keyboard controls and keep older goals open until checked. Verified completion after clearing local storage and reloading simulated account settings.
-- [ ] Confirm the [Marketplace catalog listing](https://github.com/hacs/default/pull/16129) after maintainer review. Still open on December 13, 2026. Home Assistant validation and the default listing are separate checks.
+- [ ] Confirm the [Marketplace catalog listing](https://github.com/hacs/default/pull/16129) after maintainer review. Still open on December 14, 2026. Home Assistant validation and the default listing are separate checks.
 
 ## 0.18.0 · Insights and account sync
 

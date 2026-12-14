@@ -597,3 +597,34 @@ test("monthly goal progress survives sync and can be undone with the keyboard",a
   expect(await page.locator(".studio-scroll").evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
   await noErrors(page);
 });
+test("TV mode ignores Confirm or Back already held when enabled",async({page})=>{
+  await open(page,{views:true});
+  await page.clock.pauseAt(await page.evaluate(()=>Date.now()+1000));
+  await page.evaluate(()=>{
+    window.pad={buttons:[{pressed:true}],axes:[]};
+    Object.defineProperty(navigator,"getGamepads",{value:()=>[window.pad]});
+  });
+  const tv=page.locator("#television");
+  const modal=page.locator("#modal");
+  const press=async i=>{
+    await page.evaluate(n=>{window.pad.buttons=n===null?[]:{[n]:{pressed:true}};},i);
+    await page.clock.runFor(300);
+  };
+  await tv.click();
+  await page.clock.runFor(800);
+  await expect(modal).toBeHidden();
+  await press(null);
+  await press(0);
+  await expect(modal).toBeVisible();
+  await press(null);
+  await press(1);
+  await expect(modal).toBeHidden();
+  await tv.click();
+  await tv.click();
+  await page.clock.runFor(800);
+  await expect(tv).toHaveAttribute("aria-pressed","true");
+  await press(null);
+  await press(1);
+  await expect(tv).toHaveAttribute("aria-pressed","false");
+  await noErrors(page);
+});
