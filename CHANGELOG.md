@@ -5,12 +5,14 @@ All notable changes to GameLedger are listed here. The format follows
 [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+
 ### Added
 
 - Check Playnite reporting on Windows PowerShell 5.1, including switching games when a previous game's stop arrives late. Live Playnite support remains in preview.
 
 ### Fixed
 
+- Import GameActivity history when only the filename identifies the game. If two IDs disagree, the import names the file and stops before sending any sessions.
 - The room restoration test now waits for the receiver to confirm both input changes and leaves the lights alone if someone changes them while it waits. Household automations are unchanged.
 
 ## [0.22.0] - 2026-12-13

@@ -4136,11 +4136,20 @@ function activityImport(){
       for(const file of files){
         out.textContent=tx('Reading {file}…',{file:file.name});
         if(file.size>32000000)throw new Error(tx('Choose files smaller than 32 MB each.'));
-        const game=JSON.parse(await file.text());
-        if(typeof game?.Id!=='string'||!Array.isArray(game.Items))throw new Error(tx('Choose per-game JSON files from GameActivity.'));
+        const text=await file.text();
+        let game;
+        try{game=JSON.parse(text);}
+        catch{throw new Error(tx('Choose per-game JSON files from GameActivity.'));}
+        // GameActivity assigns the GUID from the filename when loading its collection.
+        // Renamed exports can still carry an explicit Id. Never guess between two games.
+        const guid=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+        const filename=/[.]json$/i.test(file.name)?file.name.slice(0,-5):'';
+        const id=game?.Id??filename;
+        if(!Array.isArray(game?.Items)||typeof id!=='string'||!guid.test(id))throw new Error(tx('Choose per-game JSON files from GameActivity.'));
+        if(guid.test(filename)&&filename.toLowerCase()!==id.toLowerCase())throw new Error(tx('The game ID in {file} does not match its filename. Check the original file.',{file:file.name}));
         for(const item of game.Items){
           if(typeof item?.DateSession!=='string'||!Number.isInteger(item.ElapsedSeconds)||item.ElapsedSeconds<60||item.ElapsedSeconds>86400)continue;
-          rows.push([game.Id,item.DateSession,item.ElapsedSeconds]);
+          rows.push([id,item.DateSession,item.ElapsedSeconds]);
           if(rows.length>5000)throw new Error(tx('Choose fewer files. Import up to 5,000 sessions at a time.'));
         }
       }
