@@ -30,6 +30,8 @@
   .card p{margin:0;color:var(--text-2);font-size:15px}
   .pair{display:grid;grid-template-columns:2fr 1fr;gap:16px;align-items:start}
   @media (max-width:720px){.pair{grid-template-columns:1fr}}
+  .install{margin:24px 0;overflow-wrap:anywhere}
+  .install p+p{margin-top:10px}
   ol li{margin:6px 0}
   code{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:14px}
   footer.wrap{padding:32px 20px 48px;color:var(--text-2);font-size:14px;text-align:center;border-top:1px solid var(--line)}
@@ -41,7 +43,7 @@
   <p>Your Steam, Xbox, PlayStation, Epic Games, Nintendo Switch, GOG, RetroAchievements and PC play history in Home Assistant: hours per day and week, what you're playing now, achievements, friends and lifetime totals, on one page.</p>
   <div class="cta">
     <a class="btn primary" href="demo/">Try the demo</a>
-    <a class="btn" href="https://my.home-assistant.io/redirect/hacs_repository/?owner=daredoole&amp;repository=GameLedger&amp;category=integration">Open in HACS</a>
+    <a class="btn" href="https://my.home-assistant.io/redirect/marketplace_repository/?owner=daredoole&amp;repository=GameLedger&amp;category=integration">Open in Marketplace</a>
     <a class="btn" href="https://github.com/daredoole/GameLedger#readme">Documentation</a>
   </div>
 </header>
@@ -85,10 +87,15 @@
 <section class="wrap" aria-labelledby="setup">
   <h2 id="setup">Set up</h2>
   <ol>
-    <li><b>Install.</b> <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=daredoole&amp;repository=GameLedger&amp;category=integration">Open GameLedger in HACS</a>, download it and restart Home Assistant.</li>
-    <li><b>Add it.</b> Go to <b>Settings → Devices &amp; services → Add integration</b> and pick <b>GameLedger</b>.</li>
+    <li><b><a href="https://my.home-assistant.io/redirect/marketplace_repository/?owner=daredoole&amp;repository=GameLedger&amp;category=integration">Open GameLedger in Marketplace</a></b> on Home Assistant 2026.11 or later. If prompted, connect GitHub and add the custom repository. Select <b>Install</b> and restart Home Assistant.</li>
+    <li><b>Add the integration.</b> Go to <b>Settings → Devices &amp; services → Add integration</b> and pick <b>GameLedger</b>.</li>
     <li><b>Pick your accounts.</b> Steam, Xbox, PlayStation, Epic Games, Nintendo Switch, GOG, RetroAchievements and PC games: each is one short screen.</li>
   </ol>
+  <div class="card install">
+    <h3>Other ways to install</h3>
+    <p>In <b>Settings → Marketplace → Add from link</b>, enter <code>daredoole/GameLedger</code> and select <b>Add</b>. Choose <b>Integration</b> if asked. Open GameLedger and follow the steps above.</p>
+    <p>On Home Assistant 2025.6–2026.10, <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=daredoole&amp;repository=GameLedger&amp;category=integration">open GameLedger in HACS</a>, download it and restart Home Assistant. You can also <a href="https://github.com/daredoole/GameLedger#set-up-about-two-minutes">install the release ZIP manually</a>.</p>
+  </div>
   <p>The <a href="https://github.com/daredoole/GameLedger#readme">documentation</a> covers each account, the entities, the cards, screen time, blueprints and privacy.</p>
 </section>
 </main>

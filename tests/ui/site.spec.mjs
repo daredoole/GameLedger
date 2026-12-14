@@ -1,5 +1,6 @@
 // The documentation site: its landing page, and the demo that runs the Games page on made-up data.
 // Served here as tools/build_site.sh lays it out in _site; these pages are not part of the panel's coverage.
+import { readFileSync } from "node:fs";
 import { serve } from "./site-server.mjs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
@@ -17,6 +18,25 @@ test("the landing page: every image loads, links to the demo, and passes axe", a
   expect(axe.violations.map((v) => v.id)).toEqual([]);
   expect(missing).toEqual([]);
   expect(errors).toEqual([]);
+});
+
+test("Marketplace links open the integration and keep an older HACS option", async ({ page }) => {
+  await serve(page);
+  await page.goto("http://site.test/");
+  const repo = "https://my.home-assistant.io/redirect/marketplace_repository/?owner=daredoole&repository=GameLedger&category=integration";
+  const legacy = repo.replace("marketplace_repository", "hacs_repository");
+  for (const name of ["Open in Marketplace", "Open GameLedger in Marketplace"]) {
+    await expect(page.getByRole("link", { name, exact: true })).toHaveAttribute("href", repo);
+  }
+  const setup = page.getByRole("region", { name: "Set up" });
+  await expect(setup).toContainText("Settings → Marketplace → Add from link");
+  await expect(setup.locator("code")).toHaveText("daredoole/GameLedger");
+  await expect(setup.getByRole("link", { name: /in HACS/ })).toHaveAttribute("href", legacy);
+  const readme = readFileSync(new URL("../../README.md", import.meta.url), "utf8").replaceAll("&amp;", "&");
+  expect(readme).toContain(`href="${repo}"><img src="https://my.home-assistant.io/badges/marketplace_repository.svg"`);
+  expect(readme).toContain(`(${legacy})`);
+  await page.setViewportSize({ width: 320, height: 760 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
 test("the demo runs the Games page, changes its language, and saves nothing", async ({ page }) => {

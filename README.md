@@ -11,7 +11,7 @@ hours per day and week, what you're playing now, achievements, friends and lifet
 </p>
 
 <p align="center">
-<a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=daredoole&repository=GameLedger&category=integration"><img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Open in HACS"></a>
+<a href="https://my.home-assistant.io/redirect/marketplace_repository/?owner=daredoole&amp;repository=GameLedger&amp;category=integration"><img src="https://my.home-assistant.io/badges/marketplace_repository.svg" alt="Open GameLedger in the Home Assistant Marketplace"></a>
 </p>
 
 <p align="center">
@@ -144,9 +144,13 @@ Open **Wrapped** under **Year on year** and pick this year or last year. Press P
 
 ## Set up (about two minutes)
 
-1. **Install.** Click **Open in HACS** above, then **Download**, and restart Home Assistant.
-   Without HACS: copy `custom_components/game_ledger` into your `config/custom_components` folder and restart.
-2. **Add it.** Go to **Settings → Devices & services → Add integration** and pick **GameLedger**.
+1. **[Open GameLedger in Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=daredoole&repository=GameLedger&category=integration)** (Home Assistant 2026.11 or later). If prompted, connect GitHub and add the custom repository. Select **Install**, then restart Home Assistant.
+
+   - **Adding it by hand?** Go to **Settings → Marketplace → Add from link**, enter `daredoole/GameLedger` and select **Add**. Choose **Integration** if asked. Open GameLedger and install it as above.
+   - **Home Assistant 2025.6–2026.10** users can [open GameLedger in HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=daredoole&repository=GameLedger&category=integration), download it and restart Home Assistant.
+   - **Manual install** — Extract `game_ledger.zip` from the [latest release](https://github.com/daredoole/GameLedger/releases/latest) into `config/custom_components/game_ledger/` so that `manifest.json` is directly inside that folder. Restart Home Assistant.
+
+2. **Add the integration.** Go to **Settings → Devices & services → Add integration** and pick **GameLedger**.
 3. **Pick your accounts.** Choose any of Steam, Xbox, PlayStation, Epic Games, Nintendo Switch, GOG, RetroAchievements and PC games. Each one is a single short screen:
 
    | Account | You paste | Where it comes from |
@@ -507,7 +511,7 @@ Setup, options, repairs, entity names and services are available in English, Ger
 ## Removing GameLedger
 
 1. Go to **Settings → Devices & services → GameLedger**, open **⋮** on each player and choose **Delete**. GameLedger deletes that player's history database with it.
-2. To remove the code too, remove **GameLedger** in HACS (or delete `custom_components/game_ledger`), then restart Home Assistant.
+2. To remove the code too, uninstall **GameLedger** from **Settings → Marketplace** (or HACS on older versions). For a manual install, remove `custom_components/game_ledger`. Restart Home Assistant.
 3. Sign-ins you created for GameLedger can be revoked at the source: the OpenXBL key at xbl.io, the Steam Web API key on Steam's key page, and the Epic, PlayStation and GOG sign-ins from each account's connected-apps or security page.
 
 ## Support the project
