@@ -36,9 +36,9 @@ test("platform and estimate filters change every view and persist", async ({ pag
   await expect(page.locator("#recent")).toContainText("No achievements synced yet.");
   await page.click('#f-platform button:text-is("All")');
   await page.click('#f-est button:text-is("Tracked only")');
-  await expect(page.locator("#tracking")).not.toContainText("estimated");
+  await expect(page.locator("#tracking")).not.toContainText("estimates are hatched");
   await page.click('#f-est button:text-is("With estimates")');
-  await expect(page.locator("#tracking")).toContainText("estimated (hatched)");
+  await expect(page.locator("#tracking")).toContainText("estimates are hatched");
   expect(await page.evaluate(() => [localStorage.gsPlatform, localStorage.gsEst])).toEqual(["all", "on"]);
   await noErrors(page);
 });

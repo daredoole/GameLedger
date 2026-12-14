@@ -8,6 +8,7 @@ All notable changes to GameLedger are listed here. The format follows
 
 ### Added
 
+- Expand **PC play history** below a game's chart to review each measured date and its duration in hours, minutes and seconds. Each platform copy has its own list.
 - Open **Data accuracy** in annual Wrapped to see measured time by game and store, PC imports, estimates, excluded apps, overlapping sessions and copies with missing durations. Days with at least 20 hours are flagged for review.
 
 ### Changed
