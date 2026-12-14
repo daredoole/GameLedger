@@ -6,7 +6,7 @@ The features originally planned for 0.16 through 0.21 are bundled in 0.16.0. The
 
 ### 0.25 · Fill gaps from Steam and Epic on PC
 
-- [x] Provide one offline collector for Windows, Linux and macOS, including copied folders and the existing Steam and Epic exports. Keep private paths and raw data on the computer.
+- [x] Provide one offline collector for Windows, Linux and macOS, including copied folders and the existing Steam and Epic exports. Keep private paths and raw data on the computer. Read only direct pairs from extended Steam archives and exclude conflicting reports.
 - [x] Preview missing dates per game, separate measured play from estimates, skip existing history and leave lifetime totals intact. Recheck the selection before saving.
 - [x] Verify duplicate uploads, overlapping replays, midnight, utilities, library mismatches, backups and estimate replacement. Then resume the hardware and account checks below.
 

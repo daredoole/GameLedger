@@ -257,7 +257,8 @@ class Collector:
             seconds = int(row["play_seconds"])
             require(0 <= seconds <= DAY, "bad duration")
             if row["scope"] == "overall":
-                totals[day] = seconds
+                if totals.setdefault(day, seconds) != seconds:
+                    self.ambiguous.add(("steam", day))
                 continue
             app = row["app_id"]
             if (
@@ -268,12 +269,14 @@ class Collector:
             ):
                 self.issues["excluded Steam rows"] += 1
                 continue
-            apps[day, app] = max(seconds, apps.get((day, app), 0))
+            if apps.setdefault((day, app), seconds) != seconds:
+                self.ambiguous.add(("steam", day))
         combined = Counter()
         for (day, app), seconds in apps.items():
             combined[day] += seconds
             key = ("steam", app, day)
-            self.daily[key] = max(self.daily.get(key, 0), seconds)
+            if self.daily.setdefault(key, seconds) != seconds:
+                self.ambiguous.add(("steam", day))
         for day, total in combined.items():
             if total > totals.get(day, 0):
                 self.ambiguous.add(("steam", day))
@@ -285,19 +288,25 @@ class Collector:
             self.summary(text)
             return
         for line in text.splitlines():
-            item = json.loads(line)
-            if item.get("time_basis") != "start" or item.get("kind") not in ("replay", "complete"):
-                self.issues["unverified Epic events"] += 1
-                continue
-            self.event(
-                Event(
-                    item["game"],
-                    item["kind"],
-                    datetime.fromisoformat(item["time_utc"]),
-                    item["duration_ms"],
-                    warning=item.get("warning"),
+            try:
+                item = json.loads(line)
+                require(
+                    isinstance(item, dict)
+                    and item.get("time_basis") == "start"
+                    and item.get("kind") in ("replay", "complete"),
+                    "unverified event",
                 )
-            )
+                self.event(
+                    Event(
+                        item["game"],
+                        item["kind"],
+                        datetime.fromisoformat(item["time_utc"]),
+                        item["duration_ms"],
+                        warning=item.get("warning"),
+                    )
+                )
+            except (ValueError, TypeError, KeyError, OverflowError):
+                self.issues["unverified Epic events"] += 1
 
     def read(self, path):
         """Select known data formats by filename."""
@@ -308,14 +317,21 @@ class Collector:
                     i
                     for i in z.infolist()
                     if i.filename.replace("\\", "/").lower()
-                    in {"history/daily.csv", "verified/events.jsonl", "daily.csv", "events.jsonl"}
+                    # The extended report's top-level daily.csv mixes direct evidence and estimates.
+                    in {
+                        "history/daily.csv",
+                        "report/direct_only/daily.csv",
+                        "direct_only/daily.csv",
+                        "verified/events.jsonl",
+                        "events.jsonl",
+                    }
                 ]
                 require(
                     0 < len(entries) <= 2 and all(i.file_size <= LIMIT for i in entries), "missing or oversized report"
                 )
                 for info in entries:
                     self.report(re.split(r"[\\/]", info.filename)[-1].lower(), z.read(info))
-        elif name in ("daily.csv", "events.jsonl"):
+        elif name == "events.jsonl" or (name == "daily.csv" and path.parent.name.lower() in ("history", "direct_only")):
             self.report(name, read_small(path))
         elif STEAM_LOG.fullmatch(name):
             for app, start, end in client_runs(read_small(path).decode("utf-8-sig", "replace"), self.zone):
@@ -359,7 +375,8 @@ class Collector:
                     start = stop
             for day, secs in seconds.items():
                 key = platform, app, day
-                daily[key] = max(daily.get(key, 0), int(secs))
+                if daily.setdefault(key, int(secs)) != int(secs):
+                    ambiguous.add((platform, day))
         for key, spans in ends.items():
             ordered = sorted(spans)
             if any(b[0] < a[1] for a, b in itertools.pairwise(ordered)):
@@ -368,7 +385,7 @@ class Collector:
         for (platform, _, day), secs in daily.items():
             combined[platform, day] += secs
         ambiguous.update(key for key, value in combined.items() if value > DAY)
-        self.issues["overlapping dates"] = len(ambiguous)
+        self.issues["overlapping or conflicting dates"] = len(ambiguous)
         return [
             [platform, app, day, secs]
             for (platform, app, day), secs in sorted(daily.items())
@@ -409,7 +426,7 @@ def main():
         "paths",
         type=Path,
         nargs="*",
-        help="Steam logs, game folders, exported ZIPs, Steam daily.csv or Epic events.jsonl",
+        help="Steam logs, game folders, ZIPs, history/daily.csv or direct_only/daily.csv or Epic events.jsonl",
     )
     parser.add_argument("--timezone", help="IANA zone of the gaming PC, e.g. America/New_York (default: local)")
     parser.add_argument("-o", "--output", type=Path, default=Path("gameledger-history.json"))

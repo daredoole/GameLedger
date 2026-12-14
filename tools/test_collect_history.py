@@ -66,6 +66,7 @@ class CollectorTest(unittest.TestCase):
         with TemporaryDirectory() as folder:
             path = Path(folder) / "report.zip"
             events = [
+                {"kind": "replay", "time_basis": "start"},
                 EVENT,
                 dict(EVENT, kind="replay", time_utc="2024-01-02T00:00:00Z"),
                 dict(EVENT, kind="launch"),
@@ -84,7 +85,35 @@ class CollectorTest(unittest.TestCase):
                     ["steam", "10", "2024-05-01", 120],
                 ],
             )
-            self.assertEqual(result.issues["overlapping dates"], 1)
+            self.assertEqual(result.issues["overlapping or conflicting dates"], 1)
+
+    def test_extended_archive(self):
+        """Only direct records qualify, even when a longer mixed report comes first."""
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            direct = root / "report/direct_only"
+            direct.mkdir(parents=True)
+            extended = (
+                DAILY
+                + DAILY.splitlines(keepends=True)[1].replace("2024", "2020")
+                + DAILY.splitlines(keepends=True)[2].replace("2024", "2020")
+            )
+            mixed = extended.replace("2020", "2019")
+            (direct / "daily.csv").write_text(extended)
+            (direct.parent / "daily.csv").write_text(mixed)
+            path = root / "export.zip"
+            with ZipFile(path, "w") as archive:
+                archive.writestr("report/daily.csv", mixed)
+                archive.writestr("report/direct_only/daily.csv", extended)
+            older = root / "older.zip"
+            with ZipFile(older, "w") as archive:
+                archive.writestr("history/daily.csv", DAILY)
+            expected = [["steam", "10", "2020-05-01", 120], ["steam", "10", "2024-05-01", 120]]
+            self.assertEqual(collect([older, path], UTC).rows(), expected)
+            self.assertEqual(collect([root], UTC).rows(), expected)
+            self.assertEqual(collect([direct.parent / "daily.csv"], UTC).rows(), [])
+            (direct / "daily.csv").write_text(DAILY.replace("120", "90"))
+            self.assertEqual(collect([root, path], UTC).rows(), expected[:1])
 
     def test_game_files(self):
         """Read a timed replay, malformed replay, and a finished Rocket League log."""
