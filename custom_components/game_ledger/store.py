@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from datetime import date, datetime, timedelta, tzinfo
+from hashlib import sha256
 from itertools import pairwise
 import json
 import math
@@ -1695,7 +1696,13 @@ class Store:
             return days
 
     def import_sessions(
-        self, platform: str, sessions: list[tuple[str, int, int]], source: str, preview: bool = False
+        self,
+        platform: str,
+        sessions: list[tuple[str, int, int]],
+        source: str,
+        preview: bool = False,
+        expected_preview: str | None = None,
+        player: str = "",
     ) -> dict[str, Any]:
         """Add finished sessions from an outside record, then place estimates again.
 
@@ -1707,11 +1714,8 @@ class Store:
                 g["game_id"]: g["name"] for g in self.q("SELECT game_id, name FROM games WHERE platform=?", platform)
             }
             known = self.q("SELECT start, end FROM sessions WHERE platform=? AND end>start", platform)
-            matched: dict[str, str] = {}
-            sample: list[dict[str, Any]] = []
-            total_seconds = 0
-            first: int | None = None
-            added = overlapping = unknown = 0
+            pending: list[tuple[str, str, str, int, int, str]] = []
+            overlapping = unknown = 0
             for game_id, start, end in sessions:
                 if game_id not in names:
                     unknown += 1
@@ -1719,36 +1723,35 @@ class Store:
                 if any(s["start"] < end and start < s["end"] for s in known):
                     overlapping += 1
                     continue
-                first = start if first is None else min(first, start)
-                if preview:
-                    matched[game_id] = names[game_id]
-                    total_seconds += end - start
-                    if len(sample) < 10:
-                        sample.append({"name": names[game_id], "start": start, "seconds": end - start})
-                else:
-                    self.run(
-                        "INSERT INTO sessions(platform, game_id, name, start, end, open, source) VALUES(?,?,?,?,?,0,?)",
-                        platform,
-                        game_id,
-                        names[game_id],
-                        start,
-                        end,
-                        source,
-                    )
+                pending.append((platform, game_id, names[game_id], start, end, source))
                 known.append({"start": start, "end": end})
-                added += 1
-            if added and not preview:
-                self.rebuild_estimates()
+
+            # Compare every eligible row, including those outside the ten-row sample.
+            # Hold the store lock from the eligibility checks through the last write.
+            revision = sha256(json.dumps([player, pending, overlapping, unknown]).encode()).hexdigest()
+            if expected_preview is not None and revision != expected_preview:
+                return {"conflict": True}
             result: dict[str, Any] = {
-                "added": added,
+                "added": len(pending),
                 "overlapping": overlapping,
                 "not_in_library": unknown,
-                "first": first or 0,
+                "first": min((row[3] for row in pending), default=0),
             }
             if preview:
-                result["matched"] = list(matched.values())[:10]
-                result["sample"] = sample
-                result["total_seconds"] = total_seconds
+                result["revision"] = revision
+                result["matched"] = list({row[1]: row[2] for row in pending}.values())[:10]
+                result["sample"] = [
+                    {"name": name, "start": start, "seconds": end - start} for _, _, name, start, end, _ in pending[:10]
+                ]
+                result["total_seconds"] = sum(end - start for _, _, _, start, end, _ in pending)
+            elif pending:
+                with self.db:
+                    self.db.execute("BEGIN IMMEDIATE")
+                    self.db.executemany(
+                        "INSERT INTO sessions(platform, game_id, name, start, end, open, source) VALUES(?,?,?,?,?,0,?)",
+                        pending,
+                    )
+                self.rebuild_estimates()
             return result
 
     def tracking_start(self) -> int | None:

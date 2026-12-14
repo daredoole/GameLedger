@@ -5406,7 +5406,12 @@ async function previewSessions(type,msg,out){
   const review=sample.length?importReview(r):null;
   const others=(r.matched||[]).filter(name=>!sample.some(row=>row.name===name));
   if(!await confirmImport(out,[info,...others].join(' · '),review))return null;
-  return ws(type,msg);
+  const result=await ws(type,{...msg,expected_preview:r.revision});
+  if(result.conflict){
+    out.textContent=tx('History changed. Nothing was imported. Choose the files again to review the updated sessions.');
+    return null;
+  }
+  return result;
 }
 // A restore can span many websocket messages. Preview game identities across
 // the entire file, leaving authoritative row checks to the store during restore.

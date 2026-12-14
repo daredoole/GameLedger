@@ -41,6 +41,33 @@ test("an admin imports a Steam log and the page reloads", async ({ page }) => {
   await noErrors(page);
 });
 
+test("a sync that changes import eligibility requires another preview", async ({ page }) => {
+  const first = { added: 1, overlapping: 0, not_in_library: 1, revision: "a".repeat(64) };
+  await open(page, { user: ADMIN, data: answer(first) });
+  await openLook(page);
+  const input = section(page).getByLabel("Steam process log");
+  await input.setInputFiles(FILE);
+  await expect(status(page)).toContainText("Ready to add 1");
+  const before = (await calls(page, "summary")).length;
+  await page.evaluate(() => { window.__GL__.data.import_steam_log = { conflict: true }; });
+  await page.click(".confirm-import");
+  await expect(status(page)).toContainText("History changed. Nothing was imported.");
+  expect((await calls(page, "summary")).length).toBe(before);
+  await expect(input).toBeEnabled();
+  await page.evaluate(() => {
+    window.__GL__.data.import_steam_log = { added: 2, overlapping: 0, not_in_library: 0, revision: "b".repeat(64) };
+  });
+  await input.setInputFiles(FILE);
+  await expect(status(page)).toContainText("Ready to add 2");
+  await page.click(".confirm-import");
+  await expect(status(page)).toContainText("Added 2 sessions");
+  expect(await calls(page, "import_steam_log")).toMatchObject([
+    { preview: true }, { expected_preview: "a".repeat(64) },
+    { preview: true }, { expected_preview: "b".repeat(64) },
+  ]);
+  await noErrors(page);
+});
+
 test("nothing new, nothing found, one session", async ({ page }) => {
   await open(page, { user: ADMIN, data: answer({ added: 0, overlapping: 3, not_in_library: 0, found: 3, first: 0 }) });
   await openLook(page);
@@ -225,7 +252,7 @@ test("GameActivity imports send only dated session fields and handle invalid fil
   const fixture = data(d => {
     d.summary.playnite=true;
     d.summary.configured.steam=false;
-    d.import_game_activity={added:1,overlapping:1,not_in_library:0,total_seconds:1800,
+    d.import_game_activity={added:1,overlapping:1,not_in_library:0,total_seconds:1800,revision:"a".repeat(64),
       matched:["Orbit Golf"],sample:[{name:"Orbit Golf",start:Date.parse("2025-02-04T18:15:00Z")/1000,seconds:1800}]};
   });
   await open(page,{user:ADMIN,data:fixture});
@@ -246,6 +273,7 @@ test("GameActivity imports send only dated session fields and handle invalid fil
   await expect(result).toContainText("Added 1 · Already tracked 1");
   await expect(input).toBeEnabled();
   const sent=await calls(page,"import_game_activity");
+  expect(sent[1].expected_preview).toBe("a".repeat(64));
   expect(sent[0].rows).toEqual([[Id,item.DateSession,1800],[Id,item.DateSession,1800]]);
   await page.evaluate(()=>window.__GL__.data.import_game_activity.added=0);
   await input.setInputFiles(file([item]));
