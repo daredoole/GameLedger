@@ -9,14 +9,23 @@ $receiver = [Net.HttpListener]::new()
 $receiver.Prefixes.Add("http://localhost:$port/")
 $receiver.Start()
 function Read-Report {
-    param($Expected)
-    $task = $receiver.GetContextAsync()
-    if (-not $task.Wait(8000)) { throw "Timed out waiting for $Expected" }
-    $context = $task.Result
-    $reader = [IO.StreamReader]::new($context.Request.InputStream)
-    $report = ConvertFrom-Json -InputObject $reader.ReadToEnd()
-    $context.Response.StatusCode = 200
-    $context.Response.Close()
+    param($Expected, $PreviousGameId, $Pending)
+    $timer = [Diagnostics.Stopwatch]::StartNew()
+    do {
+        $task = if ($Pending) { $Pending } else { $receiver.GetContextAsync() }
+        $Pending = $null
+        $remaining = 8000 - $timer.ElapsedMilliseconds
+        if ($remaining -le 0 -or -not $task.Wait([int]$remaining)) { throw "Timed out waiting for $Expected" }
+        $context = $task.Result
+        $reader = [IO.StreamReader]::new($context.Request.InputStream)
+        try {
+            $report = ConvertFrom-Json -InputObject $reader.ReadToEnd()
+        } finally {
+            $reader.Dispose()
+            $context.Response.Close()
+        }
+        # Only skip heartbeats for the game that was active before this transition.
+    } while ($PreviousGameId -and $report.event -eq 'playing' -and $report.game.id -eq $PreviousGameId)
     if ($report.event -ne $Expected) { throw "Expected $Expected, received $($report.event)" }
     return $report
 }
@@ -49,18 +58,21 @@ try {
         Name = "Caf$([char]0x00e9) Orbit"
         Playtime = 0
     }
+    # Hold a real heartbeat in flight until after the game switches.
+    $pendingHeartbeat = $receiver.GetContextAsync()
+    if (-not $pendingHeartbeat.Wait(8000)) { throw 'Missing heartbeat before switch' }
     OnGameStarted @{Game=$other}
-    $start = Read-Report 'playing'
+    $start = Read-Report 'playing' -PreviousGameId $game.Id -Pending $pendingHeartbeat
     if ($start.game.name -cne $other.Name -or $start.game.id -ne $other.Id) { throw 'Switch' }
     OnGameStopped $eventArgs
     if ((Read-Report 'playing').game.id -ne $other.Id) { throw 'Stale stop cleared current game' }
     OnGameStopped @{Game=$other}
-    if ((Read-Report 'stopped').game.id -ne $other.Id) { throw 'Second game stop' }
+    if ((Read-Report 'stopped' -PreviousGameId $other.Id).game.id -ne $other.Id) { throw 'Second game stop' }
     OnGameStarted $eventArgs
     if ((Read-Report 'playing').game.id -ne $game.Id) { throw 'Resume' }
     $game.Playtime += 120
     OnGameStopped $eventArgs
-    if ((Read-Report 'stopped').game.minutes -ne 63) { throw 'Stop' }
+    if ((Read-Report 'stopped' -PreviousGameId $game.Id).game.minutes -ne 63) { throw 'Stop' }
     if ($receiver.GetContextAsync().Wait(1250)) { throw 'Heartbeat after stop' }
     Write-Output 'Passed library batches, start, heartbeat, switch, stale stop and cancellation'
 } finally {
