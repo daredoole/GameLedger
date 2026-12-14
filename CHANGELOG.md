@@ -6,6 +6,10 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Steam and Playnite session previews show Home Assistant’s date first, with your device’s time below when the zones differ. GMT offsets distinguish repeated hours when clocks go back.
+
 ### Fixed
 
 - Closing Settings or changing players while a Steam, Playnite or PC history file is loading now cancels the pending preview before sending it to Home Assistant.

@@ -5604,13 +5604,25 @@ function renderPeriod(){
 
 function importReview(r){
   const duration=seconds=>[Math.floor(seconds/3600),pad2(Math.floor(seconds/60)%60),pad2(seconds%60)].join(':');
-  const time=new Intl.DateTimeFormat(LOC,{year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',second:'2-digit',timeZoneName:'short'});
+  const options={year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',second:'2-digit',timeZoneName:'shortOffset'};
+  const device=new Intl.DateTimeFormat(LOC,options);
+  let home;
+  // An older browser may lack the server's time zone. Never label its fallback as home time.
+  if(D.summary.tz){
+    try{home=new Intl.DateTimeFormat(LOC,{...options,timeZone:D.summary.tz});}
+    catch{}
+  }
+  const different=home&&home.resolvedOptions().timeZone!==device.resolvedOptions().timeZone;
+  const zone=home?tx('Home Assistant time · {zone}',{zone:D.summary.tz}):tx('This device');
   return h('div',{class:'import-review'},
     h('div',{class:'import-heading'},
       h('strong',{text:tx('New sessions · {shown} of {total}',{shown:fmtInt(r.sample.length),total:fmtInt(r.added)})}),
       h('span',{class:'elapsed',text:tx('Total duration · {time}',{time:duration(r.total_seconds)})})),
+    h('span',{text:zone}),
     h('ol',{tabindex:0,'aria-label':tx('Sessions')},r.sample.map(row=>h('li',{},
-      h('span',{},h('strong',{text:row.name}),h('time',{datetime:new Date(row.start*1000).toISOString(),text:time.format(row.start*1000)})),
+      h('span',{},h('strong',{text:row.name}),
+        h('time',{datetime:new Date(row.start*1000).toISOString(),text:(home||device).format(row.start*1000)}),
+        different&&h('span',{text:tx('This device')+' · '+device.format(row.start*1000)})),
       h('span',{class:'elapsed',text:duration(row.seconds)})))));
 }
 function confirmImport(out,summary,review,toggle=null,empty=false){

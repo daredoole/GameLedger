@@ -531,3 +531,53 @@ test("Steam lifetime seconds require a second preview and explicit confirmation"
   expect((await calls(page,"import_days")).at(-1)).toMatchObject({rows,limit_steam:true,expected_preview:limited.revision});
   await noErrors(page);
 });
+
+test("session clocks show the home date first when travelling on a narrow phone", async ({page}) => {
+  await page.setViewportSize({width:320,height:690});
+  const instant="2025-02-04T18:15:00.000Z";
+  const fixture=data(d=>{
+    d.summary.tz="Asia/Tokyo";
+    d.summary.playnite=true;
+    d.import_game_activity={added:1,overlapping:0,not_in_library:0,total_seconds:1800,
+      sample:[{name:"Orbit Golf",start:Date.parse(instant)/1000,seconds:1800}]};
+  });
+  await open(page,{user:ADMIN,data:fixture});
+  await openLook(page);
+  const input=page.getByLabel("GameActivity files");
+  await input.setInputFiles({name:"12345678-0000-0000-0000-000000000001.json",mimeType:"application/json",
+    buffer:Buffer.from(JSON.stringify({Items:[{DateSession:instant,ElapsedSeconds:1800}]}))});
+  const review=page.locator(".import-review");
+  await expect(review).toContainText("Home Assistant time · Asia/Tokyo");
+  await expect(review.locator("time")).toHaveAttribute("datetime",instant);
+  await expect(review.locator("time")).toHaveText(/Feb 5, 2025.*3:15:00.*GMT\+9/);
+  await expect(review).toContainText(/This device · Feb 4, 2025.*1:15:00.*GMT-5/);
+  for(const selector of ["#settings",".import-review ol"]){
+    expect(await page.locator(selector).evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+  }
+  await page.locator("#settings").getByText("Cancel",{exact:true}).click();
+  const sent=await calls(page,"import_game_activity");
+  expect(sent).toHaveLength(1);
+  expect(sent[0].rows[0][1]).toBe(instant);
+  await noErrors(page);
+});
+
+test("session clocks distinguish repeated hours and label a device fallback", async ({page}) => {
+  const instants=["2025-11-02T05:30:00Z","2025-11-02T06:30:00Z"];
+  for(const zone of ["America/New_York","Unknown/Zone",undefined]){
+    const fixture=data(d=>{
+      d.summary.tz=zone;
+      d.import_steam_log={added:2,overlapping:0,not_in_library:0,total_seconds:2400,
+        sample:instants.map(start=>({name:"Starfall",start:Date.parse(start)/1000,seconds:1200}))};
+    });
+    await open(page,{user:ADMIN,data:fixture});
+    await openLook(page);
+    await section(page).getByLabel("Steam process log").setInputFiles(FILE);
+    const review=status(page).locator(".import-review");
+    await expect(review).toContainText(zone==="America/New_York"?"Home Assistant time · America/New_York":"This device");
+    await expect(review.locator("time")).toHaveText([/1:30:00.*GMT-4/,/1:30:00.*GMT-5/]);
+    await expect(review.locator("ol")).not.toContainText("This device");
+    await status(page).getByText("Cancel").click();
+    expect((await calls(page,"import_steam_log"))[0].time_zone).toBe("America/New_York");
+    await noErrors(page);
+  }
+});

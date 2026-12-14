@@ -312,7 +312,13 @@ days: 14
 
 The gear button on the **Games** page opens **Settings**. You’ll find every account with its picture, name and when it last synced (or what went wrong), the Steam play history import and every option for admins (the same ones as in Home Assistant's **Configure**; saving restarts GameLedger), and a link to change accounts and sign-ins.
 
-Under **History and data**, admins can preview a Steam log or Playnite GameActivity files. Check the player, skipped counts and total duration of new sessions. The first ten new sessions show the game, start in your browser’s time zone and duration in hours, minutes and seconds. Choose **Cancel** to leave history unchanged or **Import** to save all eligible sessions. If a sync changes which sessions qualify, GameLedger saves none of them. Choose the same files again to review the changes. For a GameLedger backup, the preview checks game identities across the file. The restore checks for duplicate history as it processes each part.
+Under **History and data**, admins can preview a Steam log or Playnite GameActivity files. Check the player, skipped counts and total duration of new sessions. The first ten new sessions show the game, start time and exact duration. Choose **Cancel** to leave history unchanged or **Import** to save all eligible sessions. If a sync changes which sessions qualify, GameLedger saves none of them. Choose the same files again to review the changes.
+
+The preview shows the date and time in Home Assistant’s time zone first. If your device uses a different zone, its time appears below. The GMT offset distinguishes repeated hours when the clocks go back. If the browser cannot display the home zone, the preview shows only **This device**. For Steam logs, use a device set to the gaming PC’s original time zone. Steam records local clock times.
+
+![A Playnite session on February 5 in Tokyo and February 4 on the device](docs/images/session-clocks.webp)
+
+For a GameLedger backup, the preview checks game identities across the file. The restore checks for duplicate history as it processes each part.
 
 Each account can show its own picture, another account's (Epic Games has no picture of its own, so it can borrow your Steam or Xbox one), or one you upload. Uploads are cropped to a square and shrunk to 256 px in your browser, and only PNG, JPEG or WebP pictures up to 200 kB are kept, in GameLedger's database. Pictures show on the Games page and the dashboard cards. A player linked to a person can change only their own pictures, unless they are an admin.
 
