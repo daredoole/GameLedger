@@ -107,4 +107,19 @@ export async function noErrors(page) {
   expect(await page.evaluate(() => window.errors)).toEqual([]);
 }
 
+/** Simulate a short press and a release across separate TV controller polls. */
+export async function tvController(page) {
+  await page.clock.pauseAt(await page.evaluate(()=>Date.now()+1000));
+  await page.evaluate(()=>{
+    window.pad={buttons:[],axes:[]};
+    Object.defineProperty(navigator,"getGamepads",{value:()=>[window.pad]});
+  });
+  return async button=>{
+    await page.evaluate(i=>window.pad.buttons={[i]:{pressed:true}},button);
+    await page.clock.runFor(150);
+    await page.evaluate(()=>window.pad.buttons=[]);
+    await page.clock.runFor(150);
+  };
+}
+
 export { expect };

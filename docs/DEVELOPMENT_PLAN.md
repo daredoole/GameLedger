@@ -102,6 +102,7 @@ If the daily record wins, show why the total differs from the session duration. 
 - [x] Check buttons already held when entering TV mode. Confirm and Back must wait for release. Verify with simulated input in Firefox and Chromium, including the first fresh press.
 - [x] Check the connected controller at rest. The left stick stayed below the navigation threshold throughout a 15-second sample. Firefox did not expose a controller to the page during that check.
 - [x] Reproduce a held confirmation opening a game when a second controller connects. Wait for neutral input after connecting or disconnecting a controller. Retest fresh presses and dialog navigation in Firefox and Chromium with simulated input.
+- [x] Check TV mode in annual and monthly Wrapped and the screenshot viewer with simulated controller input. Change slides or screenshots without moving keyboard focus and return to the parent dialog with Back.
 - [ ] Repeat on a physical controller in the Home Assistant panel. Check long lists, drift at rest, a second connected controller and switching away from the page while holding a button.
 
 ### Steam Replay history

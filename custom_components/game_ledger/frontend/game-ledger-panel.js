@@ -1371,6 +1371,8 @@ async function openWrapped(year){
   slides.replaceChildren(...pages);
   wrappedControls(wr,slides,pages);
 }
+// Bind navigation to the current view so a replacement loading screen has no stale controls.
+const viewerSteps=new WeakMap();
 function wrappedControls(wr,slides,pages){
   const last=pages.length-1;
   let index=-1,playing=false;
@@ -1420,6 +1422,7 @@ function wrappedControls(wr,slides,pages){
     const mid=Math.max(0,slides.scrollTop+slides.clientHeight/2);
     show(pages.findLastIndex(p=>p.offsetTop<=mid));
   };
+  viewerSteps.set(wr,step=>{setPlaying(false);go(index+step);});
   wr.onkeydown=e=>{
     if(e.target.matches('select')||e.altKey||e.ctrlKey||e.metaKey)return;
     const keys={ArrowRight:index+1,ArrowLeft:index-1,Home:0,End:last};
@@ -2875,21 +2878,34 @@ function fillAbout(r,about,newsBox,hero,G){
 }
 function openShot(list,at){
   const dlg=$('#shot');
-  const go=n=>{at=(at+n+list.length)%list.length;draw();};
-  const draw=()=>{const many=list.length>1;dlg.replaceChildren(h('div',{class:'lb'},img(list[at].full,`Screenshot ${at+1} of ${list.length}`),
+  const many=list.length>1;
+  const count=h('span',{class:'count','aria-live':'polite'});
+  const picture=img(list[at].full);
+  const go=n=>{
+    at=(at+n+list.length)%list.length;
+    picture.src=list[at].full;
+    picture.alt=`Screenshot ${at+1} of ${list.length}`;
+    count.textContent=`${at+1} / ${list.length}`;
+  };
+  // Keep the buttons mounted so moving between screenshots preserves focus in the top dialog.
+  const viewer=h('div',{class:'lb'},picture,
     h('button',{class:'btn m-close','aria-label':tx('Close screenshot'),text:'✕',onclick:()=>dlg.close()}),
     many?h('button',{class:'btn nav prev','aria-label':tx('Previous screenshot'),text:'‹',onclick:()=>go(-1)}):null,
-    many?h('button',{class:'btn nav next','aria-label':tx('Next screenshot'),text:'›',onclick:()=>go(1)}):null,
-    h('span',{class:'count',text:`${at+1} / ${list.length}`})));};
-  shotGo=go;draw();dlg.showModal();
+    many?h('button',{class:'btn nav next','aria-label':tx('Next screenshot'),text:'›',onclick:()=>go(1)}):null,count);
+  viewerSteps.set(viewer,go);
+  dlg.onkeydown=e=>{
+    if(!e.altKey&&!e.ctrlKey&&!e.metaKey&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){
+      e.preventDefault();
+      go(e.key==='ArrowLeft'?-1:1);
+    }
+  };
+  go(0);dlg.replaceChildren(viewer);dlg.showModal();
 }
-let shotGo=null;
 $('#find').onclick=openFind;
 // Ctrl+K or Cmd+K anywhere, or "/" when not typing, opens search everywhere.
 document.addEventListener('keydown',e=>{
   const typing=e.target.closest&&e.target.closest('input,textarea,select,[contenteditable]');
   if(((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k')||(e.key==='/'&&!typing&&!document.querySelector('dialog[open]'))){e.preventDefault();openFind();}});
-document.addEventListener('keydown',e=>{if(!$('#shot').open)return;if(e.key==='ArrowLeft')shotGo(-1);else if(e.key==='ArrowRight')shotGo(1);});
 document.getElementById('shot').addEventListener('click',e=>{if(e.target.id==='shot')e.target.close();});
 function pcDays(daily){
   const rows=daily.filter(r=>r.pc_seconds).reverse();
@@ -4631,6 +4647,11 @@ function remoteKey(key){
     if((dialog||wrap).contains(active)&&active.matches('button:enabled,a[href],summary,select:enabled'))active.click();
     return;
   }
+  const step=viewerSteps.get(dialog?.firstElementChild);
+  if(step&&(key==='ArrowLeft'||key==='ArrowRight')){
+    step(key==='ArrowLeft'?-1:1);
+    return;
+  }
   const game=!dialog&&libraryStep(active,key);
   if(game){
     game.focus({preventScroll:true});
@@ -4645,7 +4666,7 @@ function remoteKey(key){
 }
 television.onclick=()=>tvMode(!wrap.classList.contains('tv'));
 document.addEventListener('keydown',e=>{
-  if(!wrap.classList.contains('tv')||e.target.matches('input,textarea,select')||!['ArrowRight','ArrowLeft','ArrowDown','ArrowUp','Escape'].includes(e.key))return;
+  if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||!wrap.classList.contains('tv')||e.target.matches('input,textarea,select')||!['ArrowRight','ArrowLeft','ArrowDown','ArrowUp','Escape'].includes(e.key))return;
   e.preventDefault();remoteKey(e.key);
 });
 

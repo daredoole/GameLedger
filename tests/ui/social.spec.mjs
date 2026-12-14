@@ -1,5 +1,5 @@
 // Friends, friend comparison, game details, screenshots, news and the sponsor menu.
-import { calls, data, expect, noErrors, open, test } from "./fixtures.mjs";
+import { calls, data, expect, noErrors, open, test, tvController } from "./fixtures.mjs";
 
 const dialog = (page) => page.locator("#modal");
 const shot = (page) => page.locator("#shot");
@@ -472,5 +472,33 @@ test("two quick clicks on a slow friend open one view", async ({ page }) => {
   await card(page, "Pixel").click();
   await page.clock.runFor(6000);
   await expect(dialog(page).locator("h2")).toHaveText("Pixel");
+  await noErrors(page);
+});
+
+test("TV mode browses screenshots without losing the nested viewer", async ({page})=>{
+  await open(page);
+  const press=await tvController(page);
+  await page.click("#television");
+  await tile(page,"Starfall Tactics").click();
+  await dialog(page).locator(".shot").first().click();
+  const count=shot(page).locator(".count");
+  const next=shot(page).getByRole("button",{name:"Next screenshot"});
+  await expect(count).toHaveText("1 / 4");
+  await press(14);
+  await expect(count).toHaveText("4 / 4",{timeout:1500});
+  await press(15);
+  await expect(count).toHaveText("1 / 4");
+  await next.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(count).toHaveText("2 / 4");
+  await expect(next).toBeFocused();
+  await press(0);
+  await expect(count).toHaveText("3 / 4");
+  await expect(next).toBeFocused();
+  await press(1);
+  await expect(shot(page)).toBeHidden();
+  await expect(dialog(page)).toBeVisible();
+  await press(1);
+  await expect(dialog(page)).toBeHidden();
   await noErrors(page);
 });

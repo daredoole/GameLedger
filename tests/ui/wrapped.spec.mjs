@@ -1,5 +1,5 @@
 // Wrapped: a year in review to scroll through, with a card to save or share.
-import { data, expect, noErrors, NOW, open, test } from "./fixtures.mjs";
+import { data, expect, noErrors, NOW, open, test, tvController } from "./fixtures.mjs";
 
 const YEAR = new Date(NOW).getFullYear();
 const months = Array.from({ length: 12 }, (_, i) => (i === 2 ? 600 : i * 10));
@@ -341,5 +341,40 @@ test("accuracy explains measured time, exclusions, copies and gaps without alter
   await expect(report).not.toContainText("Missing durations");
   await report.getByRole("button",{name:"Close"}).click();
   await expect(report).toHaveCount(0);
+  await noErrors(page);
+});
+
+test("TV mode moves one Wrapped slide at a time without moving focus", async ({page})=>{
+  await open(page,{data:report()});
+  const press=await tvController(page);
+  await page.click("#television");
+  await openIt(page);
+  const pos=page.locator(".wr-position");
+  const play=page.locator(".wr-play");
+  await expect(pos).toHaveText("1 / 8");
+  await play.focus();
+  await page.keyboard.press("Control+ArrowRight");
+  await expect(pos).toHaveText("1 / 8");
+  await expect(play).toBeFocused();
+  await press(0);
+  await expect(play).toHaveAccessibleName("Pause slideshow");
+  await press(15);
+  await expect(pos).toHaveText("2 / 8",{timeout:1500});
+  await expect(play).toHaveAccessibleName("Play slideshow");
+  await expect(play).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect(pos).toHaveText("3 / 8");
+  await expect(play).toBeFocused();
+  await press(14);
+  await expect(pos).toHaveText("2 / 8");
+  await page.keyboard.press("Home");
+  await press(14);
+  await expect(pos).toHaveText("1 / 8");
+  await page.keyboard.press("End");
+  await press(15);
+  await expect(pos).toHaveText("8 / 8");
+  await press(1);
+  await expect(dialog(page)).toBeHidden();
+  await expect(page.locator("#television")).toHaveAttribute("aria-pressed","true");
   await noErrors(page);
 });
