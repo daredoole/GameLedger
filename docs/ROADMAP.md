@@ -4,6 +4,18 @@ GameLedger's aim: the one place for every hour you play, across every platform, 
 
 Every release keeps 100% test coverage (Python and browser), the security checks, every CI check green, and one feature per pull request.
 
+## Next priorities after 0.29.0
+
+1. **History intelligence** — Explore the timeline, find gaps and see which sources could recover missing durations. Keep measured, estimated and undated play separate.
+2. **Wrapped 2.0** — Tell personal stories with animated statistics, cinematic transitions and shareable recap videos.
+3. **Game discovery** — Suggest unfinished games that fit the time available and the player’s preferences.
+4. **Achievement hunting 2.0** — Plan completion with progress, difficulty estimates and an ordered path through achievements.
+5. **Library showcase** — Present custom shelves, collection value and animated artwork in a cinematic library view.
+6. **Gaming command center** — Bring live play, energy use and opt-in room controls together on a wall display.
+7. **1.0 polish** — Audit every view, improve performance and first-run setup, and strengthen regression testing.
+
+The [development plan](DEVELOPMENT_PLAN.md#next-seven-priorities) tracks individual steps and outstanding hardware checks.
+
 ## Personalize
 
 - [x] Look and feel: themes, accent colour, backgrounds (now playing, game artwork, image link, plain) with blur and strength, card opacity and custom CSS, saved per Home Assistant user.
