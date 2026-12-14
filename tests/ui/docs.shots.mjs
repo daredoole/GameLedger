@@ -221,3 +221,21 @@ test("Steam duration review", async ({page}) => {
   const section=page.locator("#settings section").filter({has:input});
   await section.screenshot({path:OUT("steam-duration-review"),animations:"disabled"});
 });
+
+test("Session clocks", async ({page}) => {
+  const start="2025-02-04T18:15:00Z";
+  const data=demo(d=>{
+    d.summary.playnite=true;
+    d.summary.tz="Asia/Tokyo";
+    d.import_game_activity={added:1,overlapping:0,not_in_library:0,total_seconds:1845,
+      sample:[{name:"Starfall Tactics",start:Date.parse(start)/1000,seconds:1845}]};
+  });
+  await open(page,{data,now,user:{id:"admin",is_admin:true}});
+  await page.getByRole("button",{name:"Settings"}).click();
+  const input=page.getByLabel("GameActivity files");
+  await input.setInputFiles({name:"12345678-0000-0000-0000-000000000001.json",mimeType:"application/json",
+    buffer:Buffer.from(JSON.stringify({Items:[{DateSession:start,ElapsedSeconds:1845}]}))});
+  const section=page.locator("#settings section").filter({has:input});
+  await expect(section.locator("time")).toContainText("Feb 5");
+  await section.getByRole("status").screenshot({path:OUT("session-clocks"),animations:"disabled"});
+});
