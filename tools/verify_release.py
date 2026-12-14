@@ -12,6 +12,8 @@ ROOT = Path(__file__).resolve().parents[1]
 COMPONENT = "custom_components/game_ledger/"
 PANEL = "frontend/game-ledger-panel.js"
 DEMO_SOURCES = (
+    "docs/images/demo",
+    "docs/images/brand/mark.svg",
     COMPONENT,
     "tools/site/demo",
     "tools/demo.py",

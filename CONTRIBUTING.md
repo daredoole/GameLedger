@@ -78,4 +78,4 @@ landing=$(gh run view "$run" --json headSha,headBranch,workflowName,conclusion \
 python tools/verify_release.py "$tag" "$work/game_ledger.zip" "$work/site" --landing-commit "$landing"
 ```
 
-Only the landing page uses the specified commit. The verifier checks its ancestry and rejects changes to the integration, panel sources, demo or build scripts. The signed ZIP and deployed demo still have to match the release.
+Only the landing page uses the specified commit. The verifier checks its ancestry and rejects changes to the integration, panel sources, demo artwork, demo code or build scripts. The signed ZIP and deployed demo still have to match the release.

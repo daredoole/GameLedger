@@ -109,6 +109,9 @@ def repository(download, monkeypatch):
         git("-c", "user.name=Test", "-c", "user.email=test@example.org", "commit", "--no-gpg-sign", "-qm", "test")
         return git("rev-parse", "HEAD").decode().strip()
 
+    image = root / "docs/images/demo/cover-00.webp"
+    image.parent.mkdir(parents=True)
+    image.write_bytes(b"cover")
     before = commit("README.md", b"before")
     commit("README.md", b"release")
     git("tag", TAG)
@@ -139,5 +142,13 @@ def test_deployed_landing_page(download, repository):
 def test_landing_commit_cannot_replace_release_or_demo(repository, path):
     _, commit = repository
     deployed = commit(path, b"unreleased")
+    with pytest.raises(ValueError, match="integration or demo sources changed"):
+        tagged_files(TAG, deployed)
+
+
+def test_landing_commit_cannot_drop_a_demo_cover(repository):
+    _, commit = repository
+    git("rm", "docs/images/demo/cover-00.webp")
+    deployed = commit("tools/site/index.html", b"Marketplace")
     with pytest.raises(ValueError, match="integration or demo sources changed"):
         tagged_files(TAG, deployed)
