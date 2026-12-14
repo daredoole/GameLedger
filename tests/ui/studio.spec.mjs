@@ -628,3 +628,35 @@ test("TV mode ignores Confirm or Back already held when enabled",async({page})=>
   await expect(tv).toHaveAttribute("aria-pressed","false");
   await noErrors(page);
 });
+
+test("TV waits for neutral input when connecting or losing a controller",async({page})=>{
+  await open(page,{views:true});
+  await page.clock.pauseAt(await page.evaluate(()=>Date.now()+1000));
+  await page.evaluate(()=>{
+    window.pads=[{buttons:[],axes:[]},null];
+    Object.defineProperty(navigator,"getGamepads",{value:()=>window.pads});
+  });
+  await page.click("#television");
+  const modal=page.locator("#modal");
+  const change=async(button,event)=>{
+    await page.evaluate(([button,event])=>{
+      window.pads[1]={buttons:button===null?[]:{[button]:{pressed:true}},axes:[0,0]};
+      if(event==="gamepaddisconnected")window.pads[0]=null;
+      if(event)window.dispatchEvent(new Event(event));
+    },[button,event]);
+    await page.clock.runFor(650);
+  };
+  await change(0,"gamepadconnected");
+  await expect(modal).toBeHidden({timeout:1200});
+  await change(null);
+  await change(0);
+  await expect(modal).toBeVisible();
+  await change(null);
+  await change(1,"gamepaddisconnected");
+  await expect(modal).toBeVisible();
+  await change(null);
+  await change(1);
+  await expect(modal).toBeHidden();
+  await page.keyboard.press("Escape");
+  await noErrors(page);
+});

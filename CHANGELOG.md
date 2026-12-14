@@ -6,6 +6,8 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-14
+
 ### Added
 
 - Review the exact logged duration and the shorter Steam lifetime total when a single game-day exceeds it by less than a minute. The date stays skipped until you choose the shorter time and confirm the updated preview.
@@ -13,6 +15,7 @@ All notable changes to GameLedger are listed here. The format follows
 ### Fixed
 
 - The Jackbox Megapicker no longer causes the offline collector to discard a game running alongside it.
+- TV mode waits for buttons and sticks to be released when a controller connects or disconnects. Waking a controller can no longer accidentally open a game or close a dialog.
 
 ## [0.27.0] - 2026-12-14
 
