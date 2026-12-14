@@ -6,6 +6,8 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-14
+
 ### Added
 
 - Expand **PC play history** below a game's chart to review each measured date and its duration in hours, minutes and seconds. Each platform copy has its own list.
