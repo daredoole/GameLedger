@@ -258,6 +258,42 @@ test("GameActivity imports send only dated session fields and handle invalid fil
   await expect(input).toHaveCount(0);
 });
 
+test("GameActivity checks the filename against the stored ID before sending a batch", async ({page}) => {
+  const fixture=data(d=>{
+    d.summary.playnite=true;
+    d.import_game_activity={added:1,overlapping:0,not_in_library:0};
+  });
+  await open(page,{user:ADMIN,data:fixture});
+  await openLook(page);
+  const input=page.getByLabel("GameActivity files");
+  const result=page.locator("#settings section").filter({has:input}).getByRole("status");
+  const id="abcdef01-1111-2222-3333-444444444444";
+  const other="abcdef02-1111-2222-3333-444444444444";
+  const stamp="2026-01-05T17:35:00.0000000Z";
+  const file=(name,Id)=>({name,mimeType:"application/json",buffer:Buffer.from(JSON.stringify({
+    Id,Items:[{DateSession:stamp,ElapsedSeconds:120,Details:["private"]}],Name:"not sent"
+  }))});
+  const original=file(id+".json");
+  await input.setInputFiles([original,file(other+".json",id)]);
+  await expect(result).toContainText("does not match");
+  await expect(result).toContainText(other+".json");
+  for(const invalid of [file("renamed.json"),file(id),file(id+".json",17),file("a.json","bad-id")]){
+    await input.setInputFiles(invalid);
+    await expect(result).toContainText("per-game JSON");
+  }
+  await input.setInputFiles({...original,buffer:Buffer.from('{"Name":"private",invalid}')});
+  await expect(result).toContainText("per-game JSON");
+  await expect(result).not.toContainText("private");
+  expect(await calls(page,"import_game_activity")).toHaveLength(0);
+  await input.setInputFiles([original,file(other.toUpperCase()+".JSON",other)]);
+  await page.click(".confirm-import");
+  await expect(result).toContainText("Added 1");
+  const sent=await calls(page,"import_game_activity");
+  expect(sent).toHaveLength(2);
+  for(const call of sent)expect(call.rows).toEqual([[id,stamp,120],[other,stamp,120]]);
+  await noErrors(page);
+});
+
 test("review the destination and cancel either session import without a write", async ({page}) => {
   const d=answer({added:1,overlapping:2,not_in_library:3,found:6,matched:["Orbit Golf"]});
   Object.assign(d.summary,{player:"one",players:[{entry_id:"one",name:"Pilot"}],playnite:true});
@@ -271,7 +307,7 @@ test("review the destination and cancel either session import without a write", 
   await status(page).getByText("Cancel").click();
   await page.getByLabel("GameActivity files").setInputFiles({
     name:"game.json",mimeType:"application/json",
-    buffer:Buffer.from(JSON.stringify({Id:"game",Items:[{DateSession:"2026-03-01T15:00:00Z",ElapsedSeconds:120}]}))
+    buffer:Buffer.from(JSON.stringify({Id:"12345678-0000-0000-0000-000000000001",Items:[{DateSession:"2026-03-01T15:00:00Z",ElapsedSeconds:120}]}))
   });
   await expect(page.locator(".confirm-import")).toBeVisible();
   await page.keyboard.press("Escape");

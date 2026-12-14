@@ -70,7 +70,8 @@ Records and recaps first, since the yearly recap builds on them.
 
 - [x] Playnite reporting extension for the PC games account (preview).
 - [x] Run the reporting extension in Windows PowerShell 5.1 with fictional SDK objects and a loopback receiver. Test library batches, game switches, stale stops, heartbeats, restart and disconnect.
-- [ ] Verify the extension and GameActivity import with a live Windows installation.
+- [x] Check GameActivity 3.7 [session fields](https://github.com/Lacro59/playnite-gameactivity-plugin/blob/v3.7/source/Models/Activity.cs#L60-L66) and [filename handling](https://github.com/Lacro59/playnite-plugincommon/blob/f4296738def99fce6cfba1fa984fec14fe88c4fc/CommonPlayniteShared/Database/ItemCollection.cs#L191-L206) against the upstream source. Test filename-only IDs, conflicting IDs and malformed exports with fictional files.
+- [ ] Verify the extension and GameActivity import with a live Windows installation. Compare a completed session in Playnite to the import preview, confirm the correct game and duration, then repeat the preview to check for duplicates.
 - [x] RetroAchievements.
 - [x] Steam Deck and game-streaming sessions.
 - [ ] PlayStation and GOG out of preview once checked on live accounts.
