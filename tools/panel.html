@@ -2653,9 +2653,11 @@ function gameRoom(){
   function draw(){
     const playing=(D.summary.live||[]).filter(s=>pOk(s.platform));
     const live=playing[0];
-    const history=D.sessions.filter(s=>pOk(s.platform)&&!s.open&&s.end>s.start&&
-      !playing.some(item=>sessionKey(item)===sessionKey(s))).sort((a,b)=>b.end-a.end).slice(0,100);
-    const selected=history.find(s=>sessionKey(s)===session.value);
+    const completed=D.sessions.filter(s=>pOk(s.platform)&&!s.open&&s.end>s.start&&
+      !playing.some(item=>sessionKey(item)===sessionKey(s))).sort((a,b)=>b.end-a.end);
+    const selected=completed.find(s=>sessionKey(s)===session.value);
+    const history=completed.slice(0,100);
+    if(selected&&!history.includes(selected))history.push(selected);
     const s=selected||live||history[0];
     session.replaceChildren(h('option',{value:'',text:live?tx('Now playing'):tx('Latest session')}),
       ...history.map(item=>h('option',{value:sessionKey(item),text:sessionTime(item.start)+' · '+(item.name||tx('Unknown game'))+' · '+PL[item.platform]})));
@@ -6361,7 +6363,10 @@ async function refreshLive(){
     const summary=await api('api/summary');
     // The sessions list normally refreshes every five minutes. At the end of a
     // live game, fetch the closed interval before showing a previous session.
-    if(refreshRoom&&D.summary?.live?.length&&!summary.live?.length){await load();return;}
+    if(refreshRoom&&(D.summary.live||[]).some(old=>pOk(old.platform)&&
+      !(summary.live||[]).some(current=>sessionKey(current)===sessionKey(old)))){
+      await load();return;
+    }
     D.summary=summary;renderSync();renderHero();refreshRoom?.();
   }catch(e){}
 }

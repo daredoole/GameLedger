@@ -93,7 +93,7 @@ test("the wall follows changes, skips unclosed history and handles unavailable a
   await page.evaluate(()=>{
     const d=window.__GL__.data;
     d.sessions["371"].push({...d.summary.live[0],open:0});
-    d.summary.live=[];
+    delete d.summary.live;
   });
   await page.clock.runFor(61000);
   await expect(page.locator(".room-caption span")).toContainText("Session recap · Xbox");
@@ -141,5 +141,45 @@ test("an old unlock response cannot overwrite a new selection and live play upda
   await page.clock.runFor(61000);
   await expect(page.locator(".room-caption b")).toHaveText("1h 1m");
   await expect(page.locator(".room-levels output")).toHaveText(["15%","10%","40%"]);
+  await noErrors(page);
+});
+
+test("a selected recap stays on the wall when it leaves the newest 100 sessions",async({page})=>{
+  const d=fixture();
+  const [prior]=d.sessions["371"];
+  d.sessions["371"]=Array.from({length:100},(_,i)=>({
+    ...prior,name:"Session "+i,start:prior.start-i*9000,end:prior.end-i*9000,
+  }));
+  await open(page,{data:d,views:true});
+  await launch(page);
+  await selection(page).selectOption({index:100});
+  await expect(page.locator(".room-caption strong")).toHaveText("Session 99");
+  await page.click(".room-header button");
+  await page.evaluate(()=>{
+    const d=window.__GL__.data;
+    d.sessions["371"].push({...d.summary.live[0],open:0});
+    delete d.summary.live;
+  });
+  await page.clock.runFor(61000);
+  await expect(page.locator(".room-caption strong")).toHaveText("Session 99");
+  await page.click(".room-header button");
+  await expect(selection(page).locator("option:checked")).toContainText("Session 99");
+  await noErrors(page);
+});
+
+test("the filtered wall switches to a closed Steam recap while Xbox stays live",async({page})=>{
+  const d=fixture();
+  d.summary.live.push({...d.summary.live[0],platform:"xbox",name:"Racing",game_id:"1A2B3C4D"});
+  await open(page,{data:d,views:true});
+  await page.selectOption("#platform-choice","steam");
+  await launch(page);
+  await page.evaluate(()=>{
+    const d=window.__GL__.data;
+    const finished=d.summary.live.shift();
+    d.sessions["371"][1]={...finished,open:0,end:finished.end+120};
+  });
+  await page.clock.runFor(61000);
+  await expect(page.locator(".room-caption span")).toContainText("Session recap · Steam");
+  await expect(page.locator(".room-caption b")).toHaveText("1h 2m");
   await noErrors(page);
 });
