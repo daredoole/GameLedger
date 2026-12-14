@@ -206,3 +206,18 @@ test("Game room preview and wall display", async ({ page }) => {
   expect(missing).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+test("Steam duration review", async ({page}) => {
+  const row = {name:"Starfall Tactics",day:"2025-03-04",id:"17",logged:659,seconds:600};
+  const data = demo(d => d.import_days = {
+    added:0,seconds:0,unknown:0,existing:0,over_budget:1,sample:[],steam_limits:[row],
+  });
+  await open(page,{data,now,user:{id:"admin",is_admin:true}});
+  await page.getByRole("button",{name:"Settings"}).click();
+  const input=page.getByLabel("PC history file");
+  await input.setInputFiles({name:"gameledger-history.json",mimeType:"application/json",
+    buffer:Buffer.from(JSON.stringify({format:"gameledger-days-1",rows:[["steam",row.id,row.day,row.logged]]}))});
+  await expect(page.getByRole("button",{name:"Review with Steam totals"})).toBeVisible();
+  const section=page.locator("#settings section").filter({has:input});
+  await section.screenshot({path:OUT("steam-duration-review"),animations:"disabled"});
+});

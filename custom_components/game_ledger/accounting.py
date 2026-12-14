@@ -17,7 +17,7 @@ type Day = tuple[str, str, str]
 
 # Exact names and the offline collector's Steam utility IDs. A device called
 # Moonlight is fine: only a title that is itself the streaming app is excluded.
-STEAM_TOOLS = {"223850", "250820", "431960", "992490", "993090", "1182480", "3018410"}
+STEAM_TOOLS = {"223850", "250820", "431960", "992490", "993090", "1182480", "2828500", "3018410"}
 STREAMS = {"moonlight uwp", "moonlight game streaming", "steam link", "xbox remote play"}
 APPS = STREAMS | {
     "wallpaper engine",

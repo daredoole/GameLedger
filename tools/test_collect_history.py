@@ -87,6 +87,24 @@ class CollectorTest(unittest.TestCase):
             )
             self.assertEqual(result.issues["overlapping or conflicting dates"], 1)
 
+    def test_launcher_does_not_hide_the_game_it_started(self):
+        """Count only the child game in client logs and daily summaries."""
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            path = root / "gameprocess_log.txt"
+            path.write_text(
+                "[2024-01-01 11:00:00] AppID 2828500 adding PID 7\n"
+                "[2024-01-01 11:00:10] AppID 11 adding PID 8\n"
+                "[2024-01-01 11:02:10] Remove 11 from running list\n"
+                "[2024-01-01 11:03:00] Remove 2828500 from running list\n"
+            )
+            self.assertEqual(collect([path], UTC).rows(), [["steam", "11", "2024-01-01", 120]])
+            archive = root / "history.zip"
+            with ZipFile(archive, "w") as z:
+                z.writestr("history/daily.csv", DAILY.replace("app,11,400", "app,2828500,600"))
+            result = collect([archive], UTC)
+            self.assertEqual(result.rows(), [["steam", "10", "2024-05-01", 120], ["steam", "10", "2024-05-02", 300]])
+
     def test_extended_archive(self):
         """Only direct records qualify, even when a longer mixed report comes first."""
         with TemporaryDirectory() as folder:

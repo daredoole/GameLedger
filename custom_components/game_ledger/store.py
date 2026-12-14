@@ -984,13 +984,21 @@ class Store:
         return days
 
     def import_days(
-        self, rows: list[list[Any]], player: str, platforms: set[str], expected: str | None = None
+        self,
+        rows: list[list[Any]],
+        player: str,
+        platforms: set[str],
+        expected: str | None = None,
+        *,
+        limit_steam: bool = False,
     ) -> dict[str, Any]:
         """Preview or atomically date existing lifetime time. Never add to a store total."""
         with self.lock, self.db:
             self.db.execute("BEGIN IMMEDIATE")
-            result, pending = self._plan_days(rows, platforms)
-            revision = sha256(json.dumps([player, sorted(rows), pending, result], sort_keys=True).encode()).hexdigest()
+            result, pending = self._plan_days(rows, platforms, limit_steam)
+            revision = sha256(
+                json.dumps([player, sorted(rows), limit_steam, pending, result], sort_keys=True).encode()
+            ).hexdigest()
             if expected is None:
                 return {**result, "revision": revision}
             if expected != revision:
@@ -1003,15 +1011,16 @@ class Store:
             return result
 
     def _plan_days(
-        self, rows: list[list[Any]], platforms: set[str]
+        self, rows: list[list[Any]], platforms: set[str], limit_steam: bool
     ) -> tuple[dict[str, Any], list[tuple[str, str, str, float]]]:
         pending: list[tuple[str, str, str, float]] = []
         sample = []
+        candidates = []
         existing = unknown = over_budget = total = 0
         replay = self.meta("steam_replay") or {}
         for key, group in groupby(sorted(rows), key=lambda row: (row[0], row[1])):
             platform, game_id = key
-            game = self.one("SELECT name, minutes_total FROM games WHERE platform=? AND game_id=?", *key)
+            game = self.one("SELECT name, minutes_total, last_played FROM games WHERE platform=? AND game_id=?", *key)
             first = self.one(
                 "SELECT ts,minutes_total FROM samples WHERE platform=? AND game_id=? ORDER BY ts LIMIT 1", *key
             )
@@ -1034,14 +1043,43 @@ class Store:
                 for day, value in measured.items():
                     for period in (day[:4], day[:7]):
                         limits[period] = limits.get(period, math.inf) - value
-            for _, _, day, seconds in group:
+            entries = list(group)
+            for _, _, day, seconds in entries:
                 if day >= start or day in measured:
                     existing += 1
                     continue
                 periods = (day[:4], day[:7])
-                if seconds > min(remaining, *(limits.get(p, math.inf) for p in periods)) + 1e-6:
-                    over_budget += 1
-                    continue
+                replay_limit = min(limits.get(p, math.inf) for p in periods)
+                if seconds > min(remaining, replay_limit) + 1e-6:
+                    # A lone Steam day can exceed a whole-minute lifetime reading by a few seconds.
+                    # Offer a separate preview. Never silently round down or spread time across days.
+                    if (
+                        platform == STEAM
+                        and len(entries) == 1
+                        and not measured
+                        and not accounting.excluded(platform, game_id, game["name"])
+                        and game["last_played"]
+                        and self.day_of(game["last_played"]) == day
+                        and 60 <= remaining == first["minutes_total"] * 60 == game["minutes_total"] * 60
+                        and 0 < seconds - remaining < 60
+                        and seconds <= replay_limit
+                    ):
+                        candidates.append(
+                            {
+                                "id": game_id,
+                                "name": game["name"] or game_id,
+                                "day": day,
+                                "logged": seconds,
+                                "seconds": int(remaining),
+                            }
+                        )
+                    else:
+                        over_budget += 1
+                        continue
+                    if not limit_steam:
+                        over_budget += 1
+                        continue
+                    seconds = int(remaining)
                 for p in periods:
                     limits[p] = limits.get(p, math.inf) - seconds
                 remaining -= seconds
@@ -1055,6 +1093,7 @@ class Store:
             "existing": existing,
             "unknown": unknown,
             "over_budget": over_budget,
+            "steam_limits": candidates,
             "sample": sample[:10],
         }, pending
 
