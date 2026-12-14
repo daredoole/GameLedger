@@ -10,7 +10,7 @@ from homeassistant.core import HomeAssistant
 from custom_components.game_ledger.const import DOMAIN, GOAL_REACHED, STEAM
 from custom_components.game_ledger.store import Store
 
-from .conftest import TZ, setup
+from .conftest import NOW, TZ, setup
 
 
 def session(store: Store, game_id: str, start: str, minutes: int) -> None:
@@ -47,7 +47,9 @@ def test_goals_start_unset_and_track_progress(store: Store):
     assert store.sensor_snapshot()["goals"]["weekly_hours"]["current"] == 11.5
 
 
-async def test_goal_entities_and_event(hass: HomeAssistant, deps, clients):
+async def test_goal_entities_and_event(hass: HomeAssistant, deps, clients, monkeypatch):
+    # The snapshot runs in an executor thread, where the test clock can be bypassed.
+    monkeypatch.setattr("custom_components.game_ledger.store.now", lambda: int(datetime.fromisoformat(NOW).timestamp()))
     entry = await setup(hass)
     ledger, store = entry.runtime_data.ledger, entry.runtime_data.store
     fired: list[Any] = []
