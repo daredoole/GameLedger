@@ -125,13 +125,28 @@ The regular Steam sync checks older saved Replays once for these fields. Previou
 <td width="40%"><img src="docs/images/wrapped.webp" alt="A Wrapped share image: hours of play, top game, longest streak, achievements, top genre and play per month"></td>
 <td>
 
-Open **Wrapped** under **Year on year** and pick this year or last year. Press Play to watch, or use the arrows, swipe or scroll to move at your own pace. Select a month to see its total. Save the final poster or share it on supported devices. GameLedger draws the image locally without your account name, avatar or notes.
+Open **Wrapped** under **Year on year** and choose a year. Press Play to watch, or use the arrows, swipe or scroll to move at your own pace. Select a month to see its total. Save the final poster or share it on supported devices. GameLedger draws the image locally without your account name, avatar or notes.
+
+Open **Data accuracy** to see where your hours came from. Expand a game to check its store copies, or look up excluded apps, simultaneous sessions and games with a last-played date but no measured duration. Estimates and undated hours stay out of the recap. Undated time covers all years.
 
 [Try Wrapped with fictional games](https://daredoole.github.io/GameLedger/demo/#wrapped)
 
 </td>
 </tr>
 </table>
+
+<details>
+<summary>How GameLedger calculates Wrapped</summary>
+
+<img src="docs/images/wrapped-accuracy.webp" width="340" alt="Wrapped accuracy report with measured play, imported time and exclusions">
+
+- For each game and local day, GameLedger uses the larger of the recorded store increase and the combined session time. Where timed sessions overlap, the game that started first gets the shared seconds. Recognized utilities, launchers, media and streaming apps are excluded. Streaming overlap is already part of excluded app time.
+- Matching titles share a rank across stores. The most played copy supplies the artwork. Different games can share a title, so check the copies in the report. Each store keeps its own library entry and lifetime total.
+- A day counts toward a streak at five measured minutes. First recorded play means the earliest measured date available. The current year is compared with the same dates last year.
+- Only timed sessions can establish time of day and session length. A daily import can fill a date but cannot reveal simultaneous play or idle time. Days reaching 20 hours are flagged and kept in full. Missing logs can leave the recap incomplete.
+- Original history, lifetime milestones and household screen-time limits stay intact. Choose **With estimates** in Insights to explore inferred dates.
+
+</details>
 
 ![Friends: who is online, what they are playing and how many games you share](docs/images/friends-section.webp)
 
@@ -195,7 +210,7 @@ Have older logs or replays? GameLedger can give some of your **existing** playti
 
 After an import, open **Games → Insights → PC play history**. The shortcut shows the full imported duration for the selected platform in hours, minutes and seconds. It selects the first through last imported dates and opens the timeline with estimates off. The charts include all tracked play in that interval. Open a dated row to see the game.
 
-Use **Monthly story** to jump to a month with recorded play. The play calendar ends on the last date of a custom range. Annual **Wrapped** also offers earlier years and includes estimates. A day with no known start time contributes to playtime without inventing a session or a time of day.
+Use **Monthly story** to jump to a month with recorded play. The play calendar ends on the last date of a custom range. Annual **Wrapped** also offers earlier years. It shows estimates separately in **Data accuracy**. A day with no known start time contributes to playtime without inventing a session or a time of day.
 
 For example, to combine two exported reports in the same folder, run
 

@@ -29,6 +29,14 @@ test("year on year", async ({ page }) => {
   await panel.screenshot({ path: OUT("year-on-year"), animations: "disabled" });
 });
 
+test("wrapped accuracy", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 1280 });
+  await open(page, { data: demo(), now });
+  await page.locator("#wrapped-open").click();
+  await page.getByRole("button", { name: "Data accuracy" }).click();
+  await page.locator("dialog.audit").screenshot({ path: OUT("wrapped-accuracy"), animations: "disabled" });
+});
+
 test("wrapped", async ({ page }) => {
   await open(page, { data: demo(), now });
   await page.locator("#wrapped-open").click();

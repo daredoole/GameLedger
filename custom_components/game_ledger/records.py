@@ -5,7 +5,8 @@ from __future__ import annotations
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
-from .const import MILESTONE_REACHED, MIN_VALID_TS, RECORD_BROKEN, SOURCE_NAMES
+from . import accounting
+from .const import MILESTONE_REACHED, RECORD_BROKEN, SOURCE_NAMES
 
 if TYPE_CHECKING:
     from .store import Store
@@ -34,18 +35,15 @@ def compute(store: Store) -> dict[str, Any]:
         for r in rows:
             per_day[r["day"]] = per_day.get(r["day"], 0) + r["minutes"]
         records: dict[str, dict[str, Any]] = {}
-        longest = store.one(
-            "SELECT platform, game_id, name, start, end FROM play_sessions WHERE open=0 AND end>start "
-            "ORDER BY end-start DESC, start LIMIT 1"
-        )
+        longest = accounting.longest(store, 0, 253402300799)
         if longest:
             records["longest_session"] = {
-                "value": round((longest["end"] - longest["start"]) / 60),
+                "value": round((longest["end"] - longest["credited_start"]) / 60),
                 "unit": "min",
                 "platform": longest["platform"],
                 "game_id": longest["game_id"],
                 "game": longest["name"],
-                "day": store.day_of(longest["start"]),
+                "day": store.day_of(longest["credited_start"]),
             }
         if per_day:
             day = max(sorted(per_day), key=lambda d: per_day[d])
@@ -54,9 +52,9 @@ def compute(store: Store) -> dict[str, Any]:
         if streak:
             records["longest_streak"] = {"value": streak[0], "unit": "days", "day": streak[1]}
         unlock_days: dict[str, int] = {}
-        for row in store.q("SELECT unlocked_at FROM achievements WHERE unlocked=1 AND unlocked_at>?", MIN_VALID_TS):
-            day = store.day_of(row["unlocked_at"])
-            unlock_days[day] = unlock_days.get(day, 0) + 1
+        for row in store.timeline():
+            day = row["day"]
+            unlock_days[day] = unlock_days.get(day, 0) + row["count"]
         if unlock_days:
             day = max(sorted(unlock_days), key=lambda d: unlock_days[d])
             records["best_unlock_day"] = {"value": unlock_days[day], "unit": "achievements", "day": day}

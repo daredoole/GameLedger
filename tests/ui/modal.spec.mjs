@@ -258,9 +258,9 @@ test("sessions and streaks: counts, average, longest and day runs", async ({ pag
   await page.locator("#library .tile", { hasText: "Velocity Circuit" }).click();
   await expect(dialog(page).locator("h4", { hasText: "Sessions and streaks" })).toBeVisible();
   await expect(sessionTiles(page)).toHaveText([
-    "4sessions tracked", "1h 0maverage session", /^2h 30mlongest, \w{3} \d+, \d{4}$/, "4 dayslongest streak", "4 dayscurrent streak",
+    "4sessions tracked", "1h 0maverage session", /^2h 30mlongest, \w{3} \d+, \d{4}$/, "4 dayslongest streak", "3 dayscurrent streak",
   ]);
-  // Tracked only: the estimated day drops out of the current run.
+  // Estimates never extend the streak, regardless of the chart filter.
   await page.keyboard.press("Escape");
   await page.click('#f-est button:text-is("Tracked only")');
   await page.locator("#library .tile", { hasText: "Velocity Circuit" }).click();

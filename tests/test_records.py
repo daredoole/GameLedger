@@ -261,3 +261,22 @@ def test_the_summary_carries_records_and_the_top_game_milestone(store: Store):
     }
     store.set_meta("records", {"records": {}, "milestones": {}})
     assert store.records_summary() == {"records": {}, "milestones": {}, "top_game": None}
+
+
+async def test_legacy_records_rebase_once_without_false_events(hass: HomeAssistant, deps, clients):
+    entry = await setup(hass)
+    ledger, store = entry.runtime_data.ledger, entry.runtime_data.store
+    await hass.async_add_executor_job(session, store, STEAM, "10", "Ember Vale", "2026-12-02 20:00", 90)
+    await hass.async_add_executor_job(session, store, XBOX, "20", "Moonlight UWP", "2026-12-02 20:00", 150)
+    old = await hass.async_add_executor_job(compute, store)
+    old["records"]["best_day"]["value"] = 240
+    old["records"]["longest_session"]["value"] = 150
+    old["milestones"]["total_hours"] = 500
+    await hass.async_add_executor_job(store.set_meta, "records", old)
+    ledger._records_at = 0
+    assert await ledger.check_records() == 0
+    updated = await hass.async_add_executor_job(store.meta, "records")
+    assert updated["measured_only"] is True
+    assert updated["records"]["best_day"]["value"] == 90
+    assert updated["records"]["longest_session"]["value"] == 90
+    assert updated["milestones"]["total_hours"] == 500

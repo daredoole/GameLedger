@@ -4,6 +4,13 @@ The features originally planned for 0.16 through 0.21 are bundled in 0.16.0. The
 
 ## Active roadmap for 0.26.0 and beyond
 
+### 0.27 · Explain and reconcile play time
+
+- [x] Build annual Wrapped, rankings and records from measured game time. Compare the same calendar dates, keep five-minute streaks and recalculate old records without sending spurious notifications.
+- [x] Filter recognized software and media. Count simultaneous game sessions once, identify streaming overlap and group matching store copies for rankings. Preserve source data, lifetime totals and household screen time.
+- [x] Explain the numbers in **Data accuracy**. Show imported time, estimates, undated totals, missing durations, excluded apps, overlapping days and unusually long days.
+- [ ] Verify the released demo and installed integration against a pre-update export. Confirm that historical years, per-game dates and lifetime totals still agree.
+
 ### 0.26 · Explore imported history
 
 - [x] Show measured PC time and dates in Insights. Link to the tracked range and make imported days searchable in the timeline without creating sessions.

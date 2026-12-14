@@ -6,6 +6,15 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Open **Data accuracy** in annual Wrapped to see measured time by game and store, PC imports, estimates, excluded apps, overlapping sessions and copies with missing durations. Days with at least 20 hours are flagged for review.
+
+### Changed
+
+- Wrapped now counts measured game time and compares matching dates. Matching titles across stores share a rank. Known launchers, utilities, media and streaming apps no longer count as games.
+- Simultaneous timed play counts once. Streaks require five measured minutes per day. Personal records are recalculated quietly on upgrade. Your original sessions, store totals and household limits are preserved.
+
 ## [0.26.0] - 2026-12-14
 
 ### Added

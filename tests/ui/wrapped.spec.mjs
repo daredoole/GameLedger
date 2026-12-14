@@ -75,7 +75,7 @@ test("the year in review, slide by slide, and a card to save", async ({ page }) 
   await expect(slides(page).nth(4)).toContainText("Mostly Strategy, RPG");
   await expect(slides(page).nth(4)).toContainText("You were a night owl.");
   await expect(slides(page).nth(5)).toContainText("1,234");
-  await expect(slides(page).nth(5)).toContainText("7 games played for the first time");
+  await expect(slides(page).nth(5)).toContainText("7 games first recorded");
   await expect(slides(page).nth(5)).toContainText("Rarest unlock“Iron Will” in Starfall Tactics, held by 0.8% of players.");
   const card = slides(page).nth(6).getByRole("img");
   await expect(card).toHaveAttribute("src", /^blob:/);
@@ -99,7 +99,7 @@ test("the year in review, slide by slide, and a card to save", async ({ page }) 
   await expect(slides(page).nth(2)).toContainText("1 h in January.");
   await expect(slides(page).nth(3)).toContainText("—days in a row");
   await expect(slides(page).nth(3)).toContainText("—no tracked sessions");
-  await expect(slides(page).nth(4)).toContainText("0unlocked, and 1 game played for the first time");
+  await expect(slides(page).nth(4)).toContainText("0unlocked, and 1 game first recorded");
   await expect(slides(page).nth(4)).not.toContainText("Rarest");
   await expect(slides(page).nth(5).getByRole("img")).toHaveAccessibleName(
     `Your ${YEAR - 1} in games: 1 h of play, top game unknown`,
@@ -157,7 +157,7 @@ test("an empty year and a failed load", async ({ page }) => {
   });
   await openIt(page);
   await expect(slides(page)).toHaveCount(1);
-  await expect(slides(page)).toContainText(`No play recorded in ${YEAR}.`);
+  await expect(slides(page)).toContainText(`No measured play in ${YEAR}.`);
   await page.getByRole("button", { name: String(YEAR - 1) }).click(); // the harness has nothing for it
   await expect(slides(page)).toContainText("Wrapped could not load.");
   await page.keyboard.press("Escape");
@@ -296,5 +296,50 @@ test("year picker opens historical Wrapped without swallowing selection keys",as
   await expect(picker).toHaveValue("2019");
   await expect(slides(page).first()).toContainText("1m");
   expect(await page.locator(".wr-bar").evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  await noErrors(page);
+});
+
+test("accuracy explains measured time, exclusions, copies and gaps without altering the story",async({page})=>{
+  await page.setViewportSize({width:320,height:650});
+  const copy={name:"Starfall Tactics",platform:"steam",game_id:"1",minutes:55};
+  const accuracy={
+    long_days:{"2026-02-02":72000},measured_seconds:6000,pc_seconds:1234,estimated_seconds:600,undated_minutes:130,
+    games:[{...copy,minutes:100,copies:[copy,{...copy,platform:"epic",name:null,minutes:45}]}],
+    estimates:[{...copy,name:null,minutes:10,copies:[copy]}],
+    stream_overlap_seconds:132,overlap_seconds:61,overlap_days:{"2026-03-01":61},
+    excluded:[{name:"<img src=x>",seconds:2300}],missing:[copy,{...copy,name:null}],
+  };
+  await open(page,{data:data(d=>{
+    d.wrapped={[YEAR]:{...REVIEW,minutes:100,estimated_minutes:10,accuracy},
+      [YEAR-1]:{...SPARSE,minutes:0,accuracy:{...accuracy,stream_overlap_seconds:0,long_days:{},measured_seconds:0,pc_seconds:0,missing:[],games:[],undated_minutes:null}}};
+  })});
+  await openIt(page);
+  await expect(slides(page).first()).toContainText("1h 40m");
+  await expect(slides(page).first()).toContainText("Measured play only");
+  await page.getByRole('button',{name:"Play slideshow"}).click();
+  const openReport=page.getByRole("button",{name:"Data accuracy"});
+  await openReport.click();
+  const report=page.locator("dialog.audit");
+  await expect(report).toBeVisible();
+  await expect(report).toContainText("1:40:00");
+  await expect(report).toContainText("0:20:34");
+  await expect(report).toContainText("2h 10m");
+  await expect(report).toContainText("20:00:00");
+  for(const summary of await report.locator('summary').all())await summary.click();
+  await expect(report.getByText('Starfall Tactics · Steam')).toBeVisible();
+  await expect(report.getByText("0:01:01").last()).toBeVisible();
+  await expect(report.getByText("0:02:12")).toBeVisible();
+  await expect(report.getByText("<img src=x>")).toBeVisible();
+  await expect(report.locator("img")).toHaveCount(0);
+  expect(await report.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(openReport).toBeFocused();
+  await expect(page.getByRole("button",{name:"Play slideshow"})).toBeVisible();
+  await page.getByRole("button",{name:String(YEAR-1)}).click();
+  await openReport.click();
+  await expect(report).toContainText("0:00:00");
+  await expect(report).not.toContainText("Missing durations");
+  await report.getByRole("button",{name:"Close"}).click();
+  await expect(report).toHaveCount(0);
   await noErrors(page);
 });

@@ -61,13 +61,13 @@ def test_year_review(store: Store):
     seed(store)
     review = store.year_review(2026)
     assert review["year"] == 2026 and review["partial"] is True
-    assert review["minutes"] == 100 + 120 + 60 + 30 + 90 + 40
+    assert review["minutes"] == 120 + 60 + 30 + 90 + 40
     assert review["estimated_minutes"] == 100
     assert review["previous_minutes"] == 300
     assert [g["name"] for g in review["top_games"]] == ["Ember Vale", "Quiet Harbor", "Starfall"]
-    assert review["months"][0] == 100 and review["months"][2] == 210 and review["months"][6] == 90
+    assert review["months"][0] == 0 and review["months"][2] == 210 and review["months"][6] == 90
     assert review["longest_streak"] == {"days": 3, "ended": "2026-03-03"}
-    assert review["genres"][0] == {"name": "RPG", "minutes": 310}
+    assert review["genres"][0] == {"name": "RPG", "minutes": 210}
     assert {g["name"] for g in review["genres"][1:]} == {"Indie", "Puzzle"}
     assert review["time_of_day"] == "evening"
     assert review["rarest"]["name"] == "Feat b" and review["rarest"]["game"] == "Ember Vale"
@@ -91,3 +91,103 @@ async def test_wrapped_over_websocket(hass: HomeAssistant, deps, clients, hass_w
     assert (await ws.receive_json())["error"]["code"] == "not_found"
     await ws.send_json_auto_id({"type": f"{DOMAIN}/wrapped", "year": 1999})
     assert (await ws.receive_json())["error"]["code"] == "invalid_format"
+
+
+def test_activity_reconciliation_preserves_history(store: Store):
+    """Keep app usage out of gaming stats and keep household screen-time accounting independent."""
+    start = ts("2026-12-09 08:00")
+    for platform, gid, title, offset, length in (
+        (XBOX, "app", "Moonlight UWP", 0, 180),
+        (STEAM, "1", "GTA IV", 0, 60),
+        (XBOX, "copy", "Grand Theft Auto IV: The Complete Edition", 30, 60),
+        (STEAM, "other", "YouTube", 100, 15),
+        (STEAM, "2", "Ember Vale", 120, 15),
+    ):
+        store.upsert_game(platform, gid, name=title, minutes_total=length, last_played=start)
+        store.run(
+            "INSERT INTO sessions(platform,game_id,name,start,end,open,device) VALUES(?,?,?,?,?,0,'Moonlight')",
+            platform,
+            gid,
+            title,
+            start + offset * 60,
+            start + (offset + length) * 60,
+        )
+    store.run("INSERT INTO daily VALUES('xbox','copy','2026-12-09',60,NULL)")
+    store.run("INSERT INTO estimates VALUES('steam','1','2026-12-09',90,'evidence')")
+    store.upsert_game(STEAM, "431960", name="Localized software", minutes_total=80, last_played=start)
+    store.run("INSERT INTO estimates VALUES('steam','431960','2026-09-09',80,'evidence')")
+    store.upsert_game(XBOX, "unplaced", name="Untimed", minutes_total=150, last_played=start)
+    store.set_meta("estimate_info", {"undated": {XBOX: 150}})
+    store.run(
+        "INSERT INTO achievements(platform, game_id, ach_id, name, unlocked, unlocked_at, rarity) "
+        "VALUES('steam','431960','demo','First render',1,?,1)",
+        start,
+    )
+    before = store.export()
+    result = store.year_review(2026)
+    assert result["achievements"] == 0 and result["rarest"] is None and store.timeline() == []
+    assert result["minutes"] == 105 and result["days_played"] == 1
+    assert result["longest_session"]["minutes"] == 60 and result["time_of_day"] == "morning"
+    assert result["top_games"][0] == {"name": "GTA IV", "game_id": "1", "minutes": 90, "platform": STEAM}
+    assert result["new_games"] == 2
+    audit = result["accuracy"]
+    assert audit["undated_minutes"] == 150 and audit["estimated_seconds"] == 0
+    assert audit["measured_seconds"] == 6300 and audit["overlap_days"] == {"2026-12-09": 1800}
+    assert audit["stream_overlap_seconds"] == 6300
+    assert len(audit["games"][0]["copies"]) == 2
+    assert audit["missing"] == [{"platform": XBOX, "game_id": "unplaced", "name": "Untimed"}]
+    assert {x["name"] for x in audit["excluded"]} == {"Localized software", "YouTube", "Moonlight UWP"}
+    assert store.week_report(0)["minutes"] == 105
+    assert store.month_report(0)["new_games_count"] == 2
+    assert sum(sum(hours.values()) for hours in store.hourly_play(start + 4 * 3600).values()) == 105
+    snapshot = store.sensor_snapshot()
+    assert snapshot["screen_time"]["today"] == 330
+    assert snapshot["today"] == 105 and snapshot["top_week"]["minutes"] == 90
+    assert store.export() == before
+
+
+def test_wrapped_clips_simultaneous_sessions_and_comparison_at_leap_day(store: Store):
+    start = ts("2024-02-28 23:30")
+    for gid, offset, length in (("1", 0, 60), ("2", 5, 10), ("3", 20, 70)):
+        store.run(
+            "INSERT INTO sessions(platform,game_id,name,start,end,open) VALUES('steam',?,?,?,?,0)",
+            gid,
+            "Title " + gid,
+            start + offset * 60,
+            start + (offset + length) * 60,
+        )
+    store.run("INSERT INTO daily VALUES('steam','1','2023-02-28',10,NULL)")
+    store.run("INSERT INTO daily VALUES('steam','1','2023-03-01',20,NULL)")
+    store.run("INSERT INTO daily VALUES('steam','1','2024-02-27',2,'pc_history')")
+    report = store.year_review(2024, at=ts("2024-02-29 12:00"))
+    assert report["previous_minutes"] == 10 and report["minutes"] == 92
+    assert report["accuracy"]["overlap_days"] == {"2024-02-28": 1200, "2024-02-29": 1800}
+    assert report["accuracy"]["pc_seconds"] == 120
+    assert report["longest_session"]["minutes"] == 60  # later 70-minute session overlaps the first by 40
+    assert report["longest_streak"]["days"] == 2 and report["days_played"] == 3
+
+
+def test_long_date_only_days_remain_visible_without_inventing_times(store: Store):
+    store.run("INSERT INTO daily VALUES('steam','1','2026-07-10',1200,'pc_history')")
+    report = store.year_review(2026)
+    assert report["accuracy"]["long_days"] == {"2026-07-10": 72000}
+    assert report["minutes"] == 1200 and report["longest_session"] is None
+    assert report["time_of_day"] is None
+
+
+def test_recap_retains_short_imports_and_clamps_the_import_share(store: Store):
+    store.run("INSERT INTO daily VALUES('steam','first','2025-10-01',0.5,'pc_history')")
+    assert store.year_review(2025)["minutes"] == 1
+    start = ts("2026-10-01 12:00")
+    store.run("INSERT INTO daily VALUES('steam','second','2026-10-01',30,'pc_history')")
+    for game_id, offset in (("first", 0), ("second", 600)):
+        store.run(
+            "INSERT INTO sessions(platform,game_id,start,end,open) VALUES('steam',?,?,?,0)",
+            game_id,
+            start + offset,
+            start + offset + 1800,
+        )
+    result = store.year_review(2026)
+    assert result["minutes"] == 40
+    assert result["accuracy"]["pc_seconds"] == 600
+    assert len(result["accuracy"]["games"]) == 2  # unnamed copies stay separate
