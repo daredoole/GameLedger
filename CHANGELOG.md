@@ -16,6 +16,7 @@ All notable changes to GameLedger are listed here. The format follows
 
 ### Changed
 
+- Large Steam and Playnite imports check for overlapping play faster during preview and confirmation. Sessions that meet exactly at a start or end time still count separately.
 - Playnite history now shows how many records the device skipped for missing fields or durations outside the supported range. Check the counts before confirming and again after import.
 - Steam and Playnite session previews show Home Assistant’s date first, with your device’s time below when the zones differ. GMT offsets distinguish repeated hours when clocks go back.
 

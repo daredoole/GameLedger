@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from bisect import bisect_left, bisect_right, insort
 from collections.abc import Iterable
 from datetime import date, datetime, timedelta, tzinfo
 from hashlib import sha256
@@ -1820,18 +1821,24 @@ class Store:
             names = {
                 g["game_id"]: g["name"] for g in self.q("SELECT game_id, name FROM games WHERE platform=?", platform)
             }
+            # A half-open session overlaps when more intervals started before its end
+            # than finished by its start. Count endpoints independently so nested or
+            # overlapping history works too. Keep raw ends even for corrected sessions.
             known = self.q("SELECT start, end FROM sessions WHERE platform=? AND end>start", platform)
+            starts = sorted(s["start"] for s in known)
+            ends = sorted(s["end"] for s in known)
             pending: list[tuple[str, str, str, int, int, str]] = []
             overlapping = unknown = 0
             for game_id, start, end in sessions:
                 if game_id not in names:
                     unknown += 1
                     continue
-                if any(s["start"] < end and start < s["end"] for s in known):
+                if bisect_left(starts, end) > bisect_right(ends, start):
                     overlapping += 1
                     continue
                 pending.append((platform, game_id, names[game_id], start, end, source))
-                known.append({"start": start, "end": end})
+                insort(starts, start)
+                insort(ends, end)
 
             # Compare every eligible row, including those outside the ten-row sample.
             # Hold the store lock from the eligibility checks through the last write.

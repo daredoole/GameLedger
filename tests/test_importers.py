@@ -125,6 +125,38 @@ def test_imported_sessions_skip_unknown_games_and_recorded_time(store: Store):
     assert again["added"] == 0 and again["overlapping"] == 4
 
 
+def test_session_overlap_index_matches_a_full_scan(store: Store):
+    """Keep half-open boundaries and input priority even with nested, repeated and unsorted sessions."""
+    add_game(store, STEAM, "10", "Ember Vale")
+    add_game(store, STEAM, "20", "Quiet Harbor")
+    base = ts("2026-10-04 12:00:00")
+    existing = [(120, 600), (180, 240), (120, 600), (540, 660), (900, 960)]
+    for start, end in [*existing, (750, 750)]:
+        store.run(
+            "INSERT INTO sessions(platform, game_id, name, start, end, open) VALUES(?,?,?,?,?,0)",
+            STEAM,
+            "10",
+            "Ember Vale",
+            base + start,
+            base + end,
+        )
+    candidates = [(960, 1020), (0, 120), (660, 780), (780, 900), (60, 120), (120, 180), (600, 660)]
+    candidates += [(start, start + length) for start in range(0, 1200, 37) for length in (60, 225, 900)]
+    # The first eligible record wins. A record outside the library must not block it.
+    expected = []
+    for start, end in candidates:
+        if not any(a < end and start < b for a, b in [*existing, *expected]):
+            expected.append((start, end))
+    rows = [("99", base, base + 1200), *(("20", base + a, base + b) for a, b in candidates)]
+    preview = store.import_sessions(STEAM, rows, STEAM_LOG, preview=True)
+    assert preview["added"] == len(expected)
+    assert preview["overlapping"] == len(candidates) - len(expected)
+    assert preview["not_in_library"] == 1
+    assert preview["sample"] == [{"name": "Quiet Harbor", "start": base + a, "seconds": b - a} for a, b in expected]
+    assert store.import_sessions(STEAM, rows, STEAM_LOG, expected_preview=preview["revision"])["added"] == len(expected)
+    assert store.import_sessions(STEAM, rows, STEAM_LOG, preview=True)["added"] == 0
+
+
 def test_preview_limits_the_sample_but_counts_all_new_seconds(store: Store):
     add_game(store, STEAM, "10", "Ember Vale")
     start = ts("2026-10-04 19:00:00")
