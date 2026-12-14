@@ -265,7 +265,7 @@ days: 14
 
 The gear button on the **Games** page opens **Settings**. You’ll find every account with its picture, name and when it last synced (or what went wrong), the Steam play history import and every option for admins (the same ones as in Home Assistant's **Configure**; saving restarts GameLedger), and a link to change accounts and sign-ins.
 
-Under **History and data**, admins can review the destination player, up to ten matched titles and skipped session counts before importing a Steam log or Playnite GameActivity files. Choose **Import** to save. For a GameLedger backup, the preview checks game identities across the file. The restore checks for duplicate history as it processes each part.
+Under **History and data**, admins can preview a Steam log or Playnite GameActivity files. Check the player, skipped counts and total duration of new sessions. The first ten new sessions show the game, start in your browser’s time zone and duration in hours, minutes and seconds. Choose **Cancel** to leave history unchanged or **Import** to save all eligible sessions. For a GameLedger backup, the preview checks game identities across the file. The restore checks for duplicate history as it processes each part.
 
 Each account can show its own picture, another account's (Epic Games has no picture of its own, so it can borrow your Steam or Xbox one), or one you upload. Uploads are cropped to a square and shrunk to 256 px in your browser, and only PNG, JPEG or WebP pictures up to 200 kB are kept, in GameLedger's database. Pictures show on the Games page and the dashboard cards. A player linked to a person can change only their own pictures, unless they are an admin.
 

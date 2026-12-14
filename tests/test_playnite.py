@@ -233,6 +233,8 @@ async def test_import_game_activity(hass, hook, hass_ws_client, hass_read_only_a
         assert not stats.called
         first = (await upload(admin, rows))["result"]
         assert preview.pop("matched") == ["Starfield Run"]
+        assert preview.pop("sample") == [{"name": "Starfield Run", "start": first["first"], "seconds": 1800}]
+        assert preview.pop("total_seconds") == 1800
         assert preview == first
         assert first["added"] == first["overlapping"] == first["not_in_library"] == 1
         assert (await upload(admin, rows))["result"]["added"] == 0

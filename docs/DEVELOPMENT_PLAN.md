@@ -74,9 +74,14 @@ If the daily record wins, show why the total differs from the session duration. 
 - [x] Check the lifetime date and streak fields against public Steam Replay data. Show year-by-year streaks in Insights and first-play dates and best single-year runs on individual Steam games. Keep other copies separate. Cover missing fields, leap days, cached older years, unavailable Replays and local time zone boundaries.
 - [x] Verified the [0.23.0 release](https://github.com/daredoole/GameLedger/releases/tag/v0.23.0), [published demo](https://github.com/daredoole/GameLedger/actions/runs/49318996429) and installed panel. The scheduled Steam sync populated the available Replay years and individual game milestones. Sampled sessions, tracked days, play time and records were unchanged. No new record event fired.
 
+### Verify imported sessions
+
+- [x] Preview exact durations and local start times for the first ten eligible Steam or Playnite sessions. Check the total across the whole batch, skip overlaps and confirm that cancelling leaves history alone.
+- [ ] On Windows, compare a completed GameActivity session with the game, date, time zone and duration in the preview. Cancel and repeat to verify the same result, then import into a test library. Preview the same file again and check that nothing new is offered.
+
 ### Before 1.0
 
-- [ ] Check Windows Playnite and GameActivity, PlayStation and GOG on real accounts. Verify Nintendo reports before using them. Follow up on HACS listing and real controller and meter tests.
+- [ ] Check Windows Playnite and GameActivity, PlayStation and GOG on real accounts. Verify Nintendo reports before using them. Follow up on Marketplace catalog listing and real controller and meter tests.
 - [ ] Keep full coverage, keyboard checks, responsive screenshots, translations, release package checks and live demo verification.
 
 ## Design direction
@@ -132,7 +137,7 @@ On phones keep the fixed navigation, short captions, one main action per row and
 ## 1.0 · Readiness
 
 - [x] Show source health, retry and conflict handling, image recovery and data origin. Include personal settings in a portable backup.
-- [ ] Verify Playnite on Windows, PlayStation and GOG with actual accounts. Keep preview labels until verified. Validate HACS listing and deployment when publishing.
+- [ ] Verify Playnite on Windows, PlayStation and GOG with actual accounts. Keep preview labels until verified. Validate Marketplace catalog listing and deployment when publishing.
 - [x] Keep Python and browser coverage at 100%. Run lint, typing, generated bundle checks, translations, complete suites, responsive screenshots and Firefox review before release.
 
 ## 0.16.0 validation

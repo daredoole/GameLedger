@@ -1420,6 +1420,23 @@ body:has(#modal[open] .game-detail){overflow:hidden}
 #plot-view .expand{display:flex;gap:6px;width:auto;padding:0 10px}
 .window-label{color:var(--text-2);font-size:13px;display:block;padding-top:5px}
 @media(max-width:640px){.event{grid-template-columns:1fr;gap:3px}}
+#settings .look-row:has(input[type=file]):has(+ [role=status] .confirm-import){display:none}
+#settings .look-row input[type=file]{max-width:100%;min-height:44px;padding:3px 0}
+#settings .look-row input::file-selector-button{font:inherit;color:var(--text);background:var(--surface-2);border:1px solid var(--ring);border-radius:9px;padding:8px 12px;min-height:38px;cursor:pointer}
+#settings [role=status]:has(.confirm-import){margin-top:14px;overflow-wrap:anywhere}
+#settings .import-details{font-size:13px;text-wrap:pretty}
+#settings .import-details+.tools-line{display:flex;gap:10px}
+#settings .import-details+.tools-line .btn{min-height:44px;min-width:92px}
+#settings .import-review ol:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+#settings .import-review{display:grid;gap:8px;overflow-wrap:anywhere;margin-top:12px}
+.import-review .import-heading,.import-review li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px}
+.import-review .import-heading{color:var(--text);font-size:13px}
+.import-review ol{max-height:min(34vh,290px);overflow-y:auto;margin:0;padding:0 12px;list-style:none;border:1px solid var(--ring);border-radius:12px;background:var(--surface-2)}
+.import-review li{padding:10px 0}
+.import-review li+li{border-top:1px solid var(--ring)}
+.import-review li>span:first-child{display:grid;gap:3px;flex:1 1 140px;min-width:0}
+.import-review li strong{color:var(--text);font-size:13px}
+.import-review .elapsed{color:var(--link);font-variant-numeric:tabular-nums;font-weight:650}
 #settings [role=status] b{display:block;color:var(--text);margin-bottom:6px}
 .wrap:has(#hero[data-off]) button[aria-controls=hero]{display:none}
 #cabinet .tools-line button{display:flex;align-items:center;gap:10px}
@@ -4157,7 +4174,7 @@ const IMPORT_MAX=3000000; // the server's limit; Home Assistant's websocket take
 const SOURCES={game_activity:N('GameActivity'),steam_log:N("Steam's log")}; // where an imported session came from
 // Read GameActivity locally. Only send dated session fields, never hardware details or paths.
 function activityImport(){
-  const out=h('p',{class:'muted look-note',role:'status'});
+  const out=h('div',{class:'muted look-note',role:'status'});
   const input=h('input',{type:'file',multiple:true,accept:'.json,application/json','aria-label':tx('GameActivity files'),onchange:async()=>{
     const files=Array.from(input.files);
     if(!files.length)return;
@@ -4199,11 +4216,12 @@ function activityImport(){
 
 function historyImport(){
   if(!(HASS.user&&HASS.user.is_admin)||!(D.summary&&D.summary.configured&&D.summary.configured.steam))return null;
-  const out=h('p',{class:'muted look-note',role:'status','aria-live':'polite'});
+  const out=h('div',{class:'muted look-note',role:'status','aria-live':'polite'});
   const input=h('input',{type:'file',accept:'.txt,text/plain','aria-label':tx('Steam process log'),onchange:async()=>{
     const f=input.files[0];if(!f)return;input.value='';
     if(f.size>IMPORT_MAX){out.textContent=tx('That file is too large: 3 MB at most.');return;}
-    out.textContent=tx('Importing {file}…',{file:f.name});
+    input.disabled=true;
+    out.textContent=tx('Reading {file}…',{file:f.name});
     try{
       const r=await previewSessions('import_steam_log',{text:await f.text(),time_zone:Intl.DateTimeFormat().resolvedOptions().timeZone},out);if(!r)return;
       const parts=[];
@@ -4213,6 +4231,7 @@ function historyImport(){
         (r.found?tx('Nothing new to add'):tx('No finished game sessions in that file')))+(parts.length?tx(' · skipped {list}',{list:parts.join(', ')}):'')+'.';
       if(r.added)load();
     }catch(e){out.textContent=tx('Import failed: {error}',{error:(e&&e.message)||String(e)});}
+    finally{input.disabled=false;}
   }});
   return h('section',{},h('h4',{text:tx('Play history')}),
     h('p',{class:'muted look-note',text:tx('Add real Steam sessions from before tracking began. Steam keeps a log of every game it starts and stops on a computer, usually covering the last few weeks or months: logs/gameprocess_log.txt in the Steam folder (~/.local/share/Steam on Linux, C:\\Program Files (x86)\\Steam on Windows). Choose it here; importing it again adds nothing twice.')}),
@@ -4377,7 +4396,7 @@ function restoreParts(x){
 }
 function restoreSection(){
   if(!(HASS.user&&HASS.user.is_admin))return null;
-  const out=h('p',{class:'muted look-note',role:'status','aria-live':'polite'});
+  const out=h('div',{class:'muted look-note',role:'status','aria-live':'polite'});
   const input=h('input',{type:'file',accept:'.json,application/json','aria-label':tx('GameLedger export'),onchange:async()=>{
     const f=input.files[0];if(!f)return;input.value='';
     let x;
@@ -5344,32 +5363,49 @@ function renderPeriod(){
   historyFeed($('#timeline'),state.range==='all'&&!interval?0:start/1000,addDays(end,1)/1000,true);
 }
 
-function confirmImport(out,summary){
+function importReview(r){
+  const duration=seconds=>[Math.floor(seconds/3600),pad2(Math.floor(seconds/60)%60),pad2(seconds%60)].join(':');
+  const time=new Intl.DateTimeFormat(LOC,{year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',second:'2-digit',timeZoneName:'short'});
+  return h('div',{class:'import-review'},
+    h('div',{class:'import-heading'},
+      h('strong',{text:tx('New sessions · {shown} of {total}',{shown:fmtInt(r.sample.length),total:fmtInt(r.added)})}),
+      h('span',{class:'elapsed',text:tx('Total duration · {time}',{time:duration(r.total_seconds)})})),
+    h('ol',{tabindex:0,'aria-label':tx('Sessions')},r.sample.map(row=>h('li',{},
+      h('span',{},h('strong',{text:row.name}),h('time',{datetime:new Date(row.start*1000).toISOString(),text:time.format(row.start*1000)})),
+      h('span',{class:'elapsed',text:duration(row.seconds)})))));
+}
+function confirmImport(out,summary,review){
   const dlg=$('#settings'),input=out.parentElement.querySelector('input[type=file]');
   const owner=D.summary.player;
   const name=D.summary.players?.find(p=>p.entry_id===owner)?.name||tx('Current player');
+  const wasDisabled=input.disabled;
   input.disabled=true;
   return new Promise(resolve=>{
     const close=()=>finish(false);
     function finish(ok){
       dlg.removeEventListener('close',close);
-      input.disabled=false;out.replaceChildren();
+      input.disabled=wasDisabled;
+      out.replaceChildren();
       resolve(ok&&owner===D.summary.player);
     }
     const button=h('button',{class:'btn primary confirm-import',text:tx('Import'),onclick:()=>finish(true)});
-    out.replaceChildren(h('b',{text:name}),h('span',{text:summary}),h('span',{class:'tools-line'},
+    out.replaceChildren(h('b',{text:tx('Player')+' · '+name}),h('div',{class:'import-details'},h('span',{text:summary}),review),h('span',{class:'tools-line'},
       h('button',{class:'btn',text:tx('Cancel'),onclick:close}),button));
     dlg.addEventListener('close',close);
     button.previousElementSibling.focus();
   });
 }
 async function previewSessions(type,msg,out){
+  const player=D.summary.player;
   const r=await ws(type,{...msg,preview:true});
   if(!r.added)return r;
-  if(!out.isConnected||!$('#settings').open)return null;
+  if(player!==D.summary.player||!out.isConnected||!$('#settings').open)return null;
   const info=tx('Ready to add {n} · Already tracked {tracked} · Outside library {unknown}',{
     n:r.added,tracked:r.overlapping,unknown:r.not_in_library});
-  if(!await confirmImport(out,[info,...(r.matched||[])].join(' · ')))return null;
+  const sample=r.sample||[];
+  const review=sample.length?importReview(r):null;
+  const others=(r.matched||[]).filter(name=>!sample.some(row=>row.name===name));
+  if(!await confirmImport(out,[info,...others].join(' · '),review))return null;
   return ws(type,msg);
 }
 // A restore can span many websocket messages. Preview game identities across
