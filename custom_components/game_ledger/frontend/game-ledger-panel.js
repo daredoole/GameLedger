@@ -4208,7 +4208,11 @@ $('#household').onclick=household;
 
 // Poll gamepads only while the user has explicitly selected TV mode.
 const television=$('#television');television.prepend(symbol('controller'));
-let controllerTimer;
+let controllerTimer,waitForRelease=false;
+// A background tab can suspend the timer before it observes the loss of focus.
+function pauseController(){waitForRelease=true;}
+window.addEventListener('blur',pauseController);
+document.addEventListener('visibilitychange',pauseController);
 const padButtons=[[0,'Enter'],[1,'Escape'],[12,'ArrowUp'],[13,'ArrowDown'],[14,'ArrowLeft'],[15,'ArrowRight']];
 function padKey(pad){
   for(const [i,key] of padButtons){
@@ -4229,7 +4233,8 @@ function tvMode(on){
     return;
   }
   $('#hero .game-link')?.focus();
-  let last='',repeatAt=0,waitForRelease=false;
+  waitForRelease=false;
+  let last='',repeatAt=0;
   controllerTimer=setInterval(()=>{
     if(document.hidden||!document.hasFocus()){waitForRelease=true;return;}
     let pads;

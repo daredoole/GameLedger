@@ -14,6 +14,7 @@ All notable changes to GameLedger are listed here. The format follows
 
 ### Fixed
 
+- Ignore held controller buttons after a quick app or tab switch, even if the browser paused input checks in the background.
 - Keep the time between the last PC poll and a Playnite stop, even for short sessions. A late stop for a different game no longer clears Now Playing.
 - In TV mode, Down now enters Library and moves between rows of covers. Keep your column when loading more games, switching to compact covers or resizing the window.
 - Show the first newly imported Steam session date even when the file begins with duplicates.

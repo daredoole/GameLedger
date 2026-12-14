@@ -317,6 +317,42 @@ test("TV mode uses the active stick, ignores drift and repeats only movement",as
   await noErrors(page);
 });
 
+test("TV mode waits for release when focus leaves and returns between polls",async({page})=>{
+  await open(page,{views:true});
+  await page.clock.pauseAt(await page.evaluate(()=>Date.now()+1000));
+  await page.evaluate(()=>{
+    window.pad={buttons:[],axes:[0,0]};
+    Object.defineProperty(navigator,"getGamepads",{value:()=>[window.pad]});
+  });
+  await page.click("#television");
+  const hero=page.locator("#hero .game-link");
+  await expect(hero).toBeFocused();
+  const press=async i=>{
+    await page.evaluate(n=>{window.pad.buttons=n===null?[]:{[n]:{pressed:true}};},i);
+    await page.clock.runFor(250);
+  };
+  await page.evaluate(()=>{
+    // Background tabs can suspend the interval until the window regains focus.
+    window.dispatchEvent(new Event("blur"));
+    window.pad.buttons=[{pressed:true}];
+    window.dispatchEvent(new Event("focus"));
+  });
+  await page.clock.runFor(700);
+  await expect(page.locator("#modal")).toBeHidden();
+  await press(null);
+  await press(0);
+  await expect(page.locator("#modal")).toBeVisible();
+  await press(null);
+  await page.evaluate(()=>document.dispatchEvent(new Event("visibilitychange")));
+  await press(1);
+  await expect(page.locator("#modal")).toBeVisible();
+  await press(null);
+  await press(1);
+  await expect(page.locator("#modal")).toBeHidden();
+  await page.keyboard.press("Escape");
+  await noErrors(page);
+});
+
 test("TV mode discards background input and stays inside a dialog",async({page})=>{
   await open(page,{views:true});
   await page.evaluate(()=>{
