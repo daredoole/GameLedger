@@ -212,3 +212,85 @@ test("developer preview selects daily evidence for the requested session", async
   await expect(page.locator("#session .trim strong")).toHaveText("1h 0m → 59m");
   expect(await page.evaluate(() => window.previewErrors)).toEqual([]);
 });
+
+test("the linked player can confirm, cancel and undo without losing unsaved session notes", async ({ page }) => {
+  const d = data(d => {
+    d.summary.can_correct = true;
+    d.game["steam/900001"].sessions = [{ ...session, id: 3, open: 0, revision: 0 }];
+    d.session_preview = {3: [{ day: "2026-12-09", start: at, end: session.end, other: 0, minutes: 0 }]};
+    d.correct_session = { end: at + 60, revision: 1, original_end: session.end };
+  });
+  await page.setViewportSize({ width: 320, height: 700 });
+  await open(page,{views:true,user,data:d});
+  await detail(page);
+  const dialog=page.locator("#session");
+  const action=name=>dialog.getByRole("button",{name,exact:true}).click();
+  await dialog.locator("textarea").fill("Keep this draft");
+  await dialog.locator("summary").click();
+  await dialog.getByRole("slider").press("End");
+  await action("Apply correction");
+  await expect(dialog.locator(".correction p")).toContainText("4h 0m to 1m");
+  await action("Cancel");
+  await expect(dialog.getByRole("slider")).toBeEnabled();
+  await action("Apply correction");
+  await action("Confirm change");
+  await expect(dialog.locator(".session-game strong")).toHaveText("1m");
+  await expect(dialog.locator(".restorable")).toContainText("4h 0m");
+  await expect(dialog.locator("textarea")).toHaveValue("Keep this draft");
+  await action("Undo correction");
+  await action("Cancel");
+  await page.evaluate(() => {window.__GL__.fail.correct_session=true;});
+  await action("Undo correction");
+  await action("Confirm change");
+  await expect(dialog.locator(".correction p")).toContainText("Could not confirm");
+  await action("Cancel");
+  await page.evaluate(end => {
+    delete window.__GL__.fail.correct_session;
+    window.__GL__.data.correct_session={end,revision:2,original_end:null};
+  },session.end);
+  await action("Undo correction");
+  await action("Confirm change");
+  await expect(dialog.locator(".session-game strong")).toHaveText("4h 0m");
+  await expect(dialog.locator("textarea")).toHaveValue("Keep this draft");
+  expect(await page.evaluate(()=>window.calls.filter(c=>c.type.endsWith("correct_session")).map(c=>[c.remove,c.revision]))).toEqual([[239,0],[0,1],[0,1]]);
+  await noErrors(page);
+});
+
+test("unlinked users can inspect corrections but cannot undo them", async ({ page }) => {
+  const d=data(d=>{ d.game["steam/900001"].sessions=[{ ...session,id:5,original_end:session.end+60 }]; });
+  await open(page,{views:true,user,data:d});
+  await detail(page);
+  await expect(page.locator(".restorable")).toContainText("4h 1m");
+  await expect(page.locator(".correction")).toHaveCount(0);
+  await noErrors(page);
+});
+
+test("a late confirmation cannot reopen a session or overwrite a newly selected session",async({page})=>{
+  const d=data(d=>{
+    d.summary.can_correct=true;
+    d.game["steam/900001"].sessions=[{ ...session,id:5,original_end:session.end+60 },session];
+    d.correct_session={end:session.end+60,revision:2,original_end:null};
+  });
+  await open(page,{views:true,user,data:d,delay:{correct_session:6000}});
+  for(const reopen of [true,false]){
+    await detail(page);
+    await page.click("#session .correction button");
+    await page.click("#session .correction button:last-child");
+    await page.keyboard.press("Escape");
+    if(reopen)await page.locator("#modal .sessions button").last().click();
+    else{
+      await page.keyboard.press("Escape");
+      await page.click("#hero .game-link");
+      await expect(page.locator("#modal .sessions")).toBeVisible();
+    }
+    await page.clock.runFor(6100);
+    if(reopen){
+      await expect(page.locator(".session-game strong")).toHaveText("4h 0m");
+      await page.keyboard.press("Escape");
+    }
+    await expect(page.locator("#modal .sessions")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#session")).toBeHidden();
+  }
+  await noErrors(page);
+});

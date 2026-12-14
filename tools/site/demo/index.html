@@ -88,7 +88,7 @@ for (const [platform, file] of Object.entries({ steam: "01", xbox: "00", psn: "0
   demo.summary.profiles[platform].avatar_url = new URL(`../images/demo/cover-${file}.webp`, location.href).href;
 }
 const NOT_SAVED = { code: "demo", message: "the demo does not save changes" };
-const WRITES = new Set(["set_notes", "set_avatar", "set_options", "import_steam_log", "import_game_activity", "import_history", "request_time"]);
+const WRITES = new Set(["correct_session", "set_notes", "set_avatar", "set_options", "import_steam_log", "import_game_activity", "import_history", "request_time"]);
 const OPTIONS = {
   show_panel: true, track_friends: true, weekly_report: true, idle_minutes: 15,
   person: null, workday: null, chores: null, chore_minutes: 15, devices: [],

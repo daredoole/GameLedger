@@ -2,7 +2,7 @@
 
 The features originally planned for 0.16 through 0.21 are bundled in 0.16.0. The headings below preserve the original planning milestones. Unchecked items still need verification.
 
-## Active roadmap after 0.20.0
+## Active roadmap after 0.21.0
 
 The headings below describe release candidates. Check off individual changes as they pass verification.
 
@@ -28,11 +28,13 @@ The headings below describe release candidates. Check off individual changes as 
 
 ### 0.21 · Sessions
 
+[Released 0.21.0](https://github.com/daredoole/GameLedger/releases/tag/v0.21.0) and [verified the public demo](https://github.com/daredoole/GameLedger/actions/runs/49180745249) on December 13, 2026. That release includes the preview. Saving and undo follow in the next release.
+
 - [x] Add session details with dated unlocks, private notes and a screenshot. Compare games, platforms and date ranges independently in Insights.
 - [x] Flag overlaps and possible idle time without editing records. Show the source of dated play and explain the exclusion of undated hours.
 - [x] Document the accounting rules for a correction preview. Verify the daily minimum set by platform data and both daylight saving changes with synthetic sessions.
 - [x] Build the read-only preview for a closed session. Show the original and proposed duration, affected days, platform evidence and resulting totals.
-- [ ] Store corrections separately, add undo, and verify totals across consumers before enabling edits.
+- [x] Store corrections separately, add undo, and verify totals across consumers before enabling edits.
 
 #### How a correction should work
 
@@ -46,7 +48,7 @@ Compare daily totals for the same game and platform. Recalculate all sessions on
 | 1 h 30 min | 2 h | 1 h 30 min | 30 min |
 | 2 h 30 min | 2 h 30 min | 2 h 30 min | 0 min |
 
-If the daily record wins, show why the total differs from the session duration. Never subtract the same overlap from two games. Keep the preview read-only until edits can be undone, including after a restart. Reject stale revisions, check player permissions and recheck the source session before applying a change. Test exports, restore, calendar entries, summaries, records, goals and Wrapped against the same effective intervals.
+If the daily record wins, show why the total differs from the session duration. Never subtract the same overlap from two games. The slider only previews. Saving requires a separate confirmation. Undo restores the original record after a restart or a JSON restore. Reject stale revisions, check player permissions and recheck the source session before applying a change. Test exports, restore, calendar entries, summaries, records, goals and Wrapped against the same effective intervals.
 
 ### 0.22 · Achievement hunting
 

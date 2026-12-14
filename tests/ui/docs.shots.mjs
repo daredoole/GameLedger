@@ -143,3 +143,16 @@ test("Games, Library and game details on desktop and mobile", async ({ page }) =
   expect(missing).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+test("a linked player reviews a correction before saving", async ({page})=>{
+  const fixture=demo(d=>{
+    d.summary.can_correct=true;
+  });
+  await open(page,{views:true,data:fixture,now,user:{id:"reader"}});
+  await page.click("#hero .game-link");
+  await page.locator("#modal .sessions button").nth(1).click();
+  await page.click(".trim summary");
+  await page.locator(".trim input").press("PageUp");
+  await page.getByRole("button",{name:"Apply correction"}).click();
+  await page.locator("#session").screenshot({path:OUT("session-correction"),animations:"disabled"});
+});

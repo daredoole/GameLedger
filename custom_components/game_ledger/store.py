@@ -47,6 +47,10 @@ CREATE TABLE IF NOT EXISTS sessions(
   id INTEGER PRIMARY KEY, platform TEXT, game_id TEXT, name TEXT,
   start INTEGER, end INTEGER, open INTEGER DEFAULT 1, source TEXT DEFAULT 'live', device TEXT);
 CREATE INDEX IF NOT EXISTS sessions_time ON sessions(start);
+CREATE TABLE IF NOT EXISTS session_edits(
+  session_id INTEGER PRIMARY KEY, corrected_end INTEGER, revision INTEGER NOT NULL);
+CREATE TRIGGER IF NOT EXISTS forget_session_edit AFTER DELETE ON sessions
+  BEGIN DELETE FROM session_edits WHERE session_id=OLD.id; END;
 CREATE TABLE IF NOT EXISTS achievements(
   platform TEXT, game_id TEXT, ach_id TEXT, name TEXT, description TEXT,
   icon_url TEXT, unlocked INTEGER, unlocked_at INTEGER, rarity REAL, score INTEGER, tier TEXT,
@@ -193,6 +197,14 @@ class Store:
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.executescript(SCHEMA)
         self._migrate()
+        # Keep raw intervals for overlap checks, live polling and the estimate budget.
+        # Every display and report uses the same effective end, including after restart.
+        self.db.execute(
+            "CREATE TEMP VIEW play_sessions AS SELECT s.id,s.platform,s.game_id,s.name,s.start,"
+            "COALESCE(e.corrected_end,s.end) AS end,s.open,s.source,s.device,"
+            "CASE WHEN e.corrected_end IS NOT NULL THEN s.end END AS original_end,"
+            "COALESCE(e.revision,0) AS revision FROM sessions s LEFT JOIN session_edits e ON s.id=e.session_id"
+        )
 
     def _migrate(self) -> None:
         """Bring an older or imported database up to the current layout."""
@@ -382,10 +394,13 @@ class Store:
                 "SELECT platform, game_id, day, minutes, kind FROM estimates WHERE minutes > 0 "
                 "ORDER BY day, platform, game_id"
             ),
-            "sessions": self.q(
-                "SELECT platform, game_id, name, start, end, source, device FROM sessions "
-                "WHERE open=0 AND end IS NOT NULL ORDER BY start"
-            ),
+            "sessions": [
+                {key: value for key, value in row.items() if key != "original_end" or value is not None}
+                for row in self.q(
+                    "SELECT platform, game_id, name, start, end, source, device, original_end FROM play_sessions "
+                    "WHERE open=0 AND end IS NOT NULL ORDER BY start"
+                )
+            ],
             "achievements": self.q(
                 "SELECT platform, game_id, ach_id, name, description, unlocked, unlocked_at, rarity, score, tier "
                 "FROM achievements ORDER BY platform, game_id, ach_id"
@@ -441,21 +456,26 @@ class Store:
                         (r["start"], r["end"])
                         for r in self.q("SELECT start, end FROM sessions WHERE platform=? AND end>start", x["platform"])
                     ]
-                if any(start < x["end"] and x["start"] < end for start, end in taken):
+                original = x.get("original_end", x["end"])
+                if any(start < original and x["start"] < end for start, end in taken):
                     added["skipped"] += 1
                     continue
-                self.run(
+                cursor = self.db.execute(
                     "INSERT INTO sessions(platform, game_id, name, start, end, open, source, device) "
                     "VALUES(?,?,?,?,?,0,?,?)",
-                    x["platform"],
-                    x["game_id"],
-                    x.get("name") or known[(x["platform"], x["game_id"])],
-                    x["start"],
-                    x["end"],
-                    x.get("source") or "import",
-                    x.get("device"),
+                    (
+                        x["platform"],
+                        x["game_id"],
+                        x.get("name") or known[(x["platform"], x["game_id"])],
+                        x["start"],
+                        original,
+                        x.get("source") or "import",
+                        x.get("device"),
+                    ),
                 )
-                taken.append((x["start"], x["end"]))
+                if "original_end" in x:
+                    self.run("INSERT INTO session_edits VALUES(?,?,1)", cursor.lastrowid, x["end"])
+                taken.append((x["start"], original))
                 added["sessions"] += 1
         return added
 
@@ -1081,7 +1101,7 @@ class Store:
     ) -> dict[tuple[str, str, str], float]:
         """Minutes per (platform, game_id, day) from sessions; `imported` gathers the days of imported ones."""
         out: dict[tuple[str, str, str], float] = {}
-        for session in self.q("SELECT platform, game_id, start, end, source FROM sessions WHERE end>=?", since_ts):
+        for session in self.q("SELECT platform, game_id, start, end, source FROM play_sessions WHERE end>=?", since_ts):
             cursor, end = max(session["start"], since_ts), session["end"]
             while cursor < end:
                 local = datetime.fromtimestamp(cursor, self.tz)
@@ -1349,7 +1369,7 @@ class Store:
             "ORDER BY last_played DESC LIMIT 1"
         )
         last_session = self.one(
-            "SELECT platform, game_id, name, end AS last_played FROM sessions ORDER BY end DESC LIMIT 1"
+            "SELECT platform, game_id, name, end AS last_played FROM play_sessions ORDER BY end DESC LIMIT 1"
         )
         if last_session and (not last or last_session["last_played"] > (last["last_played"] or 0)):
             last = last_session
@@ -1503,7 +1523,8 @@ class Store:
             "SELECT COUNT(*) n FROM achievements WHERE unlocked=1 AND unlocked_at>=? AND unlocked_at<?", lo, hi
         )
         longest = self.one(
-            "SELECT platform, game_id, name, end-start AS secs FROM sessions WHERE start>=? AND start<? AND end>start "
+            "SELECT platform, game_id, name, end-start AS secs FROM play_sessions "
+            "WHERE start>=? AND start<? AND end>start "
             "ORDER BY end-start DESC LIMIT 1",
             lo,
             hi,
@@ -1573,10 +1594,48 @@ class Store:
     def sessions(self, days: int) -> list[dict[str, Any]]:
         """Closed and open sessions that ended within `days`."""
         return self.q(
-            "SELECT id, platform, game_id, name, start, end, device, source, open FROM sessions "
+            "SELECT id, platform, game_id, name, start, end, device, source, open, original_end, revision "
+            "FROM play_sessions "
             "WHERE end>=? AND end>start ORDER BY start",
             now() - days * 86400,
         )
+
+    def correct_session(
+        self, session_id: int, platform: str, game_id: str, start: int, end: int, revision: int, remove: int
+    ) -> dict[str, Any] | None:
+        """Shorten a closed session once, or restore the original with remove=0."""
+        with self.lock:
+            row = self.one(
+                "SELECT original_end FROM play_sessions WHERE id=? AND platform=? AND game_id=? "
+                "AND start=? AND end=? AND revision=? AND open=0 AND end>start",
+                session_id,
+                platform,
+                game_id,
+                start,
+                end,
+                revision,
+            )
+            if row is None or bool(row["original_end"]) == bool(remove) or not 0 <= remove * 60 < end - start:
+                return None
+            adjusted = end - remove * 60 if remove else None
+            self.db.execute("BEGIN IMMEDIATE")
+            try:
+                self.run("INSERT OR REPLACE INTO session_edits VALUES(?,?,?)", session_id, adjusted, revision + 1)
+                # Lower a corrected record without emitting a new record or milestone on undo.
+                seen = self.meta("records", {})
+                computed = records.compute(self)
+                updated = records.merge(seen, computed)
+                updated["records"] = computed["records"]
+                self.set_meta("records", {**seen, **updated})
+                self.db.execute("COMMIT")
+            except Exception:
+                self.db.execute("ROLLBACK")
+                raise
+            return {
+                "revision": revision + 1,
+                "end": adjusted or row["original_end"],
+                "original_end": end if remove else None,
+            }
 
     def session_preview(
         self, session_id: int, platform: str, game_id: str, start: int, end: int
@@ -1584,7 +1643,7 @@ class Store:
         """Read daily evidence for a closed session without modifying history."""
         with self.lock:
             row = self.one(
-                "SELECT id FROM sessions WHERE id=? AND platform=? AND game_id=? "
+                "SELECT id FROM play_sessions WHERE id=? AND platform=? AND game_id=? "
                 "AND start=? AND end=? AND open=0 AND end>start",
                 session_id,
                 platform,
@@ -1605,7 +1664,7 @@ class Store:
                 (evidence,) = self.q(
                     "SELECT COALESCE(SUM(MIN(end,?) - MAX(start,?)),0) AS other, "
                     "COALESCE((SELECT minutes FROM daily WHERE platform=? AND game_id=? AND day=?),0) AS minutes "
-                    "FROM sessions WHERE platform=? AND game_id=? AND id!=? AND end>start AND start<? AND end>?",
+                    "FROM play_sessions WHERE platform=? AND game_id=? AND id!=? AND end>start AND start<? AND end>?",
                     hi,
                     lo,
                     platform,
@@ -1679,8 +1738,13 @@ class Store:
     def hourly_play(self, until: int) -> dict[str, dict[int, float]]:
         """Minutes played in each clock hour before `until`, per platform, from every finished session."""
         out: dict[str, dict[int, float]] = {}
-        for s in self.q("SELECT platform, start, end FROM sessions WHERE end>start AND start<?", until):
+        for s in self.q(
+            "SELECT platform, start, end, original_end FROM play_sessions WHERE end>start AND start<?", until
+        ):
             hours = out.setdefault(s["platform"], {})
+            # A full statistics refresh must overwrite even hours removed before tracking began.
+            for removed in range(s["end"] // 3600 * 3600, min(s["original_end"] or 0, until), 3600):
+                hours.setdefault(removed, 0.0)
             t, end = s["start"], min(s["end"], until)
             while t < end:
                 hour = t - t % 3600
@@ -1692,7 +1756,7 @@ class Store:
     def devices(self, days: int) -> list[dict[str, Any]]:
         """Hours of tracked sessions per device over `days`, most first; sessions without one are left out."""
         return self.q(
-            "SELECT device, COUNT(*) AS sessions, ROUND(SUM(end-start) / 3600.0, 1) AS hours FROM sessions "
+            "SELECT device, COUNT(*) AS sessions, ROUND(SUM(end-start) / 3600.0, 1) AS hours FROM play_sessions "
             "WHERE device IS NOT NULL AND end>start AND end>=? GROUP BY device ORDER BY SUM(end-start) DESC LIMIT 12",
             now() - days * 86400,
         )
@@ -1700,7 +1764,7 @@ class Store:
     def sessions_between(self, start: float, end: float, limit: int = 5000) -> list[dict[str, Any]]:
         """Sessions that overlap [start, end), oldest first."""
         return self.q(
-            "SELECT id, platform, game_id, name, start, end, device FROM sessions "
+            "SELECT id, platform, game_id, name, start, end, device FROM play_sessions "
             "WHERE end>start AND start<? AND end>? ORDER BY start LIMIT ?",
             end,
             start,
@@ -1722,7 +1786,8 @@ class Store:
             ),
             "daily": [d for d in self.daily(9200) if d["platform"] == platform and d["id"] == game_id],
             "sessions": self.q(
-                "SELECT id, open, start, end, NULLIF(source, 'live') AS source, device FROM sessions "
+                "SELECT id, open, start, end, NULLIF(source, 'live') AS source, device, original_end, revision "
+                "FROM play_sessions "
                 "WHERE platform=? AND game_id=? ORDER BY start DESC LIMIT 20",
                 platform,
                 game_id,
@@ -1731,12 +1796,12 @@ class Store:
             "session_stats": {
                 **self.q(
                     "SELECT COUNT(*) AS count, COALESCE(SUM(end-start), 0) AS seconds "
-                    "FROM sessions WHERE platform=? AND game_id=? AND end>start",
+                    "FROM play_sessions WHERE platform=? AND game_id=? AND end>start",
                     platform,
                     game_id,
                 )[0],
                 "longest": self.one(
-                    "SELECT start, end FROM sessions WHERE platform=? AND game_id=? AND end>start "
+                    "SELECT start, end FROM play_sessions WHERE platform=? AND game_id=? AND end>start "
                     "ORDER BY end-start DESC LIMIT 1",
                     platform,
                     game_id,
