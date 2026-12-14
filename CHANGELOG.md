@@ -6,6 +6,8 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-13
+
 ### Added
 
 - Shorten a closed session after checking the daily impact. The linked player or an administrator can confirm the change and restore the original end later. JSON backups preserve both times.
