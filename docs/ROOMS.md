@@ -62,3 +62,18 @@ When a single poll detects a game switch, the new start carries the previous ses
     title: "{{ game }} · {{ minutes }} min"
     message: "{{ kwh }} kWh · {{ cost }} at your configured rate"
 ```
+
+## Room restoration testing
+
+The existing game-started blueprint runs the start and end actions you choose for each game. An end scene applies a fixed preset. For example, two overlapping sessions can each trigger that preset independently.
+
+The separate restoration prototype runs only in the test suite. It listens to the selected Playing sensors, takes one temporary lighting snapshot and selects an input on an already active receiver. It waits for the input change before dimming the lights and for all players to stop before restoring them. Restoring just the receiver input avoids replaying media or changing volume. A missing device, a new input or a manual brightness change can prevent restoration.
+
+Run `pytest tests/test_room_restoration.py tests/test_blueprints.py` with the test dependencies installed. These tests use fictional devices. They never connect to a household.
+
+Before enabling a real room, verify the following on isolated hardware with permission to operate it.
+
+1. Record the original lamp power, brightness, receiver input, volume and measurement units. Check manual recovery first. Use a dedicated cumulative kWh sensor.
+2. Start one test game, then a second player. Stop one game and verify that the other player keeps the room. Stop the last game and check the original lamp state and input. Check volume and playback separately.
+3. Repeat with an offline lamp, a powered-off receiver, an absent input and a manual brightness change. Check for unexpected commands. Test delayed acknowledgements and interrupted runs. Temporary scenes and waits cannot guarantee recovery after a restart, reload or timeout.
+4. Compare meter readings with the reported energy. Test reset and unavailable readings with a simulated sensor. Record the results before promoting the prototype.
