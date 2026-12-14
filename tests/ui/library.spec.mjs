@@ -232,3 +232,105 @@ test("a single result keeps its details at phone width even without artwork", as
   }
   await noErrors(page);
 });
+
+const libraryTab = (page) => page.locator('.jumps [aria-controls="collection"]');
+const down = (page) => page.keyboard.press("ArrowDown");
+
+test("TV mode follows the visible library rows, including a short last row and list view", async ({ page }) => {
+  await open(page, { views: true, data: library });
+  await page.click("#television");
+  await libraryTab(page).click();
+  await page.keyboard.press("ArrowUp");
+  await expect(libraryTab(page)).toBeFocused();
+  await page.keyboard.press("Enter");
+  await down(page);
+  await expect(tiles(page).first()).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  const second = tiles(page).nth(1);
+  await expect(second).toBeFocused();
+  await down(page);
+  const cell = () => page.evaluate(() => {
+    const { left, top } = document.activeElement.getBoundingClientRect();
+    return [left, top + scrollY];
+  });
+  const [x, y] = await cell();
+  await page.keyboard.press("ArrowUp");
+  await expect(second).toBeFocused();
+  const [firstX, firstY] = await cell();
+  expect(x).toBeCloseTo(firstX, 0);
+  expect(y).toBeGreaterThan(firstY);
+  await page.keyboard.press("ArrowLeft");
+  await expect(tiles(page).first()).toBeFocused();
+  await page.keyboard.press("ArrowUp");
+  await expect(page.locator("#library-tools")).toBeFocused();
+
+  await page.keyboard.press("Enter");
+  await page.getByText("Compact covers").click();
+  await page.keyboard.press("Escape");
+  await second.focus();
+  const [compactX, compactY] = await cell();
+  await down(page);
+  const [nextX, nextY] = await cell();
+  expect(nextX).toBeCloseTo(compactX, 0);
+  expect(nextY).toBeGreaterThan(compactY);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.selectOption("#show", "all");
+  await page.fill("#q", "zed");
+  await expect(tiles(page)).toHaveCount(5);
+  await second.focus();
+  await down(page);
+  await expect(tiles(page).nth(3)).toBeFocused();
+  await down(page);
+  await expect(tiles(page).last()).toBeFocused();
+  await down(page);
+  await page.keyboard.press("ArrowRight");
+  await expect(tiles(page).last()).toBeFocused();
+  await page.click('#view button[data-v="list"]');
+  await second.focus();
+  await down(page);
+  await expect(tiles(page).nth(2)).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#modal")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(tiles(page).nth(2)).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(libraryTab(page)).toBeFocused();
+  await noErrors(page);
+});
+
+test("a TV controller crosses a lazy-loaded row without rendering the whole library", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.IntersectionObserver = class { observe() {} unobserve() {} };
+    Object.defineProperty(navigator, "getGamepads", { value: () => [window.pad] });
+  });
+  await open(page, { views: true, data: data((d) => {
+    for (let i = d.games.length; i < 10000; i++) d.games.push(zed(90, 0, 0, { id: "long" + i, name: "Game " + i }));
+  }) });
+  await page.click("#television");
+  await libraryTab(page).click();
+  await expect(tiles(page)).toHaveCount(60);
+  await tiles(page).nth(59).focus();
+  const columns = await tiles(page).evaluateAll((rows) => rows.findIndex((row) => row.offsetTop !== rows[0].offsetTop));
+  expect(columns).toBeGreaterThan(1);
+  await page.evaluate(() => { window.pad = { buttons: [], axes: [0, 1] }; });
+  await page.clock.runFor(150);
+  await page.evaluate(() => { window.pad = null; });
+  await expect(tiles(page)).toHaveCount(120);
+  await expect(tiles(page).nth(59 + columns)).toBeFocused();
+  await page.keyboard.press("ArrowUp");
+  await expect(tiles(page).nth(59)).toBeFocused();
+  await noErrors(page);
+});
+
+test("TV mode stays usable when a platform has no games yet", async ({ page }) => {
+  await open(page, { data: data((d) => { d.games = d.games.filter((g) => g.platform !== "xbox"); }) });
+  await page.click("#television");
+  await page.click('#f-platform button[data-v="xbox"]');
+  await libraryTab(page).click();
+  await expect(tiles(page)).toHaveCount(0);
+  await down(page);
+  await expect(page.locator("#library-tools")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#find")).toBeFocused();
+  await noErrors(page);
+});

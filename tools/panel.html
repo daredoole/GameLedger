@@ -4083,8 +4083,8 @@ function renderLibrary(){
 }
 // Adds the next games to the library rather than drawing it all again, so long libraries stay smooth.
 function moreLibrary(n=LIB_CHUNK){
-  const next=libList.slice(state.shown,state.shown+n);state.shown+=next.length;
-  const more=$('#more');$('#library').append(...next.map(libItem));more.hidden=state.shown>=libList.length;
+  const start=state.shown,next=libList.slice(start,start+n);state.shown+=next.length;
+  const more=$('#more');$('#library').append(...next.map((game,i)=>libItem(game,start+i)));more.hidden=state.shown>=libList.length;
   if(!more.hidden){libIO.unobserve(more);libIO.observe(more);} // look again: still near the end loads the next games too
 }
 function clearLibrary(clear=true){
@@ -4092,7 +4092,7 @@ function clearLibrary(clear=true){
   Object.assign(state,{show:'all',status:'',genre:'',q:'',shown:0});
   $('#show').value='all';$('#status').value='';$('#q').value='';renderLibrary();
 }
-function libItem(e){
+function libItem(e,index){
   const pct=e.tot?e.unl/e.tot:null,st=e.status?tx(STATUS_LABEL[e.status]):'';
   const platforms=[...new Set(e.items.map(i=>i.platform))];
   const badges=h('div',{class:'badges'},...platforms.map(p=>h('span',{class:'badge '+p},h('i'),PL[p])));
@@ -4102,7 +4102,7 @@ function libItem(e){
   const progress=pct!=null?h('div',{class:'prog'+(pct>=1?' done':''),title:total},
     h('div',{style:{width:Math.min(100,pct*100).toFixed(1)+'%'}})):null;
   const cv=cover(e.primary,e.name),title=h('div',{class:'t',text:e.name});
-  const t=h('button',{class:state.view==='list'?'lrow':'tile',type:'button',title:e.name,'aria-label':e.name,
+  const t=h('button',{class:state.view==='list'?'lrow':'tile',type:'button','data-index':index,title:e.name,'aria-label':e.name,
     'aria-description':[...platforms.map(p=>PL[p]),hours,st,completion,last].filter(Boolean).join(', ')});
   if(state.view==='list'){
     t.append(cv,h('div',{class:'ln'},title,badges),h('div',{class:'lh',text:hours}),
@@ -4120,7 +4120,7 @@ function libItem(e){
       if(selected.has(e.key))selected.delete(e.key);else selected.add(e.key);
       t.setAttribute('aria-pressed',String(selected.has(e.key)));updateActions();
     };
-  }else t.onclick=()=>openGame(e.items,0,false,libList.indexOf(e));
+  }else t.onclick=()=>openGame(e.items,0,false,index);
   return t;
 }
 /* ---------- addresses ---------- */
@@ -6355,7 +6355,11 @@ function tvMode(on){
   wrap.classList.toggle('tv',on);
   television.setAttribute('aria-pressed',String(on));
   clearInterval(controllerTimer);
-  if(!on){television.focus();return;}
+  if(!on){
+    const exit=television.getClientRects().length?television:$('.jumps [aria-current]')||$('#find');
+    exit.focus();
+    return;
+  }
   $('#hero .game-link')?.focus();
   let last='',repeatAt=0,waitForRelease=false;
   controllerTimer=setInterval(()=>{
@@ -6377,6 +6381,32 @@ function tvMode(on){
     remoteKey(key);
   },100);
 }
+// Move within the rendered library without measuring every control on the page.
+function libraryStep(active,key){
+  const grid=$('#library');
+  if(active.id==='collection'){
+    if(key==='ArrowDown')return grid.querySelector('button')||$('#library-tools');
+    return $('.jumps [aria-controls=collection]');
+  }
+  if(active.parentElement!==grid)return null;
+  const list=grid.classList.contains('as-list');
+  const columns=list?1:getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+  const index=Number(active.dataset.index);
+  const rowStart=index-index%columns;
+  let target=index;
+  if(key==='ArrowUp')target-=columns;
+  if(key==='ArrowDown'){
+    // The final row may have fewer games. Only move if there is a row below.
+    if(rowStart+columns<libList.length)target=Math.min(index+columns,libList.length-1);
+  }
+  if(key==='ArrowLeft')target--;
+  if(key==='ArrowRight')target++;
+  if(target<0)return $('#library-tools');
+  if(target>=libList.length)return active;
+  if(target>=state.shown)moreLibrary();
+  // List view has a column heading before its first game.
+  return grid.children[target+Number(list)];
+}
 function remoteKey(key){
   const dialog=document.activeElement.closest('dialog[open]')||document.querySelector('dialog[open]');
   if(key==='Escape'){
@@ -6386,6 +6416,12 @@ function remoteKey(key){
   const active=document.activeElement;
   if(key==='Enter'){
     if((dialog||wrap).contains(active)&&active.matches('button:enabled,a[href],summary,select:enabled'))active.click();
+    return;
+  }
+  const game=!dialog&&libraryStep(active,key);
+  if(game){
+    game.focus({preventScroll:true});
+    game.scrollIntoView({block:'nearest',inline:'nearest'});
     return;
   }
   const controls=[...(dialog||wrap).querySelectorAll('button:enabled,a[href],summary,select:enabled')].filter(b=>b.getClientRects().length);
