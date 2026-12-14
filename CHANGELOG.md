@@ -6,6 +6,10 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Keep the weekly goal test on the same week as its sample sessions when the calendar rolls over.
+
 ## [0.23.0] - 2026-12-14
 
 ### Added
