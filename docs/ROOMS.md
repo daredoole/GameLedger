@@ -52,7 +52,9 @@ Choose a phone in the weekly report blueprint. If you also have a Discord notifi
 
 ## Session energy
 
-Use a dedicated cumulative meter in kWh, set a fixed price per kWh and choose one platform and player. The result includes everything on that meter between the readings. Meter reporting delays can shift consumption across session boundaries. The automation waits for a matching session end for up to 24 hours. It skips overlapping starts, invalid readings and negative differences. A restart or automation reload cancels the wait.
+Use a dedicated cumulative meter in kWh, set a fixed price per kWh and choose one platform and player. The result includes everything on that meter between the readings. Meter reporting delays can shift consumption across session boundaries. The automation waits for a matching session end for up to 24 hours. Use one automation per meter. Starts from other players and platforms are ignored. The automation watches for decreases, a changed reset timestamp, invalid readings and unit changes. Any of those observations cancels the report, even if the reading later recovers. A restart or automation reload cancels the wait.
+
+When a single poll detects a game switch, the new start carries the previous session’s start time. This lets the next session begin while the first report finishes. Keep report actions short. At most two runs can be active during a handoff. Older versions without this event field can skip the following game. A shared meter cannot separate simultaneous devices, and a reset between sensor updates may go undetected.
 
 ```yaml
 - action: notify.mobile_app_example

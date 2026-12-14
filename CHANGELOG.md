@@ -12,6 +12,10 @@ All notable changes to GameLedger are listed here. The format follows
 - Plan your next achievement from the trophy cabinet, jump to it from Home and hide spoilers. Explore progress by month and filter the rare achievement gallery to the top 1%.
 - Try simulated lighting, audio and screen presets in Game room. Follow live play on a wall display or review recent sessions and estimate their energy use and cost. The preview never controls real devices.
 
+### Fixed
+
+- Re-import the session energy blueprint to ignore invalid readings and observed meter resets during play, handle direct game switches and track RetroAchievements.
+
 ## [0.21.0] - 2026-12-13
 
 ### Added

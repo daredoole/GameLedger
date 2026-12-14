@@ -353,3 +353,98 @@ async def test_dedicated_session_meter(hass: HomeAssistant):
         hass.bus.async_fire(ENDED, base | {"minutes": 30})
         await settle()
     assert [c.data for c in bills] == [{"kwh": 0.5, "cost": 0.11, "m": 30}]
+
+
+METER = "sensor.console"
+PLAY = {
+    "entry_id": "e1",
+    "game": "Ember Vale",
+    "platform": "steam",
+    "game_id": "42",
+    "started_at": "2026-12-09T18:00:00Z",
+}
+
+
+def reading(hass, value, unit="kWh"):
+    hass.states.async_set(METER, value, {"unit_of_measurement": unit})
+
+
+async def metered_room(hass):
+    await use(
+        hass,
+        "session_energy",
+        {
+            "player": "e1",
+            "platform": "steam",
+            "meter": METER,
+            "rate": 0.2,
+            "actions": [{"event": "bill", "event_data": {"game": "{{ game }}", "kwh": "{{ kwh }}"}}],
+        },
+    )
+    return async_capture_events(hass, "bill")
+
+
+@pytest.mark.parametrize(("value", "unit"), [(10.2, "kWh"), (0, "kWh"), ("unavailable", "kWh"), (13000, "Wh")])
+async def test_invalid_mid_session_reading_cancels_report_even_if_meter_recovers(hass, value, unit):
+    bills = await metered_room(hass)
+    reading(hass, 10)
+    hass.bus.async_fire(STARTED, PLAY)
+    await settle()
+    for amount, units in [(11, "kWh"), (value, unit), (12, "kWh")]:
+        reading(hass, amount, units)
+        await settle()
+    hass.bus.async_fire(ENDED, PLAY | {"minutes": 15})
+    await settle()
+    assert not bills
+
+
+async def test_meter_matches_the_game_and_handles_back_to_back_sessions(hass):
+    bills = await metered_room(hass)
+    reading(hass, 10)
+    hass.bus.async_fire(STARTED, PLAY)
+    await settle()
+    hass.bus.async_fire(ENDED, PLAY | {"game_id": "other", "minutes": 1})
+    await settle()
+    reading(hass, 10.5)
+    await settle()
+    second = PLAY | {"game_id": "43", "game": "New game", "started_at": "2026-12-09T18:15:00Z"}
+    hass.bus.async_fire(ENDED, PLAY | {"minutes": 15})
+    hass.bus.async_fire(STARTED, second | {"previous_started_at": PLAY["started_at"]})
+    await settle()
+    reading(hass, 11.5)
+    await settle()
+    hass.bus.async_fire(ENDED, second | {"minutes": 30})
+    await settle()
+    assert [e.data for e in bills] == [{"game": "Ember Vale", "kwh": 0.5}, {"game": "New game", "kwh": 1.0}]
+
+
+async def test_overlapping_session_cannot_claim_the_same_meter_reading(hass):
+    bills = await metered_room(hass)
+    reading(hass, 10)
+    hass.bus.async_fire(STARTED, PLAY)
+    await settle()
+    overlap = PLAY | {"game": "Other", "game_id": "other", "started_at": "2026-12-09T18:02:00Z"}
+    hass.bus.async_fire(STARTED, overlap)
+    await settle()
+    reading(hass, 11)
+    await settle()
+    hass.bus.async_fire(ENDED, PLAY | {"minutes": 15})
+    await settle()
+    reading(hass, 12)
+    await settle()
+    hass.bus.async_fire(ENDED, overlap | {"minutes": 20})
+    await settle()
+    assert [e.data for e in bills] == [{"game": "Ember Vale", "kwh": 1.0}]
+
+
+async def test_meter_reset_attribute_and_unusable_baselines(hass):
+    bills = await metered_room(hass)
+    for value, unit in [(10, "Wh"), (-1, "kWh"), ("unavailable", "kWh"), (10, "kWh")]:
+        reading(hass, value, unit)
+        hass.bus.async_fire(STARTED, PLAY)
+        await settle()
+        hass.states.async_set(METER, 11, {"unit_of_measurement": "kWh", "last_reset": "2026-12-09T18:01:00Z"})
+        await settle()
+        hass.bus.async_fire(ENDED, PLAY | {"minutes": 5})
+        await settle()
+    assert not bills
