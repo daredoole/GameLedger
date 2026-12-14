@@ -43,11 +43,26 @@ try {
     OnGameStarted $eventArgs
     if ((Read-Report 'playing').game.id -ne $game.Id) { throw 'Start' }
     if ((Read-Report 'playing').game.name -ne $game.Name) { throw 'Heartbeat' }
+    # A late stop for a different title must not clear the current game.
+    $other = [PSCustomObject]@{
+        Id = '22222222-3333-4444-5555-666666666666'
+        Name = "Caf$([char]0x00e9) Orbit"
+        Playtime = 0
+    }
+    OnGameStarted @{Game=$other}
+    $start = Read-Report 'playing'
+    if ($start.game.name -cne $other.Name -or $start.game.id -ne $other.Id) { throw 'Switch' }
+    OnGameStopped $eventArgs
+    if ((Read-Report 'playing').game.id -ne $other.Id) { throw 'Stale stop cleared current game' }
+    OnGameStopped @{Game=$other}
+    if ((Read-Report 'stopped').game.id -ne $other.Id) { throw 'Second game stop' }
+    OnGameStarted $eventArgs
+    if ((Read-Report 'playing').game.id -ne $game.Id) { throw 'Resume' }
     $game.Playtime += 120
     OnGameStopped $eventArgs
     if ((Read-Report 'stopped').game.minutes -ne 63) { throw 'Stop' }
     if ($receiver.GetContextAsync().Wait(1250)) { throw 'Heartbeat after stop' }
-    Write-Output 'Passed library batches, start, heartbeat, stop and cancellation'
+    Write-Output 'Passed library batches, start, heartbeat, switch, stale stop and cancellation'
 } finally {
     OnApplicationStopped
     $receiver.Close()

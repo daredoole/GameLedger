@@ -12,6 +12,22 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  playnite:
+    name: Playnite (Windows PowerShell 5.1)
+    runs-on: windows-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Exercise the extension against a loopback receiver
+        shell: powershell
+        run: |
+          if ($PSVersionTable.PSVersion.ToString(2) -ne '5.1') { throw 'Expected Windows PowerShell 5.1' }
+          ./playnite/test-reporting.ps1
+
   lint:
     runs-on: ubuntu-latest
     permissions:

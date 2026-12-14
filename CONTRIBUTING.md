@@ -19,6 +19,8 @@ npx playwright test
 tests (`npx playwright test modal`), set `UI_COVERAGE_REPORT_ONLY=1` to report coverage without failing on it;
 `coverage-ui/index.html` shows what is missing.
 
+For the Playnite extension, run `./playnite/test-reporting.ps1` in Windows PowerShell 5.1. It creates a temporary data directory and a local HTTP listener. The test uses fictional games and needs neither Playnite nor Home Assistant. Keep the separate live Playnite and GameActivity verification on the [roadmap](docs/ROADMAP.md) until it has been performed.
+
 ## Ground rules
 
 - **Tests stay at 100% coverage**: every line and branch of the integration (pytest) and every line, branch and function of the panel (Playwright, `tests/ui/`). CI fails below that. Prefer tests that exercise real behaviour (the store is a real SQLite file in tests; HTTP is faked at the session level).

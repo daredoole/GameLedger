@@ -6,6 +6,10 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Check Playnite reporting on Windows PowerShell 5.1, including switching games when a previous game's stop arrives late. Live Playnite support remains in preview.
+
 ## [0.22.0] - 2026-12-13
 
 ### Added
