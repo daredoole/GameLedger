@@ -69,6 +69,7 @@ Records and recaps first, since the yearly recap builds on them.
 ## 0.9: more sources
 
 - [x] Playnite reporting extension for the PC games account (preview).
+- [x] Run the reporting extension in Windows PowerShell 5.1 with fictional SDK objects and a loopback receiver. Test library batches, game switches, stale stops, heartbeats, restart and disconnect.
 - [ ] Verify the extension and GameActivity import with a live Windows installation.
 - [x] RetroAchievements.
 - [x] Steam Deck and game-streaming sessions.
