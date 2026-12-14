@@ -335,20 +335,20 @@ test("a failed or late details answer never lands in the wrong view", async ({ p
   await expect(dialog(page).getByText("Loading game info…")).toHaveCount(0);
   await expect(dialog(page).locator(".facts")).toHaveCount(0);
 
-  await open(page, { delay: { details: 1000 } });
-  await tile(page, "Starfall Tactics").click();
-  await page.keyboard.press("Escape");
-  await card(page, "Nova").click();
-  await page.clock.runFor(1500);
-  await expect(dialog(page).locator("h2")).toHaveText("Nova");
-  await expect(dialog(page).locator(".facts")).toHaveCount(0);
-
-  await open(page, { delay: { details: 1000 }, fail: { details: true } });
-  await tile(page, "Starfall Tactics").click();
-  await page.keyboard.press("Escape");
-  await card(page, "Nova").click();
-  await page.clock.runFor(1500);
-  await expect(dialog(page).locator("h2")).toHaveText("Nova");
+  // Keep the first response pending until the replacement dialog is visible,
+  // even when the test machine takes over a second to run the clicks.
+  for (const fail of [false, true]) {
+    await open(page, { delay: { details: 1000 }, fail: { details: fail } });
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+    await tile(page, "Starfall Tactics").click();
+    await expect(dialog(page).getByText("Loading game info…")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await card(page, "Nova").click();
+    await expect(dialog(page).locator("h2")).toHaveText("Nova");
+    await page.clock.runFor(1500);
+    await expect(dialog(page).locator("h2")).toHaveText("Nova");
+    await expect(dialog(page).locator(".facts")).toHaveCount(0);
+  }
   await noErrors(page);
 });
 

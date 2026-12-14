@@ -6,6 +6,10 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+### Tests
+
+- Check that delayed game details never replace a friend’s profile, even on a slow device.
+
 ## [0.28.0] - 2026-12-14
 
 ### Added
