@@ -135,6 +135,8 @@ def test_preview_limits_the_sample_but_counts_all_new_seconds(store: Store):
     assert preview["total_seconds"] == 12 * 77
     assert len(preview["sample"]) == 10
     assert preview["sample"][-1]["start"] == sessions[10][1]
+    assert preview["titles"] == ["Ember Vale"]
+    assert preview["remaining"] == [[0, sessions[i][1], 77] for i in (11, 12)]
     assert preview["matched"] == ["Ember Vale"]
     assert store.import_sessions(STEAM, sessions, STEAM_LOG)["first"] == sessions[1][1]
     repeated = store.import_sessions(STEAM, sessions, STEAM_LOG, preview=True)
@@ -255,6 +257,9 @@ def test_review_includes_sessions_beyond_the_first_ten(store: Store):
     rows[-1] = ("10", start + 1000, start + 1077)
     second = store.import_sessions(STEAM, rows, STEAM_LOG, preview=True)
     assert first["sample"] == second["sample"]
+    assert first["remaining"] != second["remaining"]
+    assert store.import_sessions(STEAM, rows, STEAM_LOG, expected_preview=first["revision"]) == {"conflict": True}
+    assert not store.q("SELECT 1 FROM sessions")
     assert first["total_seconds"] == second["total_seconds"]
     assert first["revision"] != second["revision"]
 

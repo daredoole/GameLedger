@@ -631,3 +631,106 @@ test("GameActivity file review explains every skipped record before and after co
   expect((await calls(page,"import_game_activity")).at(-1)).toEqual(request);
   await noErrors(page);
 });
+
+function sessionBatch(count) {
+  const start = 1738689300;
+  const titles = ["Orbital Harbor", "Sunrise Rally", "<img src=x>"];
+  const rows = Array.from({ length: count }, (_, i) => [i === count - 1 ? 2 : i % 2, start + i * 3600, 125]);
+  return {
+    added: count, overlapping: 0, not_in_library: 0, revision: "c".repeat(64), total_seconds: count * 125,
+    sample: rows.slice(0, 10).map(([id, start, seconds]) => ({ name: titles[id], start, seconds })),
+    titles, remaining: rows.slice(10),
+  };
+}
+
+test("GameActivity reviews every session and searches locally without changing what Import saves", async ({ page }) => {
+  const batch = sessionBatch(25);
+  const fixture = data(d => {
+    d.summary.playnite = true;
+    d.summary.tz = "Asia/Tokyo";
+    d.import_game_activity = batch;
+  });
+  const file = {
+    name: "12345678-0000-0000-0000-000000000001.json", mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify({ Items: Array.from({ length: 25 }, (_, i) => ({
+      DateSession: new Date((1738689300 + i * 3600) * 1000).toISOString(), ElapsedSeconds: 125,
+    })) })),
+  };
+  await page.setViewportSize({ width: 320, height: 740 });
+  await open(page, { user: ADMIN, data: fixture });
+  await openLook(page);
+  const input = page.getByLabel("GameActivity files");
+  const review = page.locator(".import-review");
+  const pages = review.locator(".review-pages");
+  const search = review.getByRole("searchbox");
+  const next = review.getByRole("button", { name: "Next sessions" });
+  const prev = review.getByRole("button", { name: "Previous sessions" });
+  const order = review.getByRole("button", { name: "Newest first" });
+  const confirm = page.locator(".confirm-import");
+  await input.setInputFiles(file);
+  await expect(confirm).toHaveText("Import all (25)");
+  await expect(pages).toHaveText("1–10 of 25");
+  await expect(prev).toBeDisabled();
+  await next.press("Enter");
+  await expect(review.locator("ol")).toBeFocused();
+  await expect(pages).toHaveText("11–20 of 25");
+  await next.click();
+  await expect(pages).toHaveText("21–25 of 25");
+  await expect(next).toBeDisabled();
+  await expect(review.locator("li")).toHaveCount(5);
+  await expect(review.locator("li strong").last()).toHaveText("<img src=x>");
+  await expect(review.locator("img")).toHaveCount(0);
+  await prev.click();
+  await expect(pages).toHaveText("11–20 of 25");
+  await order.click();
+  await expect(order).toHaveAttribute("aria-pressed", "true");
+  await expect(review.locator("time").first()).toHaveText(/Feb 6, 2025.*2:15:00.*GMT\+9/);
+  await expect(review.locator("li").first()).toContainText(/This device.*Feb 5, 2025/);
+  await expect(review.locator("li .elapsed").first()).toHaveText("0:02:05");
+  await search.fill(" RALLY ");
+  await expect(review).toContainText("Matching sessions · 12");
+  await expect(pages).toHaveText("1–10 of 12");
+  await next.click();
+  await expect(pages).toHaveText("11–12 of 12");
+  await search.fill("nothing here");
+  await expect(review).toContainText("No sessions match your search.");
+  await expect(review).toContainText("Total duration · 0:00:00");
+  await expect(pages).toBeHidden();
+  await search.clear();
+  await order.click();
+  await expect(order).toHaveAttribute("aria-pressed", "false");
+  await expect(pages).toHaveText("1–10 of 25");
+  await expect(review.locator("time").first()).toHaveAttribute("datetime", "2025-02-04T17:15:00.000Z");
+  await expect(review).toContainText("Total duration · 0:52:05");
+  expect(await review.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  await search.fill("Orbital");
+  await expect(review).toContainText("Total duration · 0:25:00");
+  await expect(review).toContainText("Import saves all 25 new sessions (0:52:05)");
+  await expect(confirm).toHaveText("Import all (25)");
+  expect(await calls(page, "import_game_activity")).toHaveLength(1);
+  await confirm.click();
+  const [request, saved] = await calls(page, "import_game_activity");
+  expect(request.rows).toHaveLength(25);
+  expect(saved).toEqual({ type: request.type, rows: request.rows, expected_preview: batch.revision });
+  await noErrors(page);
+});
+
+test("Steam preview limits rendering to ten sessions and Cancel discards the search", async ({ page }) => {
+  const batch = sessionBatch(5000);
+  await open(page, { user: ADMIN, data: answer(batch) });
+  await openLook(page);
+  const input = section(page).getByLabel("Steam process log");
+  const review = status(page).locator(".import-review");
+  await input.setInputFiles(FILE);
+  await expect(review.locator("li")).toHaveCount(10);
+  await review.getByRole("searchbox").fill("img");
+  await expect(review.locator("li")).toHaveCount(1);
+  await expect(review.locator("li strong")).toHaveText("<img src=x>");
+  await status(page).getByText("Cancel").click();
+  await input.setInputFiles(FILE);
+  await expect(review.getByRole("searchbox")).toHaveValue("");
+  await expect(review.locator("li")).toHaveCount(10);
+  await page.keyboard.press("Escape");
+  expect(await calls(page, "import_steam_log")).toMatchObject([{ preview: true }, { preview: true }]);
+  await noErrors(page);
+});

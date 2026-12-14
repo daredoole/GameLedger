@@ -19,6 +19,25 @@ for (const [name, opts] of [
   ["dark", {}],
   ["light", { themes: { darkMode: false }, storage: { glLook: JSON.stringify({ theme: "light" }) } }],
 ]) {
+  test(`session preview controls pass axe in ${name}`, async ({ page }) => {
+    const fixture = data(d => {
+      d.import_steam_log = {
+        added: 11, overlapping: 0, not_in_library: 0, total_seconds: 1320,
+        sample: Array.from({ length: 10 }, (_, i) => ({ name: "Orbit", start: 1738689300 + 3600 * i, seconds: 120 })),
+        titles: ["Rally"], remaining: [[0, 1738725300, 120]],
+      };
+    });
+    await open(page, { user: ADMIN, data: fixture, ...opts });
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
+    await page.getByLabel("Steam process log").setInputFiles({
+      name: "gameprocess_log.txt", mimeType: "text/plain", buffer: Buffer.from("Synthetic session"),
+    });
+    await page.getByRole("button", { name: "Newest first" }).click();
+    await expect(page.locator(".import-review li strong").first()).toHaveText("Rally");
+    await noViolations(page, "#settings");
+    await noErrors(page);
+  });
+
   test(`every view passes axe in ${name}`, async ({ page }) => {
     await open(page, { user: ADMIN, ...opts });
     expect(await page.evaluate(() => document.documentElement.dataset.theme ?? "dark")).toBe(name);
