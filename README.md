@@ -185,6 +185,25 @@ GameLedger keeps every reading and works out the change since the last one, so d
 | Playnite | As Playnite reports | Sessions while a game runs. Play time is Playnite's own count, added when the game stops; a game's play time from before is not spread over past days. |
 | Epic Games | Hourly | Daily and weekly totals. Epic uploads play time when you quit a game, so a long evening appears in one go at the end. |
 
+### Fill missing Steam and Epic days on PC
+
+Have older logs or replays? GameLedger can give some of your **existing** playtime a date. Your store totals stay the same. You can use a partial collection. Time without a reliable date stays estimated or undated.
+
+1. [Download collect_history.py](https://github.com/daredoole/GameLedger/releases/latest/download/collect_history.py) to your gaming PC. Use Python 3.11 or newer. Open a terminal in the download folder.
+2. Run `py collect_history.py` on Windows or `python3 collect_history.py` on Linux or macOS. The collector checks common Steam locations and Windows folders for Rocket League and Fortnite. You can also give it folders copied from another PC or supported reports.
+3. In **Games → Settings → History and data → PC play history**, choose `gameledger-history.json` as an administrator. Review the player, duration, skipped rows and up to ten example game-days. Cancel to discard the preview or select **Import** to save. Repeating an import leaves the same days alone.
+
+For example, to combine two exported reports in the same folder, run
+
+```sh
+python3 collect_history.py steam.zip epic.zip --output combined.json
+```
+
+- Steam supports completed runs in `gameprocess_log*.txt` and measured per-app seconds from `history/daily.csv` with overall rows. Epic supports completed Rocket League and Fortnite logs, timed replays and `verified/events.jsonl` with UTC starts and durations. Pass ZIP files directly or select the report files. Other ZIP contents are ignored. For custom paths, pass a Steam logs folder, a Rocket League `TAGame` folder or a Fortnite `FortniteGame/Saved` folder.
+- Use files belonging to one player. Close games first. Use the computer's original time zone for wall-clock times or specify e.g. `--timezone America/New_York` if time zone data is installed. Daily Steam reports already have calendar dates. Check that they match your Home Assistant time zone.
+- The collector works offline. Only platform, game ID, date and seconds go in the JSON. Keep this file private. Overlapping recordings of the same game count once. The collector skips unfinished events, ambiguous overlaps, days shorter than one minute and today. It never overwrites an output file.
+- Each game-day must predate the game's first reading and fit its remaining lifetime and available Steam Replay totals. GameLedger checks oldest dates first. Existing days and sessions take priority. A measured day replaces estimates for that game on that date. Daily evidence cannot establish individual session times. To import detailed Steam sessions, use **Play history** first.
+
 ### Steam play from before you installed GameLedger
 
 The Steam client keeps a log of every game it starts and stops on a computer: `logs/gameprocess_log.txt` in the Steam folder (`~/.local/share/Steam` on Linux, `C:\Program Files (x86)\Steam` on Windows). Steam trims it as it grows, so it usually covers the last few weeks or months. An admin can add it under **Settings → Play history** on the Games page (the gear button): its sessions become real tracked play, replacing estimates on those days. Only games in your Steam library are added, never over time already tracked, so importing the same file again adds nothing. Sessions shorter than a minute are left out, and relaunches a minute apart count as one.

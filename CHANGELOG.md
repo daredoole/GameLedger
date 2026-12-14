@@ -6,6 +6,13 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-14
+
+### Added
+
+- Fill gaps in Steam and Epic history with a downloadable offline Python collector for Windows, Linux and macOS. Review the player, dates and duration in Games before importing.
+- Measured days replace estimates within existing playtime. Imports skip recorded days, unmatched games and durations beyond the available totals. They leave lifetime totals and sessions unchanged.
+
 ### Fixed
 
 - Steam and Playnite imports now stop if a sync changes the sessions you reviewed. Choose the files again to see the new preview.
