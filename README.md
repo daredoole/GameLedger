@@ -433,7 +433,9 @@ The add-on posts small JSON bodies, so anything else can report the same way:
 {"event": "library", "games": [{"id": "6f2c1e0a-1b2c-4d5e-8f90-0123456789ab", "name": "Starfield Run", "source": "EA app", "minutes": 120, "last_played": 1796835600}]}
 ```
 
-`event` is `library` (every game, when Playnite opens), `playing` (a game started, then every few minutes while it runs) or `stopped` (with the game's new `minutes`); `playing` and `stopped` carry one `game`. A game needs `id` (letters, digits and dashes) and `name`; `source`, `minutes` and `last_played` (Unix time) are optional. A session ends when `stopped` arrives, or 10 minutes after the last `playing`.
+`event` is `library` (every game, when Playnite opens), `playing` (a game started, then every few minutes while it runs) or `stopped` (with the game's new `minutes`); `playing` and `stopped` carry one `game`. A game needs `id` (letters, digits and dashes) and `name`; `source`, `minutes` and `last_played` (Unix time) are optional.
+
+GameLedger uses the time it receives a matching `stopped` report as the session end, including the seconds since the last PC poll. After 10 minutes without a `playing` report, the session expires at the last recorded poll. A late stop can still update lifetime minutes without interrupting a different game.
 
 ## Where you play
 
