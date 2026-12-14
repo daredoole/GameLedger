@@ -6,6 +6,10 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Steam and Playnite session previews show Home Assistant’s date first, with your device’s time below when the zones differ. GMT offsets distinguish repeated hours when clocks go back.
+
 ## [0.28.0] - 2026-12-14
 
 ### Added
