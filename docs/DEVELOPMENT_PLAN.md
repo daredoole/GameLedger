@@ -112,6 +112,7 @@ If the daily record wins, show why the total differs from the session duration. 
 
 ### Verify imported sessions
 
+- [x] Speed up overlap checks for large Steam and Playnite imports. Compare against the original full scan with nested sessions, touching boundaries, duplicates and out-of-order rows. Check a synthetic batch of 5,000 sessions against 10,000 existing sessions.
 - [x] Preview exact durations and local start times for the first ten eligible Steam or Playnite sessions. Check the total across the whole batch, skip overlaps and confirm that cancelling leaves history alone.
 - [x] Test a Playnite stop between PC polls and a delayed stop after switching games. With sample data, verify that GameActivity skips recorded play across time zones, repeated previews agree and importing once leaves nothing new to add.
 - [x] Recheck the player and every eligible session when confirming a Steam or Playnite import. Test a library sync after preview, a change outside the first ten rows, a player switch and a failed write halfway through a batch.
