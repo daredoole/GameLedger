@@ -1390,6 +1390,7 @@ class Store:
             "screen_time": self.screen_time_status(),
             "tracking_since": tracking.get("t"),
             "estimates": self.meta("estimate_info"),
+            "steam_streaks": self.meta("steam_streaks", []),
             "records": self.records_summary(),
             "rarest": self.q(
                 "SELECT * FROM (SELECT a.platform, a.game_id, a.ach_id, a.name, a.unlocked_at, a.rarity, "
@@ -1771,6 +1772,19 @@ class Store:
             limit,
         )
 
+    def save_steam_replay(self, years: dict[str, Any]) -> None:
+        """Keep the frequently read summary small, without inventing sessions."""
+        self.set_meta("steam_replay", years)
+        self.set_meta("steam_streaks", [r["streak"] for _, r in sorted(years.items()) if r.get("streak")])
+
+    def _steam_milestones(self, game_id: str) -> dict[str, Any]:
+        """First-ever Steam play and best reported single-year streak for this copy."""
+        years = self.meta("steam_replay", {}).values()
+        first = min((r["first"][game_id] for r in years if game_id in r.get("first", {})), default=None)
+        runs = [r["game_streaks"][game_id] for r in years if game_id in r.get("game_streaks", {})]
+        best = max(runs, key=lambda r: (r["days"], r["start"]), default=None)
+        return {"first": self.day_of(first) if first else None, "streak": best}
+
     def game_detail(self, platform: str, game_id: str) -> dict[str, Any] | None:
         """One game with its achievements, play history and latest sessions."""
         game = self.one("SELECT * FROM games WHERE platform=? AND game_id=?", platform, game_id)
@@ -1778,6 +1792,7 @@ class Store:
             return None
         return {
             "game": self.game_view(game),
+            "steam_replay": self._steam_milestones(game_id) if platform == STEAM else None,
             "achievements": self.q(
                 "SELECT ach_id, name, description, unlocked, unlocked_at, rarity, score, tier, icon_url "
                 "FROM achievements WHERE platform=? AND game_id=? ORDER BY unlocked DESC, unlocked_at DESC, rarity ASC",

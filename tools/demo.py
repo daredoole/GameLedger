@@ -389,6 +389,16 @@ def main() -> None:
         for game in store.games()[1:3]:  # two finished this year
             store.set_notes(game["platform"], game["id"], "beaten", 5, "", None)
         current_year = datetime.now(store.tz).year
+        store.save_steam_replay(
+            {
+                str(year): {
+                    "streak": {"start": f"{year}-05-28", "days": days},
+                    "first": {"900001": 1647432000},
+                    "game_streaks": {"900001": {"start": f"{year}-05-28", "days": days - 2}},
+                }
+                for year, days in [(2023, 7), (2024, 19), (2025, 12)]
+            }
+        )
         summary = store.summary()
         ok = {"ok": True, "last_ok": int(time.time()) - 120, "error": None, "action": None}
         summary["configured"] = {"steam": True, "xbox": True, "psn": True, "epic": True}

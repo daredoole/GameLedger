@@ -64,9 +64,14 @@ If the daily record wins, show why the total differs from the session duration. 
 - [x] Test delayed acknowledgements in both directions. Keep lighting changes conditional on the current player, lamp and receiver states throughout a handoff. Leave ambiguous cases for manual recovery.
 - [ ] Before offering device controls, verify the existing opt-in scene and meter blueprints on test hardware. Check overlapping play, unavailable devices, meter resets and returning the room to its prior state.
 
+### Steam Replay history
+
+- [x] Check the lifetime date and streak fields against public Steam Replay data. Show year-by-year streaks in Insights and first-play dates and best single-year runs on individual Steam games. Keep other copies separate. Cover missing fields, leap days, cached older years, unavailable Replays and local time zone boundaries.
+- [ ] After release, confirm the scheduled Steam sync backfills the new fields on an existing installation. Verify that record events and historical play totals are unaffected by the milestones.
+
 ### Before 1.0
 
-- [ ] Check Windows Playnite and GameActivity, PlayStation and GOG on real accounts. Verify Nintendo reports and Steam Replay fields before using them. Follow up on HACS listing and real controller and meter tests.
+- [ ] Check Windows Playnite and GameActivity, PlayStation and GOG on real accounts. Verify Nintendo reports before using them. Follow up on HACS listing and real controller and meter tests.
 - [ ] Keep full coverage, keyboard checks, responsive screenshots, translations, release package checks and live demo verification.
 
 ## Design direction

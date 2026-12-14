@@ -325,6 +325,26 @@ def test_estimates_skip_time_seen_live(store):
     assert estimates(store) == []
 
 
+def test_replay_dates_are_separate_from_play_history(store):
+    store.upsert_game(STEAM, "10", name="Test")
+    store.upsert_game(XBOX, "10", name="Test")
+    old = {"start": "2024-01-01", "days": 4}
+    recent = {"start": "2025-04-10", "days": 13}
+    store.save_steam_replay(
+        {
+            "2025": {"first": {"10": ts("2024-01-01 10:45")}, "game_streaks": {"10": old}, "streak": recent},
+            "2024": {"first": {"10": ts("2023-12-31 23:55")}, "game_streaks": {"10": old}, "streak": old},
+            "2022": {"months": {}, "year": {}},
+        }
+    )
+    assert store.summary()["steam_streaks"] == [old, recent]
+    assert store.game_detail(XBOX, "10")["steam_replay"] is None
+    details = store.game_detail(STEAM, "10")
+    assert details["steam_replay"] == {"first": "2023-12-31", "streak": old}
+    assert details["daily"] == details["sessions"] == []
+    assert store.summary()["totals"]["minutes"] == 0
+
+
 def test_estimates_use_steam_replay_and_two_week_total(store):
     t = int(time.time())
     # Steam game 10: Replay for 2025 (one exact month plus the rest of the year) and

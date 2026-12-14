@@ -10,6 +10,8 @@ import re
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
+from .const import MIN_VALID_TS
+
 STEAM_ASSET_BASE = "https://shared.steamstatic.com/store_item_assets/"
 XBOX_SHELL_TITLES = {"home", "online", "xbox app", "xbox"}
 
@@ -335,8 +337,23 @@ def parse_steam_unlocks(data: Any) -> dict[str, int] | None:
     }
 
 
-def parse_steam_replay(data: Any) -> dict[str, Any] | None:
-    """Steam Replay to {"months": {appid: {"YYYY-MM": [seconds, sessions]}}, "year": {appid: seconds}}.
+def _replay_streak(raw: Any, year: int, now: int) -> dict[str, Any] | None:
+    """Steam reports UTC calendar days, not local session timestamps."""
+    if not isinstance(raw, dict):
+        return None
+    start, days = raw.get("rtime_start"), raw.get("longest_consecutive_days")
+    if type(start) is not int or type(days) is not int or not 1 <= days <= 366:
+        return None
+    end = start + (days - 1) * 86400
+    if start < datetime(year, 1, 1, tzinfo=UTC).timestamp() or end > now:
+        return None
+    if end >= datetime(year + 1, 1, 1, tzinfo=UTC).timestamp():
+        return None
+    return {"start": datetime.fromtimestamp(start, UTC).date().isoformat(), "days": days}
+
+
+def parse_steam_replay(data: Any, replay_year: int, now: int) -> dict[str, Any] | None:
+    """Monthly play time, annual shares and optional milestones from Steam Replay.
 
     None when the year has no Replay (yet) or it is not shared.
     Monthly lists carry each month's top games only; every game's share of the
@@ -365,7 +382,29 @@ def parse_steam_replay(data: Any) -> dict[str, Any] | None:
                     seconds,
                     int(app_stats.get("total_sessions") or 0),
                 ]
-    return {"months": out, "year": year}
+    # games[].rtime_first_played can be the first play *within* the year.
+    # Only the lifetime field is evidence of the first time on Steam.
+    cutoff = min(now, int(datetime(replay_year + 1, 1, 1, tzinfo=UTC).timestamp()) - 1)
+    first = {}
+    for item in stats.get("game_summary") or []:
+        stamp = item.get("rtime_first_played_lifetime")
+        if item.get("appid") and type(stamp) is int and MIN_VALID_TS <= stamp <= cutoff:
+            first[str(item["appid"])] = stamp
+    streaks = {}
+    games = stats.get("games")
+    if isinstance(games, list):
+        for game in games:
+            if isinstance(game, dict) and game.get("appid"):
+                streak = _replay_streak(game.get("playtime_streak"), replay_year, now)
+                if streak:
+                    streaks[str(game["appid"])] = streak
+    return {
+        "months": out,
+        "year": year,
+        "first": first,
+        "game_streaks": streaks,
+        "streak": _replay_streak(stats.get("playtime_streak"), replay_year, now),
+    }
 
 
 def parse_steam_assets(data: Any) -> dict[str, dict[str, str]]:

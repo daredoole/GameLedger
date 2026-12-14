@@ -8,6 +8,7 @@ All notable changes to GameLedger are listed here. The format follows
 
 ### Added
 
+- Compare the longest streak from each available Steam Replay in Insights. Open a Steam game to see its first play date and best reported annual streak when available. These dates leave your play time and personal records unchanged.
 - Check Playnite reporting on Windows PowerShell 5.1, including switching games when a previous game's stop arrives late. Live Playnite support remains in preview.
 
 ### Fixed
