@@ -12,6 +12,7 @@ All notable changes to GameLedger are listed here. The format follows
 
 ### Fixed
 
+- Align the weekly sensor test with Home Assistant’s local date so it runs reliably when time zones fall on different days.
 - Import GameActivity history when only the filename identifies the game. If two IDs disagree, the import names the file and stops before sending any sessions.
 - The room restoration test now waits for the receiver to confirm both input changes and leaves the lights alone if someone changes them while it waits. Household automations are unchanged.
 
