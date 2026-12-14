@@ -281,3 +281,98 @@ def test_failed_import_leaves_no_partial_batch(store: Store):
         store.import_sessions(STEAM, rows, STEAM_LOG, expected_preview=preview["revision"])
     assert not store.q("SELECT 1 FROM sessions")
     assert store.import_sessions(STEAM, rows, STEAM_LOG, preview=True) == preview
+
+
+def test_pc_days_replace_estimates_and_keep_store_totals(store):
+    baseline = ts("2025-03-15 12:00:00")
+    for platform in (STEAM, EPIC):
+        store.upsert_game(platform, "10", name="Ember Vale")
+        store.record_total(platform, "10", 240, baseline)
+    store.set_meta("steam_replay", {"2024": {"months": {"10": {"2024-01": [3600, 3]}}, "year": {"10": 7200}}})
+    store.put_achievements(
+        STEAM,
+        "10",
+        [{"id": day, "unlocked": True, "unlocked_at": ts(day + " 13:00:00")} for day in ("2024-05-02", "2024-05-03")],
+    )
+    store.set_meta("steam_2w_snapshot", {"ts": baseline, "games": {"10": 60}})
+    store.rebuild_estimates()
+    store.run(
+        "INSERT INTO sessions(platform,game_id,start,end,open) VALUES('steam','10',?,?,0)",
+        ts("2024-01-01 23:55:00"),
+        ts("2024-01-02 00:05:00"),
+    )
+    rows = [
+        [STEAM, "10", "2024-01-01", 600],
+        [STEAM, "10", "2024-01-02", 600],
+        [STEAM, "10", "2024-01-03", 1200],
+        [STEAM, "10", "2024-01-04", 2000],
+        [STEAM, "10", "2024-02-01", 1800],
+        [STEAM, "10", "2024-03-01", 5000],
+        [STEAM, "10", "2025-03-05", 1200],
+        [STEAM, "10", "2025-03-15", 1200],
+        [EPIC, "10", "2024-01-02", 14400],
+        [EPIC, "10", "2024-01-04", 60],
+        [EPIC, "unknown", "2024-01-01", 600],
+    ]
+    args = (rows, "owner", {STEAM, EPIC})
+    before = store.export()
+    plan = store.import_days(*args)
+    assert plan["added"] == 4 and plan["existing"] == 3 and plan["over_budget"] == 3 and plan["unknown"] == 1
+    assert plan["seconds"] == 18600 and store.export()["daily"] == before["daily"]
+    assert store.import_days(rows, "other", {STEAM, EPIC}, plan["revision"]) == {"conflict": True}
+    assert store.import_days(rows, "owner", {STEAM})["unknown"] == 3
+    with (
+        patch.object(store, "_estimate_rows", side_effect=sqlite3.OperationalError),
+        pytest.raises(sqlite3.OperationalError),
+    ):
+        store.import_days(*args, plan["revision"])
+    assert store.export()["daily"] == before["daily"]
+    assert store.import_days(*args, plan["revision"])["added"] == 4
+    assert store.import_days(*args)["added"] == 0
+    after = store.export()
+    for key in ("games", "sessions", "achievements"):
+        assert after[key] == before[key]
+    assert {x["source"] for x in after["daily"]} == {"pc_history"}
+    assert not {(r["platform"], r["day"]) for r in after["daily"]} & {
+        (r["platform"], r["day"]) for r in after["estimates"]
+    }
+    for period, want in (("2024-01", 30), ("2024", 60), ("2025-03", 40)):
+        assert sum(r["minutes"] for r in after["estimates"] if r["day"].startswith(period)) == pytest.approx(
+            want, abs=1
+        )
+    store.record_total(STEAM, "10", 50, baseline + 300)
+    assert store.import_days([[STEAM, "10", "2024-01-05", 60]], "owner", {STEAM})["over_budget"] == 1
+
+
+async def test_pc_days_require_admin_and_matching_preview(
+    hass, deps, clients, hass_ws_client, hass_read_only_access_token
+):
+    entry = await setup(hass)
+    store = entry.runtime_data.store
+    await hass.async_add_executor_job(add_game, store, STEAM, "12345", "Ember Vale")
+    await hass.async_add_executor_job(store.record_total, STEAM, "12345", 120, ts("2025-03-01 20:00:00"))
+    member = await hass_ws_client(hass, hass_read_only_access_token)
+    admin = await hass_ws_client(hass)
+    rows = [[STEAM, "12345", "2024-10-10", 1800]]
+
+    async def send_days(client, items, **extra):
+        await client.send_json_auto_id({"type": "game_ledger/import_days", "rows": items, **extra})
+        return await client.receive_json()
+
+    assert (await send_days(member, rows))["error"]["code"] == "unauthorized"
+    for bad in (
+        rows * 2,
+        [],
+        [[XBOX, "1", "2024-10-10", 60]],
+        [[STEAM, "1", "2024-02-31", 60]],
+        [[EPIC, "1", "20240101", 60]],
+        [[EPIC, "1", "2024-10-10", 59]],
+    ):
+        assert (await send_days(admin, bad))["error"]["code"] == "invalid_format"
+    preview = (await send_days(admin, rows))["result"]
+    assert preview["added"] == 1
+    assert (await send_days(admin, rows, expected_preview="0" * 64))["result"]["conflict"]
+    assert (await send_days(admin, rows, expected_preview=preview["revision"]))["result"]["added"] == 1
+    assert (await send_days(admin, rows))["result"]["added"] == 0
+    repeat = (await send_days(admin, rows))["result"]
+    assert (await send_days(admin, rows, expected_preview=repeat["revision"]))["result"]["added"] == 0

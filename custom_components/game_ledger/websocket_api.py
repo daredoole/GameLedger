@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import binascii
+from datetime import date
 from functools import partial
 import re
 from typing import TYPE_CHECKING, Any
@@ -29,6 +30,7 @@ from .const import (
     CONF_WEEKLY_REPORT,
     CONF_WORKDAY,
     DOMAIN,
+    EPIC,
     NOTES_MAX,
     PC,
     PRICE_MAX,
@@ -138,6 +140,7 @@ def async_register_commands(hass: HomeAssistant) -> None:
         ws_backgrounds,
         ws_set_notes,
         ws_search,
+        ws_import_days,
         ws_import_steam_log,
         ws_import_game_activity,
         ws_sync,
@@ -536,6 +539,55 @@ async def ws_search(hass: HomeAssistant, connection: Any, msg: dict[str, Any], d
     """Achievements matching a search, for the panel's search everywhere (games and friends are already loaded)."""
     found = await hass.async_add_executor_job(data.store.search_achievements, msg["query"])
     connection.send_result(msg["id"], {"achievements": found})
+
+
+def _day_rows(rows: list[list[Any]]) -> list[list[Any]]:
+    seen = set()
+    for platform, game_id, day, _ in rows:
+        key = (platform, game_id, day)
+        if (
+            day != date.fromisoformat(day).isoformat()
+            or day < "2003-09-12"
+            or day >= dt_util.now().date().isoformat()
+            or key in seen
+        ):
+            raise vol.Invalid("Expected unique past game-days")
+        seen.add(key)
+    return rows
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/import_days",
+        **ENTRY,
+        vol.Optional("expected_preview"): vol.All(str, vol.Match(r"^[0-9a-f]{64}\Z")),
+        vol.Required("rows"): vol.All(
+            list,
+            vol.Length(min=1, max=5000),
+            [
+                vol.All(
+                    list,
+                    vol.ExactSequence(
+                        [vol.In((STEAM, EPIC)), GAME_ID, str, vol.All(int, vol.Range(min=60, max=86400))]
+                    ),
+                )
+            ],
+            _day_rows,
+        ),
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+@_guard
+async def ws_import_days(hass: HomeAssistant, connection: Any, msg: dict[str, Any], data: GameLedgerData) -> None:
+    """Review measured PC days first, then save only the reviewed gaps."""
+    platforms = {p for p in (STEAM, EPIC) if getattr(data.ledger, p) is not None}
+    result = await hass.async_add_executor_job(
+        data.store.import_days, msg["rows"], data.ledger.entry.entry_id, platforms, msg.get("expected_preview")
+    )
+    if "expected_preview" in msg and result.get("added"):
+        await data.coordinator.async_request_refresh()
+    connection.send_result(msg["id"], result)
 
 
 @websocket_api.websocket_command(

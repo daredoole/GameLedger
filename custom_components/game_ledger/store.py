@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from datetime import date, datetime, timedelta, tzinfo
 from hashlib import sha256
-from itertools import pairwise
+from itertools import groupby, pairwise
 import json
 import math
 from pathlib import Path
@@ -960,18 +960,116 @@ class Store:
         """Epic games that already have a catalog name."""
         return {r["game_id"] for r in self.q("SELECT game_id FROM games WHERE platform=? AND name IS NOT NULL", EPIC)}
 
+    def _measured(self, key: tuple[str, str], until: int) -> dict[str, float]:
+        """Seconds already accounted for, using raw intervals so corrections stay excluded."""
+        days = {
+            row["day"]: row["minutes"] * 60
+            for row in self.q(
+                "SELECT day, minutes FROM daily WHERE platform=? AND game_id=? AND day<?", *key, self.day_of(until)
+            )
+        }
+        sessions: dict[str, float] = {}
+        for s in self.q(
+            "SELECT start,end FROM sessions WHERE platform=? AND game_id=? AND start<? AND end>start", *key, until
+        ):
+            cursor, end = s["start"], min(s["end"], until)
+            while cursor < end:
+                local = datetime.fromtimestamp(cursor, self.tz)
+                day = local.date().isoformat()
+                stop = min(end, self.day_start((local.date() + timedelta(days=1)).isoformat()))
+                sessions[day] = sessions.get(day, 0) + stop - cursor
+                days[day] = max(days.get(day, 0), sessions[day])
+                cursor = stop
+        return days
+
+    def import_days(
+        self, rows: list[list[Any]], player: str, platforms: set[str], expected: str | None = None
+    ) -> dict[str, Any]:
+        """Preview or atomically date existing lifetime time. Never add to a store total."""
+        with self.lock, self.db:
+            self.db.execute("BEGIN IMMEDIATE")
+            result, pending = self._plan_days(rows, platforms)
+            revision = sha256(json.dumps([player, sorted(rows), pending, result], sort_keys=True).encode()).hexdigest()
+            if expected is None:
+                return {**result, "revision": revision}
+            if expected != revision:
+                return {"conflict": True}
+            if pending:
+                self.db.executemany(
+                    "INSERT INTO daily(platform,game_id,day,minutes,source) VALUES(?,?,?,?, 'pc_history')", pending
+                )
+                self.rebuild_estimates()
+            return result
+
+    def _plan_days(
+        self, rows: list[list[Any]], platforms: set[str]
+    ) -> tuple[dict[str, Any], list[tuple[str, str, str, float]]]:
+        pending: list[tuple[str, str, str, float]] = []
+        sample = []
+        existing = unknown = over_budget = total = 0
+        replay = self.meta("steam_replay") or {}
+        for key, group in groupby(sorted(rows), key=lambda row: (row[0], row[1])):
+            platform, game_id = key
+            game = self.one("SELECT name, minutes_total FROM games WHERE platform=? AND game_id=?", *key)
+            first = self.one(
+                "SELECT ts,minutes_total FROM samples WHERE platform=? AND game_id=? ORDER BY ts LIMIT 1", *key
+            )
+            if platform not in platforms or not game or not first:
+                unknown += len(list(group))
+                continue
+            start = self.day_of(first["ts"])
+            before = self._measured(key, first["ts"])
+            measured = self._measured(key, now() + 86400)
+            remaining = min(
+                first["minutes_total"] * 60 - sum(before.values()),
+                (game["minutes_total"] or 0) * 60 - sum(measured.values()),
+            )
+            limits: dict[str, float] = {}
+            if platform == STEAM:
+                for year, data in replay.items():
+                    limits[year] = (data.get("year") or {}).get(game_id, math.inf)
+                    for month, pair in (data.get("months") or {}).get(game_id, {}).items():
+                        limits[month] = pair[0]
+                for day, value in measured.items():
+                    for period in (day[:4], day[:7]):
+                        limits[period] = limits.get(period, math.inf) - value
+            for _, _, day, seconds in group:
+                if day >= start or day in measured:
+                    existing += 1
+                    continue
+                periods = (day[:4], day[:7])
+                if seconds > min(remaining, *(limits.get(p, math.inf) for p in periods)) + 1e-6:
+                    over_budget += 1
+                    continue
+                for p in periods:
+                    limits[p] = limits.get(p, math.inf) - seconds
+                remaining -= seconds
+                total += seconds
+                measured[day] = seconds
+                pending.append((platform, game_id, day, seconds / 60))
+                sample.append({"platform": platform, "name": game["name"] or game_id, "day": day, "seconds": seconds})
+        return {
+            "added": len(pending),
+            "seconds": total,
+            "existing": existing,
+            "unknown": unknown,
+            "over_budget": over_budget,
+            "sample": sample[:10],
+        }, pending
+
     # ---- estimates --------------------------------------------------------------------
     def rebuild_estimates(self) -> int:
         """Place pre-tracking lifetime minutes on days with evidence; return rows written."""
         with self.lock:
             rows, undated, replay_years = self._estimate_rows()
-            self.db.execute("BEGIN")
+            self.db.execute("SAVEPOINT estimates")
             try:
                 self.db.execute("DELETE FROM estimates")
                 self.db.executemany("INSERT INTO estimates(platform,game_id,day,minutes,kind) VALUES(?,?,?,?,?)", rows)
-                self.db.execute("COMMIT")
+                self.db.execute("RELEASE estimates")
             except sqlite3.Error:
-                self.db.execute("ROLLBACK")
+                self.db.execute("ROLLBACK TO estimates")
+                self.db.execute("RELEASE estimates")
                 raise
             self.set_meta(
                 "estimate_info",
@@ -1033,9 +1131,9 @@ class Store:
         key = (game["platform"], game["game_id"])
         t0 = first["ts"]
         t0_day = self.day_of(t0)
-        before = self.q("SELECT start, end FROM sessions WHERE platform=? AND game_id=? AND start<?", *key, t0)
-        real_days = {self.day_of(s["start"]) for s in before} | {self.day_of(s["end"]) for s in before}
-        left = first["minutes_total"] - sum((min(s["end"], t0) - s["start"]) / 60 for s in before)
+        measured = self._measured(key, t0)
+        real_days = set(measured)
+        left = first["minutes_total"] - sum(measured.values()) / 60
         if left < 1:
             return [], 0.0
         steam = game["platform"] == STEAM
@@ -1052,7 +1150,7 @@ class Store:
             low, high = month_bounds(year_month)
             if high >= t0_day:
                 continue  # tracking covers the month it started in
-            tracked = sum((s["end"] - s["start"]) / 60 for s in before if low <= self.day_of(s["start"]) <= high)
+            tracked = sum(v for d, v in measured.items() if low <= d <= high) / 60
             want = min(left, seconds / 60 - tracked)
             if want < 1:
                 continue
@@ -1072,7 +1170,8 @@ class Store:
         month_days = {d for ym in months for d in iter_days(*month_bounds(ym))}
         for year, seconds in (replay_year.get(game["game_id"], {}) if steam else {}).items():
             low, high = f"{year}-01-01", min(f"{year}-12-31", self.day_of(t0 - 86400))
-            want = min(left, seconds / 60 - sum(v[0] for ym, v in months.items() if ym.startswith(year)) / 60)
+            outside = sum(v for d, v in measured.items() if low <= d <= high and d not in month_days)
+            want = min(left, (seconds - outside - sum(v[0] for ym, v in months.items() if ym.startswith(year))) / 60)
             if want < 1 or low > high:
                 continue
             in_year = {d: n for d, n in all_anchors.items() if low <= d <= high}
@@ -1089,12 +1188,9 @@ class Store:
         estimate: dict[str, float] = {}
         recent = (snapshot.get("games") or {}).get(game["game_id"]) if steam else None
         if recent and snapshot.get("ts"):
-            window_start = snapshot["ts"] - 14 * 86400
             high = self.day_of(min(last_played, t0)) if last_played and last_played < t0 else self.day_of(t0 - 86400)
             low = self.day_of(snapshot["ts"] - 13 * 86400)
-            in_window = sum(
-                (min(s["end"], t0) - max(s["start"], window_start)) / 60 for s in before if s["end"] > window_start
-            )
+            in_window = sum(v for d, v in measured.items() if low <= d <= t0_day) / 60
             want = min(left, max(0, recent - in_window))
             if low <= high and want >= 1:
                 part, rest = distribute(want, anchors, real_days | taken, window=(low, high))

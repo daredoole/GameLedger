@@ -4214,6 +4214,50 @@ function activityImport(){
     h('div',{class:'look-row'},input),out);
 }
 
+function pcHistoryImport(){
+  if(!HASS.user?.is_admin||!(D.summary.configured?.steam||D.summary.configured?.epic))return null;
+  const out=h('div',{class:'muted look-note',role:'status','aria-live':'polite'});
+  const input=h('input',{type:'file',accept:'.json,application/json','aria-label':tx('PC history file'),onchange:async()=>{
+    const f=input.files[0];if(!f)return;input.value='';
+    if(f.size>IMPORT_MAX){out.textContent=tx('That file is too large: 3 MB at most.');return;}
+    const owner=D.summary.player;
+    input.disabled=true;
+    out.textContent=tx('Reading {file}…',{file:f.name});
+    try{
+      let report;
+      try{report=JSON.parse(await f.text());}catch{report=null;}
+      const rows=report?.rows;
+      if(report?.format!=='gameledger-days-1'||!Array.isArray(rows)||!rows.length||rows.length>5000||
+        !rows.every(row=>Array.isArray(row)&&row.length===4&&['steam','epic'].includes(row[0])&&
+          typeof row[1]==='string'&&typeof row[2]==='string'&&Number.isInteger(row[3]))){
+        out.textContent=tx('Choose the gameledger-history.json file created by the collector.');return;
+      }
+      const r=await ws('import_days',{rows});
+      if(owner!==D.summary.player||!out.isConnected||!$('#settings').open)return;
+      const skipped=tx('Already covered {existing} · Unmatched {unknown} · Over total {over}',{existing:r.existing,unknown:r.unknown,over:r.over_budget});
+      if(!r.added){out.textContent=tx('Nothing new to add')+' · '+skipped;return;}
+      const review=h('div',{class:'import-review'},
+        h('div',{class:'import-heading'},
+          h('strong',{text:tx('Game-days · {shown} of {total}',{shown:fmtInt(r.sample.length),total:fmtInt(r.added)})}),
+          h('span',{class:'elapsed',text:tx('Total duration · {time}',{time:fmtDur(r.seconds/60)})})),
+        h('ol',{tabindex:0,'aria-label':tx('PC play history')},r.sample.map(row=>h('li',{},
+          h('span',{},h('strong',{text:row.name}),h('time',{datetime:row.day,text:row.day+' · '+row.platform})),
+          h('span',{class:'elapsed',text:fmtDur(row.seconds/60)})))));
+      if(!await confirmImport(out,skipped,review))return;
+      const saved=await ws('import_days',{rows,expected_preview:r.revision});
+      if(saved.conflict){out.textContent=tx('History changed. Choose the file again to review the missing days.');return;}
+      out.textContent=tx('Dated {time} of existing playtime. Lifetime totals are unchanged.',{time:fmtDur(saved.seconds/60)});
+      load();
+    }catch{out.textContent=tx('Could not import these days. Check the file and try again.');}
+    finally{input.disabled=false;}
+  }});
+  return h('section',{},h('h4',{text:tx('PC play history')}),
+    h('p',{class:'muted look-note',text:tx('Fill missing days for Steam and Epic before tracking began. Measured days replace estimates. Your lifetime totals stay the same.')}),
+    h('a',{href:'https://github.com/daredoole/GameLedger/releases/latest/download/collect_history.py',target:'_blank',rel:'noopener noreferrer',text:tx('Download the offline collector')}),
+    h('p',{class:'muted look-note',text:tx('Run with Python 3.11 or later on your gaming PC. Choose the JSON below to review before importing.')}),
+    h('code',{text:'python collect_history.py'}),h('div',{class:'look-row'},input),out);
+}
+
 function historyImport(){
   if(!(HASS.user&&HASS.user.is_admin)||!(D.summary&&D.summary.configured&&D.summary.configured.steam))return null;
   const out=h('div',{class:'muted look-note',role:'status','aria-live':'polite'});
@@ -4470,6 +4514,7 @@ function openSettings(){
           h('a',{href:'/config/integrations/integration/game_ledger',text:tx('Settings → Devices & services → GameLedger')}),'.')),
       layoutToggle(),
       h('h3',{text:tx('History and data')}),
+      pcHistoryImport(),
       historyImport(),
       HASS.user?.is_admin&&D.summary?.playnite?activityImport():null,
       exportSection(),

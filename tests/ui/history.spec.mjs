@@ -13,7 +13,7 @@ const openLook = async (page) => {
   await expect(page.locator("#settings")).toBeVisible();
 };
 const section = (page) =>
-  page.locator("#settings section").filter({ has: page.getByRole("heading", { name: "Play history" }) });
+  page.locator("#settings section").filter({ has: page.getByRole("heading", { name: "Play history", exact: true }) });
 const status = (page) => section(page).getByRole("status");
 const answer = (result) => data((d) => (d.import_steam_log = result));
 const calls = (page, kind) => page.evaluate((k) => window.calls.filter((c) => c.type === `game_ledger/${k}`), kind);
@@ -422,5 +422,76 @@ test("Steam Replay without streaks keeps the date and omits the empty chart", as
   await page.click("#hero .game-link");
   await expect(page.locator("#modal .m-sessions")).toContainText("Erstmals auf Steam gespielt");
   await expect(page.locator("#modal .m-sessions")).not.toContainText("Steam Replay");
+  await noErrors(page);
+});
+
+const days = [["epic","Sugar","2025-03-04",3600]];
+const dayFile = (body={format:"gameledger-days-1",rows:days,privatePath:"never send"}) => ({
+  name:"gameledger-history.json", mimeType:"application/json", buffer:Buffer.from(JSON.stringify(body)),
+});
+const dayResult={added:1,seconds:3600,unknown:3,existing:2,over_budget:1,revision:"f".repeat(64),
+  sample:[{day:"2025-03-04",seconds:3600,platform:"epic",name:"Ember Vale"}]};
+const pcSection=page=>page.locator("#settings section").filter({has:page.getByRole("heading",{name:"PC play history"})});
+
+test("PC history reviews existing time, cancels, rejects a stale preview and accepts identical days once",async({page})=>{
+  await open(page,{user:ADMIN,narrow:true,data:data(d=>{
+    d.summary.configured.steam=false;d.summary.configured.epic=true;d.import_days=dayResult;
+  })});
+  await openLook(page);
+  const panel=pcSection(page), input=panel.getByLabel("PC history file");
+  await expect(panel.getByRole("link")).toHaveAttribute("href",/download\/collect_history.py$/);
+  await input.setInputFiles(dayFile());
+  await expect(panel).toContainText("Already covered 2 · Unmatched 3 · Over total 1");
+  await expect(panel.locator("li")).toContainText("Ember Vale2025-03-04 · epic1h 0m");
+  expect(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  await panel.getByRole("button",{name:"Cancel"}).click();
+  const preview=await calls(page,"import_days");
+  expect(preview).toHaveLength(1);
+  expect(preview[0].rows).toEqual(days);
+  expect(JSON.stringify(preview)).not.toContain("never send");
+  expect(preview[0].expected_preview).toBeUndefined();
+  await input.setInputFiles(dayFile());
+  await expect(panel.locator(".confirm-import")).toBeVisible();
+  await page.evaluate(()=>window.__GL__.data.import_days={conflict:true});
+  await panel.locator(".confirm-import").click();
+  await expect(panel).toContainText("History changed.");
+  await page.evaluate(result=>window.__GL__.data.import_days=result,dayResult);
+  await input.setInputFiles(dayFile());
+  await panel.locator(".confirm-import").click();
+  await expect(panel).toContainText("Lifetime totals are unchanged.");
+  expect((await calls(page,"import_days")).at(-1)).toMatchObject({rows:days,expected_preview:dayResult.revision});
+  await page.evaluate(()=>window.__GL__.data.import_days.added=0);
+  await input.setInputFiles(dayFile());
+  await expect(panel).toContainText("Nothing new to add");
+  await noErrors(page);
+});
+
+test("PC history only sends a valid collector file and recovers from errors",async({page})=>{
+  await open(page,{user:ADMIN,fail:{import_days:true}});
+  await openLook(page);
+  const panel=pcSection(page), input=panel.getByLabel("PC history file");
+  await input.dispatchEvent("change");
+  await input.setInputFiles({...dayFile(),buffer:Buffer.alloc(3000001)});
+  await expect(panel).toContainText("too large");
+  await input.setInputFiles(FILE);
+  await expect(panel).toContainText("created by the collector");
+  for(const rows of [null,[],Array(5001).fill(days[0]),[null],[["epic",{},0,0]]]){
+    await input.setInputFiles(dayFile({format:"gameledger-days-1",rows}));
+    await expect(panel).toContainText("created by the collector");
+  }
+  expect(await calls(page,"import_days")).toHaveLength(0);
+  await input.setInputFiles(dayFile());
+  await expect(panel).toContainText("Could not import");
+  await noErrors(page);
+});
+
+test("late PC history reviews cannot open a confirmation after closing settings",async({page})=>{
+  await open(page,{user:ADMIN,data:data(d=>d.import_days=dayResult),delay:{import_days:400}});
+  await openLook(page);
+  await page.getByLabel("PC history file").setInputFiles(dayFile());
+  await page.keyboard.press("Escape");
+  await page.clock.runFor(600);
+  await expect(page.locator(".confirm-import")).toHaveCount(0);
+  expect(await calls(page,"import_days")).toHaveLength(1);
   await noErrors(page);
 });

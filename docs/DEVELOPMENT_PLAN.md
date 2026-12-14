@@ -2,7 +2,13 @@
 
 The features originally planned for 0.16 through 0.21 are bundled in 0.16.0. The headings below preserve the original planning milestones. Unchecked items still need verification.
 
-## Active roadmap after 0.23.0
+## Active roadmap after 0.24.0
+
+### 0.25 · Fill gaps from Steam and Epic on PC
+
+- [x] Provide one offline collector for Windows, Linux and macOS, including copied folders and the existing Steam and Epic exports. Keep private paths and raw data on the computer. Read only direct pairs from extended Steam archives and exclude conflicting reports.
+- [x] Preview missing dates per game, separate measured play from estimates, skip existing history and leave lifetime totals intact. Recheck the selection before saving.
+- [x] Verify duplicate uploads, overlapping replays, midnight, utilities, library mismatches, backups and estimate replacement. Then resume the hardware and account checks below.
 
 The headings below describe release candidates. Check off individual changes as they pass verification.
 
