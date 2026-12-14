@@ -6,6 +6,10 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Test controller** on Home shows which buttons the browser detects and how far the left stick moves before TV mode navigates. Check multiple controllers without opening a game or changing your library.
+
 ### Tests
 
 - Check that delayed game details never replace a friend’s profile, even on a slow device.

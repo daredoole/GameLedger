@@ -343,6 +343,18 @@ The palette button on the **Games** page opens **Look and feel**. Everything pre
 
 Background images load straight from their site (Steam's CDN, Wallhaven or your link) in your browser, so that site sees the request.
 
+### Test a controller
+
+In **Games → Home**, select **Test controller** next to **TV mode**. Keep the tab active and press a button to wake the controller. If the browser blocks access, try opening Home Assistant over HTTPS.
+
+- Press A, B and each direction on the D-pad. Each button gets a checkmark when the browser sees it.
+- Move the left stick. The dashed line shows where TV mode starts moving the selection. If the dot crosses that line at rest, the stick may be drifting.
+- Check each connected controller separately. Choose **Close**, press Escape or hold B for two seconds to return. Release the buttons and center the sticks before navigating again.
+
+The test runs locally in your browser. GameLedger does not save or send the readings.
+
+![Controller test with all six buttons checked and the left stick pointing right](docs/images/controller-check.webp)
+
 ## Households
 
 Add GameLedger again (**Settings → Devices & services → Add integration → GameLedger**) for each player. Give them a name and, optionally, link their Home Assistant person.
