@@ -19,6 +19,7 @@ All notable changes to GameLedger are listed here. The format follows
 
 ### Changed
 
+- Release checks can verify a newer installation page separately while still checking the Marketplace download and demo against the published release.
 - Move through TV mode with the left stick or D-pad. Hold a direction to keep moving. Confirm and Back respond once per press, and switching tabs pauses controller input.
 
 ## [0.23.0] - 2026-12-14
