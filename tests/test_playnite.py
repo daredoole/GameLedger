@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import asyncio
+import json
+from pathlib import Path
 from typing import Any
 from unittest.mock import AsyncMock, patch
 
@@ -157,22 +159,37 @@ async def test_playnite_stop_and_game_activity_preview(hass, hook, hass_client_n
     assert not entry.runtime_data.store.live()
 
     # The same play in a different time zone, plus one older session missing from the PC history.
-    rows = [[GUID, "2025-02-04T13:15:00-05:00", 77], [GUID, "2025-02-04T17:15:00Z", 125]]
+    # Use the two rows sent by the browser test for the same synthetic GameActivity file.
+    path = Path(__file__).parent / "ui" / "fixtures" / "gameactivity" / f"{GUID.lower()}.json"
+    items = json.loads(await hass.async_add_executor_job(path.read_bytes))["Items"]
+    rows = [[path.stem, item["DateSession"], item["ElapsedSeconds"]] for item in items[:2]]
 
-    async def upload(preview=True):
-        await ws.send_json_auto_id({"type": "game_ledger/import_game_activity", "rows": rows, "preview": preview})
+    async def upload(**options):
+        await ws.send_json_auto_id({"type": "game_ledger/import_game_activity", "rows": rows, **options})
         return (await ws.receive_json())["result"]
 
+    async def saved():
+        return await hass.async_add_executor_job(entry.runtime_data.store.game_detail, PC, GAME_ID)
+
+    before = await saved()
     with patch("custom_components.game_ledger.websocket_api.async_update_statistics") as stats:
-        preview = await upload()
+        preview = await upload(preview=True)
         assert preview["sample"] == [{"name": "Starfield Run", "start": start - 3600, "seconds": 125}]
         assert preview["overlapping"] == 1
-        assert await upload() == preview
+        assert preview["total_seconds"] == 125
+        assert await upload(preview=True) == preview
+        assert await saved() == before
         assert not stats.called
-        assert (await upload(preview=False))["added"] == 1
-        repeat = await upload()
+        assert (await upload(expected_preview=preview["revision"]))["added"] == 1
+        repeat = await upload(preview=True)
         assert repeat["added"] == 0 and repeat["overlapping"] == 2 and not repeat["sample"]
         assert stats.call_count == 1
+    after = await saved()
+    assert before["game"]["minutes"] == after["game"]["minutes"] == 121
+    assert len(after["sessions"]) == 2
+    older = after["sessions"][1]
+    assert older["source"] == "game_activity"
+    assert older["start"] == start - 3600 and older["end"] - older["start"] == 125
 
 
 async def test_playnite_late_stops(hass, hook, clock):

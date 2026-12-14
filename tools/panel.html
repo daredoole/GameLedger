@@ -1482,6 +1482,7 @@ body:has(#modal[open] .game-detail){overflow:hidden}
 #settings .look-row input[type=file]{max-width:100%;min-height:44px;padding:3px 0}
 #settings .look-row input::file-selector-button{font:inherit;color:var(--text);background:var(--surface-2);border:1px solid var(--ring);border-radius:9px;padding:8px 12px;min-height:38px;cursor:pointer}
 #settings [role=status]:has(.confirm-import){margin-top:14px;overflow-wrap:anywhere}
+#settings .import-skips{margin-top:6px;font-size:12px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 #settings .import-details{font-size:13px;text-wrap:pretty}
 #settings .import-details+.tools-line{display:flex;gap:10px}
 #settings .import-details+.tools-line .btn{min-height:44px;min-width:92px}
@@ -4331,6 +4332,7 @@ function activityImport(){
     input.value='';
     input.disabled=true;
     const rows=[];
+    let incomplete=0,short=0,long=0;
     try{
       for(const file of files){
         out.textContent=tx('Reading {file}…',{file:file.name});
@@ -4348,14 +4350,25 @@ function activityImport(){
         if(!Array.isArray(game?.Items)||typeof id!=='string'||!guid.test(id))throw new Error(tx('Choose per-game JSON files from GameActivity.'));
         if(guid.test(filename)&&filename.toLowerCase()!==id.toLowerCase())throw new Error(tx('The game ID in {file} does not match its filename. Check the original file.',{file:file.name}));
         for(const item of game.Items){
-          if(typeof item?.DateSession!=='string'||!Number.isInteger(item.ElapsedSeconds)||item.ElapsedSeconds<60||item.ElapsedSeconds>86400)continue;
+          if(typeof item?.DateSession!=='string'||!Number.isInteger(item.ElapsedSeconds)){incomplete++;continue;}
+          if(item.ElapsedSeconds<60){short++;continue;}
+          if(item.ElapsedSeconds>86400){long++;continue;}
           rows.push([id,item.DateSession,item.ElapsedSeconds]);
           if(rows.length>5000)throw new Error(tx('Choose fewer files. Import up to 5,000 sessions at a time.'));
         }
       }
-      if(!rows.length){out.textContent=tx('No finished game sessions in that file');return;}
-      const r=await previewSessions('import_game_activity',{rows},out);if(!r)return;
-      out.textContent=tx('Added {added} · Already tracked {tracked} · Outside library {unknown}',{added:r.added,tracked:r.overlapping,unknown:r.not_in_library});
+      const excluded=[];
+      if(incomplete)excluded.push(tx('Missing or invalid fields {n}',{n:fmtInt(incomplete)}));
+      if(short)excluded.push(tx('Under 1 minute {n}',{n:fmtInt(short)}));
+      if(long)excluded.push(tx('Over 24 hours {n}',{n:fmtInt(long)}));
+      const skipped=excluded.length?tx('Skipped on this device')+' · '+excluded.join(' · '):'';
+      const report=message=>{
+        out.textContent=message;
+        if(skipped)out.append(h('div',{class:'import-skips',text:skipped}));
+      };
+      if(!rows.length){report(tx('No finished game sessions in that file'));return;}
+      const r=await previewSessions('import_game_activity',{rows},out,skipped);if(!r)return;
+      report(tx('Added {added} · Already tracked {tracked} · Outside library {unknown}',{added:r.added,tracked:r.overlapping,unknown:r.not_in_library}));
       if(r.added)load();
     }catch(e){out.textContent=tx('Import failed: {error}',{error:e.message});}
     finally{input.disabled=false;}
@@ -5647,7 +5660,7 @@ function confirmImport(out,summary,review,toggle=null,empty=false){
     cancel.focus();
   });
 }
-async function previewSessions(type,msg,out){
+async function previewSessions(type,msg,out,skipped=''){
   const player=D.summary.player;
   const r=await ws(type,{...msg,preview:true});
   if(!r.added)return r;
@@ -5657,7 +5670,8 @@ async function previewSessions(type,msg,out){
   const sample=r.sample||[];
   const review=sample.length?importReview(r):null;
   const others=(r.matched||[]).filter(name=>!sample.some(row=>row.name===name));
-  if(!await confirmImport(out,[info,...others].join(' · '),review))return null;
+  const content=skipped?[h('div',{class:'import-skips',text:skipped}),review]:review;
+  if(!await confirmImport(out,[info,...others].join(' · '),content))return null;
   const result=await ws(type,{...msg,expected_preview:r.revision});
   if(result.conflict){
     out.textContent=tx('History changed. Nothing was imported. Choose the files again to review the updated sessions.');

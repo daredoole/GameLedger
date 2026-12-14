@@ -32,7 +32,7 @@ jobs:
   playnite:
     name: Playnite (Windows PowerShell 5.1)
     runs-on: windows-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
@@ -44,6 +44,15 @@ jobs:
         run: |
           if ($PSVersionTable.PSVersion.ToString(2) -ne '5.1') { throw 'Expected Windows PowerShell 5.1' }
           ./playnite/test-reporting.ps1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install chromium
+      - name: Check the GameActivity file picker and preview on Windows
+        env:
+          UI_COVERAGE_REPORT_ONLY: "1" # The full panel job enforces coverage across all tests.
+        run: npx playwright test tests/ui/history.spec.mjs --grep "GameActivity" --workers=1
 
   lint:
     runs-on: ubuntu-latest
