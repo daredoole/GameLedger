@@ -6,8 +6,20 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-14
+
+### Added
+
+- In Insights, see how much PC history has been dated and open the covered dates. Search the timeline for imported days without adding imaginary session times.
+- Jump to a played month from Monthly story and revisit older years in Wrapped. Historical recaps use the selected year's genres and session hours.
+
+### Changed
+
+- Days played includes short measured days. Small durations show minutes and imported seconds are preserved through aggregation.
+
 ### Fixed
 
+- The play calendar follows the selected end date even when exploring older history.
 - TV mode now waits for release if a controller button is already held when you turn it on. Holding Confirm or Back can no longer open a game or immediately exit TV mode.
 
 ## [0.25.0] - 2026-12-14

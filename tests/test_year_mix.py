@@ -107,3 +107,22 @@ async def test_genres_job_looks_up_the_most_played(hass: HomeAssistant, deps, cl
     assert await hass.async_add_executor_job(store.cached, f"tried:steam:{played[0]['game_id']}", 60) == (True, True)
     summary = await hass.async_add_executor_job(store.summary)
     assert [y["year"] for y in summary["mix"]] == [2026, 2025]
+
+
+def test_older_reviews_and_precise_pc_imports(store: Store):
+    seed(store)
+    store.run("INSERT INTO daily VALUES('steam','1','2019-01-01',?,'pc_history')", 71 / 60)
+    store.run("INSERT INTO daily VALUES('xbox','2','2019-01-01',2,'pc_history')")
+    store.run("INSERT INTO estimates VALUES('steam','1','2021-02-01',6,'evidence')")
+    summary = store.summary()
+    assert summary["history_years"] == [2026, 2025, 2024, 2021, 2019]
+    assert summary["pc_history"] == [
+        {"platform": STEAM, "day": "2019-01-01", "games": 1, "seconds": 71},
+        {"platform": XBOX, "day": "2019-01-01", "games": 1, "seconds": 120},
+    ]
+    day = store.daily(9200)[0]
+    assert day["pc_seconds"] == 71 and day["minutes"] == 71 / 60
+    old = store.year_review(2024)
+    assert old["genres"] == [{"name": "Action", "minutes": 65}, {"name": "RPG", "minutes": 65}]
+    assert old["time_of_day"] == "night" and old["minutes"] == 130
+    assert store.year_review(2019)["time_of_day"] is None

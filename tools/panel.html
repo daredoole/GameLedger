@@ -299,6 +299,9 @@ body:has(#wrapped[open]){overflow:hidden}
 .wr-brand{display:flex;align-items:center;gap:9px;letter-spacing:-.045em;font-weight:900;font-size:20px;line-height:1}
 .wr-name{margin-right:-4px}
 .wr-brand svg{width:28px;height:28px;stroke-width:2.2}
+.wr .wr-year{margin-left:auto;cursor:pointer;min-height:44px;border:2px solid;border-radius:22px;
+  padding:0 14px;font:inherit;font-weight:800;color:var(--wr-ink);background:var(--wr-white);color-scheme:light}
+.wr .wr-year:focus-visible{outline:3px dashed var(--wr-ink);outline-offset:3px}
 .wr .years{display:flex;margin-left:auto;gap:2px;border:2px solid;border-radius:40px;padding:2px}
 .wr :is(button,a){display:inline-flex;align-items:center;justify-content:center;font:inherit;line-height:1;font-weight:760;
   text-decoration:none;background:transparent;color:inherit;cursor:pointer;border:0;border-radius:40px;padding:0}
@@ -1396,6 +1399,13 @@ body:has(#modal[open] .game-detail){overflow:hidden}
 #one-day>div{display:flex;justify-content:space-between;align-items:center;font-size:14px}
 .day-track{height:9px;background:var(--ring);border-radius:8px;margin-block:6px 18px}
 .day-track i{height:100%;border-radius:inherit}
+#pc-history:not([hidden]){display:flex;align-items:center;gap:12px;width:100%;margin:16px 0 0;
+  border:1px solid var(--ring);border-radius:12px;padding:12px 16px;color:var(--link);background:var(--surface-2);text-align:left;cursor:pointer}
+#pc-history span{flex:1;display:grid;gap:4px}
+#pc-history b{color:var(--text);font-size:14px}
+#pc-history small{color:var(--text-2);font-size:13px;font-variant-numeric:tabular-nums}
+#pc-history:is(:hover,:focus-visible){border-color:var(--link)}
+#pc-history .symbol{flex:none;width:20px;height:20px}
 #timeline{margin-top:10px}
 #date-error:empty{display:none}
 @container (max-width: 975px){
@@ -1591,6 +1601,7 @@ button.sync{background:none;border:0;padding:6px 0;cursor:pointer}
   .quest progress::-webkit-progress-value{transition:width .35s ease-out}
 }
 #studio .studio-body:has(.month-nav){height:92dvh}
+#studio .month-picker:not([hidden]){display:block;width:100%;min-height:44px;margin:14px 0;font-size:14px;text-overflow:ellipsis}
 #studio .month-nav{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:12px}
 .month-nav h3{font-size:18px;margin:0;text-align:center;overflow-wrap:anywhere}
 #studio .month-nav button{display:grid;place-items:center;min-height:44px;border-radius:50%}
@@ -2042,6 +2053,7 @@ button.exhibit:is(:hover,:focus-visible){border-color:var(--prism)}
         <div id="one-day" hidden></div>
       </div>
     </div>
+    <button type="button" id="pc-history" hidden></button>
     <details id="timeline" class="archive"><summary>Gaming timeline</summary>
       <input class="search" type="search" maxlength="100" aria-label="Search sessions and unlocks" placeholder="Search sessions and unlocks">
       <div id="events" class="feed"></div><button class="btn" id="older">Show more</button>
@@ -2062,7 +2074,7 @@ button.exhibit:is(:hover,:focus-visible){border-color:var(--prism)}
     </section>
   <div class="highlights" id="highlights"></div>
   <section class="card panel" data-section="calendar">
-    <div class="panel-head"><h3>Play calendar</h3><span class="sub">last 12 months</span><div class="heat-legend" id="heat-legend"></div></div>
+    <div class="panel-head"><h3>Play calendar</h3><span class="sub" id="heat-window">last 12 months</span><div class="heat-legend" id="heat-legend"></div></div>
     <div class="chart" id="heat"></div>
   </section>
   <section class="card panel" data-section="when">
@@ -2226,7 +2238,7 @@ function symbol(name){
   return S('svg',{class:'symbol',viewBox:'0 0 24 24','aria-hidden':'true'},S('path',{d:symbols[name]}));
 }
 const fmtInt=n=>Math.round(n).toLocaleString(LOC);
-function fmtH(min){const hrs=(min||0)/60;if(hrs===0)return '0 h';if(hrs<10)return (Math.round(hrs*10)/10)+' h';return fmtInt(hrs)+' h';}
+function fmtH(min){const hrs=(min||0)/60;if(hrs===0)return '0 h';if(hrs<0.05)return fmtDur(min);if(hrs<10)return (Math.round(hrs*10)/10)+' h';return fmtInt(hrs)+' h';}
 function fmtDur(min){min=Math.round(min||0);const hh=Math.floor(min/60),mm=min%60;return hh?`${hh}h ${mm}m`:`${mm}m`;}
 function ago(ts){const s=Date.now()/1000-ts;if(s<90)return tx('just now');const m=s/60;if(m<60)return tx('{n} min ago',{n:Math.round(m)});const hr=m/60;if(hr<24)return tx('{n} h ago',{n:Math.round(hr)});const d=hr/24;if(d<30)return tx('{n} d ago',{n:Math.round(d)});if(d<365)return tx('{n} mo ago',{n:Math.round(d/30)});return tx('{n} y ago',{n:(Math.round(d/36.5)/10).toLocaleString(LOC)});}
 function dkey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
@@ -2756,6 +2768,21 @@ function renderSync(){
   const und=ei&&ei.undated?Object.entries(ei.undated).filter(([p])=>pOk(p)).reduce((a,[,v])=>a+v,0):0;
   let note=t?tx('Tracked since {date}',{date:new Date(t*1000).toLocaleDateString(LOC,{month:'short',day:'numeric',year:'numeric'})}):'';
   if(ei&&ei.replay_years&&ei.replay_years.length&&pOk('steam'))note+=tx(' · Steam {from}–{to} exact per month',{from:ei.replay_years[0],to:ei.replay_years[ei.replay_years.length-1]});
+  const imported=(D.summary.pc_history||[]).filter(r=>pOk(r.platform));
+  const jump=$('#pc-history');
+  jump.hidden=!imported.length;
+  if(imported.length){
+    const days=new Set(imported.map(r=>r.day));
+    const seconds=imported.reduce((n,r)=>n+r.seconds,0);
+    const time=[Math.floor(seconds/3600),pad2(Math.floor(seconds/60)%60),pad2(seconds%60)].join(':');
+    jump.replaceChildren(symbol('history'),h('span',{},h('b',{text:tx('PC play history')}),
+      h('small',{text:tx('{days} dates · {time} already included in lifetime totals',{days:fmtInt(days.size),time})})),symbol('next'));
+    jump.onclick=()=>{
+      state.est='off';syncSeg('f-est','est');remember('gsEst','off');
+      setPeriod(parseDay(imported[0].day),parseDay(imported.at(-1).day));
+      $('#timeline').open=true;
+    };
+  }
   if(t&&state.est==='on')note+=tx(' · other earlier play estimated (hatched)')+(und>=60?tx(' · {time} undated',{time:fmtH(und)}):'');
   $('#tracking').textContent=note;
   $('#tracking').title=tx('Steam, Xbox and Epic only report lifetime totals. Time played before tracking began is spread across days with evidence of play: achievement unlocks, last-played dates and Steam\'s two-week total. Games without enough evidence stay undated and only count toward lifetime totals.');
@@ -2767,7 +2794,7 @@ function renderKpis(){
   const mins=rows.reduce((a,r)=>a+r.minutes,0);const estMins=rows.filter(r=>r.est&&r.kind!=='month').reduce((a,r)=>a+r.minutes,0);
   const replayMins=rows.filter(r=>r.kind==='month').reduce((a,r)=>a+r.minutes,0);
   const perDay=new Map();for(const r of rows)if(!r.est)perDay.set(r.day,(perDay.get(r.day)||0)+r.minutes);
-  const daysPlayed=[...perDay.values()].filter(m=>m>=5).length;
+  const daysPlayed=perDay.size;
   let streak=0;{let d=rangeEnd();if(!(perDay.get(dkey(d))>=5))d=addDays(d,-1);const all=new Map();
     for(const r of D.daily)if(pOk(r.platform)&&!r.est)all.set(r.day,(all.get(r.day)||0)+r.minutes);
     while((all.get(dkey(d))||0)>=5){streak++;d=addDays(d,-1);}}
@@ -2868,9 +2895,9 @@ function wirePlot(plot,draw){
     slider.hidden=extent<=1;
     if(plotView.contains(plot)){
       const calendar=plot.contains($('#heat')),mini=plot.querySelector('[data-first-day]');
-      const start=mini?parseDay(mini.dataset.firstDay):calendar?addDays(today(),-364-((today().getDay()+6)%7)):
+      const start=mini?parseDay(mini.dataset.firstDay):calendar?calendarStart():
         plot.contains($('#achchart'))&&state.range==='all'?parseDay(D.timeline.find(r=>pOk(r.platform)).day):rangeStart();
-      const end=mini||calendar?today():rangeEnd();
+      const end=mini?today():rangeEnd();
       const days=Math.round((end-start)/864e5),scale=days/Math.max(1,frame.scrollWidth);
       caption.textContent=mini||plot.querySelector('#daily,#heat,#achchart,#trend')?
         spanLabel(addDays(start,Math.round(frame.scrollLeft*scale)),addDays(start,Math.round((frame.scrollLeft+frame.clientWidth)*scale))):spanLabel(start,end);
@@ -3251,17 +3278,22 @@ function renderAch(){
 
 /* ---------- heatmap ---------- */
 function binOf(m){let b=0;for(let i=0;i<HEAT_BINS.length;i++)if(m>HEAT_BINS[i])b=i+1;return b;}
+function calendarStart(){
+  const end=rangeEnd();
+  return addDays(end,-364-((end.getDay()+6)%7));
+}
 function renderHeat(){
   const box=$('#heat'),bar=selectionBar(box);box.replaceChildren();
-  const end=today();const start=addDays(end,-364-((end.getDay()+6)%7));
+  const end=rangeEnd(),start=calendarStart();
+  $('#heat-window').textContent=interval?spanLabel(start,end):tx('last 12 months');
   const per=new Map(),top=new Map(),estPer=new Map();
-  for(const r of D.daily){if(!pOk(r.platform)||!eOk(r))continue;per.set(r.day,(per.get(r.day)||0)+r.minutes);if(r.est)estPer.set(r.day,(estPer.get(r.day)||0)+r.minutes);
+  for(const r of dailyRows(start)){per.set(r.day,(per.get(r.day)||0)+r.minutes);if(r.est)estPer.set(r.day,(estPer.get(r.day)||0)+r.minutes);
     const t=top.get(r.day);if(!t||t[1]<r.minutes)top.set(r.day,[r.name,r.minutes]);}
   const weeks=Math.ceil((Math.round((end-start)/864e5)+1)/7);
   const W=box.clientWidth||600;const left=38,topPad=23;
   const gap=W<700?2:3,cell=(W-left-20)/weeks-gap;
   const rowHeight=Math.min(40,Math.floor(cell)),H=topPad+7*(rowHeight+gap);
-  const svg=S('svg',{viewBox:`0 0 ${W} ${H}`,height:H,role:'group','aria-label':tx('Play calendar, last 12 months')});
+  const svg=S('svg',{viewBox:`0 0 ${W} ${H}`,height:H,role:'group','aria-label':interval?tx('Play calendar')+' · '+spanLabel(start,end):tx('Play calendar, last 12 months')});
   const ax=S('g',{class:'axis'});[wd(0),'',wd(2),'',wd(4),'',''].forEach((t,i)=>t&&ax.append(S('text',{class:'unit',x:0,y:topPad+i*(rowHeight+gap)+rowHeight*.5+4,text:t})));
   let lastMonth=-1;
   for(let w=0;w<weeks;w++){for(let d=0;d<7;d++){const day=addDays(start,w*7+d);if(day>end)continue;const k=dkey(day);
@@ -3388,16 +3420,20 @@ async function openWrapped(year){
   const dlg=$('#wrapped');const ask=++wrappedAsk;const thisYear=new Date().getFullYear();
   stopWrapped();
   if(!dlg.open){wrappedFrom=document.activeElement;dlg.showModal();}
-  const bar=h('div',{class:'wr-bar'},h('div',{class:'wr-brand'},symbol('controller'),h('span',{class:'wr-name',text:'GameLedger'}),'Wrapped'),
+  const years=[thisYear,thisYear-1,...(D.summary.history_years||[]).filter(y=>y<thisYear-1)];
+  const picker=years.length>2?h('select',{class:'wr-year','aria-label':tx('Year'),onchange:e=>openWrapped(+e.target.value)},
+    years.map(y=>h('option',{value:y,text:String(y),selected:y===year}))):
     h('div',{class:'years',role:'group','aria-label':tx('Year')},
-      ...[thisYear,thisYear-1].map(y=>h('button',{type:'button','aria-pressed':String(y===year),text:String(y),onclick:()=>openWrapped(y)}))),
+      years.map(y=>h('button',{type:'button','aria-pressed':String(y===year),text:String(y),onclick:()=>openWrapped(y)})));
+  const bar=h('div',{class:'wr-bar'},h('div',{class:'wr-brand'},symbol('controller'),h('span',{class:'wr-name',text:'GameLedger'}),'Wrapped'),
+    picker,
     h('button',{class:'wr-control',type:'button','aria-label':tx('Close Wrapped'),onclick:()=>dlg.close()},symbol('close')));
   const slides=h('div',{class:'wr-slides',tabindex:'0',role:'region','aria-label':tx('Slides'),'aria-busy':'true'},
     h('section',{class:'wr-slide'},h('div',{class:'wr-status',text:tx('Loading…')})));
   const wr=h('div',{class:'wr'},bar,slides);
   dlg.setAttribute('aria-label',tx('Your {year} in games',{year}));
   dlg.replaceChildren(wr);
-  bar.querySelector('[aria-pressed=true]').focus();
+  bar.querySelector('.wr-year,[aria-pressed=true]').focus();
   let r;try{r=await send({type:'game_ledger/wrapped',year});}catch(e){r=null;}
   if(ask!==wrappedAsk||!dlg.open)return;
   slides.removeAttribute('aria-busy');
@@ -3461,7 +3497,7 @@ function wrappedControls(wr,slides,pages){
     show(pages.findLastIndex(p=>p.offsetTop<=mid));
   };
   wr.onkeydown=e=>{
-    if(e.altKey||e.ctrlKey||e.metaKey)return;
+    if(e.target.matches('select')||e.altKey||e.ctrlKey||e.metaKey)return;
     const keys={ArrowRight:index+1,ArrowLeft:index-1,Home:0,End:last};
     if(Object.hasOwn(keys,e.key)){
       e.preventDefault();setPlaying(false);go(keys[e.key]);
@@ -5701,12 +5737,21 @@ async function comparePlay(){
 $('#compare-play').onclick=comparePlay;
 function historyFeed(root,start,end,mixed){
   const input=root.querySelector('input'),more=root.querySelector('button'),out=root.querySelector('.feed');
+  // A range change can replace this handler while an earlier page is in flight.
   let offset,sessions,revision=0,timer;
   function reset(){
     offset=0;
     const q=input.value.trim().toLowerCase();
     sessions=mixed?D.sessions.filter(s=>pOk(s.platform)&&s.start<end&&s.end>start&&
       String(s.name).toLowerCase().includes(q)).sort((a,b)=>b.start-a.start):[];
+    if(mixed){
+      for(const r of D.daily){
+        if(!r.pc_seconds||!pOk(r.platform)||!String(r.name).toLowerCase().includes(q))continue;
+        const stamp=parseDay(r.day)/1000;
+        if(stamp>=start&&stamp<end)sessions.push({...r,start:stamp,game_id:r.id});
+      }
+      sessions.sort((a,b)=>b.start-a.start);
+    }
     out.replaceChildren();next();
   }
   async function next(){
@@ -5714,7 +5759,7 @@ function historyFeed(root,start,end,mixed){
     more.disabled=true;more.hidden=false;more.textContent=tx('Loading');
     try{
       const items=await ws('recent',{offset,start,end,limit:31,query:input.value.trim(),platform:state.platform==='all'?'':state.platform});
-      if(turn!==revision||!root.isConnected)return;
+      if(turn!==revision||!root.isConnected||more.onclick!==next)return;
       for(let i=0;i<30&&(items.length||sessions.length);i++){
         const award=items.length&&(!sessions.length||items[0].unlocked_at>=sessions[0].start);
         const a=award?items.shift():sessions.shift();
@@ -5722,6 +5767,12 @@ function historyFeed(root,start,end,mixed){
         const g=D.games.find(x=>x.platform===a.platform&&x.id===a.game_id);
         const open=()=>openGame([g]);
         if(mixed){
+          if(a.pc_seconds){
+            out.append(h('button',{class:'event pc-day',disabled:!g,onclick:open},
+              h('time',{datetime:a.day,text:fmtDay(a.day,{dateStyle:'medium'})}),h('b',{text:a.name}),
+              h('span',{text:PL[a.platform]+' · '+tx('PC play history')+' · '+fmtDur(a.pc_seconds/60)})));
+            continue;
+          }
           const detail=award?'★ '+a.name:[fmtDur((a.end-a.start)/60),a.device,a.source].filter(Boolean).join(' · ');
           const item=h('button',{class:'event',disabled:!g,onclick:open},
             h('time',{text:new Date((a.unlocked_at||a.start)*1000).toLocaleString(LOC,{dateStyle:'medium',timeStyle:'short'})}),
@@ -6203,13 +6254,13 @@ function celebrate(summary,recent){
   }
 }
 // Monthly stories use dated activity only. Preserve the goal editor underneath the slideshow.
-function monthlyWrapped(month,label,daily,plans){
+function monthlyWrapped(month,label,daily,plans,history){
   const first=dkey(month),now=today(),prior=new Date(month.getFullYear(),month.getMonth()-1,1);
   const end=new Date(month.getFullYear(),month.getMonth()+1,0);
   const until=now<end?now:end;
   const priorEnd=addDays(month,-1);
   if(now<end)priorEnd.setDate(Math.min(now.getDate(),priorEnd.getDate()));
-  const rows=D.daily.filter(r=>pOk(r.platform)&&r.day>=dkey(prior)&&r.day<=dkey(priorEnd)&&!r.est);
+  const rows=history.daily.filter(r=>pOk(r.platform)&&r.day>=dkey(prior)&&r.day<=dkey(priorEnd)&&!r.est);
   const previous=sumTime(rows),minutes=sumTime(daily);
   const days=new Map(),games=new Map();
   for(const r of daily){
@@ -6222,7 +6273,7 @@ function monthlyWrapped(month,label,daily,plans){
   const [peak,amount]=[...days].sort((a,b)=>b[1]-a[1])[0];
   const unlocks=D.timeline.filter(r=>pOk(r.platform)&&r.day>=first&&r.day<=dkey(until)).reduce((n,r)=>n+r.count,0);
   const {out,scene,stamp,block,title}=storyPages();
-  const compare=previous&&dkey(prior)>=dkey(addDays(now,1-D.loadedDays));
+  const compare=previous&&dkey(prior)>=dkey(addDays(now,1-history.loadedDays));
   const delta=Math.round(minutes)-Math.round(previous);
   scene('intro',WR_PINK,label,wrappedArt('intro'),title(label),block('big',fmtDur(minutes)),
     block('sub',tn(days.size,'of play over {n} day','of play over {n} days')),
@@ -6251,8 +6302,24 @@ function monthlyWrapped(month,label,daily,plans){
   dlg.setAttribute('aria-label',tx('Monthly Wrapped')+' · '+label);
   dlg.replaceChildren(wr);dlg.showModal();wrappedControls(wr,slides,out);
 }
-function monthBook(){
-  let month=new Date(today().getFullYear(),today().getMonth(),1);
+async function monthBook(){
+  const history={daily:D.daily,sessions:D.sessions,loadedDays:D.loadedDays};
+  if(history.loadedDays<9200&&D.summary.history_years?.length){
+    const pending=h('div',{role:'status',text:tx('Loading')});
+    showSheet(tx('Monthly story'),pending);
+    try{
+      [history.daily,history.sessions]=await Promise.all([ws('daily',{days:9200}),ws('sessions',{days:9200})]);
+      history.loadedDays=9200;
+    }catch{pending.replaceChildren(toolBtn(tx('Retry'),monthBook));return;}
+    if(!sheet.open||!pending.isConnected)return;
+  }
+  const origin=interval?interval.start:today();
+  let month=new Date(origin.getFullYear(),origin.getMonth(),1);
+  const months=[...new Set(history.daily.filter(r=>!r.est&&pOk(r.platform)).map(r=>r.day.slice(0,7)))].sort().reverse();
+  const picker=h('select',{class:'btn month-picker','aria-label':tx('Jump to a played month'),onchange:()=>{
+    month=parseDay(picker.value+'-01');step(0);
+  }});
+  picker.hidden=!months.length;
   const pages=h('div',{class:'story monthly'}),heading=h('h3',{'aria-live':'polite'});
   const step=n=>{
     month=new Date(month.getFullYear(),month.getMonth()+n,1);
@@ -6263,7 +6330,7 @@ function monthBook(){
   const move=(name,title,n)=>h('button',{class:'btn',title,'aria-label':title,onclick:()=>step(n)},symbol(name));
   const back=move('prev',tx('Previous month'),-1),forward=move('next',tx('Next month'),1);
   const label=h('input',{class:'search',maxlength:120,'aria-label':tx('Personal goal'),placeholder:tx('Personal goal')});
-  const day=h('input',{type:'date',class:'btn',value:dkey(today()),'aria-label':tx('Date')});
+  const day=h('input',{type:'date',class:'btn',value:dkey(origin),'aria-label':tx('Date')});
   const add=h('button',{class:'btn',type:'submit',text:tx('Add goal')});
   const validate=()=>{add.disabled=!label.value.trim()||!day.value;};
   label.oninput=day.oninput=validate;validate();
@@ -6275,8 +6342,10 @@ function monthBook(){
   function draw(){
     const key=dkey(month).slice(0,7),first=dkey(month),after=dkey(new Date(month.getFullYear(),month.getMonth()+1,1));
     heading.textContent=month.toLocaleDateString(LOC,{month:'long',year:'numeric'});
-    const daily=D.daily.filter(r=>r.day.startsWith(key)&&pOk(r.platform)&&!r.est);
-    back.disabled=first<=dkey(addDays(today(),1-D.loadedDays)).slice(0,7)+'-01';
+    const daily=history.daily.filter(r=>r.day.startsWith(key)&&pOk(r.platform)&&!r.est);
+    picker.replaceChildren(h('option',{value:'',text:tx('Jump to a played month'),disabled:true,selected:true}),
+      ...months.map(k=>h('option',{value:k,text:fmtDay(k+'-01',{month:'long',year:'numeric'})})));
+    back.disabled=first<=dkey(addDays(today(),1-history.loadedDays)).slice(0,7)+'-01';
     const events=new Map(),titles=new Map(),minutes=sumTime(daily);
     function entry(day){
       if(!events.has(day))events.set(day,{minutes:0,items:[]});
@@ -6288,7 +6357,7 @@ function monthBook(){
     }
     const leader=[...titles].sort((a,b)=>b[1]-a[1])[0];
     const top=[...events].sort((a,b)=>b[1].minutes-a[1].minutes)[0];
-    const sessions=D.sessions.filter(s=>pOk(s.platform)&&s.start>=month/1000&&s.start<parseDay(after)/1000);
+    const sessions=history.sessions.filter(s=>pOk(s.platform)&&s.start>=month/1000&&s.start<parseDay(after)/1000);
     const lengths=sessions.map(s=>(s.end-s.start)/60).sort((a,b)=>a-b);
     for(const g of D.games)if(pOk(g.platform)&&g.release_date?.startsWith(key))
       entry(g.release_date).items.push(h('span',{text:tx('Released')+' · '+g.name}));
@@ -6316,7 +6385,7 @@ function monthBook(){
     );
     const best=leader&&D.games.find(g=>g.name===leader[0]&&pOk(g.platform));
     if(best)feature.prepend(cover(best,best.name));
-    if(minutes)feature.append(h('button',{class:'btn month-watch',onclick:()=>monthlyWrapped(month,heading.textContent,daily,plans)},
+    if(minutes)feature.append(h('button',{class:'btn month-watch',onclick:()=>monthlyWrapped(month,heading.textContent,daily,plans,history)},
       symbol('play'),tx('Monthly Wrapped')));
     if(plans.length){
       progress();feature.append(h('div',{class:'month-progress'},count,meter));
@@ -6325,7 +6394,7 @@ function monthBook(){
         h('time',{text:fmtDay(day,{weekday:'short',day:'numeric'})}),
         h('div',{style:'--played:'+Math.round(100*record.minutes/Math.max(1,top?.[1].minutes||0))+'%'},record.minutes?toolBtn(fmtDur(record.minutes),()=>{sheet.close();setPeriod(parseDay(day),parseDay(day));}):null,...record.items))));
   }
-  draw();showSheet(tx('Monthly story'),h('div',{class:'month-nav'},back,heading,forward),pages);
+  draw();showSheet(tx('Monthly story'),h('div',{class:'month-nav'},back,heading,forward),picker,pages);
 }
 async function compareYears(){
   const content=h('div',{class:'story',text:tx('Loading')});
