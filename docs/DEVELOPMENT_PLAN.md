@@ -4,6 +4,10 @@ The features originally planned for 0.16 through 0.21 are bundled in 0.16.0. The
 
 ## Active roadmap for 0.26.0 and beyond
 
+### Next · Review history from the Library
+
+- [x] Expand the imported days for one game and platform under Play history. Show the exact total, most recent dates first and a keyboard-accessible way to reveal earlier days. Keep estimates and timed sessions separate.
+
 ### 0.26 · Explore imported history
 
 - [x] Show measured PC time and dates in Insights. Link to the tracked range and make imported days searchable in the timeline without creating sessions.

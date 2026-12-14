@@ -84,6 +84,7 @@ const archive = () => data(d => {
     row("2024-02-29",60,{src:"imported",pc_seconds:3600}),
     row("2026-11-01",20),
   ];
+  d.game["steam/900001"].daily=d.daily[9200].filter(r=>r.platform==="steam");
   d.sessions[9200]=[];
   d.recent=[];d.history=[];
 });
@@ -119,6 +120,13 @@ test("imported days remain reachable from the default range without inventing se
   await expect(page.locator("#timeline .pc-day")).toHaveCount(2);
   await page.locator("#timeline .pc-day").last().click();
   await expect(page.locator("#modal")).toBeVisible();
+  const days=page.locator("#modal .pc-days");
+  await expect(days.locator("summary")).toContainText("2 days · 1:01:11");
+  await days.locator("summary").press("Enter");
+  await expect(days.locator("time")).toHaveText(["Feb 29, 2024","Oct 1, 2019"]);
+  await expect(days.locator("b")).toHaveText(["1:00:00","0:01:11"]);
+  await expect(days.locator("button")).toBeHidden();
+  expect(await days.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
   await page.keyboard.press("Escape");
   await page.click("#story");
   await expect(page.locator(".month-nav")).toContainText("October 2019");
@@ -143,5 +151,26 @@ test("retry older monthly history and ignore a late response when closed",async(
   await page.keyboard.press("Escape");
   await page.clock.runFor(700);
   await expect(page.locator("#studio")).toBeHidden();
+  await noErrors(page);
+});
+
+test("game history reveals measured PC dates in batches and preserves the reader's place",async({page})=>{
+  const fixture=data(d=>{
+    d.game["steam/900001"].daily=Array.from({length:13},(_,i)=>
+      row("2020-01-"+String(i+1).padStart(2,"0"),1,{src:"imported",pc_seconds:60}));
+  });
+  await open(page,{route:"/game/steam/900001",data:fixture});
+  const days=page.locator("#modal .pc-days");
+  await expect(days.locator("summary")).toContainText("13 days · 0:13:00");
+  await expect(days.locator("li")).toHaveCount(0);
+  await days.locator("summary").click();
+  await expect(days.locator("li")).toHaveCount(12);
+  await days.locator("button").press("Enter");
+  await expect(days.locator("li").last()).toBeFocused();
+  await expect(days.locator("li").last()).toContainText("Jan 1, 2020");
+  await days.locator("summary").click();
+  await days.locator("summary").click();
+  await expect(days.locator("li")).toHaveCount(13);
+  await expect(days.locator("button")).toBeHidden();
   await noErrors(page);
 });

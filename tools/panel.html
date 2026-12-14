@@ -1179,6 +1179,14 @@ body:has(#modal[open] .game-detail){overflow:hidden}
 .game-columns .plot-head h4,.game-detail .your-notes h4{font-size:17px}
 .game-columns .mini .chart>svg{height:132px}
 .mini .chart{row-gap:8px}
+.pc-days{border-top:1px solid var(--ring);margin-top:14px;font-variant-numeric:tabular-nums}
+.pc-days summary{cursor:pointer;min-height:44px;padding-top:12px;color:var(--link);font-weight:600}
+.pc-days summary span{display:block;font-size:13px;font-weight:400;color:var(--text-2);margin:3px 0 10px}
+.pc-days ol{list-style:none;padding:0;margin:0}
+.pc-days li{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:38px;
+  border-top:1px solid var(--ring);font-size:13px;flex-wrap:wrap}
+.pc-days li b{margin-left:auto}
+.pc-days button{width:100%;margin-top:8px}
 .mini .period{display:flex;justify-content:space-between;gap:10px;font-variant-numeric:tabular-nums;color:var(--text-2);font-size:12px}
 .game-columns:not(:has(.history-plot)){grid-template-columns:1fr}
 .game-detail .your-notes .look-row{margin-top:10px;gap:8px 12px}
@@ -2055,7 +2063,7 @@ button.exhibit:is(:hover,:focus-visible){border-color:var(--prism)}
     </div>
     <button type="button" id="pc-history" hidden></button>
     <details id="timeline" class="archive"><summary>Gaming timeline</summary>
-      <input class="search" type="search" maxlength="100" aria-label="Search sessions and unlocks" placeholder="Search sessions and unlocks">
+      <input class="search" type="search" maxlength="100" aria-label="Search games and unlocks" placeholder="Search games and unlocks">
       <div id="events" class="feed"></div><button class="btn" id="older">Show more</button>
     </details>
   </section>
@@ -2239,6 +2247,9 @@ function symbol(name){
 }
 const fmtInt=n=>Math.round(n).toLocaleString(LOC);
 function fmtH(min){const hrs=(min||0)/60;if(hrs===0)return '0 h';if(hrs<0.05)return fmtDur(min);if(hrs<10)return (Math.round(hrs*10)/10)+' h';return fmtInt(hrs)+' h';}
+function pcDuration(seconds){
+  return [Math.floor(seconds/3600),pad2(Math.floor(seconds/60)%60),pad2(seconds%60)].join(':');
+}
 function fmtDur(min){min=Math.round(min||0);const hh=Math.floor(min/60),mm=min%60;return hh?`${hh}h ${mm}m`:`${mm}m`;}
 function ago(ts){const s=Date.now()/1000-ts;if(s<90)return tx('just now');const m=s/60;if(m<60)return tx('{n} min ago',{n:Math.round(m)});const hr=m/60;if(hr<24)return tx('{n} h ago',{n:Math.round(hr)});const d=hr/24;if(d<30)return tx('{n} d ago',{n:Math.round(d)});if(d<365)return tx('{n} mo ago',{n:Math.round(d/30)});return tx('{n} y ago',{n:(Math.round(d/36.5)/10).toLocaleString(LOC)});}
 function dkey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
@@ -2774,7 +2785,7 @@ function renderSync(){
   if(imported.length){
     const days=new Set(imported.map(r=>r.day));
     const seconds=imported.reduce((n,r)=>n+r.seconds,0);
-    const time=[Math.floor(seconds/3600),pad2(Math.floor(seconds/60)%60),pad2(seconds%60)].join(':');
+    const time=pcDuration(seconds);
     jump.replaceChildren(symbol('history'),h('span',{},h('b',{text:tx('PC play history')}),
       h('small',{text:tx('{days} dates · {time} already included in lifetime totals',{days:fmtInt(days.size),time})})),symbol('next'));
     jump.onclick=()=>{
@@ -2783,9 +2794,9 @@ function renderSync(){
       $('#timeline').open=true;
     };
   }
-  if(t&&state.est==='on')note+=tx(' · other earlier play estimated (hatched)')+(und>=60?tx(' · {time} undated',{time:fmtH(und)}):'');
+  if(t&&state.est==='on')note+=tx(' · estimates are hatched')+(und>=60?tx(' · {time} undated',{time:fmtH(und)}):'');
   $('#tracking').textContent=note;
-  $('#tracking').title=tx('Steam, Xbox and Epic only report lifetime totals. Time played before tracking began is spread across days with evidence of play: achievement unlocks, last-played dates and Steam\'s two-week total. Games without enough evidence stay undated and only count toward lifetime totals.');
+  $('#tracking').title=tx('Imported PC days are included in lifetime totals. Where dates are missing, estimates use evidence such as achievements and last-played dates. Time without enough evidence stays undated.');
 }
 
 /* ---------- KPIs ---------- */
@@ -4779,7 +4790,7 @@ async function openGame(selection,start=0,fromRoute=false,index=-1,library=libLi
         det.daily.some(r=>r.est)&&state.est==='on'?h('span',{class:'sub',text:' '+tx('(hatched = estimated)')}):null));
       const plot=h('div',{class:'plot mini'},h('div',{class:'plot-head'},caption),
         h('div',{class:'plot-frame',tabindex:0},miniBars(det.daily,G.platform)));
-      columns.prepend(h('div',{class:'history-plot'},plot));
+      columns.prepend(h('div',{class:'history-plot'},plot,pcDays(det.daily)));
       wirePlot(plot,()=>{plotView.scrollTop=0;});
     }
     // Sessions over every tracked one (session_stats), and streaks from the days played (estimates as the page shows).
@@ -4925,6 +4936,28 @@ document.addEventListener('keydown',e=>{
   if(((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k')||(e.key==='/'&&!typing&&!document.querySelector('dialog[open]'))){e.preventDefault();openFind();}});
 document.addEventListener('keydown',e=>{if(!$('#shot').open)return;if(e.key==='ArrowLeft')shotGo(-1);else if(e.key==='ArrowRight')shotGo(1);});
 document.getElementById('shot').addEventListener('click',e=>{if(e.target.id==='shot')e.target.close();});
+function pcDays(daily){
+  const rows=daily.filter(r=>r.pc_seconds).reverse();
+  if(!rows.length)return null;
+  const time=pcDuration(rows.reduce((sum,r)=>sum+r.pc_seconds,0));
+  const summary=h('summary',{},tx('PC play history'),
+    h('span',{text:tn(rows.length,'{n} day','{n} days')+' · '+time}));
+  const list=h('ol',{'aria-label':tx('PC play history')});
+  const more=h('button',{type:'button',class:'btn',text:tx('Show more')});
+  function append(){
+    const offset=list.children.length;
+    for(const r of rows.slice(offset,offset+12)){
+      list.append(h('li',{tabindex:-1},h('time',{datetime:r.day,text:fmtDay(r.day,{dateStyle:'medium'})}),
+        h('b',{text:pcDuration(r.pc_seconds)})));
+    }
+    more.hidden=list.children.length===rows.length;
+    if(offset)list.children[offset].focus();
+  }
+  more.onclick=append;
+  const box=h('details',{class:'pc-days'},summary,list,more);
+  box.ontoggle=()=>{if(box.open&&!list.childElementCount)append();};
+  return box;
+}
 function miniBars(daily,platform){
   daily=daily.filter(eOk);
   const box=h('div',{class:'chart'});const W=900,H=90,end=today();
