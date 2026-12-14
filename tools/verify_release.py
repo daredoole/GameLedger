@@ -1,4 +1,4 @@
-"""Compare a HACS download and a deployed demo against the same Git tag, without extracting the ZIP."""
+"""Check the Marketplace ZIP and deployed demo against their release tag without extracting the ZIP."""
 
 import argparse
 from hashlib import sha256
@@ -11,18 +11,40 @@ from zipfile import BadZipFile, ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 COMPONENT = "custom_components/game_ledger/"
 PANEL = "frontend/game-ledger-panel.js"
+DEMO_SOURCES = (
+    "docs/images/demo",
+    "docs/images/brand/mark.svg",
+    COMPONENT,
+    "tools/site/demo",
+    "tools/demo.py",
+    "tools/panel.html",
+    "tools/panel-text.json",
+    "tools/build_panel.py",
+    "tools/build_site.sh",
+)
 
 
-def tagged_files(tag: str) -> dict[str, bytes]:
+def git(*args: str) -> bytes:
+    return subprocess.check_output(["git", *args], cwd=ROOT)
+
+
+def tagged_files(tag: str, landing_commit: str | None = None) -> dict[str, bytes]:
     if not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", tag):
         raise ValueError("Expected a release tag like v0.16.0")
 
-    def git(*args: str) -> bytes:
-        return subprocess.check_output(["git", *args], cwd=ROOT)
-
     ref = git("rev-parse", "--verify", f"refs/tags/{tag}^{{commit}}").decode().strip()
     names = git("ls-tree", "-r", "--name-only", "-z", ref, "--", COMPONENT, "tools/site")
-    return {name: git("show", f"{ref}:{name}") for name in names.decode().split("\0") if name}
+    files = {name: git("show", f"{ref}:{name}") for name in names.decode().split("\0") if name}
+    if landing_commit is not None:
+        if not re.fullmatch(r"[0-9a-f]{40}", landing_commit):
+            raise ValueError("Expected the full commit SHA from the successful Site run")
+        if git("merge-base", ref, landing_commit).decode().strip() != ref:
+            raise ValueError(f"The Site commit must descend from {tag}")
+        landing = "tools/site/index.html"
+        if git("diff", "--no-renames", "--name-only", ref, landing_commit, "--", *DEMO_SOURCES):
+            raise ValueError(f"The integration or demo sources changed since {tag}")
+        files[landing] = git("show", f"{landing_commit}:{landing}")
+    return files
 
 
 def verify(tag: str, files: dict[str, bytes], archive: Path, site: Path) -> None:
@@ -68,12 +90,15 @@ def main() -> None:
     parser.add_argument("tag")
     parser.add_argument("archive", type=Path)
     parser.add_argument("site", type=Path, help="Local copy of the published landing page and demo")
+    parser.add_argument("--landing-commit", help="Full deployed Site commit SHA after a landing page update")
     args = parser.parse_args()
     try:
-        verify(args.tag, tagged_files(args.tag), args.archive, args.site)
+        verify(args.tag, tagged_files(args.tag, args.landing_commit), args.archive, args.site)
     except (OSError, KeyError, TypeError, ValueError, BadZipFile, subprocess.CalledProcessError) as exc:
         parser.error(str(exc))
-    print(f"HACS ZIP and Pages match {args.tag}. ZIP SHA-256 {sha256(args.archive.read_bytes()).hexdigest()}")
+    landing = args.landing_commit or args.tag
+    print(f"Marketplace ZIP and demo match {args.tag}. Landing page matches {landing}.")
+    print(f"ZIP SHA-256 {sha256(args.archive.read_bytes()).hexdigest()}")
 
 
 if __name__ == "__main__":

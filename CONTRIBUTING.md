@@ -52,7 +52,7 @@ For the Playnite extension, run `./playnite/test-reporting.ps1` in Windows Power
 
 ```bash
 set -eu
-tag=v0.16.0
+tag=v0.23.0
 work=$(mktemp -d)
 mkdir -p "$work/site/demo"
 gh release download "$tag" --pattern game_ledger.zip --dir "$work"
@@ -66,3 +66,16 @@ python tools/verify_release.py "$tag" "$work/game_ledger.zip" "$work/site"
 ```
 
 The check compares every integration file, both HTML pages and the demo panel byte for byte. Demo dates change at build time, so it checks that games, the latest 60 unlocks and the longer history are present. If Pages still serves the previous build, confirm the deployed commit and retry after the cache refreshes.
+
+### Checking an intentionally updated landing page
+
+Keep the tag-only check for release day. If the landing page later changes independently, find the successful [Site run](https://github.com/daredoole/GameLedger/actions/workflows/site.yml) that published the page. Confirm its commit and fetch the history back to the release tag. For example, run 49326976076 updated the Marketplace link after v0.23.0. Using the download and site files from above, run
+
+```bash
+run=49326976076
+landing=$(gh run view "$run" --json headSha,headBranch,workflowName,conclusion \
+  --jq 'select(.workflowName == "Site" and .headBranch == "main" and .conclusion == "success") | .headSha')
+python tools/verify_release.py "$tag" "$work/game_ledger.zip" "$work/site" --landing-commit "$landing"
+```
+
+Only the landing page uses the specified commit. The verifier checks its ancestry and rejects changes to the integration, panel sources, demo artwork, demo code or build scripts. The signed ZIP and deployed demo still have to match the release.

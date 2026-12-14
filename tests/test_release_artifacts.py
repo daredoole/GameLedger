@@ -4,7 +4,7 @@ from zipfile import ZipFile
 
 import pytest
 
-from tools.verify_release import COMPONENT, PANEL, tagged_files, verify
+from tools.verify_release import COMPONENT, PANEL, git, tagged_files, verify
 
 TAG = "v1.2.3"
 
@@ -88,3 +88,67 @@ def test_mismatched_history(download):
     path.write_text(json.dumps(data))
     with pytest.raises(ValueError, match="Demo needs"):
         verify(TAG, *download)
+
+
+@pytest.fixture
+def repository(download, monkeypatch):
+    files, _, site = download
+    root = site / "repo"
+    root.mkdir()
+    monkeypatch.setattr("tools.verify_release.ROOT", root)
+    git("init", "-q")
+    git("config", "tag.gpgSign", "false")
+    for path, data in files.items():
+        target = root / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
+
+    def commit(path, data):
+        (root / path).write_bytes(data)
+        git("add", ".")
+        git("-c", "user.name=Test", "-c", "user.email=test@example.org", "commit", "--no-gpg-sign", "-qm", "test")
+        return git("rev-parse", "HEAD").decode().strip()
+
+    image = root / "docs/images/demo/cover-00.webp"
+    image.parent.mkdir(parents=True)
+    image.write_bytes(b"cover")
+    before = commit("README.md", b"before")
+    commit("README.md", b"release")
+    git("tag", TAG)
+    return before, commit
+
+
+def test_deployed_landing_page(download, repository):
+    _, archive, site = download
+    before, commit = repository
+    deployed = commit("tools/site/index.html", b"Marketplace")
+    (site / "index.html").write_bytes(b"Marketplace")
+    with pytest.raises(ValueError, match=r"Published index\.html"):
+        verify(TAG, tagged_files(TAG), archive, site)
+    with pytest.raises(ValueError, match="full commit SHA"):
+        tagged_files(TAG, "--help")
+    with pytest.raises(ValueError, match="descend"):
+        tagged_files(TAG, before)
+    files = tagged_files(TAG, deployed)
+    verify(TAG, files, archive, site)
+    (site / "index.html").write_bytes(b"stale")
+    with pytest.raises(ValueError, match=r"Published index\.html"):
+        verify(TAG, files, archive, site)
+
+
+@pytest.mark.parametrize(
+    "path", [COMPONENT + PANEL, COMPONENT + "new.py", "tools/site/demo/index.html", "tools/demo.py"]
+)
+def test_landing_commit_cannot_replace_release_or_demo(repository, path):
+    _, commit = repository
+    deployed = commit(path, b"unreleased")
+    with pytest.raises(ValueError, match="integration or demo sources changed"):
+        tagged_files(TAG, deployed)
+
+
+def test_landing_commit_cannot_drop_a_demo_cover(repository):
+    _, commit = repository
+    git("rm", "docs/images/demo/cover-00.webp")
+    deployed = commit("tools/site/index.html", b"Marketplace")
+    with pytest.raises(ValueError, match="integration or demo sources changed"):
+        tagged_files(TAG, deployed)

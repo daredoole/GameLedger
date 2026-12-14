@@ -83,6 +83,7 @@ If the daily record wins, show why the total differs from the session duration. 
 
 ### Before 1.0
 
+- [x] Verify the published installation page after a separate documentation update. Checked the [Marketplace link update](https://github.com/daredoole/GameLedger/actions/runs/49326976076) alongside the signed 0.23.0 package, public demo and installed Games panel. The [release checklist](../CONTRIBUTING.md#checking-an-intentionally-updated-landing-page) covers this case.
 - [ ] Check Windows Playnite and GameActivity, PlayStation and GOG on real accounts. Verify Nintendo reports before using them. Follow up on Marketplace catalog listing and real controller and meter tests.
 - [ ] Keep full coverage, keyboard checks, responsive screenshots, translations, release package checks and live demo verification.
 
