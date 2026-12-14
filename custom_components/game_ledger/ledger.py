@@ -501,13 +501,18 @@ class Ledger:
         this_year = datetime.now(self.store.tz).year
         fetched = 0
         for year in range(REPLAY_FIRST_YEAR, this_year + 1):
-            if str(year) in have and year < this_year - 1:
+            cached = have.get(str(year))
+            # Refresh older summaries once for the new fields. A year that
+            # became private must not lose its previously saved history.
+            if cached is not None and "first" in cached and year < this_year - 1:
                 continue
             parsed = await self.steam.replay(year)
             if parsed is not None:
                 have[str(year)] = parsed
                 fetched += 1
-        await self.db(self.store.set_meta, "steam_replay", have)
+            elif cached is not None:
+                cached.setdefault("first", {})
+        await self.db(self.store.save_steam_replay, have)
         return fetched
 
     async def steam_friends(self) -> int:

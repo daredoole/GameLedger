@@ -176,7 +176,7 @@ class SteamClient:
     async def replay(self, year: int) -> dict[str, Any] | None:
         """Steam Replay for a year: exact playtime per game per month."""
         data = await self.get("/ISaleFeatureService/GetUserYearInReview/v1/", steamid=await self.resolve(), year=year)
-        return parse_steam_replay(data)
+        return parse_steam_replay(data, year, int(time.time()))
 
     async def friends(self) -> list[dict[str, Any]]:
         """Friends with status and the game each is in; NeedsAction when the list is private."""

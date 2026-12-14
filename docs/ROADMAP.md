@@ -43,7 +43,7 @@ Real play time, not estimates, from sources that keep history. Each import is id
 - [ ] Nintendo monthly reports (up to 12 months back), once their format is checked on a live Switch.
 - [x] Data source on every session and day (tracked, Steam log, Nintendo history), shown in the daily chart and a game's sessions; exports follow with 1.0.
 - [x] Steam Replay session counts: a month's hours go on about as many days as it had sessions.
-- [ ] Steam Replay first-played dates and longest streak, once those fields are checked in a live Replay response.
+- [x] Steam Replay lifetime first-play dates, annual streak comparison and best reported single-year game streak. Checked the [field definitions](https://github.com/SteamDatabase/Protobufs/blob/master/webui/service_salefeature.proto) and two public Replay responses, including one without streaks. Keep these dates separate from session accounting.
 
 Checked and left for later: GOG's gameplay sessions endpoint (unverified, needs a live account), PlayStation `playCount` (PlayStation stays in preview), Xbox Playback (a time-limited Microsoft site without an API).
 

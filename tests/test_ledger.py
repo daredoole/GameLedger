@@ -191,10 +191,14 @@ async def test_steam_achievements(hass, entry, store):
 async def test_steam_replay(hass, entry, store, clock):
     steam = stub_steam()
     ledger = make(hass, entry, store, steam=steam)
-    store.set_meta("steam_replay", {"2022": {"months": {}, "year": {}}})
-    steam.replay.side_effect = lambda year: {"months": {}, "year": {"10": year}} if year != 2023 else None
+    store.set_meta("steam_replay", {"2022": {"months": {}, "year": {"10": 100}}})
+    steam.replay.side_effect = lambda year: {"months": {}, "year": {"10": year}, "first": {}} if year >= 2024 else None
     assert await ledger.steam_replay() == 3
-    assert [c.args[0] for c in steam.replay.await_args_list] == [2023, 2024, 2025, 2026]
+    assert [c.args[0] for c in steam.replay.await_args_list] == [2022, 2023, 2024, 2025, 2026]
+    assert store.meta("steam_replay")["2022"]["year"] == {"10": 100}
+    steam.replay.reset_mock()
+    assert await ledger.steam_replay() == 2
+    assert [c.args[0] for c in steam.replay.await_args_list] == [2023, 2025, 2026]
     assert sorted(store.meta("steam_replay")) == ["2022", "2024", "2025", "2026"]
 
 

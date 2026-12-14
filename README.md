@@ -105,7 +105,11 @@ hours per day and week, what you're playing now, achievements, friends and lifet
 <img src="docs/images/session-preview.webp" width="43%" alt="A shorter session preview showing the daily minimum reported by the platform">
 <img src="docs/images/explorer.webp" width="54%" alt="Four games and two recorded sessions for one day, with the option to apply the dates">
 
-![Records and milestones, and progress towards weekly and yearly goals](docs/images/insights.webp)
+![Personal records, yearly Steam Replay streaks and progress towards weekly and yearly goals](docs/images/insights.webp)
+
+**Steam Replay** compares the longest streak for each available year in Insights. Choose Steam or all platforms. Each bar covers a full Replay year regardless of the chart date range. Open a Steam game to see its first play date in your Home Assistant time zone and the longest streak reported for that game across individual Replays. Streak dates follow Steam’s UTC calendar. Missing dates stay hidden. These highlights add no sessions or hours and never trigger a personal record.
+
+The regular Steam sync checks older saved Replays once for these fields. Previously saved play time stays available if a Replay is no longer shared.
 
 ![Year on year: genres and time of day, this year against last](docs/images/year-on-year.webp)
 

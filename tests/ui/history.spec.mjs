@@ -324,3 +324,42 @@ test("closing settings before preview finishes discards the result",async({page}
   expect(await calls(page,"import_steam_log")).toMatchObject([{preview:true}]);
   await noErrors(page);
 });
+
+test("Steam Replay compares annual peaks separately from tracked records", async ({page})=>{
+  const fixture=data(d=>{
+    d.summary.steam_streaks=[{start:"2024-02-29",days:1},{start:"2025-05-28",days:8}];
+    d.game["steam/900001"].steam_replay={first:"2020-12-31",streak:{start:"2025-05-28",days:4}};
+  });
+  await open(page,{data:fixture});
+  const panel=page.getByRole("region",{name:"Steam Replay · Longest streaks"});
+  const rows=panel.locator("li");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first()).toContainText(/2025May 28.*Jun 48 days/);
+  await expect(rows.last()).toHaveText("2024Feb 291 day");
+  expect(await rows.last().locator("i").evaluate(el=>el.style.width)).toBe("12.5%");
+  await page.click("#hero .game-link");
+  const info=page.locator("#modal .m-sessions");
+  await expect(info).toContainText("Dec 31, 2020First played on Steam");
+  await expect(info).toContainText(/4 daysSteam Replay streak · May 28.*31, 2025/);
+  await page.keyboard.press("Escape");
+  await page.click('#f-platform button:text-is("Xbox")');
+  await expect(panel).toHaveCount(0);
+  await page.click('#f-platform button:text-is("Steam")');
+  await expect(panel).toBeVisible();
+  await page.setViewportSize({width:320,height:700});
+  await expect.poll(()=>panel.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+  await noErrors(page);
+});
+
+test("Steam Replay without streaks keeps the date and omits the empty chart", async ({page})=>{
+  const fixture=data(d=>{
+    d.summary.steam_streaks=[];
+    d.game["steam/900001"].steam_replay={first:"2022-01-01",streak:null};
+  });
+  await open(page,{language:"de",data:fixture});
+  await expect(page.locator(".replay-runs")).toHaveCount(0);
+  await page.click("#hero .game-link");
+  await expect(page.locator("#modal .m-sessions")).toContainText("Erstmals auf Steam gespielt");
+  await expect(page.locator("#modal .m-sessions")).not.toContainText("Steam Replay");
+  await noErrors(page);
+});

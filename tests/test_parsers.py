@@ -37,7 +37,7 @@ def test_steam_owned():
 
 
 def test_steam_replay():
-    assert p.parse_steam_replay({"response": {"stats": {"playtime_stats": {}}}}) is None
+    assert p.parse_steam_replay({"response": {"stats": {"playtime_stats": {}}}}, 2024, 1735689600) is None
     data = {
         "response": {
             "stats": {
@@ -63,7 +63,47 @@ def test_steam_replay():
             }
         }
     }
-    assert p.parse_steam_replay(data) == {"months": {"10": {"2024-01": [3600, 2]}}, "year": {"10": 5000}}
+    assert p.parse_steam_replay(data, 2024, 1735689600) == {
+        "months": {"10": {"2024-01": [3600, 2]}},
+        "year": {"10": 5000},
+        "first": {},
+        "streak": None,
+        "game_streaks": {},
+    }
+
+
+def test_steam_replay_milestones():
+    day = 1704067200  # Jan 1 2024 UTC
+    run = {"rtime_start": day, "longest_consecutive_days": 5}
+    stats = {
+        "months": [{"rtime_month": day}],
+        "game_summary": [
+            {"appid": 10, "rtime_first_played_lifetime": day - 1},
+            {"appid": 11, "rtime_first_played_lifetime": 0},
+            {"appid": 12, "rtime_first_played_lifetime": "bad"},
+            {"appid": 13, "rtime_first_played_lifetime": 1735689600},
+            {"appid": 0, "rtime_first_played_lifetime": day},
+        ],
+        "games": [
+            {"appid": 10, "rtime_first_played": day, "playtime_streak": run},
+            {"appid": 20, "rtime_first_played": day, "playtime_streak": None},
+            {"appid": 30, "playtime_streak": {**run, "rtime_start": day - 86400}},
+            {"appid": 40, "playtime_streak": {**run, "rtime_start": day + 365 * 86400}},
+            {"appid": 50, "playtime_streak": {**run, "longest_consecutive_days": True}},
+            {},
+            None,
+        ],
+        "playtime_streak": {**run, "longest_consecutive_days": 366},
+    }
+    payload = {"response": {"stats": {"playtime_stats": stats}}}
+    result = p.parse_steam_replay(payload, 2024, 1738368000)
+    assert result["first"] == {"10": day - 1}
+    assert result["streak"] == {"start": "2024-01-01", "days": 366}
+    assert result["game_streaks"] == {"10": {"start": "2024-01-01", "days": 5}}
+    assert p.parse_steam_replay(payload, 2024, day)["streak"] is None
+    for invalid in [0, 367, "1", None]:
+        stats["playtime_streak"] = {**run, "longest_consecutive_days": invalid}
+        assert p.parse_steam_replay(payload, 2024, 1735689600)["streak"] is None
 
 
 def test_steam_assets():

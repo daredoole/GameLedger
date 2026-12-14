@@ -203,6 +203,21 @@ button,select,input{font:inherit;color:inherit}
   .kpi:nth-child(4){border-left:1px solid var(--ring)}
 }
 .records{grid-column:1/-1;padding:16px 18px}
+.replay-runs{flex:1 1 360px;min-width:0;padding:16px 18px;container-type:inline-size}
+.replay-runs .label{display:flex;align-items:center;gap:9px}
+.replay-runs .label svg{color:var(--steam)}
+.replay-runs ol{display:grid;gap:13px;list-style:none;padding:0;margin:0}
+.replay-runs li{display:grid;grid-template-columns:auto 1fr auto;align-items:baseline;gap:6px 14px;font-variant-numeric:tabular-nums}
+.replay-runs small{color:var(--text-2);font-size:13px}
+.replay-runs strong{color:var(--text)}
+.replay-runs .track{grid-column:2/-1;height:7px;border-radius:4px;overflow:hidden;background:var(--surface-2)}
+.replay-runs .track i{display:block;background:var(--steam);height:100%;border-radius:inherit;min-width:3px}
+@container (max-width:300px){
+  .replay-runs li{grid-template-columns:auto 1fr;gap:4px 10px}
+  .replay-runs small{grid-column:1/-1;grid-row:2}
+  .replay-runs strong{text-align:end}
+  .replay-runs .track{grid-column:1/-1}
+}
 .rec-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:10px}
 .rec .rv{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:2px}
 .rec .sub{color:var(--text-3);font-size:12px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -2762,12 +2777,29 @@ function renderKpis(){
       h('div',{class:'label'},symbol(icons[index]),label),
       h('div',{class:'value',text:value}),
       h('div',{class:'sub',text:sub}))));
-  $('#highlights').replaceChildren(...recordsCard(),...goalsCard());
+  $('#highlights').replaceChildren(...recordsCard(),...replayRuns(),...goalsCard());
 }
 
 /* Personal records and milestones: across every platform, so shown with All only. */
 const RECORDS={longest_session:N('Longest session'),best_day:N('Most play in a day'),longest_streak:N('Longest streak'),best_unlock_day:N('Most unlocks in a day')};
 const recordValue=x=>x.unit==='min'?fmtDur(x.value):x.unit==='days'?tn(x.value,'{n} day','{n} days'):fmtInt(x.value);
+// Steam labels streaks by UTC calendar date. Keep those dates intact in every time zone.
+function replaySpan(run,year){
+  const start=parseDay(run.start);
+  return new Intl.DateTimeFormat(LOC,{month:'short',day:'numeric',year}).formatRange(start,addDays(start,run.days-1));
+}
+function replayRuns(){
+  const runs=D.summary.steam_streaks;
+  if(!pOk('steam')||!runs?.length)return [];
+  const best=Math.max(...runs.map(r=>r.days));
+  const label=tx('Steam Replay · Longest streaks');
+  return [h('section',{class:'card replay-runs','aria-label':label},
+    h('div',{class:'label'},symbol('calendar'),label),
+    h('ol',{},...runs.slice().reverse().map(r=>h('li',{},
+      h('b',{text:r.start.slice(0,4)}),h('small',{text:replaySpan(r)}),
+      h('strong',{text:tn(r.days,'{n} day','{n} days')}),
+      h('div',{class:'track','aria-hidden':'true'},h('i',{style:{width:(100*r.days/best)+'%'}}))))))];
+}
 function recordsCard(){
   const r=D.summary.records;if(state.platform!=='all'||!r)return [];
   const items=Object.entries(RECORDS).filter(([k])=>r.records[k]).map(([k,label])=>{const x=r.records[k];
@@ -4656,6 +4688,10 @@ async function openGame(selection,start=0,fromRoute=false,index=-1,library=libLi
       [fmtDur((st.longest.end-st.longest.start)/60),tx('longest, {date}',{date:shortDate(st.longest.start)})]);
     if(sk.best>1)tiles.push([tn(sk.best,'{n} day','{n} days'),tx('longest streak')]);
     if(sk.current>1)tiles.push([tn(sk.current,'{n} day','{n} days'),tx('current streak')]);
+    const replay=det.steam_replay;
+    if(replay?.first)tiles.push([fmtDay(replay.first,{month:'short',day:'numeric',year:'numeric'}),tx('First played on Steam')]);
+    if(replay?.streak)tiles.push([tn(replay.streak.days,'{n} day','{n} days'),
+      tx('Steam Replay streak · {dates}',{dates:replaySpan(replay.streak,'numeric')})]);
     if(tiles.length)body.append(h('h4',{text:tx('Sessions and streaks')}),h('div',{class:'m-sessions'},...tiles.map(([b,t])=>h('div',{},h('b',{text:b}),h('span',{text:t})))));
     if(det.sessions.length){body.append(h('h4',{text:tx('Recent sessions')}),h('div',{class:'sessions'},...det.sessions.slice(0,8).map(s=>
       h('button',{onclick:()=>openSession({...s,platform:G.platform,game_id:G.id,name:G.name})},h('span',{title:SOURCES[s.source]?tx('Imported from {source}',{source:tx(SOURCES[s.source])}):null,
