@@ -2,7 +2,14 @@
 
 The features originally planned for 0.16 through 0.21 are bundled in 0.16.0. The headings below preserve the original planning milestones. Unchecked items still need verification.
 
-## Active roadmap after 0.25.0
+## Active roadmap for 0.26.0 and beyond
+
+### 0.26 · Explore imported history
+
+- [x] Show measured PC time and dates in Insights. Link to the tracked range and make imported days searchable in the timeline without creating sessions.
+- [x] Jump to older months and years in Monthly story and Wrapped. Use the selected year for genres and session hours and the selected end date for the play calendar.
+- [x] Include short measured days and aggregate imported time without rounding each row. Test historical filters and keep lifetime totals intact.
+- [x] Protect TV mode against controller buttons held during entry. Physical controller and account verification remain open below.
 
 ### 0.25 · Fill gaps from Steam and Epic on PC
 

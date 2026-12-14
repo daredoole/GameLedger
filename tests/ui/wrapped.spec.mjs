@@ -281,3 +281,20 @@ test("a delayed poster cannot replace the new year's download", async ({ page })
   await expect(save).toHaveAttribute("href", /^blob:/);
   await noErrors(page);
 });
+
+test("year picker opens historical Wrapped without swallowing selection keys",async({page})=>{
+  await page.setViewportSize({width:320,height:640});
+  await open(page,{data:data(d=>{
+    d.summary.history_years=[YEAR,YEAR-1,2019];
+    d.wrapped={[YEAR]:REVIEW,2019:{...SPARSE,year:2019,minutes:1}};
+  })});
+  await openIt(page);
+  const picker=page.locator(".wr-year");
+  await expect(picker.locator("option")).toHaveCount(3);
+  await picker.press("End");
+  await expect(page.locator("#wrapped .wr-slide[data-active]")).toContainText("Your 2019 in games");
+  await expect(picker).toHaveValue("2019");
+  await expect(slides(page).first()).toContainText("1m");
+  expect(await page.locator(".wr-bar").evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  await noErrors(page);
+});

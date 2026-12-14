@@ -68,3 +68,80 @@ test("a sparse month on a phone shows a fallback cover and respects platform and
   expect(await page.locator("#wrapped").evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0);
   await noErrors(page);
 });
+
+const archive = () => data(d => {
+  d.summary.history_years = [2026, 2024, 2019];
+  d.summary.pc_history = [
+    {day:"2019-10-01",platform:"steam",seconds:71,games:1},
+    {day:"2019-10-01",platform:"epic",seconds:119,games:1},
+    {day:"2024-02-29",platform:"steam",seconds:3600,games:1},
+  ];
+  d.daily[371]=[];
+  d.daily[9200]=[
+    row("2019-10-01",71/60,{src:"imported",pc_seconds:71}),
+    row("2019-10-01",119/60,{id:"abc",platform:"epic",src:"imported",pc_seconds:119}),
+    row("2021-02-01",125,{est:true}),
+    row("2024-02-29",60,{src:"imported",pc_seconds:3600}),
+    row("2026-11-01",20),
+  ];
+  d.sessions[9200]=[];
+  d.recent=[];d.history=[];
+});
+
+test("imported days remain reachable from the default range without inventing session times",async({page})=>{
+  await page.setViewportSize({width:320,height:710});
+  await start(page,archive());
+  const month=page.locator(".month-picker");
+  await expect(month.locator("option")).toHaveCount(4);
+  await month.selectOption("2019-10");
+  await expect(page.locator(".month-feature")).toContainText("3m");
+  await page.click(".month-watch");
+  await expect(page.locator(active)).toContainText("October 2019");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  const pc=page.locator("#pc-history");
+  await expect(pc).toContainText("2 dates · 1:03:10");
+  await pc.click();
+  await expect(page.locator("#f-est [data-v=off]")).toHaveAttribute("aria-pressed","true");
+  await expect(page.locator("#date-start")).toHaveValue("2019-10-01");
+  await expect(page.locator("#date-end")).toHaveValue("2024-02-29");
+  await expect(page.locator("#recap")).toContainText("1h 3m");
+  await expect(page.locator("#timeline .pc-day")).toHaveCount(3);
+  await expect(page.locator("#timeline .pc-day").first()).toContainText("Feb 29, 2024");
+  await expect(page.locator("#timeline .event-row")).toHaveCount(0);
+  await page.fill("#timeline input","nothing here");
+  await page.clock.runFor(350);
+  await expect(page.locator("#events")).toHaveText("None.");
+  await page.fill("#timeline input","starfall");
+  await page.clock.runFor(350);
+  await page.selectOption("#platform-choice","steam");
+  await expect(pc).toContainText("2 dates · 1:01:11");
+  await expect(page.locator("#timeline .pc-day")).toHaveCount(2);
+  await page.locator("#timeline .pc-day").last().click();
+  await expect(page.locator("#modal")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.click("#story");
+  await expect(page.locator(".month-nav")).toContainText("October 2019");
+  await page.locator(".monthly article button").first().click();
+  await expect(page.locator("#kpis")).toContainText("1m");
+  await expect(page.locator("#kpis .kpi").nth(1)).toContainText("1");
+  await expect(page.locator("#timeline .pc-day")).toHaveCount(1);
+  await expect(page.locator("#heat-window")).toContainText("2019");
+  await expect(page.locator("#heat rect[role=button]")).toHaveCount(1);
+  await noErrors(page);
+});
+
+test("retry older monthly history and ignore a late response when closed",async({page})=>{
+  await open(page,{views:true,data:archive()});
+  await page.click("[aria-controls=activity]");
+  await page.evaluate(()=>window.__GL__.fail.daily=true);
+  await page.click("#story");
+  const retry=page.getByRole("button",{name:"Retry"});
+  await expect(retry).toBeVisible();
+  await page.evaluate(()=>{window.__GL__.fail.daily=false;window.__GL__.delay.daily=500;});
+  await retry.click();
+  await page.keyboard.press("Escape");
+  await page.clock.runFor(700);
+  await expect(page.locator("#studio")).toBeHidden();
+  await noErrors(page);
+});

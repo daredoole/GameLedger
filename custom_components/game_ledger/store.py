@@ -1224,13 +1224,13 @@ class Store:
     def daily(self, days: int, estimates: bool = True, at: float | None = None) -> list[dict[str, Any]]:
         """Minutes per game per day for `days` days up to `at` (now): tracked (deltas or sessions), estimates."""
         start_day = (datetime.fromtimestamp(at or now(), self.tz) - timedelta(days=days - 1)).strftime("%Y-%m-%d")
-        merged = {
-            (r["platform"], r["game_id"], r["day"]): r["minutes"]
-            for r in self.q("SELECT platform, game_id, day, minutes FROM daily WHERE day>=?", start_day)
-        }
-        imported = {
-            (r["platform"], r["game_id"], r["day"])
-            for r in self.q("SELECT platform, game_id, day FROM daily WHERE day>=? AND source IS NOT NULL", start_day)
+        daily = self.q("SELECT platform,game_id,day,minutes,source FROM daily WHERE day>=?", start_day)
+        merged = {(r["platform"], r["game_id"], r["day"]): r["minutes"] for r in daily}
+        imported = {(r["platform"], r["game_id"], r["day"]) for r in daily if r["source"] is not None}
+        pc = {
+            (r["platform"], r["game_id"], r["day"]): round(r["minutes"] * 60)
+            for r in daily
+            if r["source"] == "pc_history"
         }
         for key, minutes in self.session_minutes_by_day(self.day_start(start_day), imported).items():
             merged[key] = max(merged.get(key, 0), minutes)
@@ -1241,7 +1241,8 @@ class Store:
                 "id": g,
                 "name": names.get((p, g)),
                 "day": d,
-                "minutes": round(m, 1),
+                "minutes": m if (p, g, d) in pc else round(m, 1),
+                **({"pc_seconds": pc[p, g, d]} if (p, g, d) in pc else {}),
                 **({"src": "imported"} if (p, g, d) in imported else {}),
             }
             for (p, g, d), m in merged.items()
@@ -1331,19 +1332,22 @@ class Store:
             limit,
         )
 
-    def year_mix(self, at: float | None = None) -> list[dict[str, Any]]:
-        """This year and last: minutes per platform by genre and by time of day.
+    def year_mix(self, at: float | None = None, *, review: int | None = None) -> list[dict[str, Any]]:
+        """Minutes per platform by genre and time of day for a recap or the last two years.
 
         A game's minutes are shared evenly between its genres; games without known genres count as
         unknown. Times of day come from sessions (tracked or imported), split at each clock hour.
         """
         local = datetime.fromtimestamp(at or now(), self.tz)
-        years = (local.year, local.year - 1)
-        first = date(years[1], 1, 1)
+        years = (review,) if review is not None else (local.year, local.year - 1)
+        first = date(years[-1], 1, 1)
+        until = min(local.timestamp(), self.day_start(f"{years[0] + 1}-01-01"))
         genres = self.known_genres()
         out: dict[int, dict[str, Any]] = {y: {"year": y, "genres": {}, "unknown": {}, "tod": {}} for y in years}
         for row in self.daily((local.date() - first).days + 1, at=at):
-            year = out[int(row["day"][:4])]  # daily() clips at the first day
+            if int(row["day"][:4]) not in out:
+                continue
+            year = out[int(row["day"][:4])]
             names = genres.get(f"{row['platform']}:{row['id']}")
             if not names:
                 unknown = year["unknown"]
@@ -1352,8 +1356,8 @@ class Store:
             mine = year["genres"].setdefault(row["platform"], {})
             for name in names:
                 mine[name] = round(mine.get(name, 0) + row["minutes"] / len(names), 1)
-        for s in self.sessions_between(self.day_start(first.isoformat()), local.timestamp(), 20000):
-            t, end = s["start"], min(s["end"], int(local.timestamp()))
+        for s in self.sessions_between(self.day_start(first.isoformat()), until, 20000):
+            t, end = s["start"], min(s["end"], int(until))
             while t < end:
                 moment = datetime.fromtimestamp(t, self.tz)
                 stop = min(end, int(moment.replace(minute=0, second=0).timestamp()) + 3600)
@@ -1496,6 +1500,26 @@ class Store:
             "idle": self.meta("steam_idle"),
             "screen_time": self.screen_time_status(),
             "tracking_since": tracking.get("t"),
+            "pc_history": self.q(
+                "SELECT platform,day,COUNT(*) AS games, ROUND(SUM(minutes)*60) AS seconds FROM daily "
+                "WHERE source='pc_history' AND minutes>=0.5 GROUP BY platform,day ORDER BY day"
+            ),
+            "history_years": sorted(
+                {
+                    int(r["year"])
+                    for r in self.q(
+                        "SELECT DISTINCT SUBSTR(day,1,4) AS year FROM daily WHERE minutes>=0.5 "
+                        "UNION SELECT DISTINCT SUBSTR(day,1,4) FROM estimates WHERE minutes>=0.5"
+                    )
+                    if r["year"].isdigit() and 2000 <= int(r["year"]) <= 2100
+                }
+                | {
+                    datetime.fromtimestamp(r[k], self.tz).year
+                    for r in self.q("SELECT start,end FROM play_sessions WHERE end>start")
+                    for k in ("start", "end")
+                },
+                reverse=True,
+            ),
             "estimates": self.meta("estimate_info"),
             "steam_streaks": self.meta("steam_streaks", []),
             "records": self.records_summary(),
@@ -1553,7 +1577,7 @@ class Store:
         }
 
     def year_review(self, year: int, at: float | None = None) -> dict[str, Any]:
-        """A year in review (this year so far or last year), estimates included, for the panel's Wrapped."""
+        """One calendar year of play, including estimates, for Wrapped."""
         at = at or now()
         today = datetime.fromtimestamp(at, self.tz).date()
         start, end = date(year, 1, 1), min(date(year, 12, 31), today)
@@ -1567,7 +1591,7 @@ class Store:
         for r in rows:
             months[int(r["day"][5:7]) - 1] += r["minutes"]
         streak = records.longest_streak({r["day"] for r in rows})
-        mix: dict[str, Any] = next((m for m in self.year_mix(at) if m["year"] == year), {"genres": {}, "tod": {}})
+        mix = self.year_mix(at, review=year)[0]
         genres: dict[str, float] = {}
         tod: dict[str, float] = {}
         for by_genre in mix["genres"].values():
