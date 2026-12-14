@@ -6415,9 +6415,10 @@ function tvMode(on){
     return;
   }
   $('#hero .game-link')?.focus();
-  waitForRelease=false;
+  // Read on activation so a held button cannot also act on the newly focused game.
+  waitForRelease=true;
   let last='',repeatAt=0;
-  controllerTimer=setInterval(()=>{
+  const poll=()=>{
     if(document.hidden||!document.hasFocus()){waitForRelease=true;return;}
     let pads;
     try{pads=navigator.getGamepads();}catch{clearInterval(controllerTimer);return;}
@@ -6434,7 +6435,9 @@ function tvMode(on){
     // A held confirm or back must never carry over into another dialog.
     waitForRelease=key==='Enter'||key==='Escape';
     remoteKey(key);
-  },100);
+  };
+  controllerTimer=setInterval(poll,100);
+  poll();
 }
 // Move within the rendered library without measuring every control on the page.
 function libraryStep(active,key){

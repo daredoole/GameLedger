@@ -6,6 +6,10 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- TV mode now waits for release if a controller button is already held when you turn it on. Holding Confirm or Back can no longer open a game or immediately exit TV mode.
+
 ## [0.25.0] - 2026-12-14
 
 ### Added
