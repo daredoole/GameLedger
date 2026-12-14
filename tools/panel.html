@@ -284,6 +284,46 @@ details.table td:first-child,details.table th:first-child{text-align:left}
 .mix-key .k{display:inline-flex;align-items:center;gap:5px}
 .mix-key i{width:10px;height:10px;border-radius:3px;display:inline-block}
 /* Wrapped */
+.wr .wr-audit{gap:7px;border:2px solid currentColor;padding:0 14px;min-height:44px;font-size:14px}
+.wr-audit svg,.audit .symbol{width:19px;height:19px}
+@container (width < 710px){
+  .wr .wr-audit{width:42px;padding:0;flex:none}
+  .wr-audit span{display:none}
+}
+@container (width < 380px){.wr-bar:has(.wr-audit) .wr-brand{display:none}}
+dialog.audit{width:min(530px,96vw);max-width:100vw;max-height:92dvh;overscroll-behavior:contain;
+  border:2px solid #171332;border-radius:22px;padding:0;color:#171332;background:#fff9ef;
+  font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.audit::backdrop{background:#100d25bb;backdrop-filter:blur(7px)}
+.audit header{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;
+  background:#fff9ef;padding:12px 20px;gap:14px;border-bottom:2px solid #171332;z-index:1}
+.audit h2,.audit h3{font-size:19px;letter-spacing:-.03em;margin:0;color:inherit;font-weight:850}
+.audit h3{margin:24px 0 8px}
+.audit .btn{background:#171332;color:#fff9ef;width:42px;height:42px;border-radius:50%;padding:0;flex:none;
+  display:grid;place-items:center;border:0}
+.audit .btn:hover{background:#42396a}
+.audit :is(summary,button):focus-visible{outline:3px dashed #171332;outline-offset:2px}
+.audit-body{padding:18px clamp(14px,4vw,24px) 22px;font-size:14px}
+.audit-total{background:#65f6d0;border:2px solid;border-radius:16px;box-shadow:0 4px 0 #171332;padding:16px;font-weight:760}
+.audit-total strong{display:block;font-size:clamp(34px,9vw,54px);font-weight:950;letter-spacing:-.05em;line-height:1.25}
+.audit-meter{height:12px;border:2px solid;border-radius:12px;background:#171332;overflow:hidden;margin:10px 0}
+.audit-meter i{display:block;height:100%;background:#ff82cc}
+.audit-row,.audit summary{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:9px 0}
+.audit-row b,.audit summary b{white-space:nowrap;margin-left:auto}
+.audit .audit-total .audit-row{padding:4px 0;font-size:13px}
+.audit-total .audit-row span:before{display:inline-block;content:"";background:#171332;border:1.5px solid #171332;
+  border-radius:50%;width:10px;height:10px;margin-right:6px}
+.audit-meter+.audit-row span:before{background:#ff82cc}
+.audit p{font-size:14px;line-height:1.5;color:#4d4864;margin:12px 0}
+.audit details,.audit-body>.audit-row{border-bottom:1px solid #17133233}
+.audit details details{margin-left:12px}
+.audit summary{cursor:pointer;list-style:none;font-weight:760;min-height:48px}
+.audit summary::-webkit-details-marker{display:none}
+.audit summary:before{content:"+";font-size:18px;line-height:1;text-align:center;width:16px;flex:none}
+.audit details[open]>summary:before{content:"−"}
+.audit details[open]>summary,.audit summary:hover{background:#ffdf5466}
+.audit details>.audit-row{padding-left:12px;font-size:13px}
+
 #wrapped-open{display:inline-flex;align-items:center;gap:8px;background:#ff82cc;color:#171332;border:2px solid #171332;
   border-radius:40px;font-weight:850;padding:8px 16px;min-height:42px;box-shadow:0 2px 0 #171332}
 #wrapped-open:hover{background:#ffdf54}
@@ -2544,12 +2584,17 @@ const eOk=r=>state.est==='on'||!r.est;
 function dailyRows(start){const k=dkey(start),end=dkey(rangeEnd());return D.daily.filter(r=>r.day>=k&&r.day<=end&&pOk(r.platform)&&eOk(r));}
 function hatch(id,color){return S('pattern',{id,patternUnits:'userSpaceOnUse',width:6,height:6,patternTransform:'rotate(45)'},
   S('rect',{width:6,height:6,fill:color,'fill-opacity':.28}),S('line',{x1:1.5,y1:0,x2:1.5,y2:6,stroke:color,'stroke-width':2.2}));}
+function recapKey(g){
+  const name=(g.name||'').toLowerCase().replace(/[™®©]/g,'').replace(/\s+/g,' ').trim()
+    .replace(/^gta (?=[ivx]+\b|[0-9]+\b)/,'grand theft auto ').replace(/\s*[:–—-]?\s+(?:the )?complete edition$/,'');
+  return name?'title:'+name:gamePath(g);
+}
 function gameKey(g){
   const group=books.records[gamePath(g)]?.group;
   return group?'group:'+group.toLowerCase():norm(g.name)||g.platform+':'+g.id;}
-function mergedGames(){
+function mergedGames(gamingOnly=false){
   const m=new Map();
-  for(const g of D.games){if(!pOk(g.platform))continue;const k=gameKey(g);
+  for(const g of D.games){if(!pOk(g.platform)||(gamingOnly&&g.excluded))continue;const k=gameKey(g);
     let e=m.get(k);if(!e){e={key:k,name:g.name,items:[],minutes:0,last:0,unl:0,tot:0,status:null,statuses:[],genres:[]};m.set(k,e);}
     e.items.push(g);e.status=e.status||g.status||null;if(g.status)e.statuses.push(g.status);for(const x of g.genres||[])if(!e.genres.includes(x))e.genres.push(x);e.minutes+=g.minutes||0;e.last=Math.max(e.last,g.last_played||0);
     if(g.ach_total){e.unl+=g.ach_unlocked||0;e.tot+=g.ach_total;}}
@@ -2811,7 +2856,7 @@ function renderKpis(){
     while((all.get(dkey(d))||0)>=5){streak++;d=addDays(d,-1);}}
   const ek=dkey(rangeEnd());
   const ach=D.timeline.filter(r=>r.day>=sk&&r.day<=ek&&pOk(r.platform)).reduce((a,r)=>a+r.count,0);
-  const games=new Set(rows.map(r=>r.platform+r.id)).size;
+  const games=new Set(rows.map(recapKey)).size;
   const life=D.games.filter(g=>pOk(g.platform)).reduce((a,g)=>a+(g.minutes||0),0);
   const xp=D.summary.profiles.xbox,ps=D.summary.profiles.psn;
   const rl=rangeLabel();
@@ -3350,7 +3395,7 @@ function renderHeat(){
 function renderTod(){
   const box=$('#tod');box.replaceChildren();const start=rangeStart().getTime()/1000;
   const grid=Array.from({length:7},()=>new Array(24).fill(0));let total=0;
-  for(const s of D.sessions){if(!pOk(s.platform))continue;let t=Math.max(s.start,start);const end=Math.min(s.end,addDays(rangeEnd(),1)/1000);
+  for(const s of measuredSessions(D.sessions)){if(!pOk(s.platform))continue;let t=Math.max(s.start,start);const end=Math.min(s.end,addDays(rangeEnd(),1)/1000);
     while(t<end){const d=new Date(t*1000);const hourEnd=new Date(d);hourEnd.setMinutes(60,0,0);const seg=Math.min(end,hourEnd.getTime()/1000);
       const m=(seg-t)/60;grid[(d.getDay()+6)%7][d.getHours()]+=m;total+=m;t=seg;}}
   $('#tod-sub').textContent=interval?rangeLabel():state.range==='all'?tx('tracked sessions, all time'):tx('tracked sessions, last {n} days',{n:state.range});
@@ -3427,6 +3472,48 @@ function stopWrapped(){
   clearInterval(wrappedTimer);
   if(wrappedURL)URL.revokeObjectURL(wrappedURL);
 }
+// Detail stays local to this view and is never painted onto the share poster.
+function accuracyReport(r){
+  const a=r.accuracy;
+  const duration=seconds=>[Math.floor(seconds/3600),pad2(Math.floor(seconds/60)%60),pad2(seconds%60)].join(':');
+  const item=(name,value)=>h('div',{class:'audit-row'},h('span',{text:name}),h('b',{text:value}));
+  const section=(label,value,rows)=>h('details',{},h('summary',{},h('span',{text:label}),h('b',{text:value})),rows);
+  const gameRows=games=>games.map(g=>{
+    const name=g.name||tx('Unknown game'),time=duration(Math.round(g.minutes*60));
+    if(g.copies.length===1)return item(name+' · '+PL[g.platform],time);
+    return section(name,time,g.copies.map(c=>item((c.name||tx('Unknown game'))+' · '+PL[c.platform],duration(Math.round(c.minutes*60)))));
+  });
+  const label=tx('Data accuracy');
+  const dlg=h('dialog',{class:'audit','aria-label':label,onclose:()=>dlg.remove()});
+  const close=h('button',{type:'button',class:'btn','aria-label':tx('Close'),onclick:()=>dlg.close()},symbol('close'));
+  const muted=text=>h('p',{text});
+  const total=a.measured_seconds;
+  const excluded=a.excluded.reduce((sum,g)=>sum+g.seconds,0);
+  const headline=h('div',{class:'audit-total'},h('span',{text:tx('Measured play')}),h('strong',{text:duration(total)}),
+    h('div',{class:'audit-meter','aria-hidden':'true'},h('i',{style:{width:100*a.pc_seconds/Math.max(1,total)+'%'}})),
+    item(tx('PC play history'),duration(a.pc_seconds)),item(tx('Other tracked play'),duration(total-a.pc_seconds)));
+  dlg.append(h('header',{},h('h2',{text:label+' · '+r.year}),close),
+    h('div',{class:'audit-body'},headline,
+      muted(tx('Hours, minutes, seconds. Wrapped counts measured play only. Store totals stay unchanged.')),
+      a.games.length?section(tx('Games played'),fmtInt(a.games.length),gameRows(a.games)):null,
+      Object.keys(a.long_days).length?section(tx('Days to review'),fmtInt(Object.keys(a.long_days).length),[
+        muted(tx('These days include at least 20 hours. A game may have stayed open. The recorded time is still included.')),
+        ...Object.entries(a.long_days).map(([day,seconds])=>item(fmtDay(day,{dateStyle:'medium'}),duration(seconds)))]):null,
+      h('h3',{text:tx('Outside this total')}),
+      section(tx('Estimated'),duration(a.estimated_seconds),[muted(tx('Dates inferred from activity or Replay are excluded from rankings and records.')),...gameRows(a.estimates)]),
+      section(tx('Excluded apps'),duration(excluded),[muted(tx('Includes tracked and estimated time in recognized tools, launchers and media apps.')),...a.excluded.map(g=>item(g.name,duration(g.seconds))),
+        a.stream_overlap_seconds?item(tx('Streaming during play · already excluded'),duration(a.stream_overlap_seconds)):null]),
+      section(tx('Simultaneous games'),duration(a.overlap_seconds),[muted(tx('Shared seconds go to the game that started first. Dates without session times cannot be checked for overlap.')),
+        ...Object.entries(a.overlap_days).map(([day,seconds])=>item(fmtDay(day,{dateStyle:'medium'}),duration(seconds)))]),
+      item(tx('Undated · all years'),a.undated_minutes==null?'—':fmtDur(a.undated_minutes)),
+      a.missing.length?section(tx('Missing durations'),fmtInt(a.missing.length),[muted(tx('The store shows activity this year but no measured duration for these copies.')),
+        ...a.missing.map(g=>item(g.name||tx('Unknown game'),PL[g.platform]))]):null,
+      h('h3',{text:tx('How the recap works')}),
+      muted(tx('Each game-day uses the greater of store changes and timed play, less overlap. Matching titles share a rank. Streaks require five minutes per day.')),
+      muted(tx('First recorded means the earliest measured date. Only timed sessions set your usual hours. Comparisons cover the same dates last year.'))));
+  document.body.append(dlg);
+  dlg.showModal();
+}
 async function openWrapped(year){
   const dlg=$('#wrapped');const ask=++wrappedAsk;const thisYear=new Date().getFullYear();
   stopWrapped();
@@ -3448,8 +3535,15 @@ async function openWrapped(year){
   let r;try{r=await send({type:'game_ledger/wrapped',year});}catch(e){r=null;}
   if(ask!==wrappedAsk||!dlg.open)return;
   slides.removeAttribute('aria-busy');
+  if(r?.accuracy){
+    const label=tx('Data accuracy');
+    bar.lastChild.before(h('button',{class:'wr-audit',type:'button',title:label,'aria-label':label,onclick:()=>{
+      if(wr.hasAttribute('data-playing'))wr.querySelector('.wr-play').click();
+      accuracyReport(r);
+    }},symbol('list'),h('span',{text:label})));
+  }
   if(!r||!r.minutes){
-    const title=r?tx('No play recorded in {year}.',{year}):tx('Wrapped could not load.');
+    const title=r?tx('No measured play in {year}.',{year}):tx('Wrapped could not load.');
     const detail=r?tx('Play history fills in as GameLedger tracks, or when you import it.'):tx('Try again in a moment.');
     slides.replaceChildren(h('section',{class:'wr-slide'},h('div',{class:'wr-copy'},h('p',{class:'wr-title',text:title}),h('div',{text:detail})),
       h('div',{class:'wr-visual'},wrappedArt('intro'))));
@@ -3465,6 +3559,7 @@ function wrappedControls(wr,slides,pages){
   const control=(label,icon,onclick)=>h('button',{class:'wr-control',type:'button',title:label,'aria-label':label,onclick},symbol(icon));
   const prev=control(tx('Previous slide'),'prev',()=>go(index-1));
   const play=control(tx('Play slideshow'),'play',()=>setPlaying(!playing));
+  play.classList.add('wr-play');
   const next=h('button',{class:'wr-primary wr-next',type:'button',onclick:()=>go(index===last?0:index+1)});
   const position=h('span',{class:'wr-position','aria-live':'polite','aria-atomic':'true'});
   const steps=pages.map((p,i)=>h('button',{type:'button',title:p.getAttribute('aria-label'),
@@ -3643,10 +3738,10 @@ function wrappedSlides(r){
   const leadBy=rest.length&&top.minutes-rest[0].minutes;
   scene('intro',WR_PINK,'GameLedger',wrappedArt('intro'),
     title(tx(r.partial?'Your {year} in games, so far':'Your {year} in games',{year:r.year})),
-    block('big',fmtH(r.minutes)),block('sub',tn(r.days_played,'of play over {n} day','of play over {n} days')),
+    block('big',r.accuracy?fmtDur(r.minutes):fmtH(r.minutes)),block('sub',tn(r.days_played,'of play over {n} day','of play over {n} days')),
     change!==null?stamp('history',change?tx(change>0?'{time} more than {year}':'{time} less than {year}',
       {time:fmtH(Math.abs(change)),year:r.year-1}):tx('as much as {year}',{year:r.year-1})):null,
-    r.estimated_minutes?block('note',tx('{time} of it estimated from lifetime totals.',{time:fmtH(r.estimated_minutes)})):null);
+    r.accuracy?block('note',tx('Measured play only')):r.estimated_minutes?block('note',tx('{time} of it estimated from lifetime totals.',{time:fmtH(r.estimated_minutes)})):null);
   const posters=h('div',{class:'wr-stack','aria-hidden':'true'},...r.top_games.slice(0,3).map(g=>
     cover(D.games.find(it=>it.platform===g.platform&&it.id===g.game_id),nameOf(g))));
   scene('games',WR_MINT,tx('Your top game'),posters,title(nameOf(top)),block('big',fmtH(top.minutes)),
@@ -3682,7 +3777,7 @@ function wrappedSlides(r){
       why=tx('You showed up {days} days straight.',{days:fmtInt(streak.days)});
     }else if(r.new_games>=10){
       style=tx('The explorer');
-      why=tx('You tried {n} new games.',{n:fmtInt(r.new_games)});
+      why=tx('You recorded {n} games for the first time.',{n:fmtInt(r.new_games)});
     }else{
       style=tx('The all-rounder');
       why=tx('No single game took half your time.');
@@ -3699,7 +3794,7 @@ function wrappedSlides(r){
       h('div',{class:'wr-platforms'},...r.platforms.map(p=>h('div',{class:'wr-platform'},h('strong',{text:fmtH(p.minutes)}),PL[p.platform]))));
   }
   scene('awards',WR_MINT,tx('Achievements'),wrappedArt('awards'),block('big',fmtInt(r.achievements)),
-    block('sub',tn(r.new_games,'unlocked, and {n} game played for the first time','unlocked, and {n} games played for the first time')),
+    block('sub',tn(r.new_games,'unlocked, and {n} game first recorded','unlocked, and {n} games first recorded')),
     r.rarest?h('div',{class:'wr-rare'},h('b',{text:tx('Rarest unlock')}),
       tx('“{name}” in {game}, held by {pct}% of players.',{name:r.rarest.name,game:r.rarest.game||tx('a game'),pct:r.rarest.rarity.toLocaleString(LOC)})):null);
   const card=wrappedCard(r);const name=`gameledger-wrapped-${r.year}.png`;
@@ -3727,7 +3822,8 @@ function wrappedCard(r){
   text(r.year,855,90,54,170,950);
   rect(WR_INK,56,123,968,6);
   text(tx('My {year} in games',{year:r.year}),50,241,82,970,950);
-  text(fmtH(r.minutes),40,488,211,559,950);
+  text(r.accuracy?fmtDur(r.minutes):fmtH(r.minutes),40,488,211,559,950);
+  if(r.accuracy)text(tx('Measured play only'),57,621,32,500,760);
   text(tn(r.days_played,'of play over {n} day','of play over {n} days'),57,560,43,510,750);
   rect(WR_SUN,0,667,1080,207);rect(WR_INK,0,667,1080,6);
   x.save();x.translate(547,212);x.scale(.87,.87);wrappedPrint(x,'intro');x.restore();
@@ -3761,15 +3857,15 @@ document.getElementById('wrapped').addEventListener('close',()=>{
 function renderTop(){
   const el=$('#top');el.replaceChildren();const ps=platformsShown();
   let list;
-  const rangeCount=new Set(dailyRows(rangeStart()).filter(r=>r.minutes>0).map(r=>r.platform+r.id)).size;
+  const rangeCount=new Set(dailyRows(rangeStart()).filter(r=>r.minutes>0).map(recapKey)).size;
   const mode=state.top||(rangeCount>=3?'range':'life');
   document.querySelectorAll('#f-top button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===mode)));
   if(mode==='range'){const rows=dailyRows(rangeStart());const m=new Map();
     for(const r of rows){const g=D.games.find(x=>x.platform===r.platform&&x.id===r.id)||{platform:r.platform,id:r.id,name:r.name||tx('Unknown game')};
-      const k=gameKey(g);const e=m.get(k)||{name:g.name,items:new Map(),...Object.fromEntries(PLATS.map(p=>[p,0]))};e[r.platform]+=r.minutes;e.items.set(g.platform+g.id,g);m.set(k,e);}
+      const k=books.records[gamePath(g)]?.group?gameKey(g):recapKey(r);const e=m.get(k)||{name:g.name,items:new Map(),...Object.fromEntries(PLATS.map(p=>[p,0]))};e[r.platform]+=r.minutes;e.items.set(g.platform+g.id,g);m.set(k,e);}
     list=[...m.values()].map(e=>({...e,items:[...e.items.values()]}));
     $('#top-sub').textContent=(rangeLabel())+(state.est==='on'&&rows.some(r=>r.est)?tx(', incl. estimates'):'');
-  }else{list=mergedGames().map(e=>({name:e.name,items:e.items,...Object.fromEntries(PLATS.map(p=>[p,e.items.filter(i=>i.platform===p).reduce((a,i)=>a+(i.minutes||0),0)]))}));
+  }else{list=mergedGames(true).map(e=>({name:e.name,items:e.items,...Object.fromEntries(PLATS.map(p=>[p,e.items.filter(i=>i.platform===p).reduce((a,i)=>a+(i.minutes||0),0)]))}));
     $('#top-sub').textContent=tx('all-time totals');}
   list=list.filter(e=>ptot(e)>0).sort((a,b)=>ptot(b)-ptot(a)).slice(0,8);
   if(!list.length){el.append(h('div',{class:'empty',text:mode==='range'?tx('Nothing tracked in this range yet. Try Lifetime.'):tx('No play time yet.')}));return;}
@@ -3905,7 +4001,7 @@ function reminder(key){
   return goal?tx('Next time')+' · '+goal:'';
 }
 function renderHome(){
-  const home=$('#home'),all=mergedGames();
+  const home=$('#home'),all=mergedGames(true);
   $('#edit-home').hidden=home.hidden=!all.length;
   if(home.hidden)return;
   $('#milestones').replaceChildren(...recordsCard().flatMap(card=>[...card.querySelectorAll('.chips')]));
@@ -3957,7 +4053,7 @@ function renderHome(){
   menu.replaceChildren(h('option',{value:'',text:tx('Any genre')}),...genres.map(x=>h('option',{text:x})));
   menu.value=genres.includes(selected)?selected:'';
   menu.hidden=!genres.length;
-  const habits={part:-1,sessions:D.sessions};
+  const habits={part:-1,sessions:measuredSessions(D.sessions)};
   const draw=()=>renderPicks(games,new Set(recent.slice(0,5)),habits);
   renderHabits(habits,draw);
   $('#unknown').onchange=draw;
@@ -3987,11 +4083,14 @@ function typicalMinutes(minutes){
   const mid=Math.floor(minutes.length/2);
   return Math.ceil((minutes[mid]+minutes[Math.floor((minutes.length-1)/2)])/2);
 }
+function measuredSessions(rows){
+  return rows.filter(s=>!s.excluded&&s.credited_start!==s.end).map(s=>({...s,start:s.credited_start??s.start}));
+}
 function renderHabits(habits,draw){
   const box=$('#habits');
   box.replaceChildren();
   const cutoff=addDays(today(),-89)/1000;
-  const sessions=D.sessions.filter(s=>s.start>=cutoff&&pOk(s.platform));
+  const sessions=habits.sessions.filter(s=>s.start>=cutoff&&pOk(s.platform));
   if(sessions.length<3)return;
   const groups=TOD.map(()=>[]);
   for(const session of sessions)groups[daypart(session)].push(session);
@@ -4012,7 +4111,7 @@ function renderHabits(habits,draw){
       const select=button.getAttribute('aria-pressed')==='false';
       for(const part of parts.children)part.setAttribute('aria-pressed',String(select&&part===button));
       habits.part=select?i:-1;
-      habits.sessions=select?groups[i]:D.sessions;
+      habits.sessions=select?groups[i]:measuredSessions(D.sessions);
       describe(select?groups[i]:sessions);
       draw();
     };
@@ -4794,7 +4893,7 @@ async function openGame(selection,start=0,fromRoute=false,index=-1,library=libLi
       wirePlot(plot,()=>{plotView.scrollTop=0;});
     }
     // Sessions over every tracked one (session_stats), and streaks from the days played (estimates as the page shows).
-    const st=det.session_stats;const sk=streaks([...new Set(det.daily.filter(x=>eOk(x)&&x.minutes>0).map(x=>x.day))].sort());const tiles=[];
+    const st=det.session_stats;const sk=streaks([...new Set(det.daily.filter(x=>!x.est&&x.minutes>=5).map(x=>x.day))].sort());const tiles=[];
     if(st&&st.count)tiles.push([fmtInt(st.count),st.count===1?tx('session tracked'):tx('sessions tracked')],[fmtDur(st.seconds/60/st.count),tx('average session')],
       [fmtDur((st.longest.end-st.longest.start)/60),tx('longest, {date}',{date:shortDate(st.longest.start)})]);
     if(sk.best>1)tiles.push([tn(sk.best,'{n} day','{n} days'),tx('longest streak')]);
@@ -5737,14 +5836,14 @@ async function comparePlay(){
         if(r.day<first.value||r.day>last.value||!accepts(r.platform)||!r.minutes||(!estimates.checked&&r.est))continue;
         const key=gamePath(r);
         if(game.value&&game.value!==key)continue;
-        total+=r.minutes;days.add(r.day);games.add(key);
+        total+=r.minutes;days.add(r.day);games.add(recapKey(r));
         if(r.kind==='month')replay+=r.minutes;
         else if(r.est)estimated+=r.minutes;
         else if(r.src)imported+=r.minutes;
         else tracked+=r.minutes;
       }
       const from=parseDay(first.value)/1000,until=addDays(parseDay(last.value),1)/1000;
-      const count=sessions.filter(s=>s.start<until&&s.end>from&&accepts(s.platform)&&
+      const count=measuredSessions(sessions).filter(s=>s.start<until&&s.end>from&&accepts(s.platform)&&
         (!game.value||game.value===gamePath({platform:s.platform,id:s.game_id}))).length;
       return [total,days.size,games.size,count,tracked,imported,estimated,replay];
     }
@@ -6298,8 +6397,9 @@ function monthlyWrapped(month,label,daily,plans,history){
   const days=new Map(),games=new Map();
   for(const r of daily){
     days.set(r.day,(days.get(r.day)||0)+r.minutes);
-    const key=gamePath(r);
-    if(!games.has(key))games.set(key,{name:r.name||tx('Unknown game'),platform:r.platform,id:r.id,minutes:0});
+    const key=recapKey(r);
+    if(!games.has(key))games.set(key,{name:r.name||tx('Unknown game'),platform:r.platform,id:r.id,platforms:new Set(),minutes:0});
+    games.get(key).platforms.add(PL[r.platform]);
     games.get(key).minutes+=r.minutes;
   }
   const best=[...games.values()].sort((a,b)=>b.minutes-a.minutes).slice(0,3);
@@ -6315,8 +6415,8 @@ function monthlyWrapped(month,label,daily,plans,history){
   const top=best[0];
   const posters=h('div',{class:'wr-stack','aria-hidden':'true'},...best.map(r=>cover(D.games.find(g=>g.platform===r.platform&&g.id===r.id),r.name)));
   scene('games',WR_MINT,tx('Your top game'),posters,title(top.name),block('big',fmtDur(top.minutes)),
-    stamp('controller',PL[top.platform]+' · '+tx('{pct}% of your play time',{pct:fmtInt(100*top.minutes/minutes)})),
-    best.length>1?h('ol',{class:'wr-list'},...best.slice(1).map(r=>h('li',{},r.name+' · '+PL[r.platform],h('span',{text:fmtDur(r.minutes)})))):null);
+    stamp('controller',[...top.platforms].join(' + ')+' · '+tx('{pct}% of your play time',{pct:fmtInt(100*top.minutes/minutes)})),
+    best.length>1?h('ol',{class:'wr-list'},...best.slice(1).map(r=>h('li',{},r.name+' · '+[...r.platforms].join(' + '),h('span',{text:fmtDur(r.minutes)})))):null);
   const calendar=h('div',{class:'wr-days','aria-hidden':'true'});
   for(let i=1;i<=end.getDate();i++){
     const k=dkey(addDays(month,i-1)),value=days.get(k);
@@ -6386,11 +6486,13 @@ async function monthBook(){
     }
     for(const r of daily){
       entry(r.day).minutes+=r.minutes;
-      titles.set(r.name,(titles.get(r.name)||0)+r.minutes);
+      const group=recapKey(r);
+      if(!titles.has(group))titles.set(group,[r.name,0]);
+      titles.get(group)[1]+=r.minutes;
     }
-    const leader=[...titles].sort((a,b)=>b[1]-a[1])[0];
+    const leader=[...titles.values()].sort((a,b)=>b[1]-a[1])[0];
     const top=[...events].sort((a,b)=>b[1].minutes-a[1].minutes)[0];
-    const sessions=history.sessions.filter(s=>pOk(s.platform)&&s.start>=month/1000&&s.start<parseDay(after)/1000);
+    const sessions=measuredSessions(history.sessions).filter(s=>pOk(s.platform)&&s.start>=month/1000&&s.start<parseDay(after)/1000);
     const lengths=sessions.map(s=>(s.end-s.start)/60).sort((a,b)=>a-b);
     for(const g of D.games)if(pOk(g.platform)&&g.release_date?.startsWith(key))
       entry(g.release_date).items.push(h('span',{text:tx('Released')+' · '+g.name}));

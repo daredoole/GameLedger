@@ -324,11 +324,16 @@ class Ledger:
         self._records_at = ts
         found = await self.db(records.compute, self.store)
         seen = await self.db(self.store.meta, "records")
+        # Rebaseline legacy bests quietly once. Retain lifetime milestone high-water marks.
+        if seen and not seen.get("measured_only"):
+            seen = {**seen, "records": found["records"]}
         events = records.changes(seen, found) if seen and await self._settled(seen, ts) else []
         for kind, data in events:
             self._fire(kind, None, data)
         merged = records.merge(seen, found) if seen else found
-        await self.db(self.store.set_meta, "records", {**merged, "since": (seen or {}).get("since", ts)})
+        await self.db(
+            self.store.set_meta, "records", {**merged, "measured_only": True, "since": (seen or {}).get("since", ts)}
+        )
         return len(events)
 
     async def check_goals(self) -> int:

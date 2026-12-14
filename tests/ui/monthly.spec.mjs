@@ -154,6 +154,25 @@ test("retry older monthly history and ignore a late response when closed",async(
   await noErrors(page);
 });
 
+test("monthly ranking combines store editions and removes simultaneous time from session lengths",async({page})=>{
+  const fixture=data(d=>{
+    d.daily[371]=[row("2026-12-01",40),row("2026-12-02",35,{name:"Starfall Tactics®: Complete Edition",platform:"xbox",id:"b"})];
+    const start=Date.parse("2026-12-01T17:00Z")/1000;
+    d.sessions[371]=[
+      {start,end:start+600,platform:"xbox",excluded:true},
+      {start,end:start+3600,platform:"steam",credited_start:start+1200},
+      {start,end:start+1200,platform:"xbox",credited_start:start+1200},
+    ];
+  });
+  await start(page,fixture);
+  await expect(page.locator(".month-feature")).toContainText("Most played · Starfall Tactics · 1h 15m");
+  await expect(page.locator(".month-feature")).toContainText("Median session · 40m");
+  await page.click(".month-watch");
+  await page.keyboard.press("ArrowRight");
+  await expect(page.locator(active)).toContainText("Steam + Xbox");
+  await noErrors(page);
+});
+
 test("game history reveals measured PC dates in batches and preserves the reader's place",async({page})=>{
   const fixture=data(d=>{
     d.game["steam/900001"].daily=Array.from({length:13},(_,i)=>

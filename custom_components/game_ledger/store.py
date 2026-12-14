@@ -15,7 +15,7 @@ import threading
 import time
 from typing import Any
 
-from . import records
+from . import accounting, records
 from .const import (
     BONUS_MAX,
     CHORES_KEPT,
@@ -195,6 +195,7 @@ class Store:
         self.free_today: bool | None = None  # from a workday sensor when one is set; else weekends are free
         self.db = sqlite3.connect(path, isolation_level=None, check_same_thread=False)
         self.db.row_factory = sqlite3.Row
+        self.db.create_function("excluded_app", 3, accounting.excluded, deterministic=True)
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.executescript(SCHEMA)
         self._migrate()
@@ -1203,65 +1204,14 @@ class Store:
         return placed, rest + unplaced
 
     # ---- read models ------------------------------------------------------------------
-    def session_minutes_by_day(
-        self, since_ts: int, imported: set[tuple[str, str, str]] | None = None
-    ) -> dict[tuple[str, str, str], float]:
-        """Minutes per (platform, game_id, day) from sessions; `imported` gathers the days of imported ones."""
-        out: dict[tuple[str, str, str], float] = {}
-        for session in self.q("SELECT platform, game_id, start, end, source FROM play_sessions WHERE end>=?", since_ts):
-            cursor, end = max(session["start"], since_ts), session["end"]
-            while cursor < end:
-                local = datetime.fromtimestamp(cursor, self.tz)
-                midnight = (local.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)).timestamp()
-                segment_end = min(end, midnight)
-                key = (session["platform"], session["game_id"], local.strftime("%Y-%m-%d"))
-                out[key] = out.get(key, 0) + (segment_end - cursor) / 60
-                if imported is not None and session["source"] not in (None, "live"):
-                    imported.add(key)
-                cursor = segment_end
-        return out
-
-    def daily(self, days: int, estimates: bool = True, at: float | None = None) -> list[dict[str, Any]]:
-        """Minutes per game per day for `days` days up to `at` (now): tracked (deltas or sessions), estimates."""
-        start_day = (datetime.fromtimestamp(at or now(), self.tz) - timedelta(days=days - 1)).strftime("%Y-%m-%d")
-        daily = self.q("SELECT platform,game_id,day,minutes,source FROM daily WHERE day>=?", start_day)
-        merged = {(r["platform"], r["game_id"], r["day"]): r["minutes"] for r in daily}
-        imported = {(r["platform"], r["game_id"], r["day"]) for r in daily if r["source"] is not None}
-        pc = {
-            (r["platform"], r["game_id"], r["day"]): round(r["minutes"] * 60)
-            for r in daily
-            if r["source"] == "pc_history"
-        }
-        for key, minutes in self.session_minutes_by_day(self.day_start(start_day), imported).items():
-            merged[key] = max(merged.get(key, 0), minutes)
-        names = {(g["platform"], g["game_id"]): g["name"] for g in self.q("SELECT platform, game_id, name FROM games")}
-        rows = [
-            {
-                "platform": p,
-                "id": g,
-                "name": names.get((p, g)),
-                "day": d,
-                "minutes": m if (p, g, d) in pc else round(m, 1),
-                **({"pc_seconds": pc[p, g, d]} if (p, g, d) in pc else {}),
-                **({"src": "imported"} if (p, g, d) in imported else {}),
-            }
-            for (p, g, d), m in merged.items()
-            if m >= 0.5
-        ]
-        if estimates:
-            rows += [
-                {
-                    "platform": r["platform"],
-                    "id": r["game_id"],
-                    "name": names.get((r["platform"], r["game_id"])),
-                    "day": r["day"],
-                    "minutes": round(r["minutes"], 1),
-                    "est": True,
-                    "kind": r["kind"],
-                }
-                for r in self.q("SELECT platform, game_id, day, minutes, kind FROM estimates WHERE day>=?", start_day)
-            ]
-        return sorted(rows, key=lambda r: r["day"])
+    def daily(
+        self, days: int, estimates: bool = True, at: float | None = None, *, raw: bool = False
+    ) -> list[dict[str, Any]]:
+        """Measured game time by local day, optionally including separate estimates."""
+        today = datetime.fromtimestamp(at or now(), self.tz).date()
+        return accounting.daily(
+            self, (today - timedelta(days=days - 1)).isoformat(), today.isoformat(), estimates, raw=raw
+        )
 
     @staticmethod
     def game_view(game: dict[str, Any]) -> dict[str, Any]:
@@ -1291,6 +1241,7 @@ class Store:
         return [
             {
                 **self.game_view(g),
+                "excluded": accounting.excluded(g["platform"], g["game_id"], g["name"]),
                 "status": notes.get((g["platform"], g["game_id"]), {}).get("status"),
                 "price": notes.get((g["platform"], g["game_id"]), {}).get("price"),
                 "first_seen": g["first_seen"],
@@ -1344,9 +1295,8 @@ class Store:
         until = min(local.timestamp(), self.day_start(f"{years[0] + 1}-01-01"))
         genres = self.known_genres()
         out: dict[int, dict[str, Any]] = {y: {"year": y, "genres": {}, "unknown": {}, "tod": {}} for y in years}
-        for row in self.daily((local.date() - first).days + 1, at=at):
-            if int(row["day"][:4]) not in out:
-                continue
+        last = min(local.date(), date(years[0], 12, 31))
+        for row in accounting.daily(self, first.isoformat(), last.isoformat(), False):
             year = out[int(row["day"][:4])]
             names = genres.get(f"{row['platform']}:{row['id']}")
             if not names:
@@ -1356,15 +1306,16 @@ class Store:
             mine = year["genres"].setdefault(row["platform"], {})
             for name in names:
                 mine[name] = round(mine.get(name, 0) + row["minutes"] / len(names), 1)
-        for s in self.sessions_between(self.day_start(first.isoformat()), until, 20000):
-            t, end = s["start"], min(s["end"], int(until))
+        for s in accounting.sessions(self, self.day_start(first.isoformat()), int(until)):
+            if s["excluded"]:
+                continue
+            t, end = s["credited_start"], s["end"]
             while t < end:
                 moment = datetime.fromtimestamp(t, self.tz)
                 stop = min(end, int(moment.replace(minute=0, second=0).timestamp()) + 3600)
-                if moment.year in out:
-                    tod = out[moment.year]["tod"].setdefault(s["platform"], {})
-                    part = time_of_day(moment.hour)
-                    tod[part] = round(tod.get(part, 0) + (stop - t) / 60, 1)
+                tod = out[moment.year]["tod"].setdefault(s["platform"], {})
+                part = time_of_day(moment.hour)
+                tod[part] = round(tod.get(part, 0) + (stop - t) / 60, 1)
                 t = stop
         return [out[y] for y in years]
 
@@ -1559,14 +1510,8 @@ class Store:
         end = date((index + 1) // 12, (index + 1) % 12 + 1, 1) - timedelta(days=1)
         before = date((index - 1) // 12, (index - 1) % 12 + 1, 1)
         report = self.period_report(start, end, before, at)
-        first_played = self.q(
-            "SELECT d.platform, d.game_id, g.name, MIN(d.day) AS first FROM daily d "
-            "LEFT JOIN games g ON g.platform=d.platform AND g.game_id=d.game_id "
-            "WHERE d.minutes>=0.5 GROUP BY d.platform, d.game_id HAVING first BETWEEN ? AND ? ORDER BY first",
-            start.isoformat(),
-            end.isoformat(),
-        )
-        new_games = [{"platform": g["platform"], "game_id": g["game_id"], "name": g["name"]} for g in first_played]
+        rows = accounting.daily(self, start.isoformat(), end.isoformat(), False)
+        new_games = accounting.first_games(self, start.isoformat(), end.isoformat(), rows)
         return {
             "month": start.strftime("%Y-%m"),
             "month_start": start.isoformat(),
@@ -1577,20 +1522,28 @@ class Store:
         }
 
     def year_review(self, year: int, at: float | None = None) -> dict[str, Any]:
-        """One calendar year of play, including estimates, for Wrapped."""
-        at = at or now()
+        """One calendar year of measured play. Keep uncertain evidence in the accuracy report."""
+        with self.lock:
+            return self._year_review(year, at or now())
+
+    def _year_review(self, year: int, at: float) -> dict[str, Any]:
         today = datetime.fromtimestamp(at, self.tz).date()
         start, end = date(year, 1, 1), min(date(year, 12, 31), today)
-        report = self.period_report(start, end, date(year - 1, 1, 1), at, estimates=True, top=5)
-        rows = [
-            r
-            for r in self.daily((today - start).days + 1, at=at)
-            if start.isoformat() <= r["day"] <= end.isoformat() and r["minutes"] >= 0.5
-        ]
+        first, last = start.isoformat(), end.isoformat()
+        audit: dict[str, Any] = {}
+        evidence = accounting.daily(self, first, last, True, audit=audit)
+        rows = [r for r in evidence if not r.get("est")]
+        estimates = [r for r in evidence if r.get("est")]
+        accounting.accuracy(self, first, last, audit, rows, estimates)
+        previous_end = date(year - 1, end.month, 28 if end.month == 2 and end.day == 29 else end.day)
+        previous = accounting.daily(self, f"{year - 1}-01-01", previous_end.isoformat(), False)
+        report = self._report(start, end, rows, previous, 5)
         months = [0.0] * 12
+        days: dict[str, float] = {}
         for r in rows:
             months[int(r["day"][5:7]) - 1] += r["minutes"]
-        streak = records.longest_streak({r["day"] for r in rows})
+            days[r["day"]] = days.get(r["day"], 0) + r["minutes"]
+        streak = records.longest_streak({d for d, m in days.items() if m >= STREAK_MINUTES})
         mix = self.year_mix(at, review=year)[0]
         genres: dict[str, float] = {}
         tod: dict[str, float] = {}
@@ -1605,21 +1558,16 @@ class Store:
             "SELECT a.platform, a.game_id, a.name, a.rarity, g.name AS game FROM achievements a "
             "LEFT JOIN games g ON g.platform=a.platform AND g.game_id=a.game_id "
             "WHERE a.unlocked=1 AND a.unlocked_at>=? AND a.unlocked_at<? AND a.rarity IS NOT NULL "
-            "ORDER BY a.rarity, a.unlocked_at LIMIT 1",
+            "AND NOT excluded_app(a.platform,a.game_id,g.name) ORDER BY a.rarity, a.unlocked_at LIMIT 1",
             lo,
             hi,
-        )
-        new_games = self.one(
-            "SELECT COUNT(*) n FROM (SELECT MIN(day) AS first FROM daily WHERE minutes>=0.5 "
-            "GROUP BY platform, game_id HAVING first BETWEEN ? AND ?)",
-            start.isoformat(),
-            end.isoformat(),
         )
         return {
             "year": year,
             "partial": end < date(year, 12, 31),
             **report,
-            "estimated_minutes": round(sum(r["minutes"] for r in rows if r.get("est"))),
+            "estimated_minutes": round(audit["estimated_seconds"] / 60),
+            "accuracy": audit,
             "months": [round(m) for m in months],
             "longest_streak": {"days": streak[0], "ended": streak[1]} if streak else None,
             "genres": [
@@ -1627,52 +1575,54 @@ class Store:
             ],
             "time_of_day": max(tod, key=lambda k: tod[k]) if tod else None,
             "rarest": dict(rarest) if rarest else None,
-            "new_games": int((new_games or {}).get("n") or 0),
+            "new_games": len(accounting.first_games(self, first, last, rows)),
         }
 
-    def period_report(
-        self, start: date, end: date, before: date, at: float, estimates: bool = False, top: int = 3
-    ) -> dict[str, Any]:
-        """Tracked play (and estimates if asked) from `start` to `end` (inclusive), against `before` up to `start`."""
+    def period_report(self, start: date, end: date, before: date, at: float) -> dict[str, Any]:
+        """Measured play during a week or month against its preceding period."""
         today = datetime.fromtimestamp(at, self.tz).date()
-        rows = self.daily((today - before).days + 1, estimates=estimates, at=at)
-        previous = sum(r["minutes"] for r in rows if before.isoformat() <= r["day"] < start.isoformat())
+        rows = self.daily((today - before).days + 1, estimates=False, at=at)
+        return self._report(
+            start,
+            end,
+            [r for r in rows if start.isoformat() <= r["day"] <= end.isoformat()],
+            [r for r in rows if r["day"] < start.isoformat()],
+            3,
+        )
+
+    def _report(
+        self, start: date, end: date, rows: list[dict[str, Any]], prior: list[dict[str, Any]], top: int
+    ) -> dict[str, Any]:
+        previous = sum(r["minutes"] for r in prior)
         platforms: dict[str, float] = {}
-        games: dict[tuple[str, str], dict[str, Any]] = {}
+        games = accounting.ranked(rows)
         days: dict[str, float] = {}
         for r in rows:
-            if not start.isoformat() <= r["day"] <= end.isoformat():
-                continue
             platforms[r["platform"]] = platforms.get(r["platform"], 0) + r["minutes"]
-            game = games.setdefault(
-                (r["platform"], r["id"]),
-                {"platform": r["platform"], "game_id": r["id"], "name": r["name"], "minutes": 0},
-            )
-            game["minutes"] += r["minutes"]
             days[r["day"]] = days.get(r["day"], 0) + r["minutes"]
         lo, hi = self.day_start(start.isoformat()), self.day_start((end + timedelta(days=1)).isoformat())
         unlocks = self.one(
-            "SELECT COUNT(*) n FROM achievements WHERE unlocked=1 AND unlocked_at>=? AND unlocked_at<?", lo, hi
-        )
-        longest = self.one(
-            "SELECT platform, game_id, name, end-start AS secs FROM play_sessions "
-            "WHERE start>=? AND start<? AND end>start "
-            "ORDER BY end-start DESC LIMIT 1",
+            "SELECT COUNT(*) n FROM achievements a LEFT JOIN games g USING(platform,game_id) "
+            "WHERE a.unlocked=1 AND a.unlocked_at>=? AND a.unlocked_at<? "
+            "AND NOT excluded_app(a.platform,a.game_id,g.name)",
             lo,
             hi,
         )
+        longest = accounting.longest(self, lo, hi)
         busiest = max(days.items(), key=lambda kv: kv[1], default=None)
-        total = sum(days.values())
+        total = max(int(bool(days)), round(sum(days.values())))
+        previous_minutes = max(int(bool(prior)), round(previous))
         return {
-            "minutes": round(total),
-            "previous_minutes": round(previous),
-            "change_minutes": round(total) - round(previous),
+            "minutes": total,
+            "previous_minutes": previous_minutes,
+            "change_minutes": total - previous_minutes,
             "days_played": len(days),
             "platforms": [
                 {"platform": p, "minutes": round(m)} for p, m in sorted(platforms.items(), key=lambda kv: -kv[1])
             ],
             "top_games": [
-                {**g, "minutes": round(g["minutes"])} for g in sorted(games.values(), key=lambda g: -g["minutes"])[:top]
+                {"platform": g["platform"], "game_id": g["game_id"], "name": g["name"], "minutes": round(g["minutes"])}
+                for g in games[:top]
             ],
             "busiest_day": {
                 "day": busiest[0],
@@ -1686,7 +1636,7 @@ class Store:
                 "platform": longest["platform"],
                 "game_id": longest["game_id"],
                 "name": longest["name"],
-                "minutes": round(longest["secs"] / 60),
+                "minutes": round((longest["end"] - longest["credited_start"]) / 60),
             }
             if longest
             else None,
@@ -1696,7 +1646,9 @@ class Store:
         """Unlocks per platform per day."""
         counts: dict[tuple[str, str], int] = {}
         for row in self.q(
-            "SELECT platform, unlocked_at FROM achievements WHERE unlocked=1 AND unlocked_at>? ORDER BY unlocked_at",
+            "SELECT a.platform,a.unlocked_at FROM achievements a LEFT JOIN games g USING(platform,game_id) "
+            "WHERE a.unlocked=1 AND a.unlocked_at>? "
+            "AND NOT excluded_app(a.platform,a.game_id,g.name) ORDER BY a.unlocked_at",
             MIN_VALID_TS,
         ):
             key = (row["platform"], self.day_of(row["unlocked_at"]))
@@ -1725,12 +1677,8 @@ class Store:
 
     def sessions(self, days: int) -> list[dict[str, Any]]:
         """Closed and open sessions that ended within `days`."""
-        return self.q(
-            "SELECT id, platform, game_id, name, start, end, device, source, open, original_end, revision "
-            "FROM play_sessions "
-            "WHERE end>=? AND end>start ORDER BY start",
-            now() - days * 86400,
-        )
+        # Corrections still require the captured bounds, including across the cutoff.
+        return accounting.sessions(self, now() - days * 86400, 253402300799, retain_bounds=True)
 
     def correct_session(
         self, session_id: int, platform: str, game_id: str, start: int, end: int, revision: int, remove: int
@@ -1881,14 +1829,17 @@ class Store:
     def hourly_play(self, until: int) -> dict[str, dict[int, float]]:
         """Minutes played in each clock hour before `until`, per platform, from every finished session."""
         out: dict[str, dict[int, float]] = {}
-        for s in self.q(
-            "SELECT platform, start, end, original_end FROM play_sessions WHERE end>start AND start<?", until
-        ):
+        for s in accounting.sessions(self, 0, until):
             hours = out.setdefault(s["platform"], {})
+            # Previously published overlapping and utility hours must also be cleared.
+            credit = s["end"] if s["excluded"] else s["credited_start"]
+            if credit > s["start"]:
+                for removed in range(s["start"] // 3600 * 3600, credit, 3600):
+                    hours.setdefault(removed, 0.0)
             # A full statistics refresh must overwrite even hours removed before tracking began.
             for removed in range(s["end"] // 3600 * 3600, min(s["original_end"] or 0, until), 3600):
                 hours.setdefault(removed, 0.0)
-            t, end = s["start"], min(s["end"], until)
+            t, end = credit, s["end"]
             while t < end:
                 hour = t - t % 3600
                 stop = min(end, hour + 3600)
@@ -1898,11 +1849,14 @@ class Store:
 
     def devices(self, days: int) -> list[dict[str, Any]]:
         """Hours of tracked sessions per device over `days`, most first; sessions without one are left out."""
-        return self.q(
-            "SELECT device, COUNT(*) AS sessions, ROUND(SUM(end-start) / 3600.0, 1) AS hours FROM play_sessions "
-            "WHERE device IS NOT NULL AND end>start AND end>=? GROUP BY device ORDER BY SUM(end-start) DESC LIMIT 12",
-            now() - days * 86400,
-        )
+        totals: dict[str, dict[str, Any]] = {}
+        for s in self.sessions(days):
+            if not s["device"] or s["excluded"] or s["credited_start"] == s["end"]:
+                continue
+            d = totals.setdefault(s["device"], {"device": s["device"], "sessions": 0, "hours": 0.0})
+            d["sessions"] += 1
+            d["hours"] += (s["end"] - s["credited_start"]) / 3600
+        return [{**d, "hours": round(d["hours"], 1)} for d in sorted(totals.values(), key=lambda d: -d["hours"])[:12]]
 
     def sessions_between(self, start: float, end: float, limit: int = 5000) -> list[dict[str, Any]]:
         """Sessions that overlap [start, end), oldest first."""
@@ -2251,13 +2205,15 @@ class Store:
         out["cover"] = out["platforms"][current["platform"]]["cover"] if current else None
         out["today"] = sum(p["today"] for p in out["platforms"].values())
         out["week"] = sum(p["week"] for p in out["platforms"].values())
-        out["screen_time"] = self.screen_time_status(out["today"], today)
+        # Family limits still include app use, even when a title is omitted from game statistics.
+        out["screen_time"] = self.screen_time_status(at=today)
         out["goals"] = self.goal_status(out["week"], today)
         out["backlog"] = self.backlog()
         out["streak"] = self.play_streak(tracked, today)
         out["achievements_week"] = (
             self.one(
-                "SELECT COUNT(*) n FROM achievements WHERE unlocked=1 AND unlocked_at>=?",
+                "SELECT COUNT(*) n FROM achievements a LEFT JOIN games g USING(platform,game_id) "
+                "WHERE a.unlocked=1 AND a.unlocked_at>=? AND NOT excluded_app(a.platform,a.game_id,g.name)",
                 self.day_start(week_key),
             )
             or {}
@@ -2268,17 +2224,15 @@ class Store:
     @staticmethod
     def top_game(rows: Iterable[dict[str, Any]]) -> dict[str, Any] | None:
         """The game with the most tracked minutes in the rows (the first by name on a tie)."""
-        totals: dict[tuple[str, str], dict[str, Any]] = {}
-        for r in rows:
-            game = totals.setdefault((r["platform"], r["id"]), {**r, "minutes": 0.0})
-            game["minutes"] += r["minutes"]
-        best = min(totals.values(), key=lambda g: (-g["minutes"], g["name"] or g["id"]), default=None)
+        best = min(
+            accounting.ranked(list(rows)), key=lambda g: (-g["minutes"], g["name"] or g["game_id"]), default=None
+        )
         if best is None:
             return None
         return {
-            "name": best["name"] or best["id"],
+            "name": best["name"] or best["game_id"],
             "platform": best["platform"],
-            "game_id": best["id"],
+            "game_id": best["game_id"],
             "minutes": round(best["minutes"]),
         }
 
@@ -2313,7 +2267,11 @@ class Store:
         at = at or datetime.fromtimestamp(now(), self.tz)
         if today_minutes is None:
             day = at.strftime("%Y-%m-%d")
-            today_minutes = round(sum(r["minutes"] for r in self.daily(1, estimates=False) if r["day"] == day))
+            today_minutes = round(
+                sum(
+                    r["minutes"] for r in self.daily(1, estimates=False, at=at.timestamp(), raw=True) if r["day"] == day
+                )
+            )
         settings = self.screen_time()
         free = self.free_today if self.free_today is not None else at.weekday() >= 5
         base = settings["weekend_limit"] if free and settings["weekend_limit"] is not None else settings["limit"]
