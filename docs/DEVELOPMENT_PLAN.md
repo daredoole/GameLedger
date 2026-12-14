@@ -2,9 +2,9 @@
 
 The features originally planned for 0.16 through 0.21 are bundled in 0.16.0. The headings below preserve the original planning milestones. Unchecked items still need verification.
 
-## Active roadmap for 0.27.0 and beyond
+## Active roadmap for 0.28.0 and beyond
 
-### Next · Recover verified Steam dates
+### 0.28 · Recover verified Steam dates
 
 - [x] Exclude the Jackbox launcher before checking for overlapping game time in both daily reports and process logs.
 - [x] For a single date matching Steam's last play, offer a separate preview if the log is less than a minute above the unchanged lifetime reading. Show both durations, keep the default strict and recheck at confirmation. Keep larger conflicts, other dates and Replay discrepancies out.

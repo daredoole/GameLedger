@@ -6,6 +6,8 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-14
+
 ### Added
 
 - Review the exact logged duration and the shorter Steam lifetime total when a single game-day exceeds it by less than a minute. The date stays skipped until you choose the shorter time and confirm the updated preview.
