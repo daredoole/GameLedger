@@ -1,4 +1,5 @@
 // Play history: admins add real Steam sessions from the Steam client's process log.
+import { join } from "node:path";
 import { data, expect, noErrors, open, test } from "./fixtures.mjs";
 
 const ADMIN = { id: "u-admin", name: "Admin", is_admin: true };
@@ -280,6 +281,9 @@ test("GameActivity imports send only dated session fields and handle invalid fil
   await expect(result).toContainText("Added 0");
   await input.setInputFiles(file([{}, {...item,ElapsedSeconds:1.5},{...item,ElapsedSeconds:86401}]));
   await expect(result).toContainText("No finished");
+  await expect(result).toContainText("Missing or invalid fields 2 · Over 24 hours 1");
+  await input.setInputFiles(file([]));
+  await expect(result).toHaveText("No finished game sessions in that file");
   await input.setInputFiles(file(null));
   await expect(result).toContainText("per-game JSON");
   await input.setInputFiles(file(Array(5001).fill(item)));
@@ -580,4 +584,50 @@ test("session clocks distinguish repeated hours and label a device fallback", as
     expect((await calls(page,"import_steam_log"))[0].time_zone).toBe("America/New_York");
     await noErrors(page);
   }
+});
+
+test("GameActivity file review explains every skipped record before and after confirmation", async ({page})=>{
+  const id="6f2c1e0a-1b2c-4d5e-8f90-0123456789ab";
+  const file=join(import.meta.dirname,"fixtures","gameactivity",id+".json");
+  const preview={added:1,overlapping:1,not_in_library:0,total_seconds:125,revision:"a".repeat(64),
+    sample:[{name:"Starfield Run",start:1738689300,seconds:125}]};
+  const fixture=data(d=>{
+    d.summary.playnite=true;
+    d.summary.tz="Asia/Tokyo";
+    d.import_game_activity=preview;
+  });
+  await page.setViewportSize({width:320,height:700});
+  await open(page,{user:ADMIN,data:fixture});
+  await openLook(page);
+  const input=page.getByLabel("GameActivity files");
+  const result=page.locator("#settings section").filter({has:input}).getByRole("status");
+  const skipped="Skipped on this device · Missing or invalid fields 1 · Under 1 minute 1 · Over 24 hours 1";
+  const rows=[[id,"2025-02-04T13:15:00-05:00",77],[id,"2025-02-04T17:15:00.0000000Z",125]];
+  const request={type:"game_ledger/import_game_activity",rows,preview:true};
+  for(const confirm of [false,true]){
+    await input.setInputFiles(file);
+    await expect(result).toContainText("Ready to add 1 · Already tracked 1");
+    await expect(result).toContainText(skipped);
+    await expect(result.locator("li strong")).toHaveText("Starfield Run");
+    await expect(result.locator("time")).toHaveText(/Feb 5, 2025.*2:15:00.*GMT\+9/);
+    await expect(result.locator("li .elapsed")).toHaveText("0:02:05");
+    expect(await result.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+    if(!confirm){
+      await result.getByText("Cancel").click();
+      expect(await calls(page,"import_game_activity")).toEqual([request]);
+    }else{
+      await result.locator(".confirm-import").click();
+    }
+  }
+  await expect(result).toContainText("Added 1 · Already tracked 1");
+  await expect(result).toContainText(skipped);
+  expect(await calls(page,"import_game_activity")).toEqual([request,request,
+    {type:request.type,rows,expected_preview:preview.revision}]);
+  await page.evaluate(()=>Object.assign(window.__GL__.data.import_game_activity,{added:0,overlapping:2}));
+  await input.setInputFiles(file);
+  await expect(result).toContainText("Added 0 · Already tracked 2");
+  await expect(result).toContainText(skipped);
+  await expect(result.locator(".confirm-import")).toHaveCount(0);
+  expect((await calls(page,"import_game_activity")).at(-1)).toEqual(request);
+  await noErrors(page);
 });

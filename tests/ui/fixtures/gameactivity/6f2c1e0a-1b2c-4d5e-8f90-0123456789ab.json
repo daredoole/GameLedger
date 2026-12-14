@@ -1,0 +1,10 @@
+{
+  "Name": "Synthetic source title",
+  "Items": [
+    {"DateSession": "2025-02-04T13:15:00-05:00", "ElapsedSeconds": 77},
+    {"DateSession": "2025-02-04T17:15:00.0000000Z", "ElapsedSeconds": 125, "Details": ["Synthetic device data"]},
+    {"DateSession": "2025-02-04T19:00:00Z", "ElapsedSeconds": 59},
+    {"DateSession": "2025-02-04T19:15:00Z", "ElapsedSeconds": 86401},
+    {"DateSession": "2025-02-04T20:15:00Z"}
+  ]
+}
