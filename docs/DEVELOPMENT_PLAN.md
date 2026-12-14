@@ -2,7 +2,54 @@
 
 The features originally planned for 0.16 through 0.21 are bundled in 0.16.0. The headings below preserve the original planning milestones. Unchecked items still need verification.
 
-## Active roadmap for 0.28.0 and beyond
+## Next seven priorities
+
+Work in this order. Mark each step complete after its checks pass. Keep the account and device checks below open until verified on real hardware.
+
+### 1. History intelligence
+
+- [ ] Make missing durations actionable. Show the store’s last activity date, separate copies by platform and suggest the appropriate recovery source. Never credit time from a last-played date alone.
+- [ ] Add an interactive timeline where players can zoom from a year to a day, inspect source evidence and distinguish gaps from days with no known activity.
+- [ ] Explain the accuracy of each period with measured, estimated, excluded and undated breakdowns. Verify that reviewing and importing gaps preserves lifetime totals.
+
+### 2. Wrapped 2.0
+
+- [ ] Choose personalized stories from measured milestones, surprises, streaks and changes in habits. Handle sparse years and months.
+- [ ] Animate statistics and transitions with pause, skip and reduced-motion controls. Keep the experience usable on phones, keyboards and TV.
+- [ ] Export a shareable recap video locally where supported. Keep image sharing available and preview private details before export.
+
+### 3. Game discovery
+
+- [ ] Recommend unfinished games by available time, preferred genres and recent play patterns. Explain each choice and let the player dismiss it.
+- [ ] Check sparse libraries, duplicate editions and hidden games. Keep suggestions separate from recorded time.
+
+### 4. Achievement hunting 2.0
+
+- [ ] Plan an ordered path to completion with progress and next steps per game.
+- [ ] Show difficulty estimates with their basis and indicate when the evidence is insufficient.
+
+### 5. Library showcase
+
+- [ ] Build cinematic views of custom shelves with optional animated artwork and still-image fallbacks.
+- [ ] Show collection value using known prices, keeping currencies separate and flagging unpriced games. Test large libraries.
+
+### 6. Gaming command center
+
+- [ ] Combine live play and energy use in a wall display. Distinguish dedicated meter readings from estimates.
+- [ ] Verify opt-in controls and restoration on real devices before enabling them. Follow the [room checks](#023--home-assistant).
+
+### 7. 1.0 polish
+
+- [ ] Walk through setup from an empty profile through the first sync and import. Provide recovery steps for missing or unavailable sources.
+- [ ] Audit visuals, accessibility and performance across devices, themes and languages. Extend regression tests for every issue found.
+- [ ] Repeat the signed download, live demo and installed-panel checks before declaring 1.0 ready.
+
+## Active roadmap for 0.29.0 and beyond
+
+### 0.29 · Verify imports and TV controls
+
+- [x] Review all eligible Steam and Playnite sessions with search and newest first. Speed up overlap checks and preserve the full batch and counts.
+- [x] Add a local controller check, fix TV gallery navigation and improve primary button contrast. Physical verification remains open below.
 
 ### 0.28 · Recover verified Steam dates
 

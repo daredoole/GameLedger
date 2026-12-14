@@ -6,6 +6,8 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-14
+
 ### Added
 
 - Review every new session in a Steam log or Playnite GameActivity import. Search by game, browse ten sessions at a time or show the newest first. **Import all** shows how many sessions will be saved across all pages.
