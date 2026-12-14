@@ -442,7 +442,7 @@ test("PC history reviews existing time, cancels, rejects a stale preview and acc
   await expect(panel.getByRole("link")).toHaveAttribute("href",/download\/collect_history.py$/);
   await input.setInputFiles(dayFile());
   await expect(panel).toContainText("Already covered 2 · Unmatched 3 · Over total 1");
-  await expect(panel.locator("li")).toContainText("Ember Vale2025-03-04 · epic1h 0m");
+  await expect(panel.locator("li")).toContainText("Ember Vale2025-03-04 · epic1:00:00");
   expect(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
   await panel.getByRole("button",{name:"Cancel"}).click();
   const preview=await calls(page,"import_days");
@@ -493,5 +493,41 @@ test("late PC history reviews cannot open a confirmation after closing settings"
   await page.clock.runFor(600);
   await expect(page.locator(".confirm-import")).toHaveCount(0);
   expect(await calls(page,"import_days")).toHaveLength(1);
+  await noErrors(page);
+});
+
+test("Steam lifetime seconds require a second preview and explicit confirmation",async({page})=>{
+  const limits=[{name:"Nightfall <b>",id:"17",day:"2025-03-04",logged:659,seconds:600}];
+  const initial={...dayResult,added:0,sample:[],seconds:0,steam_limits:limits};
+  const limited={...initial,added:1,seconds:600,over_budget:0,revision:"b".repeat(64),
+    sample:[{...limits[0],platform:"steam"}]};
+  await open(page,{user:ADMIN,narrow:true,data:data(d=>d.import_days=initial)});
+  await openLook(page);
+  const panel=pcSection(page), input=panel.getByLabel("PC history file");
+  const rows=[["steam","17","2025-03-04",659]];
+  await input.setInputFiles(dayFile({format:"gameledger-days-1",rows}));
+  const button=panel.locator(".confirm-import");
+  await expect(button).toBeDisabled();
+  await expect(panel).toContainText("Nightfall <b>");
+  await expect(panel).toContainText("0:10:59 → 0:10:00");
+  const response=result=>page.evaluate(value=>window.__GL__.data.import_days=value,result);
+  const review=panel.getByRole("button",{name:"Review with Steam totals"});
+  await response(limited);
+  await review.click();
+  await expect(panel).toContainText("Included at Steam totals");
+  await expect(panel).toContainText("Total duration · 0:10:00");
+  expect(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  await response(initial);
+  await panel.getByRole("button",{name:"Skip these dates"}).click();
+  await expect(button).toBeDisabled();
+  await response(limited);
+  await review.click();
+  await expect(button).toBeEnabled();
+  const previews=await calls(page,"import_days");
+  expect(previews.map(m=>!!m.limit_steam)).toEqual([false,true,false,true]);
+  expect(previews.every(m=>!m.expected_preview)).toBe(true);
+  await button.click();
+  await expect(panel).toContainText("Dated 0:10:00");
+  expect((await calls(page,"import_days")).at(-1)).toMatchObject({rows,limit_steam:true,expected_preview:limited.revision});
   await noErrors(page);
 });

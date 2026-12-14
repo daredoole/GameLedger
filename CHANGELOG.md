@@ -6,6 +6,14 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Review the exact logged duration and the shorter Steam lifetime total when a single game-day exceeds it by less than a minute. The date stays skipped until you choose the shorter time and confirm the updated preview.
+
+### Fixed
+
+- The Jackbox Megapicker no longer causes the offline collector to discard a game running alongside it.
+
 ## [0.27.0] - 2026-12-14
 
 ### Added
