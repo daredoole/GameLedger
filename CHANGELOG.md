@@ -6,6 +6,10 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Move through TV mode with the left stick or D-pad. Hold a direction to keep moving. Confirm and Back respond once per press, and switching tabs pauses controller input.
+
 ### Fixed
 
 - Keep the weekly goal test on the same week as its sample sessions when the calendar rolls over.

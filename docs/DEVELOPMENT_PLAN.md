@@ -2,7 +2,7 @@
 
 The features originally planned for 0.16 through 0.21 are bundled in 0.16.0. The headings below preserve the original planning milestones. Unchecked items still need verification.
 
-## Active roadmap after 0.22.0
+## Active roadmap after 0.23.0
 
 The headings below describe release candidates. Check off individual changes as they pass verification.
 
@@ -67,7 +67,12 @@ If the daily record wins, show why the total differs from the session duration. 
 ### Steam Replay history
 
 - [x] Check the lifetime date and streak fields against public Steam Replay data. Show year-by-year streaks in Insights and first-play dates and best single-year runs on individual Steam games. Keep other copies separate. Cover missing fields, leap days, cached older years, unavailable Replays and local time zone boundaries.
-- [ ] After release, confirm the scheduled Steam sync backfills the new fields on an existing installation. Verify that record events and historical play totals are unaffected by the milestones.
+- [x] Verified the [0.23.0 release](https://github.com/daredoole/GameLedger/releases/tag/v0.23.0), [published demo](https://github.com/daredoole/GameLedger/actions/runs/49318996429) and installed panel. The scheduled Steam sync populated the available Replay years and individual game milestones. Sampled sessions, tracked days, play time and records were unchanged. No new record event fired.
+
+### TV mode
+
+- [x] Test the D-pad and left stick with multiple controllers, held directions, stick drift, dialogs and tab switching in browser tests.
+- [ ] Repeat on a physical controller in the Home Assistant panel. Check long lists, drift at rest, a second connected controller and switching away from the page while holding a button.
 
 ### Before 1.0
 
@@ -145,7 +150,7 @@ Two of the browser regression tests cover recovering from failed settings reads 
 - [x] Align the goal date with the selected month in Monthly story. Tested keyboard entry across New Year, narrow layouts down to 320 pixels and English and German views in Firefox. The current month defaults to today and other months start on the first.
 - [x] Keep weekly chart tooltips visible when moving keyboard focus immediately after closing game details. Verify both event orders.
 - [x] Let people complete and reopen dated goals in Monthly story. Show progress by month, support keyboard controls and keep older goals open until checked. Verified completion after clearing local storage and reloading simulated account settings.
-- [ ] Confirm the [HACS default listing](https://github.com/hacs/default/pull/16129) after maintainer review. Still open on December 13, 2026. Home Assistant validation and the default listing are separate checks.
+- [ ] Confirm the [HACS default listing](https://github.com/hacs/default/pull/16129) after maintainer review. Still open on December 14, 2026. Home Assistant validation and the default listing are separate checks.
 
 ## 0.18.0 · Insights and account sync
 
