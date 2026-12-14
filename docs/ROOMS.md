@@ -1,5 +1,17 @@
 # Game rooms
 
+## Try the room without devices
+
+On Home, choose **Game room** next to **View game**. Cinema, Focus and Late night set the simulated light level, audio output, volume and screen brightness. Adjust each slider to preview the effect. The glow comes from the game artwork, with a theme color when artwork is unavailable. Close the preview to reset it. The panel sends no device commands, plays no sound and saves no settings here.
+
+**Wall display** fills the Games page. It follows the first active game matching the platform filter, then shows the latest closed session. To keep a particular session on screen, pick it from the last 100 completed sessions in the loaded history. **Back to controls** returns to the same preview. Escape closes it.
+
+The recap counts dated unlocks on that platform copy from the start up to, but excluding, the effective session end. It shows up to two names and compares the duration with the median of earlier sessions on the same copy in the list.
+
+The estimate uses elapsed hours × average watts ÷ 1,000, then multiplies kWh by your price per kWh. The example uses 320 W and 0.16 per kWh. Change these to your own figures. The estimate follows corrected time. It cannot infer a device’s consumption from its brightness or volume. For readings from a dedicated meter, see [Session energy](#session-energy).
+
+## Optional automations
+
 Import a blueprint from the README and choose your own devices. Examples use fictional entities. Each action list is optional. Test with a private target before sharing gaming activity with anyone.
 
 ## Start a game
