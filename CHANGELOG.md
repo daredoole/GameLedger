@@ -6,6 +6,10 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+### Tests
+
+- Check that delayed game details never replace a friend’s profile, even on a slow device.
+
 ### Changed
 
 - Steam and Playnite session previews show Home Assistant’s date first, with your device’s time below when the zones differ. GMT offsets distinguish repeated hours when clocks go back.
