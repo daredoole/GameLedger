@@ -74,6 +74,10 @@ conditions:
          and previous_source in (state_attr(receiver, 'source_list') or [])
          and source in (state_attr(receiver, 'source_list') or []) }}
 actions:
+  # A receiver may take seconds to acknowledge an input. Any intervening
+  # light update invalidates the snapshot for this handoff.
+  - variables:
+      before_switch: "{{ expand(lights) | map(attribute='last_updated') | map('string') | list }}"
   - action: scene.create
     data:
       scene_id: "{{ snapshot }}"
@@ -89,6 +93,13 @@ actions:
   - wait_template: "{{ state_attr(receiver, 'source') == source }}"
     timeout: "00:00:10"
     continue_on_timeout: false
+  - condition: template
+    value_template: >-
+      {{ states(receiver) in ['on', 'idle']
+         and state_attr(receiver, 'supported_features') | int(0) | bitwise_and(select_source_flag)
+         and previous_source in (state_attr(receiver, 'source_list') or [])
+         and players | select('has_value') | list | count == players | count
+         and expand(lights) | map(attribute='last_updated') | map('string') | list == before_switch }}
   - if:
       - condition: template
         value_template: "{{ players | select('is_state', 'off') | list | count == players | count }}"
@@ -117,14 +128,31 @@ actions:
           | selectattr('attributes.brightness', 'defined')
           | selectattr('attributes.brightness', 'in', [level - 1, level, level + 1]) | list %}
       {{ current | count == lights | count and states(receiver) in ['on', 'idle']
+         and state_attr(receiver, 'supported_features') | int(0) | bitwise_and(select_source_flag)
          and state_attr(receiver, 'source') == source
          and previous_source in (state_attr(receiver, 'source_list') or [])
          and (state_attr('scene.' ~ snapshot, 'entity_id') or []) | sort == lights | sort }}
+  - variables:
+      before_return: "{{ expand(lights) | map(attribute='last_updated') | map('string') | list }}"
   - action: media_player.select_source
     target:
       entity_id: !input receiver
     data:
       source: "{{ previous_source }}"
+  # Returning the lights is contingent on the original input actually
+  # coming back and nobody reclaiming the room during that wait.
+  - wait_template: >-
+      {{ state_attr(receiver, 'source') != source or source == previous_source
+         or states(receiver) not in ['on', 'idle']
+         or players | select('is_state', 'off') | list | count != players | count }}
+    timeout: "00:00:10"
+    continue_on_timeout: false
+  - condition: template
+    value_template: >-
+      {{ states(receiver) in ['on', 'idle'] and state_attr(receiver, 'source') == previous_source
+         and players | select('is_state', 'off') | list | count == players | count
+         and expand(lights) | map(attribute='last_updated') | map('string') | list == before_return
+         and (state_attr('scene.' ~ snapshot, 'entity_id') or []) | sort == lights | sort }}
   - action: scene.turn_on
     target:
       entity_id: "{{ 'scene.' ~ snapshot }}"

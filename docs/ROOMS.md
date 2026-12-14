@@ -69,6 +69,8 @@ The existing game-started blueprint runs the start and end actions you choose fo
 
 The separate restoration prototype runs only in the test suite. It listens to the selected Playing sensors, takes one temporary lighting snapshot and selects an input on an already active receiver. It waits for the input change before dimming the lights and for all players to stop before restoring them. Restoring just the receiver input avoids replaying media or changing volume. A missing device, a new input or a manual brightness change can prevent restoration.
 
+The simulator waits up to ten seconds for each input change. During that wait a lamp update invalidates the saved lighting state. If someone starts playing again, the input switches elsewhere or the receiver starts playback while returning to the old input, the simulator leaves the lights alone. A missed acknowledgement can leave the room partly changed. Check the input and lights manually in that case.
+
 Run `pytest tests/test_room_restoration.py tests/test_blueprints.py` with the test dependencies installed. These tests use fictional devices. They never connect to a household.
 
 Before enabling a real room, verify the following on isolated hardware with permission to operate it.

@@ -2,7 +2,7 @@
 
 The features originally planned for 0.16 through 0.21 are bundled in 0.16.0. The headings below preserve the original planning milestones. Unchecked items still need verification.
 
-## Active roadmap after 0.21.0
+## Active roadmap after 0.22.0
 
 The headings below describe release candidates. Check off individual changes as they pass verification.
 
@@ -61,6 +61,7 @@ If the daily record wins, show why the total differs from the session duration. 
 - [x] Add a wall display following live play or a selected session, a recap with dated unlocks and an energy estimate using editable power and price. Keep dedicated meter readings separate.
 - [x] Test dedicated meter reports with simulated Home Assistant events, including direct switches, overlapping starts, invalid units and resets that recover before play ends.
 - [x] Exercise lighting snapshots and source-only receiver recovery with the Home Assistant scene engine and simulated hardware. Verify overlapping players, offline devices, unsupported inputs, manual changes, a delayed receiver and unchanged volume. Keep the prototype in the test suite.
+- [x] Test delayed acknowledgements in both directions. Keep lighting changes conditional on the current player, lamp and receiver states throughout a handoff. Leave ambiguous cases for manual recovery.
 - [ ] Before offering device controls, verify the existing opt-in scene and meter blueprints on test hardware. Check overlapping play, unavailable devices, meter resets and returning the room to its prior state.
 
 ### Before 1.0
@@ -139,7 +140,7 @@ Two of the browser regression tests cover recovering from failed settings reads 
 - [x] Align the goal date with the selected month in Monthly story. Tested keyboard entry across New Year, narrow layouts down to 320 pixels and English and German views in Firefox. The current month defaults to today and other months start on the first.
 - [x] Keep weekly chart tooltips visible when moving keyboard focus immediately after closing game details. Verify both event orders.
 - [x] Let people complete and reopen dated goals in Monthly story. Show progress by month, support keyboard controls and keep older goals open until checked. Verified completion after clearing local storage and reloading simulated account settings.
-- [ ] Confirm the [HACS default listing](https://github.com/hacs/default/pull/16129) after maintainer review. Home Assistant validation and the default listing are separate checks.
+- [ ] Confirm the [HACS default listing](https://github.com/hacs/default/pull/16129) after maintainer review. Still open on December 13, 2026. Home Assistant validation and the default listing are separate checks.
 
 ## 0.18.0 · Insights and account sync
 
@@ -153,6 +154,11 @@ Two of the browser regression tests cover recovering from failed settings reads 
 - Select bars by mouse, keyboard or touch. Drag at the default scale to combine bars. Zoom to pan. A calendar selection and each play-time selection keep their dates through resizing. Applying dates changes the report.
 - A reminder belongs to a specific game and platform. The journal excerpt stays on the game page. Home only displays reminders entered for the copy last played.
 - Time-of-day controls appear after three recorded sessions in the last 90 calendar days. The local start time determines the group. A group with only one sample shows its count. The unfiltered time budget still uses all loaded sessions.
+
+## 0.22.0 validation
+
+- [x] Verify the signed release ZIP, published demo and installed panel against the same tag. Check the loaded integration, history and correction previews without saving changes.
+- [x] Check the public demo in Firefox and run session, achievement, room, player, showcase and Wrapped browser tests against the served panel with fictional data.
 
 ## Verification and limitations
 
