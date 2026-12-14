@@ -8,7 +8,7 @@ The features originally planned for 0.16 through 0.21 are bundled in 0.16.0. The
 
 - [x] Exclude the Jackbox launcher before checking for overlapping game time in both daily reports and process logs.
 - [x] For a single date matching Steam's last play, offer a separate preview if the log is less than a minute above the unchanged lifetime reading. Show both durations, keep the default strict and recheck at confirmation. Keep larger conflicts, other dates and Replay discrepancies out.
-- [ ] Verify the released collector and the installed review flow on a test profile. Continue hardware and account checks below.
+- [x] Verified the [0.28.0 downloads](https://github.com/daredoole/GameLedger/releases/tag/v0.28.0) and [published demo](https://github.com/daredoole/GameLedger/actions/runs/49386486453). Replayed the collector offline, checked Steam duration review with a synthetic player on the installed panel in Firefox and compared both player histories before and after the update. Lifetime totals and measured days matched.
 
 ### 0.27 · Explain and reconcile play time
 
@@ -113,6 +113,7 @@ If the daily record wins, show why the total differs from the session duration. 
 - [x] Preview exact durations and local start times for the first ten eligible Steam or Playnite sessions. Check the total across the whole batch, skip overlaps and confirm that cancelling leaves history alone.
 - [x] Test a Playnite stop between PC polls and a delayed stop after switching games. With sample data, verify that GameActivity skips recorded play across time zones, repeated previews agree and importing once leaves nothing new to add.
 - [x] Recheck the player and every eligible session when confirming a Steam or Playnite import. Test a library sync after preview, a change outside the first ten rows, a player switch and a failed write halfway through a batch.
+- [x] Show Home Assistant’s local date first in Steam and Playnite previews. Check a device across midnight, repeated hours, a missing or unsupported home zone and a 320-pixel screen with synthetic sessions.
 - [ ] On Windows, compare a completed GameActivity session with the game, date, time zone and duration in the preview. Cancel and repeat to verify the same result, then import into a test library. Preview the same file again and check that nothing new is offered.
 
 ### Before 1.0
