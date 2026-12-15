@@ -20,7 +20,7 @@ a:focus-visible{outline:3px solid #ffdf54;outline-offset:2px}
 [hidden]{display:none}
 @media(prefers-reduced-motion:no-preference){canvas{animation:enter .4s ease-out}@keyframes enter{from{opacity:0;transform:translateY(14px) rotate(-2deg)}}}
 </style>
-<script src="./card.js"></script>
+<script src="./card.js?v=0.31.2"></script>
 </head>
 <body>
 <main>
@@ -57,13 +57,14 @@ function show(){
       en:['Save image','About GameLedger'],de:['Bild speichern','Über GameLedger'],
       es:['Guardar imagen','Acerca de GameLedger'],fr:['Enregistrer l’image','À propos de GameLedger']
     }[lang];
-    footer.append(wrappedCredit({
-      en:'Made with GameLedger',de:'Erstellt mit GameLedger',es:'Creado con GameLedger',fr:'Créé avec GameLedger'
-    }[lang]));
     save.href=canvas.toDataURL('image/png');
     save.download='gameledger-wrapped-'+period+'.png';
     invalid.hidden=true;
     canvas.hidden=save.hidden=false;
+    // A cached renderer may predate the optional credit.
+    if(typeof wrappedCredit==='function')footer.append(wrappedCredit({
+      en:'Made with GameLedger',de:'Erstellt mit GameLedger',es:'Creado con GameLedger',fr:'Créé avec GameLedger'
+    }[lang]));
   }catch{ /* Keep the invalid-link message for malformed or truncated links. */ }
 }
 show();

@@ -247,6 +247,21 @@ test("file support is checked for the recorded video before sharing it",async({p
   await noErrors(page);
 });
 
+test("a cached renderer without the credit still displays and saves shared cards",async({page})=>{
+  const {missing,errors}=await serve(page);
+  await page.route("http://site.test/wrapped/card.js*",route=>route.fulfill({
+    contentType:"text/javascript",
+    body:"function wrappedSnapshot(canvas){canvas.setAttribute('aria-label','Rendered card')}"
+  }));
+  const payload=encodeURIComponent(JSON.stringify(["2026",48,2,0,"","en"]));
+  await page.goto("http://site.test/wrapped/#v1="+payload);
+  await expect(page.getByRole("img",{name:"Rendered card"})).toBeVisible();
+  await expect(page.locator("#invalid")).toBeHidden();
+  await expect(page.locator("#save")).toHaveAttribute("href",/^data:image\/png/);
+  await expect(page.locator(".wr-credit")).toHaveCount(0);
+  expect({missing,errors}).toEqual({missing:[],errors:[]});
+});
+
 test("the public page rejects malformed and out of range cards and handles a new fragment",async({page})=>{
   const {missing,errors}=await serve(page);
   const base="http://site.test/wrapped/#v1=";
