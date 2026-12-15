@@ -38,7 +38,7 @@ test("monthly Wrapped compares matching dates and returns to the same goals", as
   await expect(slide).toContainText("November 2026");
   await expect(slide).toContainText("17h 0m");
   await expect(slide).toContainText("+16h 0m");
-  await page.click("#wrapped .wr-bar button");
+  await page.getByRole("button", { name: "Close Wrapped" }).click();
   await page.getByRole("button", { name: "Previous month" }).click();
   await page.getByRole("button", { name: "Previous month" }).click();
   await expect(page.locator(".month-watch")).toHaveCount(0);

@@ -50,6 +50,14 @@ test("wrapped highlight", async ({ page }) => {
   await page.locator("#wrapped").screenshot({ path: OUT("wrapped-highlight"), animations: "disabled" });
 });
 
+test("wrapped video preview", async ({ page }) => {
+  await open(page, { data: demo(), now });
+  await page.locator("#wrapped-open").click();
+  await page.locator("#wrapped .wr-track button").last().click();
+  await page.getByRole("button", { name: "Preview video" }).click();
+  await page.locator(".wr-film").screenshot({ path: OUT("wrapped-video"), animations: "disabled" });
+});
+
 test("wrapped accuracy", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 1280 });
   await open(page, { data: demo(), now });
