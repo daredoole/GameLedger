@@ -152,3 +152,17 @@ test("system motion settings apply immediately and the controls fit a short land
   await expect(page.locator(active + " .wr-big")).toHaveCSS("animation-name", "none");
   await noErrors(page);
 });
+
+test("minute conversion keeps the exact five-hour crossing date", async ({ page }) => {
+  await monthly(page, [123, 16363, 705, 809].map((seconds, i) => row(`2026-12-0${1+2*i}`, seconds/60)));
+  const slide = await jump(page, "Play time milestone");
+  await expect(slide).toContainText("December 7, 2026");
+  await noErrors(page);
+});
+
+test("a fractionally short total does not earn a five-hour milestone", async ({ page }) => {
+  await monthly(page, [1, 3, 5, 7].map(day => row(`2026-12-0${day}`, 4499.6/60)));
+  await expect(page.locator("#wrapped .wr-slide[data-active]")).toBeVisible();
+  await expect(page.locator('#wrapped [data-scene="highlight"]')).toHaveCount(0);
+  await noErrors(page);
+});

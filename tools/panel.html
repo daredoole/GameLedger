@@ -3853,10 +3853,13 @@ function storyHighlight(current,previous,period,before){
       caption:before+' → '+period
     };
   }
-  const played=dates.filter(d=>current[d]>=300);
+  // Minute conversions and daily sums can lose a few floating-point bits.
+  // Use the same microsecond tolerance for qualification and crossing date.
+  const reached=(seconds,target)=>seconds>=target-1e-6;
+  const played=dates.filter(d=>reached(current[d],300));
   const {best,ended}=streaks(played);
   const total=dates.reduce((sum,d)=>sum+current[d],0);
-  const hours=[5000,2500,1000,750,500,250,100,50,25,10,5].find(h=>total>=h*3600);
+  const hours=[5000,2500,1000,750,500,250,100,50,25,10,5].find(h=>reached(total,h*3600));
   if((best>=7&&best>=dates.length/10)||(!hours&&best>=3)){
     const end=parseDay(ended),start=addDays(end,1-best);
     const seconds=played.filter(d=>d>=dkey(start)&&d<=ended).reduce((s,d)=>s+current[d],0);
@@ -3867,7 +3870,7 @@ function storyHighlight(current,previous,period,before){
   }
   if(!hours)return null;
   let elapsed=0;
-  const crossed=dates.find(d=>(elapsed+=current[d])>=hours*3600);
+  const crossed=dates.find(d=>reached(elapsed+=current[d],hours*3600));
   return {paper:WR_LILAC,label:tx('Play time milestone'),value:fmtInt(hours)+'h',
     title:tx('You hit {n} hours',{n:fmtInt(hours)}),
     detail:tx('That’s the day you crossed this mark in {period}, counting only recorded play.',{period}),
