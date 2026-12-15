@@ -20,6 +20,8 @@ test("browse the selected shelf, open a game and update its purchase currency", 
   await panel.getByRole("button", { name: "Starfall Tactics" }).click();
   await expect(panel.locator("h3")).toHaveText("Starfall Tactics");
   await expect(panel.locator(".shelf-panorama img")).toHaveAttribute("src", "http://img.test/wide");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("ArrowLeft");
   await expect(panel.locator("h3")).toHaveText("Velocity Circuit");
   await page.keyboard.press("ArrowRight");
@@ -111,6 +113,12 @@ test("closing a game removed by a filter returns focus to the showcase toggle", 
   await page.locator(".your-notes").getByLabel("Status").selectOption("playing");
   await expect(page.locator(".your-notes")).toContainText("Saved");
   expect((await calls(page,"set_notes")).at(-1).entry_id).toBe("one");
+  await page.keyboard.press("Escape");
+  await expect(page.locator(toggle)).toBeFocused();
+  await page.selectOption("#status","playing");
+  await page.click(".shelf-open");
+  await page.locator(".your-notes").getByLabel("Status").selectOption("");
+  await expect(page.locator(".your-notes")).toContainText("Saved");
   await page.keyboard.press("Escape");
   await expect(page.locator(toggle)).toBeFocused();
   await noErrors(page);
