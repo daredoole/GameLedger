@@ -20,6 +20,10 @@ All notable changes to GameLedger are listed here. The format follows
 
 - In Wrapped, open **Data accuracy → Missing durations** to check each copy’s last activity date by platform. Admins can jump to a matching history import preview. Dates alone add no playtime.
 
+### Tests
+
+- Give TV mode a chance to detect a released controller before simulating a new press in Wrapped and screenshot tests.
+
 ## [0.29.0] - 2026-12-14
 
 ### Added

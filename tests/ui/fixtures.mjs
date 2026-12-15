@@ -115,6 +115,9 @@ export async function tvController(page) {
     Object.defineProperty(navigator,"getGamepads",{value:()=>[window.pad]});
   });
   return async button=>{
+    // The clock stays paused while dialogs open. Let TV mode observe a released
+    // pad after a focus or connection change before starting a fresh press.
+    await page.clock.runFor(100);
     await page.evaluate(i=>window.pad.buttons={[i]:{pressed:true}},button);
     await page.clock.runFor(150);
     await page.evaluate(()=>window.pad.buttons=[]);
