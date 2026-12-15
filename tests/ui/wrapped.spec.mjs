@@ -377,3 +377,61 @@ test("TV mode moves one Wrapped slide at a time without moving focus", async ({p
   await expect(page.locator("#television")).toHaveAttribute("aria-pressed","true");
   await noErrors(page);
 });
+
+for (const role of ["admin","viewer","disconnected"]) {
+  test("missing durations show dated copies and available recovery paths for "+role, async({page})=>{
+    await page.setViewportSize({width:320,height:660});
+    const missing=[
+      {platform:"steam",game_id:"1",name:"Starfall",last_day:"2026-10-09"},
+      {platform:"steam",game_id:"2",name:"LongTitle".repeat(10),last_day:"2026-03-15"},
+      {platform:"epic",game_id:"x",name:"Starfall",last_day:"2026-06-29"},
+      {platform:"pc",game_id:"pn-123",name:"Ember",last_day:"2026-01-01"},
+      {platform:"pc",game_id:"local",name:"Other",last_day:"2026-01-02"},
+      {platform:"xbox",game_id:"3",name:"Quest",last_day:"2026-01-03"},
+    ];
+    const accuracy={missing,long_days:{},measured_seconds:360000,pc_seconds:0,estimated_seconds:0,
+      undated_minutes:15,games:[],estimates:[],stream_overlap_seconds:0,overlap_seconds:0,overlap_days:{},excluded:[]};
+    await open(page,{user:{id:role,is_admin:role!=="viewer"},data:data(d=>{
+      d.summary.playnite=role!=="disconnected";
+      d.summary.configured.steam=role!=="disconnected";
+      d.wrapped={[YEAR]:{...REVIEW,accuracy}};
+    })});
+    const report=page.locator("dialog.audit");
+    const show=async()=>{
+      await openIt(page);
+      await page.getByRole("button",{name:"Data accuracy"}).click();
+      await report.getByText("Missing durations").click();
+    };
+    await show();
+    const groups=report.locator(".audit-source");
+    await expect(groups).toHaveCount(5);
+    const steam=groups.filter({has:page.getByRole("heading",{name:"Steam"})});
+    await expect(steam.locator("time").first()).toHaveText("Oct 9, 2026");
+    await expect(steam.locator("time").last()).toHaveAttribute("datetime","2026-03-15");
+    await expect(report.getByText("Starfall",{exact:true})).toHaveCount(2);
+    await expect(groups.getByText(/No supported history file/)).toHaveCount(2);
+    expect(await report.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+    if(role!=="admin"){
+      await expect(groups.getByRole("button")).toHaveCount(role==="viewer"?0:1);
+      await expect(steam.getByRole("button")).toHaveCount(0);
+    }else{
+      for(const [source,action,input] of [
+        ["Steam","Steam process log","Steam process log"],
+        ["Epic","PC play history","PC history file"],
+        ["Playnite","Playnite history","GameActivity files"],
+      ]){
+        if(source!=="Steam")await show();
+        await groups.filter({has:page.getByRole("heading",{name:source})}).getByRole("button",{name:action}).click();
+        const field=page.locator("#settings").getByLabel(input);
+        await expect(field).toBeFocused();
+        await expect(field).toBeInViewport();
+        await expect(field).toHaveValue("");
+        await expect(report).toHaveCount(0);
+        await expect(page.locator("#wrapped")).not.toBeVisible();
+        await page.keyboard.press("Escape");
+        await expect(page.locator("#settings")).not.toBeVisible();
+      }
+    }
+    await noErrors(page);
+  });
+}

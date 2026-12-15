@@ -349,3 +349,24 @@ test("Wrapped share card", async ({ page }) => {
   await dialog.getByRole("checkbox").check();
   await dialog.screenshot({path: OUT("wrapped-share"),animations:"disabled"});
 });
+
+test("wrapped recovery sources", async ({page})=>{
+  await page.setViewportSize({width:760,height:970});
+  const data=demo(d=>{
+    const year=new Date(now).getFullYear();
+    d.wrapped[year].accuracy.missing=[
+      {name:"Starfall Tactics",platform:"steam",game_id:"1",last_day:year+"-10-12"},
+      {name:"Quiet Harbor",platform:"steam",game_id:"2",last_day:year+"-05-04"},
+      {name:"Starfall Tactics",platform:"epic",game_id:"3",last_day:year+"-04-07"},
+      {name:"Ember Vale",platform:"xbox",game_id:"4",last_day:year+"-02-15"},
+    ];
+  });
+  await open(page,{data,now,user:{id:"admin",is_admin:true}});
+  await page.locator("#wrapped-open").click();
+  await page.getByRole("button",{name:"Data accuracy"}).click();
+  const dialog=page.locator("dialog.audit");
+  const heading=dialog.getByText("Missing durations");
+  await heading.click();
+  await heading.evaluate(el=>el.closest("details").scrollIntoView({block:"center"}));
+  await dialog.screenshot({path:OUT("wrapped-recovery"),animations:"disabled"});
+});

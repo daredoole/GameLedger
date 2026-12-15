@@ -18,6 +18,8 @@ All notable changes to GameLedger are listed here. The format follows
 
 - Annual and Monthly Wrapped now highlight a change in weekend play, a streak with dates, or the day you reached an hours milestone. Pause, skip ahead or choose **Reduce motion** to see the numbers immediately. Years without streaks or sessions skip the empty slide.
 
+- In Wrapped, open **Data accuracy → Missing durations** to check each copy’s last activity date by platform. Admins can jump to a matching history import preview. Dates alone add no playtime.
+
 ## [0.29.0] - 2026-12-14
 
 ### Added
