@@ -448,6 +448,8 @@ dialog.wr-send-dialog{width:min(780px,96vw)}
 .send-choices input[type=text]{font:inherit;font-size:16px;color:#171332;background:white;border:2px solid;border-radius:8px;padding:8px;width:100%}
 .send-actions{display:grid;gap:10px;margin-top:20px}
 .send-actions :is(button,a):not([hidden]){display:flex;justify-content:center;align-items:center;gap:9px;color:#171332;background:transparent;text-decoration:none;min-height:46px;padding:10px 16px;border:2px solid;border-radius:24px;font:inherit;font-weight:800;cursor:pointer;text-align:center}
+.story-download{border-top:2px solid #17133240;padding-top:18px}
+.story-download small{line-height:1.35;font-size:14px}
 .send-actions button.send-copy{background:#65f6d0;box-shadow:0 3px #171332}
 .send-actions :is(button,a):hover{background:#ffdf54}
 .send-body :is(input,a):focus-visible{outline:3px dashed #171332;outline-offset:3px}
@@ -3903,8 +3905,8 @@ async function openWrapped(year){
       h('div',{class:'wr-visual'},wrappedArt('intro'))));
     return;
   }
-  bar.lastChild.before(snapshotButton(String(r.year),r.minutes,r.days_played,r.achievements,r.top_games[0].name||tx('Unknown game')));
-  const pages=wrappedSlides(r);
+  const {pages,poster}=wrappedSlides(r);
+  bar.lastChild.before(snapshotButton(String(r.year),r.minutes,r.days_played,r.achievements,r.top_games[0].name||tx('Unknown game'),pages,poster));
   slides.replaceChildren(...pages);
   wrappedControls(wr,slides,pages);
 }
@@ -4260,7 +4262,7 @@ function wrappedSlides(r){
   scene('share',WR_LILAC,tx('Share it'),preview,title(tx('My {year} in games',{year:r.year})),
     h('div',{class:'wr-actions'},save,share,
       recapButton(String(r.year),r.year,r.minutes,r.days_played,r.achievements,nameOf(top))),block('note',tx('The image has your numbers and game names, nothing else.')),feedback);
-  return out;
+  return {pages:out,poster:card};
 }
 /*WRAPPED_SNAPSHOT*/
 // File support depends on both the device and the actual export format.
@@ -4283,7 +4285,214 @@ function offerFile(button,blob,name,title,status){
     }finally{button.disabled=false;}
   };
 }
-function snapshotButton(period,minutes,days,awards,top){
+// One PDF page, built from independently encoded strips. Keep the PDF syntax
+// ASCII-only. All translated and player-supplied text stays inside the artwork.
+function storyPDF(strips){
+  const parts=[],offsets=[0];
+  let size=0;
+  function add(text){parts.push(text);size+=text.length;}
+  function object(body,stream){
+    offsets.push(size);
+    add(offsets.length-1+' 0 obj\n<< '+body);
+    if(stream){
+      add(' /Length '+stream.size+' >>\nstream\n');
+      parts.push(stream);size+=stream.size;
+      add('\nendstream');
+    }else add(' >>');
+    add('\nendobj\n');
+  }
+  const height=strips.reduce((sum,s)=>sum+s.height,0);
+  // Scale long localized stories to fit the classic PDF page limit.
+  const scale=Math.min(1,14400/height),width=720*scale,full=height*scale;
+  add('%PDF-1.4\n');
+  object('/Type /Catalog /Pages 2 0 R /OpenAction [3 0 R /FitH '+full+']');
+  object('/Type /Pages /Count 1 /Kids [3 0 R]');
+  const names=strips.map((_,i)=>'/S'+i+' '+(i+5)+' 0 R').join(' ');
+  object('/Type /Page /Parent 2 0 R /MediaBox [0 0 '+width+' '+full+'] /Contents 4 0 R /Resources << /XObject << '+names+' >> >>');
+  let y=height;
+  object('',new Blob(strips.map((s,i)=>{
+    y-=s.height;
+    return 'q '+width+' 0 0 '+s.height*scale+' 0 '+y*scale+' cm /S'+i+' Do Q\n';
+  })));
+  for(const s of strips)object('/Type /XObject /Subtype /Image /Width 1440 /Height '+s.height*2+
+    ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode',s.blob);
+  const start=size;
+  add('xref\n0 '+offsets.length+'\n0000000000 65535 f \n');
+  for(const offset of offsets.slice(1))add(String(offset).padStart(10,'0')+' 00000 n \n');
+  add('trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+start+'\n%%EOF\n');
+  return new Blob(parts,{type:'application/pdf'});
+}
+
+// Reflow the story at a fixed reading width, independent of display size,
+// animation progress and scroll position. Never draw network images or controls.
+function storyStrip(page,index,total,poster){
+  const canvas=document.createElement('canvas'),x=canvas.getContext('2d');
+  const scene=page.dataset.scene,paper=page.style.getPropertyValue('--paper');
+  const commands=[];
+  const ink=WR_INK;
+  let y=44;
+  function rect(left,top,width,height,color,radius=0){
+    x.fillStyle=color;x.beginPath();x.roundRect(left,top,width,height,radius);x.fill();
+  }
+  function font(size,weight){
+    x.font=weight+' '+size+'px system-ui,sans-serif';x.letterSpacing=-size*.036+'px';
+  }
+  function label(text,left,top,size,width,color=ink,weight=850){
+    font(size,weight);x.fillStyle=color;x.fillText(text,left,top+size*.86,width);
+  }
+  function line(text,size,weight=800,width=632){
+    font(size,weight);
+    const words=text.split(' '),rows=[];let row='';
+    // Balance a two-line heading instead of leaving a date or short word alone.
+    if(size>=54&&x.measureText(text).width>width){
+      let best=Infinity,cut=0;
+      for(let i=1;i<words.length;i++){
+        const wide=Math.max(x.measureText(words.slice(0,i).join(' ')).width,x.measureText(words.slice(i).join(' ')).width);
+        if(wide<=width&&wide<best){best=wide;cut=i;}
+      }
+      if(cut)rows.push(words.splice(0,cut).join(' '));
+    }
+    for(const word of words){
+      const next=row?row+' '+word:word;
+      if(row&&x.measureText(next).width>width){rows.push(row);row=word;}else row=next;
+    }
+    rows.push(row);
+    const top=y,step=Math.round(size*1.17);
+    commands.push(()=>rows.forEach((r,i)=>label(r,44,top+step*i,size,width,ink,weight)));
+    y+=step*rows.length+14;
+  }
+  if(scene==='share'){
+    commands.push(()=>x.drawImage(poster,0,0,720,900));
+    y=900;
+  }else{
+    const heading=scene==='intro'?'GameLedger Wrapped':page.getAttribute('aria-label');
+    commands.push(()=>{
+      label(heading,44,36,29,514);
+      label(pad2(index+1)+' / '+pad2(total),580,39,22,96);
+      rect(44,84,632,3,ink);
+    });
+    y=117;
+    if(scene==='games'){
+      const top=y;
+      commands.push(()=>{
+        x.save();x.translate(360,top+125);x.rotate(-.13);
+        for(const offset of [24,12,0]){
+          x.save();x.translate(-offset,offset/2);
+          const pad=new Path2D('M-104 -85 C-139 -85 -152 -12 -166 50 Q-185 130 -129 100 L-70 52 H70 L129 100 Q185 130 166 50 C152 -12 139 -85 104 -85 Z');
+          x.lineWidth=7;x.strokeStyle=ink;x.fillStyle=offset?WR_LILAC:WR_WHITE;x.fill(pad);x.stroke(pad);x.restore();
+        }
+        rect(-106,-57,32,91,ink,6);rect(-136,-28,92,32,ink,6);
+        for(const [cx,cy,color] of [[76,-46,WR_PINK],[112,-12,WR_SUN],[44,-12,WR_LILAC],[76,22,WR_MINT]]){
+          x.fillStyle=color;x.beginPath();x.arc(cx,cy,18,0,Math.PI*2);x.fill();x.stroke();
+        }
+        x.rotate(.26);rect(140,-118,106,78,ink,36);label('#1',159,-110,56,73,WR_SUN,950);
+        x.restore();
+      });
+      y+=306;
+    }
+    const disc=page.querySelector('.wr-disc');
+    if(disc){
+      const top=y;
+      commands.push(()=>{
+        x.save();x.translate(360,top+157);
+        x.lineWidth=54;x.strokeStyle=WR_WHITE;x.beginPath();x.arc(0,0,120,0,2*Math.PI);x.stroke();
+        x.strokeStyle=ink;x.beginPath();x.arc(0,0,120,-Math.PI/2,Math.PI*(parseFloat(disc.style.getPropertyValue('--portion'))/50-.5));x.stroke();
+        rect(-90,-90,180,180,WR_PINK,90);
+        x.rotate(-.17);x.textAlign='center';label(disc.textContent,0,-32,66,153);x.restore();
+      });
+      y+=339;
+    }
+    const art=page.querySelector('.wr-art');
+    const title=page.querySelector('.wr-title');
+    if(title)line(title.textContent,scene==='intro'?54:60,950);
+    if(art){
+      const top=y,side=scene==='intro'?370:318;
+      commands.push(()=>x.drawImage(art,360-side/2,top,side,side));
+      y+=side+16;
+    }
+    for(const el of page.querySelectorAll('.wr-copy > :not(.wr-title,.wr-kicker)')){
+      const text=el.textContent,top=y;
+      if(el.matches('.wr-big')){
+        line(text,scene==='games'?72:110,950);
+      }else if(el.matches('.wr-stamp')){
+        font(28,800);const w=Math.min(632,x.measureText(text).width+42);
+        commands.push(()=>{rect(44,top,w,56,ink,12);label(text,65,top+13,28,w-42,paper,800);});
+        y+=74;
+      }else if(el.matches('.wr-list,.wr-platforms')){
+        Array.from(el.children).forEach((row,i)=>{
+          const rank=el.matches('.wr-list')?pad2(i+2)+'   ':'';
+          const name=rank+(rank?row.firstChild.textContent:row.lastChild.textContent);
+          const time=row.firstElementChild.textContent,at=y;
+          commands.push(()=>{
+            rect(44,at,632,2,ink);
+            label(name,44,at+12,30,480);
+            x.textAlign='right';label(time,676,at+12,30,138);x.textAlign='left';
+          });
+          y+=60;
+        });
+        y+=10;
+      }else if(el.matches('.wr-months')){
+        commands.push(()=>Array.from(el.children).forEach((bar,i)=>{
+          const h=Math.max(5,parseFloat(bar.querySelector('i').style.height)*1.88);
+          const left=44+53*i;
+          rect(left,top+219-h,43,h,bar.getAttribute('aria-pressed')==='true'?WR_RED:ink,11);
+          label(bar.textContent,left+9,top+234,24,26);
+          label(bar.title.split(' · ')[1],left,top+194-h,16,44);
+        }));
+        y+=291;
+      }else if(el.matches('.wr-pair')){
+        for(const pair of el.children){
+          line(pair.firstChild.textContent,78,950);line(pair.lastChild.textContent,33,700);
+        }
+      }else if(el.matches('.wr-rare')){
+        line(el.firstChild.textContent,30,900);line(el.lastChild.textContent,31,650);
+      }else{
+        line(text,el.matches('.wr-note,.wr-close-race')?26:35,650);
+      }
+    }
+    const calendar=page.querySelector('.wr-days');
+    if(calendar){
+      const start=Number(calendar.firstChild.style.gridColumnStart)-1,top=y;
+      commands.push(()=>Array.from(calendar.children).forEach((day,i)=>{
+        const left=73+(start+i)%7*84,at=top+Math.floor((start+i)/7)*78;
+        const peak=day.classList.contains('peak');
+        rect(left,at,68,68,WR_WHITE,34);
+        x.globalAlpha=Number(day.style.getPropertyValue('--amount'));
+        rect(left,at,68,68,peak?ink:WR_PINK,34);x.globalAlpha=1;
+        x.textAlign='center';label(day.textContent,left+34,at+19,28,60,peak?WR_SUN:ink);x.textAlign='left';
+      }));
+      y+=Math.ceil((start+calendar.children.length)/7)*78;
+    }
+    y+=34;
+  }
+  canvas.width=1440;canvas.height=2*y;x.scale(2,2);
+  rect(0,0,720,y,paper);
+  for(const draw of commands)draw();
+  return canvas;
+}
+function storyDownload(period,pages,poster){
+  const status=h('p',{role:'status'});
+  const button=h('button',{type:'button',text:tx('Save full story as PDF'),onclick:async()=>{
+    button.disabled=true;status.textContent=tx('Preparing PDF…');
+    try{
+      const strips=[];
+      for(const page of pages){
+        const canvas=storyStrip(page,strips.length,pages.length,poster);
+        const blob=await new Promise(done=>canvas.toBlob(done,'image/jpeg',.95));
+        if(!button.isConnected)return;
+        if(!blob||blob.type!=='image/jpeg')throw new Error();
+        strips.push({height:canvas.height/2,blob});
+        canvas.width=0;
+      }
+      download('gameledger-wrapped-'+period+'.pdf',storyPDF(strips),'application/pdf');
+      status.textContent='';
+    }catch{status.textContent=tx('Could not create the PDF. Try again.');}
+    finally{button.disabled=false;}
+  }});
+  return h('div',{class:'send-actions story-download'},button,
+    h('small',{text:tx('All slides on one scrolling page. Includes game names and dates even when the card hides your top game.')}),status);
+}
+function snapshotButton(period,minutes,days,awards,top,pages,poster){
   const title=tx('Send Wrapped');
   const button=h('button',{type:'button',class:'wr-control wr-send',title,'aria-label':title,onclick:()=>{
     $('#wrapped .wr[data-playing] .wr-play')?.click();
@@ -4327,7 +4536,7 @@ function snapshotButton(period,minutes,days,awards,top){
     dlg.append(h('header',{},h('h2',{text:title}),close),h('div',{class:'send-body'},card,
       h('div',{class:'send-choices'},h('label',{},include,tx('Include top game'),h('b',{text:top})),
         h('p',{text:tx('Anyone with the link can see and forward this card. No login needed. Links cannot be revoked.')}),
-        options,fallback,status)));
+        options,fallback,status,storyDownload(period,pages,poster))));
     dlg.onclose=()=>{dlg.remove();button.focus();};
     document.body.append(dlg);
     draw();dlg.showModal();
@@ -7503,7 +7712,7 @@ function monthlyWrapped(month,label,daily,plans,history){
     film.className='wr-control';film.replaceChildren(symbol('film'));
   }
   const wr=h('div',{class:'wr wr-month'},h('div',{class:'wr-bar'},h('div',{class:'wr-brand'},symbol('controller'),tx('Monthly Wrapped')),
-    snapshotButton(first.slice(0,7),minutes,days.size,unlocks,top.name),film,close),slides);
+    snapshotButton(first.slice(0,7),minutes,days.size,unlocks,top.name,out),film,close),slides);
   dlg.setAttribute('aria-label',tx('Monthly Wrapped')+' · '+label);
   dlg.replaceChildren(wr);dlg.showModal();wrappedControls(wr,slides,out);
 }

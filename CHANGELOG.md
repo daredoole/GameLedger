@@ -10,6 +10,7 @@ All notable changes to GameLedger are listed here. The format follows
 
 - Open Library showcase to browse any collection against full-width artwork, with optional motion, keyboard navigation and a direct link to game details.
 - Record the currency of each copy in Your notes. Showcase adds up visible purchases by currency and counts missing prices. Year to date also keeps costs per hour separate by currency.
+- Download a monthly or annual Wrapped story as a single scrolling PDF. Every slide appears in order, including the annual poster. The full PDF includes game names and dates even when the short card hides your top game.
 
 ## [0.30.0] - 2026-12-15
 
