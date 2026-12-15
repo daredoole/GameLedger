@@ -205,6 +205,23 @@ test("a linked player reviews a correction before saving", async ({page})=>{
   await page.locator("#session").screenshot({path:OUT("session-correction"),animations:"disabled"});
 });
 
+test("achievement paths",async({page})=>{
+  const game={platform:"steam",game_id:"900001",game:"Starfall Tactics"};
+  const goals=[
+    {...game,ach_id:"one",name:"First light",unlocked:1,unlocked_at:Date.parse("2026-09-02T12:00Z")/1000},
+    {...game,ach_id:"two",name:"Restore the orbital relay",rarity:32.7,plan:"Take a scout ship through the northern pass."},
+    {...game,ach_id:"three",name:"Chart every sector",rarity:8.4},
+    {...game,ach_id:"four",name:"Return without a scratch",rarity:0.8},
+  ];
+  await page.setViewportSize({width:1200,height:1020});
+  await open(page,{views:true,data:demo(),now,user:{id:"hunter"},userData:{game_ledger_library_default:{version:1,goals}}});
+  await page.click("[aria-controls=cabinet]");
+  const panel=page.locator(".hunt-panel");
+  await expect(panel.locator(".hunt-card")).toHaveCount(4);
+  await panel.scrollIntoViewIfNeeded();
+  await panel.screenshot({path:OUT("achievement-path"),animations:"disabled"});
+});
+
 test("Achievement hunting and dated progress", async ({ page }) => {
   const { missing, errors } = await serve(page, "tools/preview/demo.json");
   await page.clock.install({ time: now });
@@ -216,7 +233,7 @@ test("Achievement hunting and dated progress", async ({ page }) => {
   await page.locator(".hunt-progress").screenshot({ path: OUT("completion"), animations: "disabled" });
   await page.keyboard.press("Escape");
   await page.click("[aria-controls=cabinet]");
-  await page.locator(".hunt-actions button").first().click();
+  await page.locator(".hunt-actions").getByRole("button", { name: "Hunting plan" }).first().click();
   await page.fill(".hunt-plan textarea", "Try the northern route with a scout ship.");
   await page.click(".hunt-plan button");
   await page.addStyleTag({ content: ".demo-bar,.top,.deck { display: none !important }" });

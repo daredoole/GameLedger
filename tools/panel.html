@@ -1996,17 +1996,60 @@ button.exhibit:is(:hover,:focus-visible){border-color:var(--prism)}
 .hunt-head button[aria-pressed=true]{background:var(--text);color:var(--surface)}
 .spoiler-switch,.hunt-plan label{cursor:pointer;font-size:14px;min-height:44px}
 .spoiler-switch input,.hunt-plan input{width:18px;height:18px;accent-color:var(--link)}
-.hunt-card{display:flex;flex-direction:column;overflow:hidden}
-.hunt-card .ach{border:0;border-radius:0;flex:1}
-.hunt-card .ach:focus-visible{outline-offset:-4px}
-@media(min-width:900px){
-  .hunt-card:only-child{flex-direction:row;align-items:center;background:var(--surface-2)}
-  .hunt-card:only-child p{flex:1}
-  .hunt-card:only-child .hunt-actions{max-width:42%}
+.hunt-path{margin-top:16px;background:var(--surface);border:1px solid var(--ring);border-radius:18px;overflow:hidden}
+.path-lead{display:grid;grid-template-columns:56px minmax(0,1fr) minmax(130px,24%);gap:16px;align-items:center;
+  padding:18px 22px;background:linear-gradient(110deg,rgba(var(--glow-1),.18),transparent),var(--surface-2)}
+.path-lead .cover{width:100%;aspect-ratio:2/3;border-radius:9px;overflow:hidden}
+.path-title{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;min-width:0;overflow-wrap:anywhere}
+.path-title strong{font-size:clamp(18px,2vw,24px);letter-spacing:-.035em;line-height:1.2}
+.path-next{width:100%;font-weight:650;color:var(--link);font-size:15px}
+.path-score{display:grid;gap:9px;font-weight:650;font-size:13px;font-variant-numeric:tabular-nums}
+.path-score progress{display:block;width:100%;height:8px;border:0;border-radius:6px;overflow:hidden;appearance:none;background:var(--ring)}
+.path-score progress::-webkit-progress-bar{background:var(--ring)}
+.path-score progress::-webkit-progress-value{background:var(--link)}
+.path-score progress::-moz-progress-bar{background:var(--link)}
+.hunt-card{position:relative;display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px 16px;align-items:center;
+  padding:14px 22px;border:0;border-radius:0;border-top:1px solid var(--ring)}
+.hunt-card[data-next]{background:rgba(var(--glow-1),.07)}
+.path-mark{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--surface-2);border:1px solid var(--ring);
+  color:var(--text-2);font-weight:800;font-variant-numeric:tabular-nums;isolation:isolate}
+.hunt-card[data-next] .path-mark{border:2px solid var(--link);color:var(--link);box-shadow:0 0 0 5px rgba(var(--glow-1),.13)}
+.hunt-card[data-earned] .path-mark{background:var(--text);color:var(--surface)}
+.hunt-card:not(:last-child)::before,.hunt-card+.hunt-card::after{content:"";position:absolute;left:37px;width:2px;background:var(--ring);height:50%}
+.hunt-card::before{bottom:0}.hunt-card::after{top:0}
+.path-objective{min-width:0;overflow-wrap:anywhere}
+.hunt-card .ach{border:0;background:none;width:100%;padding:4px 0;grid-template-columns:minmax(0,1fr);line-height:1.35}
+.hunt-card .ach b{font-size:16px;color:var(--text)}
+.hunt-card .ach:hover b{color:var(--link)}
+.hunt-card p{margin:4px 0 0;white-space:pre-line;overflow-wrap:anywhere}
+.hunt-actions{gap:8px;justify-content:flex-end}
+.hunt-actions small{margin-right:6px}
+.path-order{display:flex;gap:4px}
+.path-order .btn{width:42px;padding:0;display:grid;place-items:center}
+.path-order .symbol{width:19px;height:19px;rotate:90deg}
+@media(max-width:940px){
+  .hunt-card{grid-template-columns:34px minmax(0,1fr)}
+  .hunt-actions{grid-column:2;justify-content:flex-start}
+  .hunt-actions small{margin-right:auto}
 }
-.hunt-card p{margin:8px 14px;white-space:pre-line;overflow-wrap:anywhere}
-.hunt-actions{padding:10px 14px;gap:6px}
-.hunt-actions small{margin-right:auto}
+@media(max-width:620px){
+  .path-lead{grid-template-columns:42px minmax(0,1fr);gap:12px;padding:14px}
+  .path-score{grid-column:1/-1;gap:6px}
+  .hunt-card{padding:14px;column-gap:12px}
+  .hunt-actions{grid-column:1/-1;gap:6px}
+  .hunt-card:not(:last-child)::before,.hunt-card+.hunt-card::after{display:none}
+  .path-order{margin-left:auto}
+  .hunt-actions .btn{font-size:13px;min-height:44px}
+}
+.hunt-rating{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:7px;font-size:13px;color:var(--text-2)}
+.hunt-rating strong{color:var(--text);font-weight:650}
+.hunt-scale{display:flex;gap:3px;align-items:flex-end;height:15px}
+.hunt-scale i{width:5px;border-radius:2px;background:var(--link);height:var(--h)}
+.hunt-scale i[data-off]{background:var(--surface-3);border:1px solid var(--ring)}
+.hunt-method{margin:12px 0 16px;font-size:13px;line-height:1.55;color:var(--text-2)}
+.hunt-method summary{cursor:pointer;color:var(--link);font-weight:650;padding-block:10px}
+.hunt-method p{max-width:72ch;margin:0 0 12px}
+.hunt-method summary:focus-visible,.hunt-card button:focus-visible{outline:2px solid var(--link);outline-offset:3px}
 .hunt-actions button,.hunt-head button,.hunt-plan button,.ach .pin{min-height:42px;font-size:13px}
 .hunt-plan textarea{width:100%;height:auto;resize:vertical;margin-top:14px;padding:12px}
 .hunt-plan button{margin-top:14px}
@@ -5326,7 +5369,7 @@ async function openGame(selection,start=0,fromRoute=false,index=-1,library=libLi
     if(included.has(copy.platform)||gameKey(copy)!==titleKey)continue;
     items.push(copy);included.add(copy.platform);
   }
-  const dlg=$('#modal');let active=start,refocus=null;
+  const owner=D.summary.player,dlg=$('#modal');let active=start,refocus=null;
   // Reuse each store lookup through platform switches within this dialog.
   const requests=new Map();
   function detailsFor(game){
@@ -5344,10 +5387,10 @@ async function openGame(selection,start=0,fromRoute=false,index=-1,library=libLi
     fromRoute=false; // later switches between platforms update the address
     try{det=await api(`api/game/${g.platform}/${encodeURIComponent(g.id)}`);}catch(e){det={game:g,achievements:[],daily:[],sessions:[],friends:[]};}
     // The native close event can run after this response. Check the live dialog.
-    if(dlg.dataset.k!==key||(wasGame&&!dlg.open))return;
+    if(owner!==D.summary.player||owner!==(state.player||D.summary.player)||dlg.dataset.k!==key||(wasGame&&!dlg.open))return;
     const G={...det.game,name:det.game.name||g.name};
-    const earned=det.achievements.filter(a=>a.unlocked).map(a=>({...a,platform:G.platform,game_id:G.id}));
-    if(refreshHunts(earned))renderCabinet();
+    const awards=det.achievements.map(a=>({...a,platform:G.platform,game_id:G.id}));
+    if(refreshHunts(awards,true))renderCabinet();
     const modal=h('div',{class:'modal game-detail'});
     const hero=h('div',{class:'m-hero'});
     if(hasImg(G,'hero'))setBanner(hero,G.hero[0]);
@@ -5398,10 +5441,11 @@ async function openGame(selection,start=0,fromRoute=false,index=-1,library=libLi
     };
     // The list on its own: highlights by rarity (where the platform reports it), filters and a rarest-first sort.
     const drawList=()=>{
-      const all=det.achievements,word=achWord(G.platform),rated=all.some(a=>a.rarity!=null);
+      const all=det.achievements.map(a=>usableRate(a.rarity)?a:{...a,rarity:null}),word=achWord(G.platform),rated=all.some(a=>a.rarity!=null);
       const card=a=>achCard({...a,platform:G.platform,game_id:G.id},false);
       achBox.append(h('h4',{text:`${word} (${all.filter(a=>a.unlocked).length}/${all.length})`}));
       achBox.append(completionChart(all));
+      if(all.some(a=>!a.unlocked))achBox.append(huntMethod());
       const hi=h('div',{class:'ach-hi'});
       const rarest=all.filter(a=>a.unlocked&&a.rarity!=null).sort((a,b)=>a.rarity-b.rarity)[0];
       const chase=all.filter(a=>!a.unlocked&&a.rarity!=null).sort((a,b)=>b.rarity-a.rarity).slice(0,3);
@@ -5803,16 +5847,25 @@ function spoilerToggle(redraw){
 function goalName(a){
   return books.spoilers&&!a.unlocked&&!a.unlocked_at?tx('Hidden achievement'):a.name;
 }
-function refreshHunts(unlocks){
-  const known=new Map(unlocks.map(a=>[goalKey(a),a]));
-  let changed=false;
+// A rate refresh is display data, never an edit to account preferences.
+const liveRates=new WeakMap();
+function refreshHunts(awards,fromGame=false){
+  // Recent and rare feeds contain only unlocks. A game response also has
+  // locked objectives and their latest rates. Never undo an earned pin.
+  const known=new Map(awards.map(a=>[goalKey(a),a]));
+  let changed=false,earned=false;
   for(const pin of books.goals){
-    const earned=known.get(goalKey(pin));
-    if(!earned||pin.unlocked)continue;
-    pin.unlocked=1;pin.unlocked_at=earned.unlocked_at;
-    changed=true;
+    const item=known.get(goalKey(pin));
+    if(!item||pin.unlocked)continue;
+    if(fromGame&&!item.unlocked){
+      liveRates.set(pin,item.rarity);changed=true;
+      continue;
+    }
+    if(usableRate(item.rarity))pin.rarity=item.rarity;
+    pin.unlocked=1;pin.unlocked_at=item.unlocked_at;
+    changed=earned=true;
   }
-  if(changed)savePrefs();
+  if(earned)savePrefs();
   return changed;
 }
 function huntPlan(pin,priority){
@@ -5835,14 +5888,91 @@ async function openObjective(game,award){
     target.closest('.ach').scrollIntoView({block:'center'});
   }
 }
+// Rarity is the platform's reported percentage of players with this unlock.
+// A missing, invalid or zero rate is too ambiguous to grade.
+function usableRate(rate){return Number.isFinite(rate)&&rate>0&&rate<=100;}
+function huntRating(rate){
+  const box=h('div',{class:'hunt-rating'});
+  if(!usableRate(rate)){
+    box.textContent=tx('Difficulty unknown · no usable unlock rate');
+    return box;
+  }
+  const level=rate<=1?4:rate<=10?3:rate<50?2:1;
+  const labels=[N('Lower'),N('Moderate'),N('High'),N('Very high')];
+  const pct=rate.toLocaleString(LOC,{maximumSignificantDigits:6});
+  box.append(h('span',{class:'hunt-scale','aria-hidden':'true'},[6,9,12,15].map((v,i)=>
+    h('i',{'data-off':i>=level,style:'--h:'+v+'px'}))),
+    h('strong',{text:tx('Difficulty · {level}',{level:tx(labels[level-1])})}),
+    h('span',{text:tx('{pct}% unlocked it',{pct})}));
+  return box;
+}
+function huntMethod(){
+  return h('details',{class:'hunt-method'},h('summary',{text:tx('How difficulty is estimated')}),
+    h('p',{text:tx('Based on the share of players who unlocked it on this platform. Lower starts at 50%, moderate is above 10% and below 50%, high is above 1% through 10%, and very high is 1% or less. Missing or zero rates stay unknown.')}),
+    h('p',{text:tx('Rare unlocks can depend on optional content or time spent. These estimates cannot predict skill, hours or prerequisites.')}));
+}
+// Store order lives in goals. Swapping just the two open slots keeps other
+// editions, completed pins and the global Home priority in their places.
+function huntPath(entries,priority){
+  const game=entries[0].game;
+  const todo=entries.filter(e=>!e.award.unlocked);
+  const total=entries.length,done=total-todo.length;
+  const next=todo[0];
+  const title=game.name+' · '+PL[game.platform];
+  const progress=tx('{done} of {total} pins unlocked',{done,total});
+  const lead=h('div',{class:'path-lead'},cover(game,game.name),
+    h('div',{class:'path-title'},h('strong',{text:game.name}),h('span',{class:'badge '+game.platform},h('i'),PL[game.platform]),
+      h('div',{class:'path-next',text:next?tx('Next · {name}',{name:goalName(next.award)}):tx('All pins unlocked')})),
+    h('div',{class:'path-score'},h('span',{text:progress}),
+      h('progress',{max:total,value:done,'aria-label':progress})));
+  const positions=new Map(todo.map((e,i)=>[e.pin,i]));
+  const steps=entries.map(({game,pin,award})=>{
+    const card=h('button',{class:'ach',type:'button'},h('div',{},h('b',{text:goalName(award)}),
+      award.tier?h('span',{class:'pill tier '+award.tier,text:TIERS[award.tier]?tx(TIERS[award.tier]):award.tier}):null,
+      award.unlocked&&usableRate(award.rarity)?h('span',{class:'m',text:tx('{pct}% of players',{pct:award.rarity.toLocaleString(LOC)})}):null,
+      award.unlocked_at?h('span',{class:'m',text:shortDate(award.unlocked_at)}):null));
+    if(!award.unlocked)card.lastChild.append(huntRating(award.rarity));
+    card.onclick=()=>openObjective(game,award);
+    const index=positions.get(pin)??-1;
+    const step=h('li',{class:'hunt-card','data-next':next?.pin===pin,'data-earned':!!award.unlocked});
+    const mark=h('span',{class:'path-mark','aria-hidden':'true',text:award.unlocked?'✓':fmtInt(index+1)});
+    function move(delta,label){
+      const target=todo[index+delta];
+      return h('button',{type:'button',class:'btn path-move',disabled:!target,title:label,
+        'aria-label':label+' · '+goalName(award),onclick:()=>{
+          const a=books.goals.indexOf(pin),b=books.goals.indexOf(target.pin);
+          [books.goals[a],books.goals[b]]=[books.goals[b],books.goals[a]];
+          savePrefs();renderCabinet();
+          const moved=Array.from(document.querySelectorAll('.hunt-card')).find(el=>el.dataset.pin===goalKey(pin));
+          const arrows=moved.querySelectorAll('.path-move');
+          const direction=delta<0?0:1;
+          arrows[arrows[direction].disabled?1-direction:direction].focus();
+        }},symbol(delta<0?'prev':'next'));
+    }
+    step.dataset.pin=goalKey(pin);
+    const controls=h('div',{class:'hunt-actions'},h('small',{text:award.unlocked?tx('Unlocked'):tx('Locked')}),
+      index>=0&&todo.length>1?h('div',{class:'path-order'},move(-1,tx('Move up')),move(1,tx('Move down'))):null,
+      award.unlocked?null:toolBtn(tx('Hunting plan'),()=>huntPlan(pin,priority===pin)),
+      toolBtn(tx('Unpin'),()=>{
+        const position=Array.from(document.querySelectorAll('.hunt-card')).indexOf(step);
+        books.goals=books.goals.filter(a=>a!==pin);savePrefs();renderCabinet();
+        const cards=document.querySelectorAll('.hunt-card .ach');
+        (cards[Math.min(position,cards.length-1)]||$('#cabinet .spoiler-switch input')).focus();
+      }));
+    step.append(mark,h('div',{class:'path-objective'},card,!books.spoilers&&pin.plan?h('p',{text:pin.plan}):null),controls);
+    return step;
+  });
+  return h('section',{class:'hunt-path','aria-label':title},lead,h('ol',{style:'list-style:none;padding:0;margin:0'},steps));
+}
 function pinnedHunts(){
   refreshHunts([...D.recent,...(D.summary.rarest||[])]);
   const entries=books.goals.filter(a=>pOk(a.platform)).map(pin=>{
     const game=D.games.find(g=>g.platform===pin.platform&&g.id===pin.game_id);
-    const award={...pin,icon_url:null,rarity:Number.isFinite(pin.rarity)?pin.rarity:null,unlocked:Number(!!(pin.unlocked||pin.unlocked_at))};
+    const award={...pin,icon_url:null,unlocked:Number(!!(pin.unlocked||pin.unlocked_at))};
+    if(!award.unlocked&&liveRates.has(pin))award.rarity=liveRates.get(pin);
     return {game,pin,award};
   }).filter(x=>x.game);
-  const waiting=entries.filter(x=>!x.award.unlocked&&!x.award.unlocked_at);
+  const waiting=entries.filter(x=>!x.award.unlocked);
   const tracker=$('#hunt-track');
   tracker.replaceChildren();tracker.hidden=!waiting.length;
   if(waiting.length){
@@ -5851,18 +5981,14 @@ function pinnedHunts(){
       cover(game,game.name),h('span',{},h('small',{text:tx('Next objective')+' · '+game.name}),
         h('b',{text:goalName(award)}),!books.spoilers&&pin.plan?h('span',{text:pin.plan}):null),symbol('next')));
   }
-  const cards=entries.map(({game,pin,award})=>{
-    const card=achCard(award,true);
-    card.onclick=()=>openObjective(game,award);
-    const done=award.unlocked||award.unlocked_at;
-    const actions=h('div',{class:'hunt-actions'},h('small',{text:done?tx('Unlocked'):tx('Locked')}),
-      done?null:toolBtn(tx('Hunting plan'),()=>huntPlan(pin,waiting[0].pin===pin)),toolBtn(tx('Unpin'),()=>{
-        books.goals=books.goals.filter(a=>a!==pin);savePrefs();renderCabinet();
-      }));
-    return h('div',{class:'hunt-card'},card,!books.spoilers&&pin.plan?h('p',{text:pin.plan}):null,actions);
-  });
+  const groups=new Map();
+  for(const entry of entries){
+    if(!groups.has(entry.game))groups.set(entry.game,[]);
+    groups.get(entry.game).push(entry);
+  }
   return h('section',{class:'card panel hunt-panel'},h('div',{class:'hunt-head'},h('h3',{text:tx('Pinned')}),
-    spoilerToggle()),cards.length?h('div',{class:'cab-row'},cards):h('div',{class:'muted',text:tx('Pin achievements in a game to track them here.')}));
+    spoilerToggle()),groups.size?[...groups.values()].map(group=>huntPath(group,waiting[0]?.pin)):
+      h('div',{class:'muted',text:tx('Pin achievements in a game to track them here.')}),waiting.length?huntMethod():null);
 }
 // Reconstruct dated progress only. An undated unlock cannot be placed on a calendar.
 function completionChart(all){
@@ -5927,7 +6053,7 @@ function rareGallery(list){
 }
 function goalKey(a){return JSON.stringify([a.platform,a.game_id,a.ach_id]);}
 function goalCard(a,g){
-  const full={...a,platform:g.platform,game_id:g.id,game:g.name},card=achCard(full,false);
+  const full={...a,platform:g.platform,game_id:g.id,game:g.name},card=achCard(a.unlocked?full:{...full,rarity:null},false);
   const key=goalKey(full),has=x=>goalKey(x)===key;
   const button=h('button',{class:'btn pin','data-goal':key,onclick:()=>{
     if(books.goals.some(has))books.goals=books.goals.filter(x=>!has(x));
@@ -5940,6 +6066,7 @@ function goalCard(a,g){
     button.textContent=active?tx('Unpin'):tx('Pin achievement');
     button.setAttribute('aria-pressed',String(active));
   }
+  if(!a.unlocked)card.lastChild.append(huntRating(a.rarity));
   label();card.lastChild.append(button);return card;
 }
 function unlockHistory(first,end){

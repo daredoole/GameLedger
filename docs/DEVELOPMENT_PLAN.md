@@ -26,8 +26,8 @@ Work in this order. Mark each step complete after its checks pass. Keep the acco
 
 ### 4. Achievement hunting 2.0
 
-- [ ] Plan an ordered path to completion with progress and next steps per game.
-- [ ] Show difficulty estimates with their basis and indicate when the evidence is insufficient.
+- [x] Plan an ordered path to completion with progress and next steps per game.
+- [x] Show difficulty estimates with their basis and indicate when the evidence is insufficient.
 
 ### 5. Library showcase
 
