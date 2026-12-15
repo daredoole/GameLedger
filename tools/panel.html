@@ -1614,6 +1614,17 @@ body:has(#modal[open] .game-detail){overflow:hidden}
 details.archive>summary{font-weight:750;cursor:pointer;padding:6px 0}
 .archive input{width:100%;margin-top:12px}
 #studio{width:min(640px,96vw)}
+.time-proof{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.time-summary{padding:18px 20px;border-radius:16px;background:var(--surface-2)}
+.time-summary strong{display:block;font-size:clamp(28px,5vw,46px);letter-spacing:-.05em}
+.time-summary small,.time-proof p{font-size:13px;color:var(--text-2)}
+.time-split{background:repeating-linear-gradient(-45deg,var(--text-2) 0 2px,transparent 2px 5px);height:12px;border-radius:8px;overflow:hidden;margin-top:16px}
+.time-split i{display:block;background:var(--link);height:100%}
+.time-proof .part{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--ring)}
+.time-proof .part b{white-space:nowrap}
+.time-proof .subpart{padding-inline-start:18px;font-size:13px;color:var(--text-2)}
+.time-proof .subpart b{font-weight:500}
+.time-proof h3{margin:22px 0 4px}
 #studio:has(.chronicle){width:min(884px,100vw)}
 .chronicle{font-variant-numeric:tabular-nums;overflow-wrap:anywhere;container-type:inline-size}
 .chron-nav,.chron-totals,.chron-award{display:flex;align-items:center;gap:12px}
@@ -2332,6 +2343,7 @@ button.exhibit:is(:hover,:focus-visible){border-color:var(--prism)}
         </form>
         <div id="recap" class="tools-line"></div>
         <div class="tools-line">
+          <button class="btn" id="explain-period" disabled>Explain total</button>
           <button class="btn" id="explore-history" disabled>Explore history</button>
           <button class="btn" id="story">Monthly story</button>
           <button class="btn" id="year-to-date">Year to date</button>
@@ -6352,9 +6364,62 @@ function drawTrend(){
   box.append(svg);pinScale(box,left,ax);
 }
 
+// Use the same filtered day rows as the chart, including fractions of a minute.
+// Fetch only the adjustments on demand. Never add undated time to a period.
+function explainPeriod(start,end){
+  const first=dkey(start),last=dkey(end),platform=state.platform,estimates=state.est==='on';
+  const matches=p=>platform==='all'||platform===p;
+  const within=r=>matches(r.platform)&&r.day>=first&&r.day<=last;
+  const rows=D.daily.filter(within);
+  const sum=records=>records.reduce((n,r)=>n+r.minutes,0);
+  const tracked=rows.filter(r=>!r.est),inferred=rows.filter(r=>r.est);
+  const measured=sum(tracked),estimated=sum(inferred),total=measured+(estimates?estimated:0);
+  const pc=tracked.reduce((n,r)=>n+(r.pc_seconds||0),0);
+  const replay=sum(inferred.filter(r=>r.kind==='month'));
+  const undated=D.summary.estimates?.undated;
+  const allYears=undated?Object.entries(undated).reduce((n,[p,v])=>n+(matches(p)?v:0),0):null;
+  const item=(label,seconds,sub=false)=>h('div',{class:sub?'part subpart':'part'},
+    h('span',{text:label}),h('b',{text:seconds==null?'—':pcDuration(Math.round(seconds))}));
+  const estimateRows=[item(tx('Estimated'),estimated*60),
+    replay?item(tx('Steam Replay monthly total, days estimated'),replay*60,true):null];
+  const changes=h('div',{role:'status'});
+  const share=total?100*measured/total:0;
+  const scope=platform==='all'?tx('All platforms'):PL[platform];
+  const headline=h('section',{class:'time-summary'},h('small',{text:spanLabel(start,end)}),
+    h('strong',{text:fmtDur(total)}),h('span',{text:scope+' · '+(estimates?tx('With estimates'):tx('Tracked only'))}),
+    total?h('div',{class:'time-split','aria-hidden':'true'},h('i',{style:{width:share+'%'}})):null);
+  showSheet(tx('Explain total'),h('div',{class:'time-proof'},headline,
+    h('p',{text:tx('Durations below show hours, minutes and seconds. Indented rows are included above.')}),
+    item(tx('Measured play'),measured*60),pc?item(tx('PC play history'),pc,true):null,
+    ...(estimates?estimateRows:[]),
+    h('h3',{text:tx('Outside this total')}),...(!estimates?estimateRows:[]),changes,
+    item(tx('Undated · all years'),allYears==null?null:allYears*60),
+    h('p',{text:tx('Shared seconds go to the game that started first. Dates without session times cannot be checked for overlap.')}),
+    h('p',{text:tx('Undated time stays in lifetime totals. It cannot be assigned to this period.')})));
+  const days=D.loadedDays;
+  async function loadChanges(){
+    changes.replaceChildren(h('p',{text:tx('Loading')}));
+    try{
+      const adjustments=await ws('adjustments',{days});
+      const visible=adjustments.filter(within);
+      const seconds=kind=>visible.reduce((n,r)=>n+(r.kind===kind?r.seconds:0),0);
+      const excluded=seconds('excluded_estimate');
+      changes.replaceChildren(item(tx('Excluded apps'),seconds('excluded')+excluded),
+        item(tx('Simultaneous games'),seconds('overlap')));
+      if(excluded)changes.firstChild.after(item(tx('Estimated'),excluded,true));
+    }catch{
+      changes.replaceChildren(h('p',{text:tx('Exclusions could not load.')}),toolBtn(tx('Retry'),loadChanges));
+    }
+  }
+  loadChanges();
+}
+
 function renderPeriod(){
   $('#explore-history').disabled=false;
   const start=rangeStart(),end=rangeEnd();
+  const explain=$('#explain-period');
+  explain.disabled=false;
+  explain.onclick=()=>explainPeriod(start,end);
   for(const el of [from,until]){
     el.max=dkey(today());el.min=dkey(addDays(today(),-9199));
   }

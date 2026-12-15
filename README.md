@@ -238,6 +238,14 @@ GameLedger keeps every reading and works out the change since the last one, so d
 | Playnite | As Playnite reports | Sessions while a game runs. Play time is Playnite's own count, added when the game stops; a game's play time from before is not spread over past days. |
 | Epic Games | Hourly | Daily and weekly totals. Epic uploads play time when you quit a game, so a long evening appears in one go at the end. |
 
+### Check a period’s total
+
+In **Insights**, choose your dates and platform, then select **Explain total**. The headline uses the same rounding and estimate setting as the chart. The breakdown shows hours, minutes and seconds. The PC import line is part of measured play. Steam Replay’s monthly allocation is part of estimated play for individual days. Choose **Tracked only** to move all estimates outside the headline.
+
+<img src="docs/images/period-accuracy.webp" width="520" alt="Play time breakdown separating measured time, estimates, overlap and the undated balance">
+
+The report shows excluded apps separately. Overlapping seconds belong to the game that started first, even if you filter to the other platform. Undated time belongs to lifetime totals across all years. A dash means the undated balance is unavailable.
+
 ### Explore your history
 
 Open **Games → Insights → Explore history**. Choose a year, select a monthly bar and pick a day to see the games, platforms, imports and unlocks behind it. The explorer uses the platform and estimate filters from Insights. Browsing leaves your report dates unchanged.

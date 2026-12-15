@@ -95,7 +95,14 @@ def sessions(store: Store, lo: int, hi: int, *, retain_bounds: bool = False) -> 
 
 
 def daily(
-    store: Store, first: str, last: str, estimates: bool, *, raw: bool = False, audit: Row | None = None
+    store: Store,
+    first: str,
+    last: str,
+    estimates: bool,
+    *,
+    raw: bool = False,
+    audit: Row | None = None,
+    adjustments: list[Row] | None = None,
 ) -> list[Row]:
     """Reconcile each game-day before subtracting overlap so store deltas cannot add it back."""
     games = {(r["platform"], r["game_id"]): r["name"] for r in store.q("SELECT platform,game_id,name FROM games")}
@@ -139,15 +146,22 @@ def daily(
     for key, span in spans.items():
         values[key] = max(values.get(key, 0), span)
     out: list[Row] = []
+    # Keep only nonzero adjustments, attributed to the platform that lost the
+    # seconds. Filter later so overlapping sessions on other stores still count.
+    changes: Counter[tuple[str, str, str]] = Counter()
     removed: Counter[str] = Counter()
     duplicates: Counter[str] = Counter()
     for key, seconds in values.items():
         p, g, d = key
         name = games.get((p, g))
         if not raw and excluded(p, g, name):
+            if adjustments is not None:
+                changes[p, d, "excluded"] += round(seconds)
             removed[name or g] += round(seconds)
             continue
         if not raw and overlap[key]:
+            if adjustments is not None:
+                changes[p, d, "overlap"] += overlap[key]
             duplicates[d] += overlap[key]
             seconds -= overlap[key]
         if seconds >= 30:
@@ -167,6 +181,8 @@ def daily(
             p, g, d = r["platform"], r["game_id"], r["day"]
             name = games.get((p, g))
             if excluded(p, g, name):
+                if adjustments is not None:
+                    changes[p, d, "excluded_estimate"] += round(r["minutes"] * 60)
                 removed[name or g] += round(r["minutes"] * 60)
             elif (p, g, d) not in values:
                 out.append(
@@ -180,6 +196,10 @@ def daily(
                         "kind": r["kind"],
                     }
                 )
+    if adjustments is not None:
+        adjustments.extend(
+            {"platform": p, "day": d, "kind": kind, "seconds": seconds} for (p, d, kind), seconds in changes.items()
+        )
     if audit is not None:
         audit.update(
             excluded=[{"name": k, "seconds": v} for k, v in removed.most_common()],

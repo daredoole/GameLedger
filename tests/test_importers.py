@@ -356,6 +356,8 @@ def test_pc_days_replace_estimates_and_keep_store_totals(store):
     plan = store.import_days(*args)
     assert plan["added"] == 4 and plan["existing"] == 3 and plan["over_budget"] == 3 and plan["unknown"] == 1
     assert plan["seconds"] == 18600 and store.export()["daily"] == before["daily"]
+    store.adjustments(9200)
+    assert store.export()["games"] == before["games"]
     assert store.import_days(rows, "other", {STEAM, EPIC}, plan["revision"]) == {"conflict": True}
     assert store.import_days(rows, "owner", {STEAM})["unknown"] == 3
     with (
@@ -365,6 +367,8 @@ def test_pc_days_replace_estimates_and_keep_store_totals(store):
         store.import_days(*args, plan["revision"])
     assert store.export()["daily"] == before["daily"]
     assert store.import_days(*args, plan["revision"])["added"] == 4
+    store.adjustments(9200)
+    assert sum(r.get("pc_seconds", 0) for r in store.daily(9200)) == plan["seconds"]
     assert store.import_days(*args)["added"] == 0
     after = store.export()
     for key in ("games", "sessions", "achievements"):

@@ -1253,6 +1253,14 @@ class Store:
             self, (today - timedelta(days=days - 1)).isoformat(), today.isoformat(), estimates, raw=raw
         )
 
+    def adjustments(self, days: int) -> list[dict[str, Any]]:
+        """Excluded apps and simultaneous play, using the same local dates as daily()."""
+        today = datetime.fromtimestamp(now(), self.tz).date()
+        first = today - timedelta(days=days - 1)
+        result: list[dict[str, Any]] = []
+        accounting.daily(self, first.isoformat(), today.isoformat(), True, adjustments=result)
+        return result
+
     @staticmethod
     def game_view(game: dict[str, Any]) -> dict[str, Any]:
         """A game as the panel sees it."""

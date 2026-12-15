@@ -18,6 +18,8 @@ All notable changes to GameLedger are listed here. The format follows
 
 - Annual and Monthly Wrapped now highlight a change in weekend play, a streak with dates, or the day you reached an hours milestone. Pause, skip ahead or choose **Reduce motion** to see the numbers immediately. Years without streaks or sessions skip the empty slide.
 
+- Choose **Explain total** in Insights to check exact measured and estimated time, excluded apps, overlapping play and the undated balance across all years. It follows your date and platform filters.
+
 - Choose **Insights → Explore history** to go from a year to a game on a specific day. See measured and estimated play separately and jump to dates with a last-played record or unlock but no matching measured time.
 
 - In Wrapped, open **Data accuracy → Missing durations** to check each copy’s last activity date by platform. Admins can jump to a matching history import preview. Dates alone add no playtime.

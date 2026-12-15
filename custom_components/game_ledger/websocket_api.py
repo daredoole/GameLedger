@@ -127,6 +127,7 @@ def async_register_commands(hass: HomeAssistant) -> None:
         ws_save_preferences,
         ws_games,
         ws_daily,
+        ws_adjustments,
         ws_timeline,
         ws_recent,
         ws_sessions,
@@ -261,6 +262,20 @@ async def ws_games(hass: HomeAssistant, connection: Any, msg: dict[str, Any], da
 async def ws_daily(hass: HomeAssistant, connection: Any, msg: dict[str, Any], data: GameLedgerData) -> None:
     """Minutes per game per day, tracked and estimated."""
     connection.send_result(msg["id"], await hass.async_add_executor_job(data.store.daily, msg["days"]))
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/adjustments",
+        **ENTRY,
+        vol.Required("days"): vol.All(int, vol.Range(min=1, max=MAX_DAYS)),
+    }
+)
+@websocket_api.async_response
+@_guard
+async def ws_adjustments(hass: HomeAssistant, connection: Any, msg: dict[str, Any], data: GameLedgerData) -> None:
+    """Explain time omitted from the player's daily report."""
+    connection.send_result(msg["id"], await hass.async_add_executor_job(data.store.adjustments, msg["days"]))
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/timeline", **ENTRY})

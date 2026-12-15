@@ -410,6 +410,7 @@ def main() -> None:
             "summary": summary,
             "games": games,
             "daily": {str(days): store.daily(days) for days in (371, 9200)},
+            "adjustments": store.adjustments(9200),
             "timeline": store.timeline(),
             "recent": store.recent(60),
             "history": store.recent(-1),

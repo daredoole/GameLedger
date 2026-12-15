@@ -378,3 +378,13 @@ test("history explorer",async({page})=>{
   await expect(page.locator(".chron-grid")).toBeVisible();
   await page.locator("#studio").screenshot({path:OUT("history-explorer"),animations:"disabled"});
 });
+
+test("explain total",async({page})=>{
+  await page.setViewportSize({width:780,height:980});
+  await open(page,{data:demo(),now});
+  await page.click("#f-range [data-v=all]");
+  await expect(page.locator("#f-range [aria-pressed=true]")).toHaveText("All");
+  await page.click("#explain-period");
+  await expect(page.locator(".time-proof [role=status] .part").first()).toBeVisible();
+  await page.locator("#studio").screenshot({path:OUT("period-accuracy"),animations:"disabled"});
+});
