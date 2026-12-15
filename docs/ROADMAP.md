@@ -11,9 +11,14 @@ Every release keeps 100% test coverage (Python and browser), the security checks
 3. **Game discovery** — Suggest unfinished games that fit the time available and the player’s preferences.
 4. **Achievement hunting 2.0** — Plan completion with progress, difficulty estimates and an ordered path through achievements.
 
-## Next priorities after 0.30.0
+## In 0.31.0
 
-5. **Library showcase** (in review) — Browse a collection with optional motion and totals for each purchase currency.
+5. **Library showcase** — Browse a collection with optional motion and totals for each purchase currency.
+
+Wrapped also exports the full monthly or annual story as one scrolling PDF.
+
+## Next priorities after 0.31.0
+
 6. **Gaming command center** — Bring live play, energy use and opt-in room controls together on a wall display.
 7. **1.0 polish** — Audit every view, improve performance and first-run setup, and strengthen regression testing.
 
