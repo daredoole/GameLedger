@@ -388,3 +388,21 @@ test("explain total",async({page})=>{
   await expect(page.locator(".time-proof [role=status] .part").first()).toBeVisible();
   await page.locator("#studio").screenshot({path:OUT("period-accuracy"),animations:"disabled"});
 });
+
+test("Library showcase", async ({page})=>{
+  const games = demo(d=>d.games.forEach((g,i)=>{
+    const id = String(i).padStart(2,"0");
+    const assets = "http://ledger.test/docs/images/demo/";
+    g.cover = [assets+"cover-"+id+".webp"];
+    g.hero = [assets+(i===1?"starfall":"scene-"+id)+".webp"];
+    g.price = [29.99,14.99,0,10,12.5,25][i] ?? null;
+  }));
+  const shelf = {version:1,lists:[["@Weekend picks",games.games.slice(0,8).map(g=>g.name.toLowerCase())]],current:"@Weekend picks",show:"all"};
+  await open(page,{data:games,now,config:{currency:"USD"},user:{id:"collector"},userData:{game_ledger_library_default:shelf}});
+  await page.click("#shelf-toggle");
+  const panel=page.locator("#shelf-gallery");
+  await panel.getByRole("button",{name:"Starfall Tactics"}).click();
+  await panel.scrollIntoViewIfNeeded();
+  await panel.locator("img").evaluateAll(images=>Promise.all(images.map(img=>img.decode())));
+  await panel.screenshot({path:OUT("library-showcase"),animations:"disabled"});
+});

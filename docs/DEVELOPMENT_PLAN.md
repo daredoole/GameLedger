@@ -31,8 +31,8 @@ Work in this order. Mark each step complete after its checks pass. Keep the acco
 
 ### 5. Library showcase
 
-- [ ] Build cinematic views of custom shelves with optional animated artwork and still-image fallbacks.
-- [ ] Show collection value using known prices, keeping currencies separate and flagging unpriced games. Test large libraries.
+- [x] Build cinematic views of custom shelves with optional animated artwork and still-image fallbacks.
+- [x] Show collection value using known prices, keeping currencies separate and flagging unpriced games. Tested with 5,000 titles at 320 px in Chromium and Firefox.
 
 ### 6. Gaming command center
 

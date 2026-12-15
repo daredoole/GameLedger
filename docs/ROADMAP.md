@@ -13,7 +13,7 @@ Every release keeps 100% test coverage (Python and browser), the security checks
 
 ## Next priorities after 0.30.0
 
-5. **Library showcase** — Present custom shelves, collection value and animated artwork in a cinematic library view.
+5. **Library showcase** (in review) — Browse a collection with optional motion and totals for each purchase currency.
 6. **Gaming command center** — Bring live play, energy use and opt-in room controls together on a wall display.
 7. **1.0 polish** — Audit every view, improve performance and first-run setup, and strengthen regression testing.
 

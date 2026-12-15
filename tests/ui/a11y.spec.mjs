@@ -208,3 +208,11 @@ test("phone library tools, monthly story and journal stay accessible",async({pag
   await expect(session).toBeFocused();
   await noErrors(page);
 });
+
+test("library showcase on a narrow phone", async ({page})=>{
+  await page.setViewportSize({width:360,height:740});
+  await open(page,{language:"de"});
+  await page.click("#shelf-toggle");
+  await noViolations(page,"#shelf-gallery");
+  await noErrors(page);
+});

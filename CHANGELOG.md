@@ -6,6 +6,11 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Open Library showcase to browse any collection against full-width artwork, with optional motion, keyboard navigation and a direct link to game details.
+- Record the currency of each copy in Your notes. Showcase adds up visible purchases by currency and counts missing prices. Year to date also keeps costs per hour separate by currency.
+
 ## [0.30.0] - 2026-12-15
 
 ### Added
