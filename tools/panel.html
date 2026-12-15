@@ -2241,6 +2241,54 @@ button.exhibit:is(:hover,:focus-visible){border-color:var(--prism)}
   .room-presets .btn{padding:5px}
   .on-wall .room-caption{grid-template-columns:1fr}
 }
+#shelf-toggle[aria-pressed=true]{background:var(--text);color:var(--bg)}
+#shelf-gallery{container-type:inline-size;isolation:isolate;overflow:hidden;border:1px solid var(--ring);border-radius:20px;margin:16px 0 24px;
+  color:#fff;background:linear-gradient(115deg,#0e1221 20%,#224659 72%,#433054)}
+.shelf-scene{position:relative;isolation:isolate;display:flex;align-items:end;min-height:clamp(310px,33cqw,470px);padding:clamp(22px,4cqw,68px)}
+.shelf-panorama,.shelf-panorama::after,.shelf-panorama img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.shelf-panorama{z-index:-1;overflow:hidden}
+.shelf-panorama::after{content:"";background:linear-gradient(90deg,#060b16f0,rgba(6,11,22,.65) 38%,transparent 78%),linear-gradient(0deg,#090e19,transparent 76%)}
+.shelf-info{max-width:68%;overflow-wrap:anywhere}
+.shelf-info h3{font-size:clamp(32px,5.4cqw,80px);font-weight:800;letter-spacing:-.048em;line-height:1.02;margin:.26em 0;color:white;text-wrap:balance}
+.shelf-label,.shelf-meta,.shelf-meta span,.shelf-actions,#shelf-gallery .btn,.shelf-foot,.shelf-rail{display:flex;align-items:center;gap:10px}
+.shelf-label{color:#a5efff;font-weight:700;text-transform:uppercase;font-size:13px;letter-spacing:.12em}
+.shelf-meta{gap:8px 18px;color:#e1e8f7;font-size:14px;flex-wrap:wrap}
+.shelf-actions{margin-top:24px;flex-wrap:wrap}
+.shelf-position{font-variant-numeric:tabular-nums;font-size:14px}
+#shelf-gallery .btn{border-radius:100px;min-height:44px;min-width:44px;justify-content:center;padding:0 12px;background:#111928dc;color:white;border:1px solid #ffffff42}
+#shelf-gallery .btn:hover{background:#374962}
+#shelf-gallery :is(.shelf-open,.btn[aria-pressed=true]){background:#e2faff;color:#091725;font-weight:700;padding:0 20px}
+#shelf-gallery .shelf-open:hover{background:#aff1ff}
+#shelf-gallery button:focus-visible{outline:3px solid #9aedff;outline-offset:3px}
+.shelf-motion{position:absolute;top:18px;right:18px;font-size:13px}
+.shelf-foot{background:#090e19;justify-content:space-between;padding:8px 4cqw 28px;gap:28px}
+.shelf-rail{flex:auto;min-width:0;max-width:800px}
+.shelf-rail button{padding:0;flex:1;min-width:0;max-width:110px;cursor:pointer;border:0;background:#253049;border-radius:8px;opacity:.72}
+.shelf-rail .cover{aspect-ratio:2/3;width:100%;border-radius:inherit}
+.shelf-rail button:hover,.shelf-rail [aria-pressed=true]{opacity:1;transform:translateY(-4px)}
+.shelf-rail [aria-pressed=true]{box-shadow:0 0 0 3px #a5efff}
+.shelf-value{display:grid;gap:4px;color:#bac7df;text-align:right;font-size:14px;overflow-wrap:anywhere}
+.shelf-value strong{color:white;font-size:clamp(18px,2cqw,26px);letter-spacing:-.025em}
+@media(prefers-reduced-motion:no-preference){
+  .shelf-rail button{transition:transform .2s,opacity .2s}
+  .moving .shelf-panorama img{animation:shelf-drift 18s ease-in-out infinite alternate}
+}
+@keyframes shelf-drift{to{transform:scale(1.12) translateX(-2%)}}
+@media(prefers-reduced-motion:reduce){#shelf-gallery .shelf-motion{display:none}}
+@container (max-width:780px){
+  .shelf-foot{align-items:stretch;flex-direction:column;padding:8px 20px 22px;gap:18px}
+  .shelf-value{text-align:left;display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 12px}
+  .shelf-info{max-width:100%}
+  .shelf-scene{padding:140px 20px 24px}
+  .shelf-panorama::after{background:linear-gradient(0deg,#090e19 8%,#090e19c9 56%,transparent)}
+  .shelf-actions{gap:8px}
+  .shelf-rail{gap:7px}
+}
+@container (max-width:430px){
+  #shelf-gallery .shelf-open{width:100%}
+  .shelf-actions{justify-content:center}
+  .shelf-rail button{min-height:44px}
+}
 </style>
 </head>
 <body>
@@ -2425,6 +2473,7 @@ button.exhibit:is(:hover,:focus-visible){border-color:var(--prism)}
   </div>
   <div class="tools-line">
     <select class="btn" id="shelves" aria-label="Collections"></select>
+    <button class="btn" id="shelf-toggle" aria-pressed="false" aria-controls="shelf-gallery">Library showcase</button>
     <button class="btn" id="manage"></button>
     <button class="btn" id="board">Backlog board</button>
     <button class="btn" id="library-tools">Library tools</button>
@@ -2437,6 +2486,7 @@ button.exhibit:is(:hover,:focus-visible){border-color:var(--prism)}
     <button class="btn primary" id="bulk-save">Apply</button>
     <small class="muted">Status changes apply to all selected platform copies.</small>
   </fieldset>
+  <section id="shelf-gallery" aria-label="Library showcase" hidden></section>
   <div class="library" id="library"></div>
   <div class="more"><button class="btn" id="more" hidden>Show more</button></div>
   </div>
@@ -4868,13 +4918,68 @@ function refreshSavedStatus(){
   if(!libraryDirty||$('#modal').open)return;
   libraryDirty=false;
   const index=Array.from(document.querySelectorAll('#library > button')).indexOf(document.activeElement);
-  const original=libList[index];
+  const original=libList[index],fromGallery=gallery.contains(document.activeElement);
   renderHome();renderLibrary();
+  if(fromGallery)(gallery.hidden?galleryToggle:gallery.querySelector('.shelf-open')).focus({preventScroll:true});
   if(original){
     const position=libList.findIndex(e=>e.key===original.key);
     const buttons=document.querySelectorAll('#library button');
     buttons[position<0?Math.min(index,buttons.length-1):position].focus({preventScroll:true});
   }
+}
+// Keep a small window on the filtered, sorted library. Only the active game needs wide art.
+const gallery=$('#shelf-gallery'),galleryToggle=$('#shelf-toggle');
+let galleryKey;
+galleryToggle.onclick=()=>{
+  galleryToggle.setAttribute('aria-pressed',String(galleryToggle.getAttribute('aria-pressed')!=='true'));
+  renderGallery();
+};
+function renderGallery(){
+  gallery.hidden=galleryToggle.getAttribute('aria-pressed')!=='true'||!libList.length||editing;
+  gallery.replaceChildren();
+  if(gallery.hidden)return;
+  const copies=libList.flatMap(e=>e.items),missing=copies.filter(g=>g.price==null).length;
+  const costs=priceGroups(copies);
+  const label=collection.selectedOptions[0].textContent;
+  const stage=h('div',{class:'shelf-scene'});
+  const title=h('h3',{'aria-live':'polite','aria-atomic':'true'});
+  const meta=h('div',{class:'shelf-meta'});
+  const art=h('div',{class:'shelf-panorama','aria-hidden':'true'});
+  const rail=h('div',{class:'shelf-rail'});
+  const count=h('span',{class:'shelf-position'});
+  const motion=h('button',{class:'btn shelf-motion','aria-label':tx('Animate artwork'),'aria-pressed':String(gallery.classList.contains('moving')),onclick:()=>{
+    motion.setAttribute('aria-pressed',String(gallery.classList.toggle('moving')));
+  }},symbol('motion'),tx('Animate artwork'));
+  let index=Math.max(0,libList.findIndex(e=>e.key===galleryKey));
+  function show(n){
+    index=(n+libList.length)%libList.length;
+    const game=libList[index];galleryKey=game.key;
+    title.textContent=game.name;
+    count.textContent=fmtInt(index+1)+' / '+fmtInt(libList.length);
+    meta.replaceChildren([...new Set(game.items.map(g=>PL[g.platform]))].join(' + '),
+      h('span',{},symbol('clock'),game.minutes?fmtH(game.minutes):tx('Not played')),
+      game.tot?h('span',{},symbol('trophy'),tx('{n}/{of} achievements',{n:game.unl,of:game.tot})):'');
+    const urls=game.items.flatMap(g=>[...(g.hero||[]),books.records[gamePath(g)]?.art,...(g.cover||[])]).filter(Boolean);
+    art.replaceChildren(imgList(urls,'',i=>i.remove()));
+    const start=Math.min(Math.max(index-3,0),Math.max(0,libList.length-7));
+    const restore=rail.contains(document.activeElement);
+    rail.replaceChildren(...libList.slice(start,start+7).map((entry,i)=>h('button',{
+      type:'button','aria-label':entry.name,'aria-pressed':String(start+i===index),onclick:()=>show(start+i)
+    },cover(entry.primary,entry.name))));
+    if(restore)rail.children[index-start].focus({preventScroll:true});
+  }
+  const step=(delta,name,icon)=>h('button',{class:'btn','aria-label':name,disabled:libList.length===1,onclick:()=>show(index+delta)},symbol(icon));
+  gallery.onkeydown=e=>{
+    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();show(index+(e.key==='ArrowRight'?1:-1));}
+  };
+  stage.append(art,h('div',{class:'shelf-info'},h('div',{class:'shelf-label'},symbol('film'),label),title,meta,
+    h('div',{class:'shelf-actions'},h('button',{class:'btn shelf-open',onclick:()=>openGame(libList[index].items,0,false,index,libList)},tx('View game'),symbol('arrow')),
+      step(-1,tx('Previous game'),'prev'),count,step(1,tx('Next game'),'next'))),motion);
+  const value=h('div',{class:'shelf-value'},h('span',{text:tx('Recorded prices')}),
+    ...costs.map(c=>h('strong',{text:money(c.amount,c.code)+(c.code?' '+c.code:'')})),
+    h('span',{text:tn(missing,'{n} copy without a price','{n} copies without a price')}));
+  gallery.append(stage,h('div',{class:'shelf-foot'},rail,value));
+  show(index);
 }
 function renderLibrary(){
   const all=mergedGames();const total=all.length;
@@ -4884,7 +4989,7 @@ function renderLibrary(){
   gsel.replaceChildren(h('option',{value:'',text:tx('Any genre')}),...genres.map(x=>h('option',{value:x,text:x})));gsel.value=state.genre;gsel.hidden=!genres.length;
   shelfControls();
   let list=all.filter(SHOW[state.show]);
-  if(books.current)list=list.filter(e=>books.lists.get(books.current).includes(e.key));
+  if(books.current){const keys=new Set(books.lists.get(books.current));list=list.filter(e=>keys.has(e.key));}
   // Each platform has its own status: a game matches when any of them does (and has no status when none has one).
   if(state.status)list=list.filter(e=>state.status==='none'?!e.statuses.length:e.statuses.includes(state.status));
   if(state.genre)list=list.filter(e=>e.genres.includes(state.genre));
@@ -4896,7 +5001,7 @@ function renderLibrary(){
   $('#lib-count').textContent=list.length!==total?tx('{n} of {of}',{n:list.length,of:total}):String(list.length);
   for(const b of $('#view').children)b.setAttribute('aria-pressed',String(b.dataset.v===state.view));
   const el=$('#library');el.classList.toggle('compact',books.compact);el.classList.toggle('as-list',state.view==='list');
-  libList=list;const keep=Math.max(LIB_CHUNK,state.shown);state.shown=0;el.replaceChildren();
+  libList=list;renderGallery();const keep=Math.max(LIB_CHUNK,state.shown);state.shown=0;el.replaceChildren();
   if(state.view==='list'&&list.length)el.append(h('div',{class:'lib-columns','aria-hidden':'true'},
     ...[tx('Name'),tx('Play time'),tx('Completion'),tx('Last played'),tx('Status')].map(text=>h('span',{text}))));
   if(!list.length&&total)el.append(h('div',{class:'lib-empty muted'},tx('No games match these filters.')+' ',h('button',{class:'btn',text:tx('Clear filters'),onclick:clearLibrary})));
@@ -5415,19 +5520,32 @@ function openFind(){
 
 /* ---------- your notes ---------- */
 const STATUS_LABEL={playing:N('Playing'),backlog:N('Backlog'),beaten:N('Beaten'),completed:'100%',dropped:N('Dropped'),wishlist:N('Wishlist')};
-// Amounts in Home Assistant's currency when it has one.
-function money(v){const cur=HASS.config&&HASS.config.currency;
+// A legacy amount follows the Home Assistant currency until the owner tags it.
+function priceCurrency(g){return g.currency||HASS.config?.currency||'';}
+function priceGroups(copies){
+  const groups=new Map();
+  for(const g of copies)if(g.price!=null){
+    const code=priceCurrency(g);
+    if(!groups.has(code))groups.set(code,{code,amount:0,minutes:0});
+    const group=groups.get(code);group.amount+=g.price;group.minutes+=g.minutes;
+  }
+  return [...groups.values()];
+}
+function money(v,cur=HASS.config?.currency){
   return cur?new Intl.NumberFormat(LOC,{style:'currency',currency:cur}).format(v):(Math.round(v*100)/100).toLocaleString(LOC);}
 // Status, rating, price paid and notes for one game, saved as they change (one save at a time, in order).
 function yourNotes(G,saved){
-  const n={status:null,rating:null,notes:'',price:null,...saved};
+  const owner=D.summary.player,n={status:null,rating:null,notes:'',price:null,...saved};
   const out=h('span',{class:'muted look-note',role:'status'});let queue=Promise.resolve();
   const save=()=>{const msg={platform:G.platform,game_id:G.id,status:n.status,rating:n.rating,notes:n.notes,price:n.price};
+    if(owner)msg.entry_id=owner;
+    if(n.price!=null&&n.currency)msg.currency=n.currency;
     queue=queue.then(async()=>{out.textContent=tx('Saving…');
       try{const r=await ws('set_notes',msg);out.textContent=tx('Saved');
-        const status=r.notes&&r.notes.status;
-        for(const g of D.games)if(g.platform===G.platform&&g.id===G.id&&g.status!==status){
-          g.status=status;libraryDirty=true;refreshSavedStatus();
+        const g=owner===D.summary.player&&D.games.find(g=>g.platform===G.platform&&g.id===G.id);
+        const {status=null,price=null,currency=null}=r.notes||{};
+        if(g&&(g.status!==status||g.price!==price||g.currency!==currency)){
+          Object.assign(g,{status,price,currency});libraryDirty=true;refreshSavedStatus();
         }}
       catch(e){out.textContent=e.code==='unauthorized'?tx('Only this player or an admin can change these notes.'):tx('Could not save. Try again.');}});};
   const status=h('select',{class:'btn','aria-label':tx('Status'),onchange:e=>{n.status=e.target.value||null;save();}},
@@ -5439,12 +5557,17 @@ function yourNotes(G,saved){
     if(focus)stars.children[focus-1].focus();};
   drawStars();
   const cph=h('span',{class:'muted'});
-  const drawCph=()=>{cph.textContent=n.price!=null&&G.minutes>=60?tx('{price} per hour played',{price:money(n.price/(G.minutes/60))}):'';};drawCph();
+  const currency=h('select',{class:'btn','aria-label':tx('Currency'),onchange:()=>{
+    n.currency=currency.value;drawCph();if(n.price!=null)save();
+  }});
+  const codes=Intl.supportedValuesOf('currency');
+  for(const code of new Set([priceCurrency(n),...codes]))currency.append(h('option',{value:code,text:code||'—'}));
+  const drawCph=()=>{cph.textContent=n.price!=null&&G.minutes>=60?tx('{price} per hour played',{price:money(n.price/(G.minutes/60),priceCurrency(n))}):'';};drawCph();
   const price=h('input',{type:'number',min:'0',step:'0.01',inputmode:'decimal','aria-label':tx('Price paid'),placeholder:tx('Price paid'),class:'search price',
-    value:n.price!=null?String(n.price):'',onchange:e=>{const v=e.target.value.trim();n.price=v===''?null:+v;drawCph();save();}});
+    value:n.price!=null?String(n.price):'',onchange:e=>{const v=e.target.value.trim();n.price=v===''?null:+v;n.currency=currency.value;drawCph();save();}});
   const notes=h('textarea',{'aria-label':tx('Notes'),placeholder:tx('Notes: where you left off, tips, what you thought…'),maxlength:'2000',
     onchange:e=>{n.notes=e.target.value.trim();save();}});notes.value=n.notes;
-  return h('section',{class:'your-notes'},h('h4',{text:tx('Your notes')}),h('div',{class:'look-row'},status,stars,price,cph,out),notes);
+  return h('section',{class:'your-notes'},h('h4',{text:tx('Your notes')}),h('div',{class:'look-row'},status,stars,price,currency,cph,out),notes);
 }
 
 /* ---------- modal ---------- */
@@ -7659,7 +7782,7 @@ async function compareYears(){
     content.replaceChildren(toolBtn(tx('Retry'),compareYears));return;
   }
   if(!content.isConnected)return;
-  const visible=D.games.filter(g=>pOk(g.platform)),priced=visible.filter(g=>g.price!=null);
+  const visible=D.games.filter(g=>pOk(g.platform));
   const known=new Map(visible.map(g=>[g.platform+':'+g.id,g.genres]));
   const period=y=>{
     const until=new Date(y,now.getMonth(),Math.min(now.getDate(),new Date(y,now.getMonth()+1,0).getDate()));
@@ -7675,7 +7798,7 @@ async function compareYears(){
   };
   const a=period(year),b=period(year-1);
   const row=(label,x,y)=>h('article',{},h('span',{text:label}),h('b',{text:x}),h('span',{text:y}));
-  const hours=sumTime(priced)/60;
+  const costs=priceGroups(visible).filter(c=>c.minutes>0);
   const backlog=visible.filter(g=>g.status==='backlog'&&g.first_seen).sort((a,b)=>a.first_seen-b.first_seen);
   content.replaceChildren(h('p',{text:tx('Tracked')+' · '+fmtDay(dkey(now))}),
     row(tx('Year to date'),year,year-1),row(tx('Play time'),fmtDur(a.total),fmtDur(b.total)),row(tx('Days played'),a.days,b.days),
@@ -7683,7 +7806,7 @@ async function compareYears(){
       const share=p=>p.total?Math.round(100*(p.by.get(k)||0)/p.total)+'%':'—';
       return row(k,share(a),share(b));
     }),h('h3',{text:tx('Library')}),
-    hours?h('p',{text:tx('{price} per hour played',{price:money(priced.reduce((n,g)=>n+g.price,0)/hours)})+' · '+tx('Priced games only')}):null,
+    ...costs.map(c=>h('p',{text:tx('{price} per hour played',{price:money(c.amount*60/c.minutes,c.code)})+' · '+c.code+' '+tx('Priced games only')})),
     backlog.length?h('p',{text:tx('Oldest backlog entry by first sync')+' · '+backlog[0].name+' · '+shortDate(backlog[0].first_seen)}):null);
 }
 function sourceSheet(){

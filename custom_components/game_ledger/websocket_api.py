@@ -511,6 +511,7 @@ async def ws_backgrounds(hass: HomeAssistant, connection: Any, msg: dict[str, An
         vol.Optional("rating"): vol.Any(None, vol.All(int, vol.Range(min=1, max=5))),
         vol.Optional("notes", default=""): vol.All(str, vol.Length(max=NOTES_MAX)),
         vol.Optional("price"): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0, max=PRICE_MAX))),
+        vol.Optional("currency"): vol.Any(None, vol.All(str, vol.Match(r"^[A-Z]{3}\Z"))),
     }
 )
 @websocket_api.async_response
@@ -536,6 +537,7 @@ async def ws_set_notes(hass: HomeAssistant, connection: Any, msg: dict[str, Any]
             msg.get("rating"),
             msg["notes"].strip(),
             msg.get("price"),
+            msg.get("currency"),
         )
     await data.coordinator.async_request_refresh()  # the backlog list follows
     connection.send_result(msg["id"], {"notes": saved})
@@ -876,6 +878,7 @@ def _session(row: dict[str, Any]) -> dict[str, Any]:
                 vol.Optional("rating"): vol.Any(None, vol.All(int, vol.Range(min=1, max=5))),
                 vol.Optional("notes"): vol.Any(None, vol.All(str, vol.Length(max=NOTES_MAX))),
                 vol.Optional("price"): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0, max=PRICE_MAX))),
+                vol.Optional("currency"): vol.Any(None, vol.All(str, vol.Match(r"^[A-Z]{3}\Z"))),
                 vol.Optional("status_since"): EPOCH,
                 vol.Optional("updated"): EPOCH,
             }

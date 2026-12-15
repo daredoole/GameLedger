@@ -59,7 +59,7 @@ const answer = (msg) => {
   }
   if (kind === "set_notes") {
     const empty = msg.status == null && msg.rating == null && !msg.notes && msg.price == null;
-    const notes = empty ? null : { status: msg.status, rating: msg.rating, notes: msg.notes, price: msg.price, updated: 1 };
+    const notes = empty ? null : { status: msg.status, rating: msg.rating, notes: msg.notes, price: msg.price, currency: msg.currency, updated: 1 };
     const key = `${msg.platform}/${msg.game_id}`;
     if (data.game[key]) data.game[key].notes = notes;
     return { notes };

@@ -77,7 +77,7 @@ CREATE INDEX IF NOT EXISTS friend_games_game ON friend_games(platform, game_id);
 CREATE TABLE IF NOT EXISTS cache(key TEXT PRIMARY KEY, value TEXT, fetched_at INTEGER);
 CREATE TABLE IF NOT EXISTS game_notes(
   platform TEXT, game_id TEXT, status TEXT, rating INTEGER, notes TEXT, price REAL, updated INTEGER,
-  status_since INTEGER, PRIMARY KEY(platform, game_id));
+  status_since INTEGER, currency TEXT, PRIMARY KEY(platform, game_id));
 """
 
 EXPORT_FORMAT = "gameledger"
@@ -90,7 +90,7 @@ IMPORT_COLUMNS = {
     "achievements": (
         "platform", "game_id", "ach_id", "name", "description", "unlocked", "unlocked_at", "rarity", "score", "tier",
     ),
-    "game_notes": ("platform", "game_id", "status", "rating", "notes", "price", "status_since", "updated"),
+    "game_notes": ("platform", "game_id", "status", "rating", "notes", "price", "status_since", "updated", "currency"),
 }  # fmt: skip
 EXPORT_VERSION = 1
 EST_DAY_CAP = 300  # minutes per game per day; overflow stays undated
@@ -252,6 +252,12 @@ class Store:
                 if "device" not in columns:
                     self.db.execute("ALTER TABLE sessions ADD COLUMN device TEXT")
                 self.db.execute("PRAGMA user_version=5")
+            if version < 6:
+                # Legacy prices retain the existing Home Assistant currency convention.
+                columns = {r[1] for r in self.db.execute("PRAGMA table_info(game_notes)")}
+                if "currency" not in columns:
+                    self.db.execute("ALTER TABLE game_notes ADD COLUMN currency TEXT")
+                self.db.execute("PRAGMA user_version=6")
 
     def close(self) -> None:
         """Close the connection."""
@@ -409,7 +415,8 @@ class Store:
                 "FROM achievements ORDER BY platform, game_id, ach_id"
             ),
             "notes": self.q(
-                "SELECT platform, game_id, status, rating, notes, price, status_since, updated FROM game_notes "
+                "SELECT platform, game_id, status, rating, notes, price, status_since, updated, currency "
+                "FROM game_notes "
                 "ORDER BY platform, game_id"
             ),
         }
@@ -1282,7 +1289,8 @@ class Store:
     def games(self) -> list[dict[str, Any]]:
         """Every game, most recently played first, with the player's own status and any known genres."""
         notes = {
-            (r["platform"], r["game_id"]): r for r in self.q("SELECT status, price, platform, game_id FROM game_notes")
+            (r["platform"], r["game_id"]): r
+            for r in self.q("SELECT status, price, currency, platform, game_id FROM game_notes")
         }
         releases: dict[str, str] = {}
         genres = self.known_genres(releases)
@@ -1292,6 +1300,7 @@ class Store:
                 "excluded": accounting.excluded(g["platform"], g["game_id"], g["name"]),
                 "status": notes.get((g["platform"], g["game_id"]), {}).get("status"),
                 "price": notes.get((g["platform"], g["game_id"]), {}).get("price"),
+                "currency": notes.get((g["platform"], g["game_id"]), {}).get("currency"),
                 "first_seen": g["first_seen"],
                 "release_date": releases.get(f"{g['platform']}:{g['game_id']}"),
                 "genres": genres.get(f"{g['platform']}:{g['game_id']}", []),
@@ -1385,7 +1394,7 @@ class Store:
     def notes(self, platform: str, game_id: str) -> dict[str, Any] | None:
         """Status, rating, notes and price paid for one game, or None."""
         return self.one(
-            "SELECT status, rating, notes, price, updated FROM game_notes WHERE platform=? AND game_id=?",
+            "SELECT status, rating, notes, price, updated, currency FROM game_notes WHERE platform=? AND game_id=?",
             platform,
             game_id,
         )
@@ -1396,7 +1405,13 @@ class Store:
             current = self.notes(platform, game_id) or {"status": None, "rating": None, "notes": "", "price": None}
             merged = {**current, **changes}
             return self.set_notes(
-                platform, game_id, merged["status"], merged["rating"], merged["notes"] or "", merged["price"]
+                platform,
+                game_id,
+                merged["status"],
+                merged["rating"],
+                merged["notes"] or "",
+                merged["price"],
+                merged.get("currency"),
             )
 
     def set_backlog_state(self, platform: str, game_id: str, done: bool | None, notes: str | None) -> None:
@@ -1429,7 +1444,14 @@ class Store:
         return exact or [g for g in games if key in g["name"].casefold()][:limit]
 
     def set_notes(
-        self, platform: str, game_id: str, status: str | None, rating: int | None, notes: str, price: float | None
+        self,
+        platform: str,
+        game_id: str,
+        status: str | None,
+        rating: int | None,
+        notes: str,
+        price: float | None,
+        currency: str | None = None,
     ) -> dict[str, Any] | None:
         """Replace one game's notes; with nothing left in them, remove them."""
         if status is None and rating is None and not notes and price is None:
@@ -1437,9 +1459,10 @@ class Store:
             return None
         ts = now()
         self.run(
-            "INSERT INTO game_notes(platform, game_id, status, rating, notes, price, updated, status_since) "
-            "VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(platform, game_id) DO UPDATE SET status=excluded.status, "
-            "rating=excluded.rating, notes=excluded.notes, price=excluded.price, updated=excluded.updated, "
+            "INSERT INTO game_notes(platform, game_id, status, rating, notes, price, currency, updated, status_since) "
+            "VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(platform, game_id) DO UPDATE SET status=excluded.status, "
+            "rating=excluded.rating, notes=excluded.notes, price=excluded.price, "
+            "currency=excluded.currency, updated=excluded.updated, "
             # A status kept keeps its date: the backlog lists games by when they were added to it.
             "status_since=CASE WHEN game_notes.status IS excluded.status THEN game_notes.status_since "
             "ELSE excluded.status_since END",
@@ -1449,6 +1472,7 @@ class Store:
             rating,
             notes,
             price,
+            currency if price is not None else None,
             ts,
             ts,
         )

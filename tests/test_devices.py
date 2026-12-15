@@ -75,7 +75,7 @@ def test_an_older_database_gains_the_device_column(tmp_path):
     db.close()
     store = Store(path, TZ)
     assert store.one("SELECT device FROM sessions") == {"device": None}
-    assert store.one("PRAGMA user_version")["user_version"] == 5
+    assert store.one("PRAGMA user_version")["user_version"] == 6
     store.close()
 
 

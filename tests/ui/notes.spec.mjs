@@ -32,7 +32,7 @@ test("status, rating, price and notes save as they change and come back when reo
   await notes.getByLabel("Notes").fill("  Up to chapter 6  ");
   await notes.getByLabel("Notes").press("Tab");
   await expect.poll(() => lastSave(page)).toEqual({
-    platform: "steam", game_id: "900001", status: "playing", rating: 4, notes: "Up to chapter 6", price: 29,
+    platform: "steam", game_id: "900001", status: "playing", rating: 4, notes: "Up to chapter 6", price: 29, currency: "USD",
   });
 
   await page.keyboard.press("Escape");
