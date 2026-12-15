@@ -448,6 +448,10 @@ dialog.wr-send-dialog{width:min(780px,96vw)}
 .send-choices input[type=text]{font:inherit;font-size:16px;color:#171332;background:white;border:2px solid;border-radius:8px;padding:8px;width:100%}
 .send-actions{display:grid;gap:10px;margin-top:20px}
 .send-actions :is(button,a):not([hidden]){display:flex;justify-content:center;align-items:center;gap:9px;color:#171332;background:transparent;text-decoration:none;min-height:46px;padding:10px 16px;border:2px solid;border-radius:24px;font:inherit;font-weight:800;cursor:pointer;text-align:center}
+.wr-credit{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;width:fit-content;max-width:100%;
+  margin:12px auto 0;font-size:14px;font-weight:750;color:#48416b;text-decoration:none;text-underline-offset:4px}
+.wr .wr-credit{font-size:15px;margin:0;letter-spacing:0}
+.wr-credit:hover{text-decoration:underline}
 .story-download{border-top:2px solid #17133240;padding-top:18px}
 .story-download small{line-height:1.35;font-size:14px}
 .send-actions button.send-copy{background:#65f6d0;box-shadow:0 3px #171332}
@@ -481,6 +485,13 @@ dialog.wr-send-dialog{width:min(780px,96vw)}
 .wr-actions a,.wr-actions button{min-height:46px;padding:0 18px;border:2px solid var(--wr-ink);letter-spacing:0}
 .wr-actions a{background:var(--wr-ink);color:var(--wr-white)}
 .wr-actions a:hover,.wr-actions button:hover{background:#ffdf54;color:var(--wr-ink)}
+.wr-note[role=status]:empty{display:none}
+/* On small screens the poster already carries the title. Leave room for the link and download controls. */
+@container (height <= 455px) or (width < 700px){
+  .wr-slide[data-scene=share] :is(.wr-kicker,.wr-title){display:none}
+  .wr-actions{font-size:14px;gap:6px}
+  .wr-actions a,.wr-actions button{padding-inline:12px;min-height:44px}
+}
 .wr-status{font-size:clamp(24px,4cqw,50px);font-weight:850;letter-spacing:-.045em;text-align:center}
 @container (width < 700px) and (height > 520px){
   .wr-slide{flex-direction:column-reverse;justify-content:center;gap:1.5cqh;padding-block:6px}
@@ -498,7 +509,8 @@ dialog.wr-send-dialog{width:min(780px,96vw)}
   .wr-copy .wr-close-race{font-size:14px}
   .wr-slide[data-scene=games] .wr-copy{gap:1cqh}
   .wr-pair{gap:2cqh}
-  .wr-slide[data-scene=share] .wr-visual{width:min(72cqw,38cqh);aspect-ratio:4/5}
+  .wr-slide[data-scene=share] .wr-visual{width:min(72cqw,36cqh);aspect-ratio:4/5}
+  .wr-slide[data-scene=share]{gap:18px}
   .wr-poster{width:100%}
   .wr-platforms{text-align:left}
   .wr-disc strong{font-size:min(16cqw,9cqh)}
@@ -538,7 +550,7 @@ dialog.wr-send-dialog{width:min(780px,96vw)}
   .wr-stack::after{font-size:clamp(18px,5.6cqw,28px)}
   .wr-slide .wr-visual{width:min(58cqw,26cqh)}
   .wr-slide[data-scene=games] .wr-visual{width:min(48cqw,20cqh)}
-  .wr-slide[data-scene=share] .wr-visual{width:min(58cqw,30cqh)}
+  .wr-slide[data-scene=share] .wr-visual{width:min(58cqw,26cqh)}
   .wr-copy .wr-kicker{font-size:14px}
   .wr-slide .wr-copy{gap:7px;font-size:15px}
   .wr-slide[data-scene=intro] .wr-kicker,.wr-slide[data-scene=share] .wr-kicker{display:none}
@@ -3914,6 +3926,7 @@ async function openWrapped(year){
 const viewerSteps=new WeakMap();
 function wrappedControls(wr,slides,pages){
   const last=pages.length-1;
+  pages[last].querySelector('.wr-copy').append(wrappedCredit(tx('Made with GameLedger')));
   let index=-1,playing=false;
   const control=(label,icon,onclick)=>h('button',{class:'wr-control',type:'button',title:label,'aria-label':label,onclick},symbol(icon));
   const prev=control(tx('Previous slide'),'prev',()=>go(index-1));
@@ -4285,6 +4298,8 @@ function offerFile(button,blob,name,title,status){
     }finally{button.disabled=false;}
   };
 }
+// The button and the PDF link share bounds measured from the bottom of the story.
+const WR_CREDIT={left:96,bottom:34,width:528,height:102};
 // One PDF page, built from independently encoded strips. Keep the PDF syntax
 // ASCII-only. All translated and player-supplied text stays inside the artwork.
 function storyPDF(strips){
@@ -4308,7 +4323,8 @@ function storyPDF(strips){
   object('/Type /Catalog /Pages 2 0 R /OpenAction [3 0 R /FitH '+full+']');
   object('/Type /Pages /Count 1 /Kids [3 0 R]');
   const names=strips.map((_,i)=>'/S'+i+' '+(i+5)+' 0 R').join(' ');
-  object('/Type /Page /Parent 2 0 R /MediaBox [0 0 '+width+' '+full+'] /Contents 4 0 R /Resources << /XObject << '+names+' >> >>');
+  object('/Type /Page /Parent 2 0 R /MediaBox [0 0 '+width+' '+full+'] /Contents 4 0 R '+
+    '/Annots ['+(strips.length+5)+' 0 R] /Resources << /XObject << '+names+' >> >>');
   let y=height;
   object('',new Blob(strips.map((s,i)=>{
     y-=s.height;
@@ -4316,6 +4332,10 @@ function storyPDF(strips){
   })));
   for(const s of strips)object('/Type /XObject /Subtype /Image /Width 1440 /Height '+s.height*2+
     ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode',s.blob);
+  const {left,bottom,width:w,height:h}=WR_CREDIT;
+  const bounds=[left,bottom,left+w,bottom+h].map(n=>n*scale).join(' ');
+  object('/Type /Annot /Subtype /Link /Rect ['+bounds+'] /Border [0 0 0] /Contents (GameLedger on GitHub) '+
+    '/A << /S /URI /URI ('+WR_REPO+') >>');
   const start=size;
   add('xref\n0 '+offsets.length+'\n0000000000 65535 f \n');
   for(const offset of offsets.slice(1))add(String(offset).padStart(10,'0')+' 00000 n \n');
@@ -4407,7 +4427,7 @@ function storyStrip(page,index,total,poster){
       commands.push(()=>x.drawImage(art,360-side/2,top,side,side));
       y+=side+16;
     }
-    for(const el of page.querySelectorAll('.wr-copy > :not(.wr-title,.wr-kicker)')){
+    for(const el of page.querySelectorAll('.wr-copy > :not(.wr-title,.wr-kicker,.wr-credit)')){
       const text=el.textContent,top=y;
       if(el.matches('.wr-big')){
         line(text,scene==='games'?72:110,950);
@@ -4461,6 +4481,28 @@ function storyStrip(page,index,total,poster){
       y+=Math.ceil((start+calendar.children.length)/7)*78;
     }
     y+=34;
+  }
+  if(index===total-1){
+    const {left,bottom,width,height}=WR_CREDIT;
+    const top=y+bottom;
+    y=top+height+bottom;
+    commands.push(()=>{
+      rect(0,top-bottom,720,height+2*bottom,ink);
+      rect(44,top-bottom,632,2,'#ffffff40');
+      rect(left,top,width,height,WR_MINT,height/2);
+      x.save();
+      x.translate(left+35,top+31);x.scale(1.65,1.65);
+      x.fillStyle=ink;x.fill(new Path2D(WR_MARK),'evenodd');
+      x.restore();
+      x.save();
+      x.textAlign='center';
+      label(tx('Made with GameLedger'),360,top+15,32,348);
+      label(WR_REPO.slice(8),360,top+57,21,348,ink,600);
+      x.translate(left+width-56,top+51);
+      x.strokeStyle=ink;x.lineWidth=5;x.lineCap='round';x.lineJoin='round';
+      x.stroke(new Path2D('M-12 12L12 -12M-10 -12H12V10'));
+      x.restore();
+    });
   }
   canvas.width=1440;canvas.height=2*y;x.scale(2,2);
   rect(0,0,720,y,paper);
@@ -4533,7 +4575,8 @@ function snapshotButton(period,minutes,days,awards,top,pages,poster){
     dlg.append(h('header',{},h('h2',{text:title}),close),h('div',{class:'send-body'},card,
       h('div',{class:'send-choices'},h('label',{},include,tx('Include top game'),h('b',{text:top})),
         h('p',{text:tx('Anyone with the link can see and forward this card. No login needed. Links cannot be revoked.')}),
-        options,fallback,status,storyDownload(period,pages,poster))));
+        options,fallback,status,storyDownload(period,pages,poster),
+        wrappedCredit(tx('Made with GameLedger')))));
     dlg.onclose=()=>{dlg.remove();button.focus();};
     document.body.append(dlg);
     draw();dlg.showModal();

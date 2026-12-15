@@ -64,6 +64,10 @@ test("the link is a portable snapshot and the receiver sees exactly the preview"
     if(address===link)await opt.uncheck();
     await expect(guest.getByRole("img")).toHaveAccessibleName(await box.locator("canvas").getAttribute("aria-label"));
     // Firefox includes a per-encode ancillary chunk. Compare decoded pixels.
+    const credit=guest.getByRole("link",{name:"Made with GameLedger · GitHub"});
+    await expect(credit).toHaveAttribute("href","https://github.com/daredoole/GameLedger");
+    await expect(credit).toHaveAttribute("rel","noopener noreferrer");
+    await expect(credit).toHaveAttribute("target","_blank");
     const received=await guest.getByRole("link",{name:"Save image"}).getAttribute("href");
     const identical=await save.evaluate(async (a,other)=>{
       async function decode(src){
@@ -82,11 +86,39 @@ test("the link is a portable snapshot and the receiver sees exactly the preview"
     expect(identical).toBe(true);
   }
   expect({missing,errors}).toEqual({missing:[],errors:[]});
+  // Check the browser actually opens the repo without sending a referrer.
+  const repo="https://github.com/daredoole/GameLedger";
+  await context.route("https://github.com/**",route=>route.fulfill({body:"GameLedger",contentType:"text/plain"}));
+  const [tab,request]=await Promise.all([
+    guest.waitForEvent("popup"),context.waitForEvent("request",r=>r.url()===repo),
+    guest.locator(".wr-credit").click()
+  ]);
+  expect(request.headers().referer).toBeUndefined();
+  expect(await tab.evaluate(()=>window.opener===null)).toBe(true);
+  await tab.close();
   await guest.close();
   const {violations}=await new AxeBuilder({page}).include(".wr-send-dialog").withTags(["wcag2a","wcag2aa","wcag21aa"]).analyze();
   expect(violations.map(v=>v.id)).toEqual([]);
   await button(page,"Close").click();
   await expect(button(page,"Send Wrapped")).toBeFocused();
+  await noErrors(page);
+});
+
+test("the credit stays above the controls on short screens with all sharing actions",async({page})=>{
+  await stub(page);
+  await page.setViewportSize({width:320,height:568});
+  await open(page,{data:report(),language:"fr"});
+  await page.click("#wrapped-open");
+  await page.keyboard.press("End");
+  await expect(page.locator(".wr-actions button:visible")).toHaveCount(2);
+  for(const [width,height] of [[320,568],[550,360],[400,800]]){
+    await page.setViewportSize({width,height});
+    await page.keyboard.press("End");
+    const credit=page.locator(".wr-slide .wr-credit");
+    await expect(credit).toBeInViewport({ratio:1});
+    expect(await credit.evaluate(el=>el.getBoundingClientRect().bottom<=
+      el.closest(".wr-slides").getBoundingClientRect().bottom)).toBe(true);
+  }
   await noErrors(page);
 });
 
@@ -104,7 +136,7 @@ test("monthly recap excludes estimates and uses the selected month even with rec
   const box=panel(page);
   await expect(box.locator("canvas")).toHaveAccessibleName(/December 2026.*1h 18m.*Days played · 2/);
   expect(fields(await copy(page))).toEqual(["2026-12",78,2,0,"","en"]);
-  await expect(box.getByRole("link")).toHaveAttribute("download","gameledger-wrapped-2026-12.png");
+  await expect(box.locator("a[download]")).toHaveAttribute("download","gameledger-wrapped-2026-12.png");
   for(const selector of [".wr-send-dialog",".wr-bar"])expect(await page.locator(selector).evaluate(el=>el.scrollWidth-el.clientWidth)).toBe(0);
   await page.keyboard.press("Escape");
   await expect(button(page,"Send Wrapped")).toBeFocused();
@@ -152,7 +184,7 @@ test("TV navigation reaches the title switch even when file sharing is blocked",
   // support check before asserting that its exception leaves sharing off.
   await expect.poll(()=>page.evaluate(()=>window.probedType)).toBe("image/png");
   await expect(button(page,"Share image")).toHaveCount(0);
-  await expect(panel(page).getByRole("link")).toHaveAttribute("download",/\.png$/);
+  await expect(panel(page).locator("a[download]")).toHaveAttribute("download",/\.png$/);
   await noErrors(page);
 });
 
@@ -194,7 +226,7 @@ test("short totals, translated labels, long game titles and rejected file sharin
   await expect(box).toContainText("Teilen fehlgeschlagen");
   await button(page,"Bild teilen").click();
   await expect(box).not.toContainText("Teilen fehlgeschlagen");
-  await expect(box.getByRole("link")).toBeVisible();
+  await expect(box.locator("a[download]")).toBeVisible();
   expect(await box.evaluate(el=>el.scrollWidth-el.clientWidth)).toBe(0);
   await noErrors(page);
 });
@@ -222,11 +254,13 @@ test("the public page rejects malformed and out of range cards and handles a new
   const url=data=>base+encodeURIComponent(JSON.stringify(data));
   await page.goto(url(good));
   await expect(page.getByRole("img")).toHaveAccessibleName(/février 2026/);
+  await expect(page.getByRole("link",{name:"Créé avec GameLedger · GitHub"})).toBeVisible();
   for(const target of [url([...good,"extra"]),url(["2026-02",1,30,1,"","en"]),
     url(["2026-23",1,1,1,"","en"]),url(["2026",-4,1,1,"","de"]),url(["2026",10,1,1,"","xx"]),
     base+"%",base+"a".repeat(2000),base.slice(0,-3)]){
     await page.goto(target);
     await expect(page.locator("#invalid")).toBeVisible();
+    await expect(page.locator(".wr-credit")).toHaveCount(0);
     await expect(page.locator("#invalid")).toHaveAttribute("lang","en");
     await expect(page.locator("#save")).not.toHaveAttribute("href",/.*/);
     await expect(page.locator("canvas")).toBeHidden();
@@ -256,6 +290,6 @@ test("a late image export cannot offer the previous card, and unsupported images
   await page.evaluate(()=>window.exportsReady[1]());
   expect(await page.evaluate(()=>window.probes)).toEqual(["image/png"]);
   await expect(button(page,"Share image")).toHaveCount(0);
-  await expect(panel(page).getByRole("link")).toHaveAttribute("href",/^data:image\/png/);
+  await expect(panel(page).locator("a[download]")).toHaveAttribute("href",/^data:image\/png/);
   await noErrors(page);
 });
