@@ -90,6 +90,11 @@ async def test_wrapped_over_websocket(hass: HomeAssistant, deps, clients, hass_w
     await ws.send_json_auto_id({"type": f"{DOMAIN}/wrapped", "year": 2026})
     answer = await ws.receive_json()
     assert answer["success"] and answer["result"]["year"] == 2026 and answer["result"]["new_games"] >= 2
+    await ws.send_json_auto_id({"type": f"{DOMAIN}/adjustments", "entry_id": entry.entry_id, "days": 9200})
+    result = await ws.receive_json()
+    assert result["success"] and isinstance(result["result"], list)
+    await ws.send_json_auto_id({"type": f"{DOMAIN}/adjustments", "days": 9201})
+    assert (await ws.receive_json())["error"]["code"] == "invalid_format"
     await ws.send_json_auto_id({"type": f"{DOMAIN}/wrapped", "year": 2027})
     assert (await ws.receive_json())["error"]["code"] == "not_found"
     await ws.send_json_auto_id({"type": f"{DOMAIN}/wrapped", "year": 1999})
@@ -137,6 +142,14 @@ def test_activity_reconciliation_preserves_history(store: Store):
     assert audit["undated_minutes"] == 150 and audit["estimated_seconds"] == 0
     assert audit["measured_seconds"] == 6300 and audit["overlap_days"] == {"2026-12-09": 1800}
     assert audit["stream_overlap_seconds"] == 6300
+    changes = store.adjustments(1)
+    assert sorted((row["platform"], row["kind"], row["seconds"]) for row in changes) == [
+        (STEAM, "excluded", 900),
+        (XBOX, "excluded", 10800),
+        (XBOX, "overlap", 1800),
+    ]
+    assert {r["day"] for r in changes} == {"2026-12-09"}
+    assert sum(r["seconds"] for r in store.adjustments(365) if r["kind"] == "excluded_estimate") == 4800
     assert len(audit["games"][0]["copies"]) == 2
     assert audit["missing"] == [{"platform": XBOX, "game_id": "unplaced", "name": "Untimed", "last_day": "2026-12-09"}]
     assert {x["name"] for x in audit["excluded"]} == {"Localized software", "YouTube", "Moonlight UWP"}

@@ -19,6 +19,14 @@ for (const [name, opts] of [
   ["dark", {}],
   ["light", { themes: { darkMode: false }, storage: { glLook: JSON.stringify({ theme: "light" }) } }],
 ]) {
+  test(`period breakdown passes axe in ${name}`, async ({ page }) => {
+    await open(page, {data:data(d=>d.adjustments=[]),...opts});
+    await page.click("#explain-period");
+    await expect(page.locator(".time-proof [role=status] .part").first()).toBeVisible();
+    await noViolations(page, "#studio");
+    await noErrors(page);
+  });
+
   test(`history explorer passes axe in ${name}`, async ({ page }) => {
     await open(page, opts);
     await page.click("#explore-history");
