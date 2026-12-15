@@ -13,6 +13,8 @@ const TYPES = {
 const SITE = [
   [/^\/$/, "tools/site/index.html"],
   [/^\/images\/(.+)$/, "docs/images/$1"],
+  [/^\/wrapped\/$/, "tools/site/wrapped/index.html"],
+  [/^\/wrapped\/card\.js$/, "tools/site/wrapped/card.js"],
   [/^\/demo\/$/, "tools/site/demo/index.html"],
   [/^\/demo\/demo\.json$/, null],
   [/^\/demo\/game-ledger-panel\.js$/, "custom_components/game_ledger/frontend/game-ledger-panel.js"],

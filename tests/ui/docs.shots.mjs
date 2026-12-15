@@ -316,3 +316,19 @@ test("Browse all sessions", async ({page}) => {
   await expect(section.locator("time").first()).toContainText("Feb 27");
   await section.getByRole("status").screenshot({path:OUT("session-browser"),animations:"disabled"});
 });
+
+test("Wrapped share card", async ({ page }) => {
+  const fixture = data(d => {
+    d.wrapped = { 2026: {
+      year: 2026, minutes: 6134, days_played: 82, achievements: 217, new_games: 7,
+      top_games: [{platform:"steam",game_id:"900001",name:"Starfall Tactics",minutes:2400}],
+      months: Array(12).fill(511), genres: [],
+    } };
+  });
+  await open(page, { data: fixture });
+  await page.click("#wrapped-open");
+  await page.getByRole("button", {name:"Send Wrapped"}).click();
+  const dialog = page.locator(".wr-send-dialog");
+  await dialog.getByRole("checkbox").check();
+  await dialog.screenshot({path: OUT("wrapped-share"),animations:"disabled"});
+});

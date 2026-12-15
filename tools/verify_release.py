@@ -16,6 +16,7 @@ DEMO_SOURCES = (
     "docs/images/brand/mark.svg",
     COMPONENT,
     "tools/site/demo",
+    "tools/site/wrapped",
     "tools/demo.py",
     "tools/panel.html",
     "tools/panel-text.json",
@@ -67,11 +68,17 @@ def verify(tag: str, files: dict[str, bytes], archive: Path, site: Path) -> None
                 raise ValueError(f"ZIP content differs for {name!r}")
         if expected:
             raise ValueError(f"Missing ZIP files {sorted(expected)}")
-    for path, source in {
+    published = {
         "index.html": "tools/site/index.html",
         "demo/index.html": "tools/site/demo/index.html",
         "demo/game-ledger-panel.js": COMPONENT + PANEL,
-    }.items():
+    }
+    # Earlier tags shipped without a public Wrapped viewer.
+    if "tools/site/wrapped/index.html" in files:
+        published.update(
+            {"wrapped/index.html": "tools/site/wrapped/index.html", "wrapped/card.js": "tools/site/wrapped/card.js"}
+        )
+    for path, source in published.items():
         if (site / path).read_bytes() != files[source]:
             raise ValueError(f"Published {path} differs from {tag}")
     demo = json.loads((site / "demo/demo.json").read_bytes())

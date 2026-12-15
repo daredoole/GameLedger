@@ -8,6 +8,8 @@ All notable changes to GameLedger are listed here. The format follows
 
 ### Added
 
+- Send a monthly or annual Wrapped card by link, PNG or your device’s share menu. Friends can open the link without signing in. The top game is optional. Supported devices can also share a recorded Wrapped video.
+
 - Choose **Unfinished** in **What should I play?** to find games that fit your recent sessions and preferred genres. Dismiss and restore suggestions without changing your library or play totals.
 
 - Preview and save a short portrait video from annual or Monthly Wrapped on supported devices. Your top game stays out unless you include it. Recording happens locally and the annual image remains available.

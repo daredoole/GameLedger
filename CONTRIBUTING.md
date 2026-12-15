@@ -54,12 +54,12 @@ For the Playnite extension, run `./playnite/test-reporting.ps1` in Windows Power
 set -eu
 tag=v0.23.0
 work=$(mktemp -d)
-mkdir -p "$work/site/demo"
+mkdir -p "$work/site/demo" "$work/site/wrapped"
 gh release download "$tag" --pattern game_ledger.zip --dir "$work"
 gh attestation verify "$work/game_ledger.zip" --repo daredoole/GameLedger \
   --source-ref "refs/tags/$tag" --source-digest "$(git rev-parse "refs/tags/$tag^{commit}")" \
   --signer-workflow daredoole/GameLedger/.github/workflows/release.yml
-for file in index.html demo/index.html demo/game-ledger-panel.js demo/demo.json; do
+for file in index.html demo/index.html demo/game-ledger-panel.js demo/demo.json wrapped/index.html wrapped/card.js; do
   curl -fsSL "https://daredoole.github.io/GameLedger/$file" -o "$work/site/$file"
 done
 python tools/verify_release.py "$tag" "$work/game_ledger.zip" "$work/site"
