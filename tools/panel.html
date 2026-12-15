@@ -4069,12 +4069,16 @@ function recapButton(period,slug,minutes,days,awards,game){
           const player=h('video',{controls:'',playsinline:'',src:url,'aria-label':period});
           const save=h('a',{class:'film-action',text:tx('Save video'),href:url,
             download:'gameledger-wrapped-'+slug+'.'+mime.split('/')[1].split(';')[0]});
-          status.textContent=tx('Watch before saving. Nothing has been uploaded.');
+          const ready=tx('Watch before saving. Nothing has been uploaded.');
+          status.textContent=ready;
           const play=h('button',{type:'button',class:'film-action',text:tx('Play video'),onclick:()=>{
-            if(player.paused)player.play().catch(()=>{status.textContent=tx('Video unavailable on this device.');});
+            if(player.paused)player.play().catch(error=>{
+              if(error.name!=='AbortError')status.textContent=tx('Video unavailable on this device.');
+            });
             else player.pause();
           }});
           player.onplay=()=>{play.textContent=tx('Pause video');};
+          player.onplaying=()=>{status.textContent=ready;};
           player.onpause=()=>{play.textContent=tx('Play video');};
           output.replaceChildren(player,play,save);
           play.focus();

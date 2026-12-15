@@ -170,24 +170,30 @@ test("TV controls can include a title, play the preview, pause and reach Save", 
   await noErrors(page);
 });
 
-test("a device that blocks playback still offers the local file", async ({ page }) => {
+test("a cancelled play stays quiet and a successful replay clears a device error", async ({ page }) => {
   await page.addInitScript(() => {
-    HTMLVideoElement.prototype.play = () => Promise.reject(new Error("disabled"));
-    window.MediaRecorder = class {
-      static isTypeSupported() { return true; }
-      start() {}
-      stop() {
-        this.ondataavailable({data:new Blob(["sample"])});
-        this.onstop();
-      }
+    const play = HTMLVideoElement.prototype.play;
+    let attempts = 0;
+    HTMLVideoElement.prototype.play = function () {
+      attempts++;
+      if (attempts === 1) return Promise.reject(new DOMException("paused", "AbortError"));
+      if (attempts === 2) return Promise.reject(new DOMException("disabled", "NotAllowedError"));
+      return play.call(this);
     };
   });
   await share(page);
   await button(page, "Preview video").click();
   await button(page, "Create video").click();
-  await page.clock.runFor(8050);
+  const save = page.getByRole("link", { name: "Save video" });
+  await expect(save).toBeVisible({ timeout: 20000 });
+  const status = page.locator(".wr-film [role=status]");
   await button(page, "Play video").click();
-  await expect(page.locator(".wr-film [role=status]")).toContainText("Video unavailable");
-  await expect(page.getByRole("link", { name: "Save video" })).toBeVisible();
+  await expect(status).toContainText("Watch before saving");
+  await button(page, "Play video").click();
+  await expect(status).toContainText("Video unavailable");
+  await expect(save).toBeVisible();
+  await button(page, "Play video").click();
+  await expect(button(page, "Pause video")).toBeVisible();
+  await expect(status).toContainText("Watch before saving");
   await noErrors(page);
 });
