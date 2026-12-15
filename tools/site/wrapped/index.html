@@ -14,16 +14,20 @@ canvas{display:block;margin:auto;width:min(100%,60dvh);height:auto;border-radius
 a{color:inherit;display:inline-block;padding:14px 18px;font-weight:760;border-radius:30px;text-underline-offset:4px}
 #save{background:#65f6d0;color:#171332;text-decoration:none}
 nav{margin-top:20px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.wr-credit{display:inline-flex;align-items:center;gap:8px;color:#beb0ff;font-size:15px;text-decoration:none;min-height:44px}
+.wr-credit:hover{text-decoration:underline}
+a:focus-visible{outline:3px solid #ffdf54;outline-offset:2px}
 [hidden]{display:none}
 @media(prefers-reduced-motion:no-preference){canvas{animation:enter .4s ease-out}@keyframes enter{from{opacity:0;transform:translateY(14px) rotate(-2deg)}}}
 </style>
-<script src="./card.js"></script>
+<script src="./card.js?v=0.31.2"></script>
 </head>
 <body>
 <main>
   <h1 id="invalid" lang="en">This Wrapped link is incomplete or invalid.</h1>
   <canvas hidden role="img"></canvas>
   <nav><a id="save" hidden>Save image</a><a href="../" id="about">About GameLedger</a></nav>
+  <footer></footer>
 </main>
 <script>
 // Only the fragment carries the shared snapshot. Ignore it until validated.
@@ -31,6 +35,8 @@ nav{margin-top:20px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
 function show(){
   const canvas=document.querySelector('canvas'), save=document.querySelector('#save');
   const invalid=document.querySelector('#invalid'), about=document.querySelector('#about');
+  const footer=document.querySelector('footer');
+  footer.replaceChildren();
   canvas.hidden=save.hidden=true;
   save.removeAttribute('href');
   canvas.removeAttribute('aria-label');
@@ -55,6 +61,10 @@ function show(){
     save.download='gameledger-wrapped-'+period+'.png';
     invalid.hidden=true;
     canvas.hidden=save.hidden=false;
+    // A cached renderer may predate the optional credit.
+    if(typeof wrappedCredit==='function')footer.append(wrappedCredit({
+      en:'Made with GameLedger',de:'Erstellt mit GameLedger',es:'Creado con GameLedger',fr:'Créé avec GameLedger'
+    }[lang]));
   }catch{ /* Keep the invalid-link message for malformed or truncated links. */ }
 }
 show();

@@ -6,6 +6,12 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.31.2] - 2026-12-15
+
+### Added
+
+- **Made with GameLedger** opens the project on GitHub from the last slide, the Wrapped sharing dialog, shared cards and the end of monthly and annual PDFs.
+
 ## [0.31.1] - 2026-12-15
 
 ### Fixed

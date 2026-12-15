@@ -155,7 +155,9 @@ Choose **Send Wrapped** at the top of a monthly or annual recap. Check the previ
 
 Choose **Save full story as PDF** to download every slide in the selected month or year on one continuous page. Use **Fit to width** in your PDF viewer and scroll. The illustrated PDF uses images, so its text cannot be selected. It includes the games, dates and statistics shown in the story, even with **Include top game** switched off. That switch controls the short card only. The PDF is created on your device and stays there until you share it.
 
-The link carries the period, language, play time rounded to the minute, days played and achievement count. **Include top game** adds up to 96 characters of the title. It starts off each time. The card leaves out your profile, Home Assistant address, notes, goals and session dates.
+The **Made with GameLedger** credit on the last slide, in the sharing dialog, on the shared card page and at the bottom of the PDF opens [GameLedger on GitHub](https://github.com/daredoole/GameLedger). The destination is the same for everyone and contains no play data.
+
+The share link carries the period, language, play time rounded to the minute, days played and achievement count. **Include top game** adds up to 96 characters of the title. It starts off each time. The card leaves out your profile, Home Assistant address, notes, goals and session dates.
 
 Anyone with the link can read, change or forward those numbers. Links are snapshots and cannot be revoked. The data is in the part after `#`, which the browser reads locally. Send the image instead if a messaging app removes that part.
 

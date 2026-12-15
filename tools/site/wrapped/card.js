@@ -1,5 +1,29 @@
 // The panel embeds this same renderer so the preview and the public card agree.
 // Use only the fields in the share link. Never load artwork or account data.
+const WR_REPO='https://github.com/daredoole/GameLedger';
+// Monochrome GameLedger mark for both the link and the painted PDF footer.
+const WR_MARK='M3 2H5V22H3Q1 22 1 20V4Q1 2 3 2Z M7 2H20Q23 2 23 5V19Q23 22 20 22H7Z M12 7V17L20 12Z';
+function wrappedCredit(label){
+  const link=document.createElement('a');
+  link.className='wr-credit';
+  link.href=WR_REPO;
+  link.target='_blank';
+  link.rel='noopener noreferrer';
+  link.setAttribute('aria-label',label+' · GitHub');
+  link.title='GitHub · daredoole/GameLedger';
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('viewBox','0 0 24 24');
+  svg.setAttribute('width','22');
+  svg.setAttribute('height','22');
+  svg.setAttribute('aria-hidden','true');
+  const mark=document.createElementNS(svg.namespaceURI,'path');
+  mark.setAttribute('d',WR_MARK);
+  mark.setAttribute('fill-rule','evenodd');
+  mark.setAttribute('fill','currentColor');
+  svg.append(mark);
+  link.append(svg,label+' ↗');
+  return link;
+}
 // Canvas fillText's optional maxWidth distorts glyphs on many browsers.
 // Measure in the user's actual font, then fit with type size and line breaks.
 function wrappedFont(x,size,weight){
