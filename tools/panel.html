@@ -4047,12 +4047,15 @@ function offerFile(button,blob,name,title,status){
     if(!navigator.share||!navigator.canShare?.(payload))return;
   }catch{return;}
   button.hidden=false;
+  const failure=tx('Could not share. Save the file and send it instead.');
+  const initial=status.textContent;
   button.onclick=async()=>{
     button.disabled=true;
-    status.textContent='';
-    try{await navigator.share(payload);}
-    catch(error){
-      if(error.name!=='AbortError')status.textContent=tx('Could not share. Save the file and send it instead.');
+    try{
+      await navigator.share(payload);
+      if(status.textContent===failure)status.textContent=initial;
+    }catch(error){
+      if(error.name!=='AbortError')status.textContent=failure;
     }finally{button.disabled=false;}
   };
 }
@@ -4193,9 +4196,8 @@ function recapButton(period,slug,minutes,days,awards,game){
           player.onplaying=()=>{status.textContent=ready;};
           player.onpause=()=>{play.textContent=tx('Play video');};
           const share=h('button',{type:'button',class:'film-action',text:tx('Share video'),hidden:true});
-          const feedback=h('p',{role:'status'});
-          offerFile(share,blob,save.download,'GameLedger Wrapped · '+period,feedback);
-          output.replaceChildren(player,play,save,share,feedback);
+          offerFile(share,blob,save.download,'GameLedger Wrapped · '+period,status);
+          output.replaceChildren(player,play,save,share);
           play.focus();
         };
         recorder.start();

@@ -172,7 +172,8 @@ test("short totals, translated labels, long game titles and rejected file sharin
   r.minutes=46;r.days_played=1;r.top_games[0].name="星🌟".repeat(70);
   await stub(page);
   await page.addInitScript(()=>{
-    navigator.share=async()=>{throw new Error("permission denied");};
+    let blocked=true;
+    navigator.share=async()=>{if(blocked){blocked=false;throw new Error("permission denied");}};
   });
   await open(page,{data:fixture,language:"de"});
   await page.click("#wrapped-open");
@@ -184,6 +185,8 @@ test("short totals, translated labels, long game titles and rejected file sharin
   expect(fields(await page.evaluate(()=>window.links[0]))).toEqual(["2026",46,1,217,"星🌟".repeat(48),"de"]);
   await button(page,"Bild teilen").click();
   await expect(box).toContainText("Teilen fehlgeschlagen");
+  await button(page,"Bild teilen").click();
+  await expect(box).not.toContainText("Teilen fehlgeschlagen");
   await expect(box.getByRole("link")).toBeVisible();
   expect(await box.evaluate(el=>el.scrollWidth-el.clientWidth)).toBe(0);
   await noErrors(page);
