@@ -18,6 +18,7 @@ Work in this order. Mark each step complete after its checks pass. Keep the acco
 - [x] Animate statistics and transitions with pause, skip and reduced-motion controls. Keep the experience usable on phones, keyboards and TV.
 - [x] Export a shareable recap video locally where supported. Keep image sharing available and preview private details before export.
 - [x] Share a monthly or annual card by link or image with an optional top game, a no-login viewer and native video sharing where supported.
+- [x] Export all monthly or annual slides as one continuous PDF with a separate disclosure for game names and dates. Verify slide order and adjoining edges.
 
 ### 3. Game discovery
 
