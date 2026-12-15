@@ -371,13 +371,19 @@ def parse_steam_replay(data: Any, replay_year: int, now: int) -> dict[str, Any] 
     }
     out: dict[str, dict[str, list[int]]] = {}
     for month in months:
-        if not month.get("rtime_month"):
+        stamp = month.get("rtime_month")
+        if (
+            type(stamp) is not int
+            or not datetime(replay_year, 1, 1, tzinfo=UTC).timestamp()
+            <= stamp
+            < datetime(replay_year + 1, 1, 1, tzinfo=UTC).timestamp()
+        ):
             continue
-        key = datetime.fromtimestamp(int(month["rtime_month"]), UTC).strftime("%Y-%m")
+        key = datetime.fromtimestamp(stamp, UTC).strftime("%Y-%m")
         for app in month.get("appid") or []:
             app_stats = app.get("stats") or {}
-            seconds = int(app_stats.get("total_playtime_seconds") or 0)
-            if app.get("appid") and seconds > 0:
+            seconds = app_stats.get("total_playtime_seconds")
+            if app.get("appid") and type(seconds) is int and 0 < seconds <= 31 * 86400:
                 out.setdefault(str(app["appid"]), {})[key] = [
                     seconds,
                     int(app_stats.get("total_sessions") or 0),

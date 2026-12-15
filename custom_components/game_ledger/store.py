@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from bisect import bisect_left, bisect_right, insort
 from collections.abc import Iterable
-from datetime import date, datetime, timedelta, tzinfo
+from datetime import UTC, date, datetime, timedelta, tzinfo
 from hashlib import sha256
 from itertools import groupby, pairwise
 import json
@@ -1340,7 +1340,9 @@ class Store:
             limit,
         )
 
-    def year_mix(self, at: float | None = None, *, review: int | None = None) -> list[dict[str, Any]]:
+    def year_mix(
+        self, at: float | None = None, *, review: int | None = None, credits: Iterable[dict[str, Any]] = ()
+    ) -> list[dict[str, Any]]:
         """Minutes per platform by genre and time of day for a recap or the last two years.
 
         A game's minutes are shared evenly between its genres; games without known genres count as
@@ -1353,8 +1355,8 @@ class Store:
         genres = self.known_genres()
         out: dict[int, dict[str, Any]] = {y: {"year": y, "genres": {}, "unknown": {}, "tod": {}} for y in years}
         last = min(local.date(), date(years[0], 12, 31))
-        for row in accounting.daily(self, first.isoformat(), last.isoformat(), False):
-            year = out[int(row["day"][:4])]
+        for row in [*accounting.daily(self, first.isoformat(), last.isoformat(), False), *credits]:
+            year = out[int((row.get("month") or row["day"])[:4])]
             names = genres.get(f"{row['platform']}:{row['id']}")
             if not names:
                 unknown = year["unknown"]
@@ -1540,7 +1542,8 @@ class Store:
                     datetime.fromtimestamp(r[k], self.tz).year
                     for r in self.q("SELECT start,end FROM play_sessions WHERE end>start")
                     for k in ("start", "end")
-                },
+                }
+                | {int(y) for y, d in self.meta("steam_replay", {}).items() if d.get("verified") and d["months"]},
                 reverse=True,
             ),
             "estimates": self.meta("estimate_info"),
@@ -1593,8 +1596,90 @@ class Store:
             "new_games_count": len(new_games),
         }
 
+    def _replay_credits(self) -> list[dict[str, Any]]:
+        """Reconcile the whole archive before selecting a year. Never synthesize a date."""
+        months: dict[str, dict[str, int]] = {}
+        for year, data in self.meta("steam_replay", {}).items():
+            if data.get("verified"):
+                for app, entries in data["months"].items():
+                    months.setdefault(app, {}).update({m: pair[0] for m, pair in entries.items() if m[:4] == year})
+        credits = []
+        for app, totals in months.items():
+            game = self.one(
+                "SELECT g.name,g.minutes_total,s.ts,s.minutes_total AS baseline FROM games g "
+                "JOIN samples s USING(platform,game_id) WHERE g.platform=? AND g.game_id=? ORDER BY s.ts LIMIT 1",
+                STEAM,
+                app,
+            )
+            if not game or accounting.excluded(STEAM, app, game["name"]):
+                continue
+            # Raw session intervals reserve corrected and simultaneous seconds too.
+            # A store delta and a log of the same play consume the budget only once.
+            key = (STEAM, app)
+            baseline = game["baseline"] * 60
+            lifetime = game["minutes_total"] * 60
+            measured = self._measured(key, now() + 86400)
+            before = self._measured(key, game["ts"])
+            left = min(baseline - sum(before.values()), lifetime - sum(measured.values()))
+            initial = self.day_of(game["ts"])[:7]
+            for month, seconds in sorted(totals.items()):
+                # Later months are covered by polling. For the installation month
+                # reserve all subsequent counter growth, including idle discounts.
+                if month > initial:
+                    continue
+                tracked = sum(v for d, v in measured.items() if d[:7] == month)
+                if month == initial:
+                    cutoff = self.day_start(
+                        (date.fromisoformat(month_bounds(month)[1]) + timedelta(days=1)).isoformat()
+                    )
+                    peak = self.q(
+                        "SELECT MAX(minutes_total) m FROM samples WHERE platform=? AND game_id=? AND ts<?", *key, cutoff
+                    )[0]
+                    tracked = max(
+                        tracked, peak["m"] * 60 - baseline + sum(v for d, v in before.items() if d[:7] == month)
+                    )
+                # Local midnight and UTC can straddle adjacent Replay buckets.
+                # Reserve boundary-day excess only after its own month is covered.
+                for adjacent in self._replay_edges(month):
+                    outside = sum(v for d, v in measured.items() if d[:7] == adjacent[:7])
+                    excess = max(0, outside - totals.get(adjacent[:7], 0))
+                    tracked += min(excess, measured.get(adjacent, 0))
+                added = min(seconds - tracked, left)
+                if added >= 1:
+                    credits.append(
+                        {"platform": STEAM, "id": app, "name": game["name"], "month": month, "minutes": added / 60}
+                    )
+                    left -= added
+        return credits
+
+    def set_replay_exclusion(self, game_id: str, month: str, seconds: int, exclude: bool) -> bool:
+        """Hold a disputed credit without changing the store or freeing budget in another year."""
+        with self.lock:
+            held = self.meta("replay_exclusions", {})
+            key = f"{game_id}/{month}"
+            if (key in held) == exclude or not any(
+                r["id"] == game_id and r["month"] == month and round(r["minutes"] * 60) == seconds
+                for r in self._replay_credits()
+            ):
+                return False
+            if exclude:
+                held[key] = True
+            else:
+                del held[key]
+            self.set_meta("replay_exclusions", held)
+            return True
+
+    def _replay_edges(self, month: str) -> Iterable[str]:
+        """Local dates outside this month which intersect its UTC interval."""
+        low, high = month_bounds(month)
+        for day, step in ((low, -1), (high, 1)):
+            edge = date.fromisoformat(day) + timedelta(days=step)
+            instant = datetime.fromisoformat(day).replace(tzinfo=UTC)
+            if self.day_of(instant.timestamp() + (86399 if step > 0 else 0)) == edge.isoformat():
+                yield edge.isoformat()
+
     def year_review(self, year: int, at: float | None = None) -> dict[str, Any]:
-        """One calendar year of measured play. Keep uncertain evidence in the accuracy report."""
+        """Measured dates and independently verified Steam month totals."""
         with self.lock:
             return self._year_review(year, at or now())
 
@@ -1605,21 +1690,53 @@ class Store:
         audit: dict[str, Any] = {}
         evidence = accounting.daily(self, first, last, True, audit=audit)
         rows = [r for r in evidence if not r.get("est")]
-        estimates = [r for r in evidence if r.get("est")]
-        accounting.accuracy(self, first, last, audit, rows, estimates)
+        archive = self._replay_credits()
+        held = self.meta("replay_exclusions", {})
+        available = [r for r in archive if first[:7] <= r["month"] <= last[:7]]
+        audit["replay_months"] = [
+            {
+                "game_id": r["id"],
+                "name": r["name"],
+                "month": r["month"],
+                "seconds": round(r["minutes"] * 60),
+                "excluded": f"{r['id']}/{r['month']}" in held,
+            }
+            for r in sorted(available, key=lambda r: (r["month"], r["id"]))
+        ]
+        credits = [r for r in available if f"{r['id']}/{r['month']}" not in held]
+        # A measured day, a boundary adjustment or a manual hold can consume
+        # the whole month. Its daily distribution is still the same evidence.
+        replay = self.meta("steam_replay", {}).get(str(year), {})
+        known = replay.get("months", {}) if replay.get("verified") else {}
+        estimates = [
+            r
+            for r in evidence
+            if r.get("est") and not (r["platform"] == STEAM and r["day"][:7] in known.get(r["id"], {}))
+        ]
+        accounting.accuracy(self, first, last, audit, rows, estimates, credits)
         previous_end = date(year - 1, end.month, 28 if end.month == 2 and end.day == 29 else end.day)
         previous = accounting.daily(self, f"{year - 1}-01-01", previous_end.isoformat(), False)
-        report = self._report(start, end, rows, previous, 5)
+        # A comparison ending mid-month cannot borrow the entire prior month.
+        prior = [
+            r
+            for r in archive
+            if r["month"][:4] == str(year - 1)
+            and month_bounds(r["month"])[1] <= previous_end.isoformat()
+            and f"{r['id']}/{r['month']}" not in held
+        ]
+        report = self._report(start, end, rows + credits, previous + prior, 5)
         months = [0.0] * 12
         days: dict[str, float] = {}
         for r in rows:
             months[int(r["day"][5:7]) - 1] += r["minutes"]
             days[r["day"]] = days.get(r["day"], 0) + r["minutes"]
+        for r in credits:
+            months[int(r["month"][5:]) - 1] += r["minutes"]
         prior_days: dict[str, float] = {}
         for r in previous:
             prior_days[r["day"]] = prior_days.get(r["day"], 0) + r["minutes"]
         streak = records.longest_streak({d for d, m in days.items() if m >= STREAK_MINUTES})
-        mix = self.year_mix(at, review=year)[0]
+        mix = self.year_mix(at, review=year, credits=credits)[0]
         genres: dict[str, float] = {}
         tod: dict[str, float] = {}
         for by_genre in mix["genres"].values():
@@ -1677,7 +1794,8 @@ class Store:
         days: dict[str, float] = {}
         for r in rows:
             platforms[r["platform"]] = platforms.get(r["platform"], 0) + r["minutes"]
-            days[r["day"]] = days.get(r["day"], 0) + r["minutes"]
+            if "day" in r:
+                days[r["day"]] = days.get(r["day"], 0) + r["minutes"]
         lo, hi = self.day_start(start.isoformat()), self.day_start((end + timedelta(days=1)).isoformat())
         unlocks = self.one(
             "SELECT COUNT(*) n FROM achievements a LEFT JOIN games g USING(platform,game_id) "
@@ -1688,7 +1806,8 @@ class Store:
         )
         longest = accounting.longest(self, lo, hi)
         busiest = max(days.items(), key=lambda kv: kv[1], default=None)
-        total = max(int(bool(days)), round(sum(days.values())))
+        monthly = sum(r["minutes"] for r in rows if "month" in r)
+        total = max(int(bool(rows)), round(sum(days.values()) + monthly))
         previous_minutes = max(int(bool(prior)), round(previous))
         return {
             "minutes": total,
@@ -1960,6 +2079,17 @@ class Store:
             start,
             limit,
         )
+
+    def bind_replay(self, steamid: str) -> None:
+        """Isolate Replay on account changes before the panel or the scheduler reads it."""
+        owner = sha256(steamid.encode()).hexdigest()
+        previous = self.meta("replay_owner")
+        if previous and previous != owner:
+            self.save_steam_replay({})
+            self.set_meta("replay_exclusions", {})
+            self.set_meta("steam_2w_snapshot", None)
+            self.rebuild_estimates()
+        self.set_meta("replay_owner", owner)
 
     def save_steam_replay(self, years: dict[str, Any]) -> None:
         """Keep the frequently read summary small, without inventing sessions."""

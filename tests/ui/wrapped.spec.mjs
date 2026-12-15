@@ -473,3 +473,56 @@ test("the poster preserves type proportions and reserves room for artwork and lo
   }
   await noErrors(page);
 });
+
+test("Steam verified minutes appear once and individual months can be excluded and restored",async({page})=>{
+  await page.setViewportSize({width:360,height:740});
+  const game={game_id:"1",platform:"steam",name:"Starfall Tactics",minutes:30};
+  const accuracy={measured_seconds:1800,pc_seconds:900,estimated_seconds:60,verified_seconds:1800,
+    verified_games:[{...game,copies:[game]}],replay_months:[{...game,month:YEAR+"-02",seconds:1800,excluded:false}],
+    long_days:{},games:[],estimates:[],missing:[],excluded:[],overlap_days:{},overlap_seconds:0,undated_minutes:0};
+  await open(page,{data:data(d=>{
+    d.summary.can_correct=true;
+    d.wrapped={[YEAR]:{...SPARSE,year:YEAR,accuracy}};
+  })});
+  await openIt(page);
+  await expect(slides(page).first()).toContainText("1 measured day");
+  await expect(slides(page).first()).toContainText("Includes 30m from Steam Replay");
+  await page.getByRole("button",{name:"Data accuracy"}).click();
+  const report=page.locator("dialog.audit");
+  await expect(report.locator(".audit-total strong")).toHaveText("1:00:00");
+  await report.getByText("Steam verified",{exact:true}).click();
+  await expect(report.getByText("Starfall Tactics · Steam")).toBeVisible();
+  await report.getByText("Review Steam months").click();
+  expect(await report.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  await report.getByRole("button",{name:/Exclude from Wrapped/}).click();
+  await expect(report.locator(".audit-total strong")).toHaveText("0:30:00");
+  await report.getByText("Review Steam months").click();
+  await report.getByRole("button",{name:/Restore/}).click();
+  await expect(report.locator(".audit-total strong")).toHaveText("1:00:00");
+  await noErrors(page);
+});
+
+test("Replay-only year keeps days at zero and respects editing permissions and conflicts",async({page})=>{
+  const accuracy={measured_seconds:0,pc_seconds:0,estimated_seconds:0,verified_seconds:45,
+    verified_games:[],replay_months:[{game_id:"2",name:null,month:YEAR+"-01",seconds:45,excluded:false}],
+    long_days:{},games:[],estimates:[],missing:[],excluded:[],overlap_days:{},overlap_seconds:0,undated_minutes:0};
+  for(const canEdit of [false,true]){
+    await open(page,{fail:{replay_exclusion:true},data:data(d=>{
+      d.summary.can_correct=canEdit;
+      d.wrapped={[YEAR]:{...SPARSE,year:YEAR,minutes:1,days_played:0,accuracy}};
+    })});
+    await openIt(page);
+    await expect(slides(page).first()).toContainText("0 measured days");
+    await expect(slides(page).first()).toContainText("Includes 45s from Steam Replay");
+    await page.getByRole("button",{name:"Data accuracy"}).click();
+    const report=page.locator("dialog.audit");
+    await report.getByText("Review Steam months").click();
+    const button=report.getByRole("button",{name:/Exclude from Wrapped/});
+    if(canEdit){
+      await button.click();
+      await expect(report).toContainText("Could not save");
+      await expect(button).toBeEnabled();
+    }else await expect(button).toHaveCount(0);
+    await noErrors(page);
+  }
+});

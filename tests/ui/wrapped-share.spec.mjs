@@ -270,7 +270,9 @@ test("the public page rejects malformed and out of range cards and handles a new
   await page.goto(url(good));
   await expect(page.getByRole("img")).toHaveAccessibleName(/février 2026/);
   await expect(page.getByRole("link",{name:"Créé avec GameLedger · GitHub"})).toBeVisible();
-  for(const target of [url([...good,"extra"]),url(["2026-02",1,30,1,"","en"]),
+  await page.goto(url(["2025",42,0,0,"","en"]));
+  await expect(page.getByRole("img")).toBeVisible();
+  for(const target of [url(["2026-02",42,0,0,"","en"]),url([...good,"extra"]),url(["2026-02",1,30,1,"","en"]),
     url(["2026-23",1,1,1,"","en"]),url(["2026",-4,1,1,"","de"]),url(["2026",10,1,1,"","xx"]),
     base+"%",base+"a".repeat(2000),base.slice(0,-3)]){
     await page.goto(target);

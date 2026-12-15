@@ -30,6 +30,7 @@ from .api import (
     NintendoClient,
     PcClient,
     PsnClient,
+    ReplayMismatch,
     RetroClient,
     SteamClient,
     WallhavenClient,
@@ -508,20 +509,27 @@ class Ledger:
         assert self.steam
         have = await self.db(self.store.meta, "steam_replay", {})
         this_year = datetime.now(self.store.tz).year
+        mismatch = None
         fetched = 0
         for year in range(REPLAY_FIRST_YEAR, this_year + 1):
             cached = have.get(str(year))
-            # Refresh older summaries once for the new fields. A year that
-            # became private must not lose its previously saved history.
-            if cached is not None and "first" in cached and year < this_year - 1:
+            # Recheck legacy years against the connected account before using
+            # monthly seconds. A private year can retain its older estimates.
+            if cached and cached.get("verified") and year < this_year - 1:
                 continue
-            parsed = await self.steam.replay(year)
+            try:
+                parsed = await self.steam.replay(year)
+            except ReplayMismatch as err:
+                # Quarantine this reply without blocking other years. Keep the
+                # last good response for this owner and report the sync error.
+                mismatch = err
+                continue
             if parsed is not None:
-                have[str(year)] = parsed
+                have[str(year)] = {**parsed, "verified": True}
                 fetched += 1
-            elif cached is not None:
-                cached.setdefault("first", {})
         await self.db(self.store.save_steam_replay, have)
+        if mismatch:
+            raise mismatch
         return fetched
 
     async def steam_friends(self) -> int:

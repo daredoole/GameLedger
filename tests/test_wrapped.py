@@ -239,3 +239,139 @@ def test_missing_copies_use_local_activity_day_without_assigning_minutes(store: 
     ]
     assert review["accuracy"]["measured_seconds"] == 720
     assert store.export() == before
+
+
+def test_replay_reconciles_entire_archive_without_adding_dates(store: Store):
+    store.bind_replay("10001")
+    for gid, name in (("1", "Orbit"), ("431960", "Software")):
+        store.upsert_game(STEAM, gid, name=name)
+        store.record_total(STEAM, gid, 180, ts("2026-02-02 12:00"))
+    store.cache("details:steam:1", {"genres": ["RPG"]})
+    store.run("INSERT INTO daily VALUES('steam','1','2024-02-05',20,'pc_history')")
+    store.run("INSERT INTO daily VALUES('steam','1','2024-12-31',10,'pc_history')")
+    store.run("INSERT INTO estimates VALUES('steam','1','2024-02-20',60,'month')")
+    store.run("INSERT INTO estimates VALUES('steam','1','2024-05-03',4,'evidence')")
+    store.run("INSERT INTO daily VALUES('steam','1','2025-06-12',20,NULL)")
+    store.run("INSERT INTO daily VALUES('xbox','copy','2024-04-10',10,NULL)")
+    store.upsert_game(XBOX, "copy", name="Orbit")
+    store.save_steam_replay(
+        {
+            "2025": {"verified": True, "months": {"1": {"2025-01": [1200, 1], "2025-06": [6000, 2]}}},
+            "2024": {
+                "verified": True,
+                "months": {"1": {"2024-02": [4800, 3]}, "2": {"2024-04": [100, 1]}, "431960": {"2024-02": [450, 1]}},
+            },
+            "2023": {"months": {"1": {"2023-01": [5000, 1]}}},
+            "2022": {"verified": True, "months": {}, "year": {"1": 800}},
+        }
+    )
+    before = store.export()
+    assert store.year_review(2023)["minutes"] == 0
+    assert store.year_review(2022)["minutes"] == 0
+    later = store.year_review(2025)
+    r = store.year_review(2024)
+    assert r["minutes"] == 100 and r["months"][1] == 80
+    assert r["days_played"] == 3 and r["busiest_day"]["minutes"] == 20
+    assert r["accuracy"]["measured_seconds"] == 2400
+    assert r["accuracy"]["verified_seconds"] == 3600
+    assert r["accuracy"]["estimated_seconds"] == 240
+    assert r["top_games"][0]["minutes"] == 100
+    assert len(r["accuracy"]["games"][0]["copies"]) == 2
+    assert r["genres"] == [{"name": "RPG", "minutes": 90}]
+    assert later["minutes"] == 90 and later["previous_minutes"] == 100
+    assert later["months"][:6] == [10, 0, 0, 0, 0, 80]
+    assert later == store.year_review(2025)
+    assert store.year_review(2025, ts("2025-02-12 10:00"))["previous_minutes"] == 20
+    assert store.export() == before
+    store.bind_replay("10001")
+    assert store.year_review(2024) == r
+    assert store.set_replay_exclusion("1", "2024-02", 3600, True)
+    assert store.year_review(2025)["previous_minutes"] == 40
+    assert store.year_review(2025)["minutes"] == 90
+    store.bind_replay("20002")
+    assert store.year_review(2024)["accuracy"]["verified_seconds"] == 0
+    assert not store.meta("replay_exclusions") and not store.meta("steam_replay")
+    assert store.export()["daily"] == before["daily"]
+
+
+def test_replay_does_not_restore_overlap_corrections_or_idle_time(store: Store):
+    store.upsert_game(STEAM, "1", name="Platformer")
+    store.record_total(STEAM, "1", 300, ts("2026-02-05 00:00"))
+    store.record_total(STEAM, "1", 350, ts("2026-02-10 12:00"), discount=20)
+    store.record_total(STEAM, "1", 450, ts("2026-03-02 12:00"))
+    start = ts("2026-01-08 08:00")
+    for gid, offset in (("2", -600), ("1", 0)):
+        store.run(
+            "INSERT INTO sessions(platform,game_id,start,end,open) VALUES('steam',?,?,?,0)",
+            gid,
+            start + offset,
+            start + 1800,
+        )
+    store.run("INSERT INTO session_edits VALUES(2,?,1)", start + 600)
+    store.run("INSERT INTO daily VALUES('steam','1','2026-01-08',10,NULL)")
+    store.save_steam_replay(
+        {
+            "2026": {
+                "verified": True,
+                "months": {"1": {"2026-01": [2400, 1], "2026-02": [4200, 3], "2026-03": [9000, 2]}},
+            }
+        }
+    )
+    r = store.year_review(2026)
+    assert r["accuracy"]["verified_seconds"] == 1800
+    assert r["months"][:3] == [50, 50, 100]
+    assert r["accuracy"]["overlap_seconds"] == 600
+    assert r["days_played"] == 3
+
+
+async def test_replay_only_year_and_reversible_holds(hass, deps, clients, hass_ws_client, hass_read_only_access_token):
+    entry = await setup(hass)
+    store = entry.runtime_data.store
+    store.upsert_game(STEAM, "77", name="An orbit", last_played=ts("2024-09-12 17:00"))
+    store.record_total(STEAM, "77", 90, ts("2025-02-10 12:00"))
+    store.save_steam_replay({"2024": {"verified": True, "months": {"77": {"2024-09": [3777, 1]}}}})
+    assert 2024 in store.summary()["history_years"]
+    r = store.year_review(2024)
+    assert r["minutes"] == 63 and r["accuracy"]["missing"] == []
+    assert r["story_seconds"] == {} and r["days_played"] == 0 and not r["longest_streak"]
+    assert r["busiest_day"] is None and r["new_games"] == 0
+    member = await hass_ws_client(hass, hass_read_only_access_token)
+    admin = await hass_ws_client(hass)
+
+    async def change(client, **kwargs):
+        await client.send_json_auto_id(
+            {
+                "type": "game_ledger/replay_exclusion",
+                "entry_id": entry.entry_id,
+                "month": "2024-09",
+                "game_id": "77",
+                "seconds": 3777,
+                "exclude": True,
+                **kwargs,
+            }
+        )
+        return await client.receive_json()
+
+    assert (await change(member))["error"]["code"] == "unauthorized"
+    assert (await change(admin, month="2024-13"))["error"]["code"] == "invalid_format"
+    assert (await change(admin, seconds=12))["error"]["code"] == "conflict"
+    assert (await change(admin))["success"]
+    assert store.year_review(2024)["minutes"] == 0
+    assert (await change(admin))["error"]["code"] == "conflict"
+    assert (await change(admin, exclude=False))["success"]
+    assert store.year_review(2024) == r
+
+
+def test_replay_fully_accounted_month_and_mixed_utc_boundaries(store: Store):
+    """Neither measured time nor its inferred daily rows are a second source of hours."""
+    store.upsert_game(STEAM, "1", name="Orbit")
+    store.record_total(STEAM, "1", 900, ts("2026-01-08 03:00"))
+    store.run("INSERT INTO daily VALUES('steam','1','2025-09-25',70,'pc_history')")
+    store.run("INSERT INTO daily VALUES('steam','1','2025-09-30',50,'pc_history')")
+    store.run("INSERT INTO daily VALUES('steam','1','2025-10-01',30,'pc_history')")
+    store.save_steam_replay({"2025": {"verified": True, "months": {"1": {"2025-09": [4200, 1], "2025-10": [4800, 1]}}}})
+    store.rebuild_estimates()
+    r = store.year_review(2025)
+    assert r["minutes"] == 150 and r["accuracy"]["verified_seconds"] == 0
+    assert r["accuracy"]["replay_months"] == []
+    assert r["accuracy"]["estimated_seconds"] == r["estimated_minutes"] == 0

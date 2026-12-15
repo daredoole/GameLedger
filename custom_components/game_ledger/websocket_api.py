@@ -146,6 +146,7 @@ def async_register_commands(hass: HomeAssistant) -> None:
         ws_import_game_activity,
         ws_sync,
         ws_wrapped,
+        ws_replay_exclusion,
         ws_request_time,
         ws_set_avatar,
         ws_options,
@@ -224,6 +225,32 @@ async def ws_wrapped(hass: HomeAssistant, connection: Any, msg: dict[str, Any], 
         connection.send_error(msg["id"], "not_found", "That year has not started")
         return
     connection.send_result(msg["id"], await hass.async_add_executor_job(data.store.year_review, msg["year"]))
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/replay_exclusion",
+        **ENTRY,
+        vol.Required("game_id"): vol.All(str, vol.Match(r"^[0-9]{1,10}$")),
+        vol.Required("month"): vol.All(str, vol.Match(r"^20[0-9]{2}-(0[1-9]|1[0-2])$")),
+        vol.Required("seconds"): vol.All(int, vol.Range(min=1, max=31 * 86400)),
+        vol.Required("exclude"): bool,
+    }
+)
+@websocket_api.async_response
+@_guard
+async def ws_replay_exclusion(hass: HomeAssistant, connection: Any, msg: dict[str, Any], data: GameLedgerData) -> None:
+    """Restrict per-month Wrapped corrections to the player or an administrator."""
+    if not _can_correct(hass, data, connection.user):
+        connection.send_error(msg["id"], "unauthorized", "Only the linked player or an admin can edit Wrapped")
+        return
+    changed = await hass.async_add_executor_job(
+        data.store.set_replay_exclusion, msg["game_id"], msg["month"], msg["seconds"], msg["exclude"]
+    )
+    if not changed:
+        connection.send_error(msg["id"], "conflict", "Replay credit changed")
+        return
+    connection.send_result(msg["id"], {})
 
 
 @websocket_api.websocket_command(

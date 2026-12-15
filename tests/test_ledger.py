@@ -11,7 +11,7 @@ from homeassistant.helpers import issue_registry as ir
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.game_ledger.api import ApiError, AuthError, NeedsAction
+from custom_components.game_ledger.api import ApiError, AuthError, NeedsAction, ReplayMismatch
 from custom_components.game_ledger.const import DOMAIN, EPIC, STEAM, XBOX
 from custom_components.game_ledger.ledger import Job, Ledger
 
@@ -198,8 +198,20 @@ async def test_steam_replay(hass, entry, store, clock):
     assert store.meta("steam_replay")["2022"]["year"] == {"10": 100}
     steam.replay.reset_mock()
     assert await ledger.steam_replay() == 2
-    assert [c.args[0] for c in steam.replay.await_args_list] == [2023, 2025, 2026]
+    assert [c.args[0] for c in steam.replay.await_args_list] == [2022, 2023, 2025, 2026]
     assert sorted(store.meta("steam_replay")) == ["2022", "2024", "2025", "2026"]
+
+
+async def test_replay_rejects_wrong_account_without_losing_other_years(hass, entry, store, clock):
+    steam = stub_steam()
+    ledger = make(hass, entry, store, steam=steam)
+    legacy = {"months": {"1": {"2022-01": [600, 2]}}}
+    store.set_meta("steam_replay", {"2022": legacy})
+    valid = {"months": {"1": {"2026-03": [90, 1]}}}
+    steam.replay.side_effect = [ReplayMismatch("wrong account"), None, None, None, valid]
+    with pytest.raises(ReplayMismatch):
+        await ledger.steam_replay()
+    assert store.meta("steam_replay") == {"2022": legacy, "2026": {**valid, "verified": True}}
 
 
 # ---- Xbox --------------------------------------------------------------------------------

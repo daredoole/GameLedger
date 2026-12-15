@@ -71,6 +71,10 @@ class ApiError(Exception):
     """A source failed; try again on the next run."""
 
 
+class ReplayMismatch(ApiError):
+    """Steam returned a Replay for an unexpected account or calendar year."""
+
+
 class AuthError(ApiError):
     """Credentials were rejected; the user must re-authenticate."""
 
@@ -175,7 +179,13 @@ class SteamClient:
 
     async def replay(self, year: int) -> dict[str, Any] | None:
         """Steam Replay for a year: exact playtime per game per month."""
-        data = await self.get("/ISaleFeatureService/GetUserYearInReview/v1/", steamid=await self.resolve(), year=year)
+        steamid = await self.resolve()
+        data = await self.get("/ISaleFeatureService/GetUserYearInReview/v1/", steamid=steamid, year=year)
+        stats = ((data or {}).get("response") or {}).get("stats")
+        if stats and (
+            str(stats.get("account_id")) != str(int(steamid) - 76561197960265728) or str(stats.get("year")) != str(year)
+        ):
+            raise ReplayMismatch("Steam Replay account or year did not match")
         return parse_steam_replay(data, year, int(time.time()))
 
     async def friends(self) -> list[dict[str, Any]]:
