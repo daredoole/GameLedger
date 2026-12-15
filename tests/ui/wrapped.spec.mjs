@@ -89,7 +89,7 @@ test("the year in review, slide by slide, and a card to save", async ({ page }) 
   // Last year: a quieter one, every optional part missing.
   await page.getByRole("button", { name: String(YEAR - 1) }).click();
   await expect(dialog(page)).toHaveAccessibleName(`Your ${YEAR - 1} in games`);
-  await expect(slides(page)).toHaveCount(6); // no style slide
+  await expect(slides(page)).toHaveCount(5); // no style or empty staying power slide
   await expect(slides(page).nth(0)).toContainText(`Your ${YEAR - 1} in games1 h`);
   await expect(slides(page).nth(0)).toContainText("of play over 1 day");
   await expect(slides(page).nth(0)).toContainText(`as much as ${YEAR - 2}`);
@@ -97,11 +97,10 @@ test("the year in review, slide by slide, and a card to save", async ({ page }) 
   await expect(slides(page).nth(1)).toContainText("Unknown game1 h");
   await expect(slides(page).nth(1).locator("ol")).toHaveCount(0);
   await expect(slides(page).nth(2)).toContainText("1 h in January.");
-  await expect(slides(page).nth(3)).toContainText("—days in a row");
-  await expect(slides(page).nth(3)).toContainText("—no tracked sessions");
-  await expect(slides(page).nth(4)).toContainText("0unlocked, and 1 game first recorded");
-  await expect(slides(page).nth(4)).not.toContainText("Rarest");
-  await expect(slides(page).nth(5).getByRole("img")).toHaveAccessibleName(
+  await expect(dialog(page).getByText("Staying power")).toHaveCount(0);
+  await expect(slides(page).nth(3)).toContainText("0unlocked, and 1 game first recorded");
+  await expect(slides(page).nth(3)).not.toContainText("Rarest");
+  await expect(slides(page).nth(4).getByRole("img")).toHaveAccessibleName(
     `Your ${YEAR - 1} in games: 1 h of play, top game unknown`,
   );
 
@@ -274,7 +273,7 @@ test("a delayed poster cannot replace the new year's download", async ({ page })
   await openIt(page);
   await expect(slides(page)).toHaveCount(7);
   await page.getByRole("button", { name: String(YEAR - 1) }).click();
-  await expect(slides(page)).toHaveCount(6);
+  await expect(slides(page)).toHaveCount(5);
   await page.clock.runFor(1000);
   const save = page.locator(".wr-actions a");
   await expect(save).toHaveAttribute("download", "gameledger-wrapped-" + (YEAR - 1) + ".png");

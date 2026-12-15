@@ -125,7 +125,7 @@ The regular Steam sync checks older saved Replays once for these fields. Previou
 <td width="40%"><img src="docs/images/wrapped.webp" alt="A Wrapped share image: hours of play, top game, longest streak, achievements, top genre and play per month"></td>
 <td>
 
-Open **Wrapped** under **Year on year** and choose a year. Press Play to watch, or use the arrows, swipe or scroll to move at your own pace. Select a month to see its total. Save the final poster or share it on supported devices. GameLedger draws the image locally without your account name, avatar or notes.
+Open **Wrapped** under **Year on year** and choose a year. Press Play to watch, or use the arrows, swipe or scroll to move at your own pace. Select a month to see its total. **Reduce motion** turns effects off for both recaps until you reload the page. Wrapped also follows your device’s motion setting. Save the final poster or share it on supported devices. GameLedger draws the image locally without your account name, avatar or notes.
 
 Open **Data accuracy** to see where your hours came from. Expand a game to check its store copies, or look up excluded apps, simultaneous sessions and games with a last-played date but no measured duration. Estimates and undated hours stay out of the recap. Undated time covers all years.
 
@@ -137,6 +137,10 @@ Open **Data accuracy** to see where your hours came from. Expand a game to check
 
 <details>
 <summary>How GameLedger calculates Wrapped</summary>
+
+<img src="docs/images/wrapped-highlight.webp" width="620" alt="A 13-day streak with its dates and 32 hours 44 minutes of recorded play">
+
+Annual and Monthly Wrapped pick one highlight when there are at least three dates with recorded play. A change of at least 25 percentage points in the weekend share comes first, with at least four dates in each period. A streak of seven days or more covering at least a tenth of the dates takes priority over an hours milestone. Each day in a streak needs five minutes of play. Ties go to the latest streak. If you reached a milestone, its date comes from adding measured seconds in order. Below five hours, a three-day streak can still earn a highlight. Shorter histories skip the extra slide.
 
 <img src="docs/images/wrapped-accuracy.webp" width="340" alt="Wrapped accuracy report with measured play, imported time and exclusions">
 

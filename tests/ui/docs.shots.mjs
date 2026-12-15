@@ -29,6 +29,16 @@ test("year on year", async ({ page }) => {
   await panel.screenshot({ path: OUT("year-on-year"), animations: "disabled" });
 });
 
+test("wrapped highlight", async ({ page }) => {
+  await open(page, { data: demo(), now });
+  await page.locator("#wrapped-open").click();
+  const slide = page.locator('#wrapped [data-scene="highlight"]');
+  const name = await slide.getAttribute("aria-label");
+  await page.locator(`#wrapped .wr-track button[title="${name}"]`).click();
+  await expect(slide).toHaveAttribute("data-active", "");
+  await page.locator("#wrapped").screenshot({ path: OUT("wrapped-highlight"), animations: "disabled" });
+});
+
 test("wrapped accuracy", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 1280 });
   await open(page, { data: demo(), now });

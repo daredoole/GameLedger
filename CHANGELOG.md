@@ -6,6 +6,10 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Annual and Monthly Wrapped now highlight a change in weekend play, a streak with dates, or the day you reached an hours milestone. Pause, skip ahead or choose **Reduce motion** to see the numbers immediately. Years without streaks or sessions skip the empty slide.
+
 ## [0.29.0] - 2026-12-14
 
 ### Added

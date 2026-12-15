@@ -64,6 +64,9 @@ def test_year_review(store: Store):
     assert review["minutes"] == 120 + 60 + 30 + 90 + 40
     assert review["estimated_minutes"] == 100
     assert review["previous_minutes"] == 300
+    assert sum(review["story_seconds"].values()) == 340 * 60
+    assert "2026-01-10" not in review["story_seconds"]
+    assert review["previous_story_seconds"] == {"2025-05-01": 18000}
     assert [g["name"] for g in review["top_games"]] == ["Ember Vale", "Quiet Harbor", "Starfall"]
     assert review["months"][0] == 0 and review["months"][2] == 210 and review["months"][6] == 90
     assert review["longest_streak"] == {"days": 3, "ended": "2026-03-03"}
@@ -161,6 +164,8 @@ def test_wrapped_clips_simultaneous_sessions_and_comparison_at_leap_day(store: S
     store.run("INSERT INTO daily VALUES('steam','1','2024-02-27',2,'pc_history')")
     report = store.year_review(2024, at=ts("2024-02-29 12:00"))
     assert report["previous_minutes"] == 10 and report["minutes"] == 92
+    assert report["story_seconds"] == {"2024-02-27": 120, "2024-02-28": 1800, "2024-02-29": 3600}
+    assert report["previous_story_seconds"] == {"2023-02-28": 600}
     assert report["accuracy"]["overlap_days"] == {"2024-02-28": 1200, "2024-02-29": 1800}
     assert report["accuracy"]["pc_seconds"] == 120
     assert report["longest_session"]["minutes"] == 60  # later 70-minute session overlaps the first by 40
