@@ -123,3 +123,14 @@ test("closing a game removed by a filter returns focus to the showcase toggle", 
   await expect(page.locator(toggle)).toBeFocused();
   await noErrors(page);
 });
+
+test("a saved custom cover fills in when a shelf has no wide artwork", async ({page}) => {
+  const art = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
+  const prefs = {version: 12, records: {"/game/steam/900001": {art}}};
+  await open(page, {user: {id: "collector"}, userData: {game_ledger_library_default: prefs}});
+  await page.fill("#q", "Starfall Tactics");
+  await page.click(toggle);
+  await expect(page.locator(".shelf-panorama img")).toHaveAttribute("src", art);
+  await expect(page.locator(".shelf-rail img")).toHaveAttribute("src", art);
+  await noErrors(page);
+});
