@@ -1583,6 +1583,9 @@ class Store:
         for r in rows:
             months[int(r["day"][5:7]) - 1] += r["minutes"]
             days[r["day"]] = days.get(r["day"], 0) + r["minutes"]
+        prior_days: dict[str, float] = {}
+        for r in previous:
+            prior_days[r["day"]] = prior_days.get(r["day"], 0) + r["minutes"]
         streak = records.longest_streak({d for d, m in days.items() if m >= STREAK_MINUTES})
         mix = self.year_mix(at, review=year)[0]
         genres: dict[str, float] = {}
@@ -1609,6 +1612,9 @@ class Store:
             "estimated_minutes": round(audit["estimated_seconds"] / 60),
             "accuracy": audit,
             "months": [round(m) for m in months],
+            # Keep the crossing date independent of rounded game and month totals.
+            "story_seconds": {d: m * 60 for d, m in days.items()},
+            "previous_story_seconds": {d: m * 60 for d, m in prior_days.items()},
             "longest_streak": {"days": streak[0], "ended": streak[1]} if streak else None,
             "genres": [
                 {"name": n, "minutes": round(m)} for n, m in sorted(genres.items(), key=lambda kv: (-kv[1], kv[0]))[:3]

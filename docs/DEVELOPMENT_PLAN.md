@@ -14,8 +14,8 @@ Work in this order. Mark each step complete after its checks pass. Keep the acco
 
 ### 2. Wrapped 2.0
 
-- [ ] Choose personalized stories from measured milestones, surprises, streaks and changes in habits. Handle sparse years and months.
-- [ ] Animate statistics and transitions with pause, skip and reduced-motion controls. Keep the experience usable on phones, keyboards and TV.
+- [x] Choose personalized stories from measured milestones, surprises, streaks and changes in habits. Handle sparse years and months.
+- [x] Animate statistics and transitions with pause, skip and reduced-motion controls. Keep the experience usable on phones, keyboards and TV.
 - [ ] Export a shareable recap video locally where supported. Keep image sharing available and preview private details before export.
 
 ### 3. Game discovery

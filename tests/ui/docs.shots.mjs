@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { serve } from "./site-server.mjs";
-import { expect, open, test } from "./fixtures.mjs";
+import { data, expect, open, test } from "./fixtures.mjs";
 
 const ROOT = resolve(import.meta.dirname, "../..");
 const DEMO = JSON.parse(readFileSync(join(ROOT, "tools/preview/demo.json"), "utf8"));
@@ -27,6 +27,27 @@ test("year on year", async ({ page }) => {
   await panel.scrollIntoViewIfNeeded();
   await expect(page.locator("#mix")).not.toBeEmpty();
   await panel.screenshot({ path: OUT("year-on-year"), animations: "disabled" });
+});
+
+test("wrapped highlight", async ({ page }) => {
+  // A fresh demo in early January can be too short for a highlight.
+  const fixture = data(d => {
+    d.wrapped = { 2026: {
+      year: 2026, partial: true, minutes: 1964, days_played: 13,
+      top_games: [{ platform: "steam", game_id: "900001", name: "Starfall Tactics", minutes: 1964 }],
+      months: [1964, ...Array(11).fill(0)], genres: [], achievements: 0, new_games: 1,
+      story_seconds: Object.fromEntries(Array.from({ length: 13 }, (_, i) =>
+        [`2026-01-${String(i + 1).padStart(2, "0")}`, (i === 12 ? 164 : 150) * 60])),
+      previous_story_seconds: {},
+    } };
+  });
+  await open(page, { data: fixture, now: Date.parse("2026-01-15T12:00Z") });
+  await page.locator("#wrapped-open").click();
+  const slide = page.locator('#wrapped [data-scene="highlight"]');
+  const name = await slide.getAttribute("aria-label");
+  await page.locator(`#wrapped .wr-track button[title="${name}"]`).click();
+  await expect(slide).toHaveAttribute("data-active", "");
+  await page.locator("#wrapped").screenshot({ path: OUT("wrapped-highlight"), animations: "disabled" });
 });
 
 test("wrapped accuracy", async ({ page }) => {
