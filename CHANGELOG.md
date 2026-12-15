@@ -6,6 +6,8 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-12-15
+
 ### Added
 
 - Open Library showcase to browse any collection against full-width artwork, with optional motion, keyboard navigation and a direct link to game details.
