@@ -238,6 +238,14 @@ GameLedger keeps every reading and works out the change since the last one, so d
 | Playnite | As Playnite reports | Sessions while a game runs. Play time is Playnite's own count, added when the game stops; a game's play time from before is not spread over past days. |
 | Epic Games | Hourly | Daily and weekly totals. Epic uploads play time when you quit a game, so a long evening appears in one go at the end. |
 
+### Explore your history
+
+Open **Games → Insights → Explore history**. Choose a year, select a monthly bar and pick a day to see the games, platforms, imports and unlocks behind it. The explorer uses the platform and estimate filters from Insights. Browsing leaves your report dates unchanged.
+
+![History explorer showing measured play, hatched estimates and a day with an Xbox unlock but no measured Xbox play](docs/images/history-explorer.webp)
+
+Solid bars show measured time. Hatching shows estimates, including days inferred from Steam Replay monthly totals. A diamond marks a possible gap. Choose **Next gap** to move through these dates across years. GameLedger checks each copy’s latest play date against measured time for that copy. It also flags an unlock when there is no measured time on that platform that day. A delayed unlock can be misleading. These clues never add minutes. An unmarked day with no records means there is no known activity for the selected filters.
+
 ### Fill missing Steam and Epic days on PC
 
 Have older logs or replays? GameLedger can give some of your **existing** playtime a date. Your store totals stay the same. You can use a partial collection. Time without a reliable date stays estimated or undated.
