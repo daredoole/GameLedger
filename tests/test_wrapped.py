@@ -138,7 +138,7 @@ def test_activity_reconciliation_preserves_history(store: Store):
     assert audit["measured_seconds"] == 6300 and audit["overlap_days"] == {"2026-12-09": 1800}
     assert audit["stream_overlap_seconds"] == 6300
     assert len(audit["games"][0]["copies"]) == 2
-    assert audit["missing"] == [{"platform": XBOX, "game_id": "unplaced", "name": "Untimed"}]
+    assert audit["missing"] == [{"platform": XBOX, "game_id": "unplaced", "name": "Untimed", "last_day": "2026-12-09"}]
     assert {x["name"] for x in audit["excluded"]} == {"Localized software", "YouTube", "Moonlight UWP"}
     assert store.week_report(0)["minutes"] == 105
     assert store.month_report(0)["new_games_count"] == 2
@@ -206,3 +206,23 @@ def test_story_keeps_subsecond_imports_below_streak_cutoff(store: Store):
     assert report["longest_streak"] is None
     for key in ("story_seconds", "previous_story_seconds"):
         assert sorted(report[key].values()) == [299.6] * 3
+
+
+def test_missing_copies_use_local_activity_day_without_assigning_minutes(store: Store):
+    """The late evening here is already January in UTC."""
+    for platform, gid, at in (
+        (STEAM, "1", "2025-12-31 23:56"),
+        (XBOX, "2", "2025-12-31 23:57"),
+        (STEAM, "3", "2025-01-01 00:00"),
+        (STEAM, "4", "2026-01-01 00:00"),
+    ):
+        store.upsert_game(platform, gid, name="Quest", minutes_total=90, last_played=ts(at))
+    store.run("INSERT INTO daily VALUES('steam','1','2025-12-31',12,NULL)")
+    before = store.export()
+    review = store.year_review(2025)
+    assert review["accuracy"]["missing"] == [
+        {"platform": XBOX, "game_id": "2", "name": "Quest", "last_day": "2025-12-31"},
+        {"platform": STEAM, "game_id": "3", "name": "Quest", "last_day": "2025-01-01"},
+    ]
+    assert review["accuracy"]["measured_seconds"] == 720
+    assert store.export() == before

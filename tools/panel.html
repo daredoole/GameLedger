@@ -295,6 +295,17 @@ dialog.audit{width:min(530px,96vw);max-width:100vw;max-height:92dvh;overscroll-b
   border:2px solid #171332;border-radius:22px;padding:0;color:#171332;background:#fff9ef;
   font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .audit::backdrop{background:#100d25bb;backdrop-filter:blur(7px)}
+.audit-source{margin:12px 0 16px;padding:12px 14px;border:1.5px solid;border-radius:14px;background:#fff}
+.audit-source h4{font-size:16px;margin:0;color:inherit}
+.audit-source .audit-row{border-top:1px solid #17133222;flex-wrap:wrap;gap:4px 12px}
+.audit-source .audit-row span{flex:1 1 110px;font-weight:700;min-width:0}
+.audit-source time{font-size:13px;color:#4d4864}
+.audit-source p{margin:6px 0 10px;font-size:13px}
+.audit-links{display:flex;gap:8px;flex-wrap:wrap}
+.audit-links button{display:inline-flex;align-items:center;gap:6px;background:#65f6d0;color:#171332;
+  min-height:44px;border:1.5px solid;border-radius:12px;cursor:pointer;font:inherit;font-weight:750;padding:8px 12px}
+.audit-links button:hover{background:#ffdf54}
+.audit-links button:after{content:"→"}
 .audit header{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;
   background:#fff9ef;padding:12px 20px;gap:14px;border-bottom:2px solid #171332;z-index:1}
 .audit h2,.audit h3{font-size:19px;letter-spacing:-.03em;margin:0;color:inherit;font-weight:850}
@@ -3645,6 +3656,38 @@ function stopWrapped(){
   clearInterval(wrappedTimer);
   if(wrappedURL)URL.revokeObjectURL(wrappedURL);
 }
+// A store timestamp alone can't establish a session. Offer only the relevant file previews.
+function missingSources(games,dlg){
+  const groups=new Map();
+  for(const g of games){
+    const source=g.platform==='pc'&&g.game_id.startsWith('pn-')?'playnite':g.platform;
+    if(!groups.has(source))groups.set(source,[]);
+    groups.get(source).push(g);
+  }
+  const link=(id,label)=>h('button',{type:'button',text:label,onclick:()=>{
+    dlg.close();
+    $('#wrapped').close();
+    openSettings();
+    const file=$('#'+id);
+    file.focus({preventScroll:true});
+    file.closest('section').scrollIntoView({block:'center'});
+  }});
+  return Array.from(groups,([source,copies])=>{
+    const playnite=source==='playnite',steam=source==='steam',pc=steam||source==='epic';
+    const enabled=HASS.user?.is_admin&&(playnite?D.summary.playnite:D.summary.configured[source]);
+    const hint=playnite?tx('Check GameActivity files for recorded sessions.'):
+      steam?tx('Check PC play history or the Steam process log for these dates.'):
+      pc?tx('Check PC play history from the Epic Games Launcher.'):
+      tx('No supported history file for this platform.');
+    return h('div',{class:'audit-source'},
+      h('h4',{text:playnite?'Playnite':PL[source]}),h('p',{text:hint}),
+      copies.map(g=>h('div',{class:'audit-row'},h('span',{text:g.name||tx('Unknown game')}),
+        g.last_day?h('time',{datetime:g.last_day,text:fmtDay(g.last_day,{dateStyle:'medium'})}):null)),
+      enabled&&(pc||playnite)?h('div',{class:'audit-links'},
+        pc?link('pc-day-file',tx('PC play history')):link('gameactivity-file',tx('Playnite history')),
+        steam?link('steam-log-file',tx('Steam process log')):null):null);
+  });
+}
 // Detail stays local to this view and is never painted onto the share poster.
 function accuracyReport(r){
   const a=r.accuracy;
@@ -3679,8 +3722,9 @@ function accuracyReport(r){
       section(tx('Simultaneous games'),duration(a.overlap_seconds),[muted(tx('Shared seconds go to the game that started first. Dates without session times cannot be checked for overlap.')),
         ...Object.entries(a.overlap_days).map(([day,seconds])=>item(fmtDay(day,{dateStyle:'medium'}),duration(seconds)))]),
       item(tx('Undated · all years'),a.undated_minutes==null?'—':fmtDur(a.undated_minutes)),
-      a.missing.length?section(tx('Missing durations'),fmtInt(a.missing.length),[muted(tx('The store shows activity this year but no measured duration for these copies.')),
-        ...a.missing.map(g=>item(g.name||tx('Unknown game'),PL[g.platform]))]):null,
+      a.missing.length?section(tx('Missing durations'),fmtInt(a.missing.length),[
+        muted(tx('Last activity by platform. These copies have no measured time this year. A date alone adds no playtime.')),
+        ...missingSources(a.missing,dlg)]):null,
       h('h3',{text:tx('How the recap works')}),
       muted(tx('Each game-day uses the greater of store changes and timed play, less overlap. Matching titles share a rank. Streaks require five minutes per day.')),
       muted(tx('First recorded means the earliest measured date. Only timed sessions set your usual hours. Comparisons cover the same dates last year.'))));
@@ -4869,7 +4913,7 @@ function currentImport(owner,out){
 // Read GameActivity locally. Only send dated session fields, never hardware details or paths.
 function activityImport(){
   const out=h('div',{class:'muted look-note',role:'status'});
-  const input=h('input',{type:'file',multiple:true,accept:'.json,application/json','aria-label':tx('GameActivity files'),onchange:async()=>{
+  const input=h('input',{type:'file',multiple:true,accept:'.json,application/json',id:'gameactivity-file','aria-label':tx('GameActivity files'),onchange:async()=>{
     const files=Array.from(input.files),owner=D.summary.player;
     if(!files.length)return;
     input.value='';
@@ -4924,7 +4968,7 @@ function activityImport(){
 function pcHistoryImport(){
   if(!HASS.user?.is_admin||!(D.summary.configured?.steam||D.summary.configured?.epic))return null;
   const out=h('div',{class:'muted look-note',role:'status','aria-live':'polite'});
-  const input=h('input',{type:'file',accept:'.json,application/json','aria-label':tx('PC history file'),onchange:async()=>{
+  const input=h('input',{type:'file',accept:'.json,application/json',id:'pc-day-file','aria-label':tx('PC history file'),onchange:async()=>{
     const f=input.files[0];if(!f)return;input.value='';
     if(f.size>IMPORT_MAX){out.textContent=tx('That file is too large: 3 MB at most.');return;}
     const owner=D.summary.player;
@@ -4986,7 +5030,7 @@ function pcHistoryImport(){
 function historyImport(){
   if(!(HASS.user&&HASS.user.is_admin)||!(D.summary&&D.summary.configured&&D.summary.configured.steam))return null;
   const out=h('div',{class:'muted look-note',role:'status','aria-live':'polite'});
-  const input=h('input',{type:'file',accept:'.txt,text/plain','aria-label':tx('Steam process log'),onchange:async()=>{
+  const input=h('input',{type:'file',accept:'.txt,text/plain',id:'steam-log-file','aria-label':tx('Steam process log'),onchange:async()=>{
     const f=input.files[0];if(!f)return;input.value='';
     if(f.size>IMPORT_MAX){out.textContent=tx('That file is too large: 3 MB at most.');return;}
     const owner=D.summary.player;

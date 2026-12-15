@@ -227,12 +227,13 @@ def accuracy(store: Store, first: str, last: str, audit: Row, rows: list[Row], e
     lo = store.day_start(first)
     hi = store.day_start((datetime.fromisoformat(last).date() + timedelta(days=1)).isoformat())
     for g in store.q(
-        "SELECT platform,game_id,name FROM games WHERE last_played>=? AND last_played<? "
-        "AND minutes_total>0 ORDER BY name",
+        "SELECT platform,game_id,name,last_played FROM games WHERE last_played>=? AND last_played<? "
+        "AND minutes_total>0 ORDER BY last_played DESC,name,platform,game_id",
         lo,
         hi,
     ):
         if (g["platform"], g["game_id"]) not in played and not excluded(g["platform"], g["game_id"], g["name"]):
+            g["last_day"] = store.day_of(g.pop("last_played"))
             missing.append(g)
     by_day: dict[str, float] = {}
     for r in rows:

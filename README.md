@@ -174,6 +174,9 @@ Choose **Create video** and keep the page visible for about 8 seconds, or 10 wit
 Annual and Monthly Wrapped pick one highlight when there are at least three dates with recorded play. A change of at least 25 percentage points in the weekend share comes first, with at least four dates in each period. A streak of seven days or more covering at least a tenth of the dates takes priority over an hours milestone. Each day in a streak needs five minutes of play. Ties go to the latest streak. If you reached a milestone, its date comes from adding measured seconds in order. Below five hours, a three-day streak can still earn a highlight. Shorter histories skip the extra slide.
 
 <img src="docs/images/wrapped-accuracy.webp" width="340" alt="Wrapped accuracy report with measured play, imported time and exclusions">
+<img src="docs/images/wrapped-recovery.webp" width="340" alt="Missing durations grouped by platform with last activity dates and links to import previews">
+
+Open **Missing durations** to find copies with a last activity date in the selected year but no measured time that year. Each date uses Home Assistant’s time zone. It helps you locate records and adds no minutes on its own. Admins with connected sources can open **PC play history** for Steam or Epic, **Steam process log**, or **Playnite history** for GameActivity files. Choose a file to preview it before confirming an import.
 
 - For each game and local day, GameLedger uses the larger of the recorded store increase and the combined session time. Where timed sessions overlap, the game that started first gets the shared seconds. Recognized utilities, launchers, media and streaming apps are excluded. Streaming overlap is already part of excluded app time.
 - Matching titles share a rank across stores. The most played copy supplies the artwork. Different games can share a title, so check the copies in the report. Each store keeps its own library entry and lifetime total.
