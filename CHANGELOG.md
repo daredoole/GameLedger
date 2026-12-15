@@ -6,6 +6,8 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-15
+
 ### Added
 
 - Send a monthly or annual Wrapped card by link, PNG or your device’s share menu. Friends can open the link without signing in. The top game is optional. Supported devices can also share a recorded Wrapped video.
