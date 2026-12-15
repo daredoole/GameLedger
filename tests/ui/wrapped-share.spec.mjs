@@ -220,6 +220,7 @@ test("the public page rejects malformed and out of range cards and handles a new
     base+"%",base+"a".repeat(2000),base.slice(0,-3)]){
     await page.goto(target);
     await expect(page.locator("#invalid")).toBeVisible();
+    await expect(page.locator("#invalid")).toHaveAttribute("lang","en");
     await expect(page.locator("#save")).not.toHaveAttribute("href",/.*/);
     await expect(page.locator("canvas")).toBeHidden();
   }
