@@ -8,6 +8,8 @@ All notable changes to GameLedger are listed here. The format follows
 
 ### Added
 
+- Choose **Unfinished** in **What should I play?** to find games that fit your recent sessions and preferred genres. Dismiss and restore suggestions without changing your library or play totals.
+
 - Preview and save a short portrait video from annual or Monthly Wrapped on supported devices. Your top game stays out unless you include it. Recording happens locally and the annual image remains available.
 
 - Annual and Monthly Wrapped now highlight a change in weekend play, a streak with dates, or the day you reached an hours milestone. Pause, skip ahead or choose **Reduce motion** to see the numbers immediately. Years without streaks or sessions skip the empty slide.

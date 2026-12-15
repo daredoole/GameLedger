@@ -1546,6 +1546,20 @@ body:has(#modal[open] .game-detail){overflow:hidden}
 #cabinet .cab-row:has(>.pick-game:only-child){grid-template-columns:minmax(0,480px)}
 #pick-results .pick-game small:last-child{white-space:normal}
 #pick-results .btn{min-height:44px}
+.pick-choice{display:flex;align-items:center;gap:4px;min-width:0;border:1px solid var(--ring);border-radius:15px;
+  background:rgba(var(--card-a),var(--glass));padding-right:5px}
+.pick-choice:focus-within,.pick-choice:hover{border-color:var(--link)}
+.pick-choice .pick-game{flex:1;box-shadow:none;background:transparent;padding-right:0}
+.pick-choice .pick-game:focus-visible{outline:2px solid var(--link);outline-offset:1px}
+.pick-choice .pick-game b{white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+.pick-choice .pick-game .home-copy small{display:block;white-space:normal;overflow-wrap:anywhere;margin-top:4px}
+.pick-choice .pick-game small+small:before{content:none}
+.pick-choice .btn{display:grid;place-items:center;padding:0;width:44px;flex:none;border-radius:50%;color:var(--text-2);border-color:transparent;background:none}
+.pick-choice .btn:hover{background:var(--surface-3);color:var(--text)}
+.pick-choice .btn svg{width:18px;height:18px}
+#pick-undo:not(:empty){display:flex;align-items:center;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}
+#pick-undo .btn{min-height:44px;overflow-wrap:anywhere}
+@media(max-width:1060px) and (min-width:851px){.pick-choice .cover{width:42px}.pick-choice .pick-game{gap:8px}}
 #unknown-option:not([hidden]){display:flex;align-items:center;gap:6px;font-size:14px;margin:0 0 12px}
 #unknown{width:18px;height:18px;accent-color:var(--accent)}
 #date-form .btn,#shelves,#manage,#platform-choice,#bulk .btn{min-height:40px}
@@ -2123,7 +2137,7 @@ button.exhibit:is(:hover,:focus-visible){border-color:var(--prism)}
             <option value="60">60 min</option><option value="120">120 min</option>
           </select>
           <select class="btn" id="pick-mood" aria-label="Mood">
-            <option value="">For you</option><option value="new">Try something new</option>
+            <option value="">For you</option><option value="unfinished">Unfinished</option><option value="new">Try something new</option>
             <option value="familiar">Revisit a favorite</option><option value="finish">Chase achievements</option>
           </select>
           <select class="btn" id="pick-genre" aria-label="Genre preference"></select>
@@ -2132,6 +2146,7 @@ button.exhibit:is(:hover,:focus-visible){border-color:var(--prism)}
       <div id="habits"></div>
       <label id="unknown-option" hidden><input type="checkbox" id="unknown"> Include games without session history</label>
       <div id="pick-results" aria-live="polite"></div>
+      <div id="pick-undo"></div>
     </section>
   </div>
 
@@ -4472,36 +4487,55 @@ function renderPicks(games,recent,habits){
   let next=Infinity;
   const limit=Number($('#pick-time').value),mood=$('#pick-mood').value,genre=$('#pick-genre').value;
   const {part,sessions}=habits;
-  const samples=new Map(),affinity=new Map();
+  const unfinished=mood==='unfinished',cutoff=addDays(today(),-89)/1000;
+  const samples=new Map(),affinity=new Map(),dismissed=new Set(books.dismissed);
   for(const s of sessions){
+    if(unfinished&&s.start<cutoff)continue;
     const key=s.platform+'/'+s.game_id;
     if(!samples.has(key))samples.set(key,[]);
     samples.get(key).push((s.end-s.start)/60);
   }
-  for(const e of games)for(const g of e.genres)affinity.set(g,(affinity.get(g)||0)+e.minutes);
+  // A long-ago favourite should not outweigh what fits a recent session.
+  // A platform filter changes which session lengths fit, but completing a
+  // title on another store still counts for the merged game.
+  const finished=new Set();
+  if(unfinished)for(const g of D.games){
+    if(!g.excluded&&['beaten','completed','dropped'].includes(g.status))finished.add(gameKey(g));
+  }
+  const weights=new Map();
+  for(const e of games){
+    const weight=unfinished?e.items.reduce((t,g)=>t+(samples.get(g.platform+'/'+g.id)||[]).reduce((n,m)=>n+m,0),0):e.minutes;
+    weights.set(e,weight);
+    for(const genre of e.genres)affinity.set(genre,(affinity.get(genre)||0)+weight);
+  }
   const ranked=[];
   for(const e of games){
-    if(genre&&!e.genres.includes(genre))continue;
-    const fresh=e.status==='backlog'||(!e.minutes&&!e.last&&!e.unl);
+    if(dismissed.has(e.key)||genre&&!e.genres.includes(genre))continue;
+    if(finished.has(e.key))continue;
+    const fresh=!unfinished&&(e.status==='backlog'||(!e.minutes&&!e.last&&!e.unl));
     if(mood==='new'&&!fresh||mood==='familiar'&&!e.minutes||mood==='finish'&&!SHOW.nearly(e))continue;
     if(!mood&&['completed','beaten'].includes(e.status))continue;
     const minutes=e.items.flatMap(g=>samples.get(g.platform+'/'+g.id)||[]);
+    if(unfinished&&!e.minutes&&!e.unl&&!minutes.length&&!e.statuses.includes('playing'))continue;
     if(part>=0&&!minutes.length)continue;
     const typical=minutes.length?typicalMinutes(minutes):0;
     if(limit&&typical>limit){next=Math.min(next,typical);continue;}
     if(limit&&!typical&&!$('#unknown').checked)continue;
     const favourite=e.genres.slice().sort((a,b)=>affinity.get(b)-affinity.get(a))[0];
-    const genreTime=favourite?affinity.get(favourite)-e.minutes:0;
+    const genreTime=favourite?Math.max(0,affinity.get(favourite)-weights.get(e)):0;
     const days=Math.floor((D.summary.now-e.last)/86400);
     const revisit=e.last&&days>=7;
     const chase=mood==='finish'||(!mood&&!limit&&SHOW.nearly(e));
-    const reason=part>=0?tx('Typical session · {time}',{time:fmtDur(typical)}):chase?tn(e.tot-e.unl,'{n} achievement left','{n} achievements left'):
+    const reason=unfinished?
+      [genreTime?tx('Also played recently · {genre}',{genre:favourite}):null,
+        typical?tx('Typical session · {time}',{time:fmtDur(typical)}):tx('No sessions in the last 90 days')].filter(Boolean).join(' · '):
+      part>=0?tx('Typical session · {time}',{time:fmtDur(typical)}):chase?tn(e.tot-e.unl,'{n} achievement left','{n} achievements left'):
       limit?typical?tx('Typical session · {time}',{time:fmtDur(typical)}):tx('No session history'):
       e.status==='backlog'?tx('In your backlog'):fresh?tx('Never played'):
       revisit?tx('Back after {days} days',{days}):genreTime?tx('You play {genre}',{genre:favourite}):tx('{time} total',{time:fmtH(e.minutes)});
-    const score=(limit&&typical?100:0)+(chase?7:0)+(e.status==='backlog'?8:fresh?4:0)+(e.status==='playing'?5:0)
-      +(revisit?4:0)+Math.log1p(genreTime)+Math.log1p(e.minutes)/3;
-    ranked.push({e,score:score-(recent.has(e)?25:0),reason,typical,count:minutes.length,kind:chase?1:fresh?2:revisit?3:4});
+    const score=(unfinished&&typical?12:0)+(limit&&typical?100:0)+(chase?7:0)+(e.status==='backlog'?8:fresh?4:0)+(e.status==='playing'?5:0)
+      +(revisit?4:0)+Math.log1p(genreTime)+Math.log1p(weights.get(e))/3;
+    ranked.push({e,score:score-(!unfinished&&recent.has(e)?25:0),reason,typical,count:minutes.length,kind:chase?1:fresh?2:revisit?3:4});
   }
   const best=[],kinds=new Set();
   ranked.sort((a,b)=>b.score-a.score);
@@ -4512,15 +4546,33 @@ function renderPicks(games,recent,habits){
   }
   const list=best.map(r=>r.e);
   $('#unknown-option').hidden=!limit||part>=0;
-  const result=$('#pick-results');
+  const result=$('#pick-results'),undo=$('#pick-undo');
+  function update(keys){
+    books.dismissed=keys;
+    savePrefs();
+    renderPicks(games,recent,habits);
+    (undo.querySelector('button')||result.querySelector('.pick-game')||$('#pick-mood')).focus();
+  }
+  undo.replaceChildren();
+  if(dismissed.size){
+    const last=books.dismissed.at(-1);
+    const game=games.find(e=>e.key===last);
+    if(game)undo.append(toolBtn(tx('Bring back {game}',{game:game.name}),()=>update(books.dismissed.slice(0,-1))));
+    if(!game||dismissed.size>1)undo.append(toolBtn(tx('Restore all picks ({n})',{n:fmtInt(dismissed.size)}),()=>update([])));
+  }
   result.replaceChildren(...best.map(({e,reason,typical,count},i)=>{
     const art=cover(e.primary,e.name);
     art.setAttribute('aria-hidden','true');
-    const copy=part<0?0:e.items.findIndex(g=>samples.has(g.platform+'/'+g.id));
+    const copy=part<0&&!(unfinished&&count)?0:e.items.findIndex(g=>samples.has(g.platform+'/'+g.id));
     const detail=part>=0?tx(TOD[part][1])+' · '+tn(count,'{n} session','{n} sessions'):limit&&mood==='finish'?typical?fmtDur(typical):tx('No session history'):e.genres.join(' · ');
-    return h('button',{class:'pick-game',onclick:homeGame(e,list,i,copy)},art,
+    const label=tx('Dismiss {game} from suggestions',{game:e.name});
+    const evidence=unfinished&&count?[part>=0?tx(TOD[part][1]):genre,tn(count,'{n} session','{n} sessions'),tx('last {n} days',{n:90})].filter(Boolean).join(' · '):detail;
+    const tag=part>=0||unfinished?e.items[copy].platform:e.primary.platform;
+    return h('div',{class:'pick-choice'},h('button',{class:'pick-game',onclick:homeGame(e,list,i,copy)},art,
       h('span',{class:'home-copy'},h('b',{text:e.name}),
-        h('small',{text:[PL[part<0?e.primary.platform:e.items[copy].platform],detail].filter(Boolean).join(' · ')}),h('small',{text:reason+(part<0&&limit&&count?' · '+tn(count,'{n} session','{n} sessions'):'')})),symbol('next'));
+        h('small',{text:[PL[tag],evidence].filter(Boolean).join(' · ')}),
+        h('small',{text:reason+(!unfinished&&part<0&&limit&&count?' · '+tn(count,'{n} session','{n} sessions'):'')}))),
+      h('button',{class:'btn',title:label,'aria-label':label,onclick:()=>update([...books.dismissed,e.key])},symbol('close')));
   }));
   const longer=[...$('#pick-time').options].find(o=>+o.value>=next);
   if(!best.length&&longer)result.append(h('button',{class:'btn',text:tx('Try {time}',{time:longer.textContent}),
@@ -5557,7 +5609,8 @@ function restorePrefs(remote,imported){
   prefKey=key;selected.clear();editing=false;newName.value='';action.value='star';$('#bulk-output').textContent='';
   lastPrefs=null;
   const keys=Object.keys(regions),valid=list=>Array.isArray(list)?list.filter(k=>keys.includes(k)):[];
-  books={spoilers:saved?.spoilers===true,sessionNotes:sessionNotes(saved),showcase:showcasePrefs(saved?.showcase),target:[5,10,25,50,100].includes(saved?.target)?saved.target:10,level:saved?.level===true,
+  const dismissed=Array.isArray(saved?.dismissed)?saved.dismissed.filter(k=>typeof k==='string'&&k.length<=512):[];
+  books={dismissed:[...new Set(dismissed)],spoilers:saved?.spoilers===true,sessionNotes:sessionNotes(saved),showcase:showcasePrefs(saved?.showcase),target:[5,10,25,50,100].includes(saved?.target)?saved.target:10,level:saved?.level===true,
     plans:Array.isArray(saved?.plans)?saved.plans.filter(x=>typeof x?.text==='string'&&/^\d{4}-\d\d-\d\d$/.test(x.day)):[],
     records:recordsByGame(saved),order:[...new Set([...valid(saved?.order),...keys])],hidden:valid(saved?.hidden),compact:saved?.compact===true,searches:Array.isArray(saved?.searches)?saved.searches.filter(r=>typeof r?.name==='string'&&r.filters):[],
     lists:new Map([['star',[]],['pin',[]]]),goals:[],current:''};

@@ -110,9 +110,9 @@ test("time-of-day picks use local session starts, recent medians and the platfor
   await evening.press("Enter");
   await expect(evening).toHaveAttribute("aria-pressed", "true");
   await expect(habits).toContainText("Typical session · 30m");
-  await expect(picks.locator("button")).toHaveCount(1);
+  await expect(picks.locator(".pick-game")).toHaveCount(1);
   await expect(picks).toContainText("Steam · Evening · 2 sessions");
-  await picks.locator("button").click();
+  await picks.locator(".pick-game").click();
   await expect(page.locator(".m-head .steam")).toHaveAttribute("aria-pressed", "true");
   await page.keyboard.press("Escape");
   await expect(picks).toContainText("Typical session · 30m");

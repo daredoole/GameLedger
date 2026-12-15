@@ -20,8 +20,8 @@ Work in this order. Mark each step complete after its checks pass. Keep the acco
 
 ### 3. Game discovery
 
-- [ ] Recommend unfinished games by available time, preferred genres and recent play patterns. Explain each choice and let the player dismiss it.
-- [ ] Check sparse libraries, duplicate editions and hidden games. Keep suggestions separate from recorded time.
+- [x] Recommend unfinished games by available time, preferred genres and recent play patterns. Explain each choice and let the player dismiss it.
+- [x] Check sparse libraries, duplicate editions and hidden games. Keep suggestions separate from recorded time.
 
 ### 4. Achievement hunting 2.0
 
