@@ -16,8 +16,11 @@ def download(tmp_path: Path) -> tuple[dict[str, bytes], Path, Path]:
         COMPONENT + PANEL: b"panel",
         "tools/site/index.html": b"home",
         "tools/site/demo/index.html": b"demo",
+        "tools/site/wrapped/index.html": b"recap",
+        "tools/site/wrapped/card.js": b"art",
     }
     (tmp_path / "demo").mkdir()
+    (tmp_path / "wrapped").mkdir()
     (tmp_path / "demo/demo.json").write_text(
         json.dumps({"games": [1], "recent": list(range(60)), "history": list(range(61))})
     )
@@ -35,6 +38,12 @@ def download(tmp_path: Path) -> tuple[dict[str, bytes], Path, Path]:
 
 def test_release_files(download):
     verify(TAG, *download)
+
+
+def test_release_before_wrapped_viewer(download):
+    files, archive, site = download
+    earlier = {path: body for path, body in files.items() if not path.startswith("tools/site/wrapped/")}
+    verify(TAG, earlier, archive, site)
 
 
 def test_tag_validation(download):
@@ -68,7 +77,9 @@ def test_wrong_bundle(download):
         verify(TAG, *download)
 
 
-@pytest.mark.parametrize("name", ["index.html", "demo/index.html", "demo/game-ledger-panel.js"])
+@pytest.mark.parametrize(
+    "name", ["index.html", "demo/index.html", "demo/game-ledger-panel.js", "wrapped/index.html", "wrapped/card.js"]
+)
 def test_stale_pages(download, name):
     (download[2] / name).write_bytes(b"stale")
     with pytest.raises(ValueError, match="Published"):

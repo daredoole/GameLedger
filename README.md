@@ -139,13 +139,26 @@ Open **Data accuracy** to see where your hours came from. Expand a game to check
 </table>
 
 <details>
-<summary>Save a Wrapped video</summary>
+<summary>Send a Wrapped card</summary>
+
+<img src="docs/images/wrapped-share.webp" width="650" alt="Wrapped card preview with a top game switch, Copy link and Save image">
+
+Choose **Send Wrapped** at the top of a monthly or annual recap. Check the preview, then choose **Copy link**. Friends can open the card in a browser and save it without a Home Assistant account. You can also save a PNG or choose **Share image** on supported devices.
+
+The link carries the period, language, play time rounded to the minute, days played and achievement count. **Include top game** adds up to 96 characters of the title. It starts off each time. The card leaves out your profile, Home Assistant address, notes, goals and session dates.
+
+Anyone with the link can read, change or forward those numbers. Links are snapshots and cannot be revoked. The data is in the part after `#`, which the browser reads locally. Send the image instead if a messaging app removes that part.
+
+</details>
+
+<details>
+<summary>Save or share a Wrapped video</summary>
 
 <img src="docs/images/wrapped-video.webp" width="360" alt="Local video preview with play time, days played and achievements. The top game is optional.">
 
 Choose **Preview video** on the final annual slide or the film button at the top of Monthly Wrapped. The cards show exactly what goes into the silent portrait video. Your top game is optional and starts off. No profile names, notes, exact dates, microphone or screen capture are used.
 
-Choose **Create video** and keep the page visible for about 8 seconds, or 10 with the game included. Watch the result, then choose **Save video**. Close the preview to discard the recording. Your browser makes the file locally in WebM or MP4 format. If recording is unavailable, you can still save the annual poster.
+Choose **Create video** and keep the page visible for about 8 seconds, or 10 with the game included. Watch the result, then choose **Save video** or **Share video** on supported devices. Close the preview to discard the recording. Your browser makes the file locally in WebM or MP4 format. If recording is unavailable, you can still share a card for either period.
 
 </details>
 

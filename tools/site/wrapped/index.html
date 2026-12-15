@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>GameLedger Wrapped</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#100e20;color:#fff9ef;font:16px system-ui,sans-serif;display:grid;place-items:center;min-height:100dvh;padding:22px}
+main{width:min(100%,520px);min-width:0;text-align:center}
+canvas{display:block;margin:auto;width:min(100%,60dvh);height:auto;border-radius:20px}
+a{color:inherit;display:inline-block;padding:14px 18px;font-weight:760;border-radius:30px;text-underline-offset:4px}
+#save{background:#65f6d0;color:#171332;text-decoration:none}
+nav{margin-top:20px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+[hidden]{display:none}
+@media(prefers-reduced-motion:no-preference){canvas{animation:enter .4s ease-out}@keyframes enter{from{opacity:0;transform:translateY(14px) rotate(-2deg)}}}
+</style>
+<script src="./card.js"></script>
+</head>
+<body>
+<main>
+  <h1 id="invalid" lang="en">This Wrapped link is incomplete or invalid.</h1>
+  <canvas hidden role="img"></canvas>
+  <nav><a id="save" hidden>Save image</a><a href="../" id="about">About GameLedger</a></nav>
+</main>
+<script>
+// Only the fragment carries the shared snapshot. Ignore it until validated.
+// No Home Assistant session, external requests or persistent storage.
+function show(){
+  const canvas=document.querySelector('canvas'), save=document.querySelector('#save');
+  const invalid=document.querySelector('#invalid'), about=document.querySelector('#about');
+  canvas.hidden=save.hidden=true;
+  save.removeAttribute('href');
+  canvas.removeAttribute('aria-label');
+  invalid.hidden=false;
+  try{
+    if(location.hash.length>1800||!location.hash.startsWith('#v1='))return;
+    const value=JSON.parse(decodeURIComponent(location.hash.slice(4)));
+    if(!Array.isArray(value)||value.length!==6)return;
+    const [period, minutes, days, awards, game, lang]=value;
+    if(typeof period!=='string'||!/^[1-9]\d{3}(-(?:0[1-9]|1[0-2]))?$/.test(period))return;
+    const max=period.length===4?366:new Date(+period.slice(0,4),+period.slice(5),0).getDate();
+    if(![minutes,days,awards].every(n=>Number.isSafeInteger(n)&&n>=0)||days<1||days>max||
+       minutes>9999999||awards>9999999||typeof game!=='string'||Array.from(game).length>96||
+       !['en','de','es','fr'].includes(lang))return;
+    wrappedSnapshot(canvas,{period,minutes,days,awards,game,lang});
+    document.documentElement.lang=lang;
+    [save.textContent,about.textContent]={
+      en:['Save image','About GameLedger'],de:['Bild speichern','Über GameLedger'],
+      es:['Guardar imagen','Acerca de GameLedger'],fr:['Enregistrer l’image','À propos de GameLedger']
+    }[lang];
+    save.href=canvas.toDataURL('image/png');
+    save.download='gameledger-wrapped-'+period+'.png';
+    invalid.hidden=true;
+    canvas.hidden=save.hidden=false;
+  }catch{ /* Keep the invalid-link message for malformed or truncated links. */ }
+}
+show();
+addEventListener('hashchange',show);
+</script>
+</body>
+</html>

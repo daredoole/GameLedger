@@ -54,18 +54,26 @@ For the Playnite extension, run `./playnite/test-reporting.ps1` in Windows Power
 set -eu
 tag=v0.23.0
 work=$(mktemp -d)
-mkdir -p "$work/site/demo"
+mkdir -p "$work/site/demo" "$work/site/wrapped"
 gh release download "$tag" --pattern game_ledger.zip --dir "$work"
 gh attestation verify "$work/game_ledger.zip" --repo daredoole/GameLedger \
   --source-ref "refs/tags/$tag" --source-digest "$(git rev-parse "refs/tags/$tag^{commit}")" \
   --signer-workflow daredoole/GameLedger/.github/workflows/release.yml
-for file in index.html demo/index.html demo/game-ledger-panel.js demo/demo.json; do
+files=(index.html demo/index.html demo/game-ledger-panel.js demo/demo.json)
+if git cat-file -e "$tag:tools/site/wrapped/index.html" 2>/dev/null; then
+  files+=(wrapped/index.html wrapped/card.js)
+fi
+for file in "${files[@]}"; do
   curl -fsSL "https://daredoole.github.io/GameLedger/$file" -o "$work/site/$file"
 done
 python tools/verify_release.py "$tag" "$work/game_ledger.zip" "$work/site"
 ```
 
-The check compares every integration file, both HTML pages and the demo panel byte for byte. Demo dates change at build time, so it checks that games, the latest 60 unlocks and the longer history are present. If Pages still serves the previous build, confirm the deployed commit and retry after the cache refreshes.
+The check compares every integration file, the landing page, demo, panel and any tagged Wrapped viewer files byte for byte. Demo dates change at build time, so it checks that games, the latest 60 unlocks and the longer history are present. If Pages still serves the previous build, confirm the deployed commit and retry after the cache refreshes.
+
+### Restoring shared links
+
+When rolling back Pages, keep the viewer at `/GameLedger/wrapped/`. For an older build, restore both `index.html` and `card.js` from the last compatible `tools/site/wrapped/` directory and keep the copy step in `tools/build_site.sh`. Redeploy and test an existing link in a signed-out browser. Recipients can reuse their original links once the viewer is back. Restarting Home Assistant alone cannot restore a missing public page.
 
 ### Checking an intentionally updated landing page
 

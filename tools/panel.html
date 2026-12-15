@@ -423,6 +423,31 @@ body:has(#wrapped[open]){overflow:hidden}
   background:conic-gradient(var(--wr-ink) var(--portion),var(--wr-white) 0)}
 .wr-disc::before{content:"";position:absolute;inset:14%;border-radius:50%;border:4px solid;background:#ff82cc}
 .wr-disc strong{position:relative;font-weight:950;font-size:clamp(42px,9cqw,115px);letter-spacing:-.085em;rotate:-12deg}
+.wr .wr-send{background:var(--wr-ink);color:var(--wr-white)}
+.wr .wr-send:hover{color:var(--wr-ink)}
+@container (width < 485px){.wr:not(.wr-month) .wr-bar:has(.wr-send) .wr-brand{display:none}}
+@container (width < 660px){.wr-bar:has(.wr-send) .wr-name{display:none}}
+@container (width < 365px){.wr .wr-bar:has(.wr-send) .years button{padding:0 6px}}
+dialog.wr-send-dialog{width:min(780px,96vw)}
+.send-body{display:grid;grid-template-columns:minmax(0,1.16fr) minmax(0,1fr);gap:28px;align-items:center;padding:24px}
+.send-body canvas{display:block;width:100%;height:auto;box-shadow:4px 5px #171332;border-radius:16px;border:2px solid #171332}
+.send-choices label{cursor:pointer;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 10px;font-weight:800;min-height:46px}
+.send-choices label b{grid-column:2;font-size:14px;font-weight:500}
+.send-choices input[type=checkbox]{appearance:auto;accent-color:#171332;width:22px;height:22px;margin:0}
+.send-choices input[type=text]{font:inherit;font-size:16px;color:#171332;background:white;border:2px solid;border-radius:8px;padding:8px;width:100%}
+.send-actions{display:grid;gap:10px;margin-top:20px}
+.send-actions :is(button,a):not([hidden]){display:flex;justify-content:center;align-items:center;gap:9px;color:#171332;background:transparent;text-decoration:none;min-height:46px;padding:10px 16px;border:2px solid;border-radius:24px;font:inherit;font-weight:800;cursor:pointer;text-align:center}
+.send-actions button.send-copy{background:#65f6d0;box-shadow:0 3px #171332}
+.send-actions :is(button,a):hover{background:#ffdf54}
+.send-body :is(input,a):focus-visible{outline:3px dashed #171332;outline-offset:3px}
+.send-body [role=status]{font-weight:700;margin:6px 0}
+.send-body [role=status]:empty{display:none}
+@media(max-width:650px){
+  .send-body{display:flex;flex-direction:column;gap:18px;padding:16px}
+  .send-body canvas{width:min(100%,32dvh)}
+  .send-choices{width:100%}
+  .send-actions{margin-top:10px}
+}
 .wr-film .film-strip:not([hidden]){display:flex;gap:6px}
 .wr-film .film-strip canvas{flex:1;min-width:0;height:auto;border-radius:8px;border:1px solid;aspect-ratio:9/16}
 .wr-film label{display:grid;align-items:center;grid-template-columns:auto 1fr;gap:2px 10px;cursor:pointer;font-weight:800;margin:16px 0 8px}
@@ -2349,6 +2374,8 @@ function h(tag,props,...kids){
 const S=(t,p,...k)=>h('s:'+t,p,...k);
 const $=s=>document.querySelector(s);
 const symbols={
+  send:'M12 15V3m-5 5 5-5 5 5M5 12H3v9h18v-9h-2',
+  link:'M9 15l6-6M8 10l-3 3a4.24 4.24 0 0 0 6 6l3-3m2-2 3-3a4.24 4.24 0 0 0-6-6l-3 3',
   film:'M3 5h18v14H3ZM3 9h18M8 5l3 4m3-4 3 4m-7 3v4l4-2z',
   motion:'M2 7h6M1 12h5M2 17h6M15 5a7 7 0 1 0 .01 0Z',
   play:'M7 4v16l13-8Z',pause:'M8 5v14M16 5v14',
@@ -3652,6 +3679,7 @@ async function openWrapped(year){
       h('div',{class:'wr-visual'},wrappedArt('intro'))));
     return;
   }
+  bar.lastChild.before(snapshotButton(String(r.year),r.minutes,r.days_played,r.achievements,r.top_games[0].name||tx('Unknown game')));
   const pages=wrappedSlides(r);
   slides.replaceChildren(...pages);
   wrappedControls(wr,slides,pages);
@@ -3999,16 +4027,88 @@ function wrappedSlides(r){
   const card=wrappedCard(r);const name=`gameledger-wrapped-${r.year}.png`;
   const preview=h('img',{class:'wr-poster',alt:tx('Your {year} in games: {time} of play, top game {game}',{year:r.year,time:fmtH(r.minutes),game:top.name||tx('unknown')})});
   const save=h('a',{download:name,text:tx('Save image')});const share=h('button',{type:'button',text:tx('Share'),hidden:true});
+  const feedback=h('div',{class:'wr-note',role:'status'});
   card.toBlob(blob=>{
-    if(!preview.isConnected)return;
+    if(!preview.isConnected||!blob)return;
     wrappedURL=URL.createObjectURL(blob);preview.src=wrappedURL;save.href=wrappedURL;
-    const file=new File([blob],name,{type:'image/png'});
-    if(navigator.canShare&&navigator.canShare({files:[file]})){share.hidden=false;
-      share.onclick=()=>navigator.share({files:[file],title:tx('My {year} in games',{year:r.year})}).catch(()=>{});}},'image/png');
+    offerFile(share,blob,name,tx('My {year} in games',{year:r.year}),feedback);
+  },'image/png');
   scene('share',WR_LILAC,tx('Share it'),preview,title(tx('My {year} in games',{year:r.year})),
     h('div',{class:'wr-actions'},save,share,
-      recapButton(String(r.year),r.year,r.minutes,r.days_played,r.achievements,nameOf(top))),block('note',tx('The image has your numbers and game names, nothing else.')));
+      recapButton(String(r.year),r.year,r.minutes,r.days_played,r.achievements,nameOf(top))),block('note',tx('The image has your numbers and game names, nothing else.')),feedback);
   return out;
+}
+/*WRAPPED_SNAPSHOT*/
+// File support depends on both the device and the actual export format.
+function offerFile(button,blob,name,title,status){
+  const file=new File([blob],name,{type:blob.type});
+  const payload={files:[file],title};
+  try{
+    if(!navigator.share||!navigator.canShare?.(payload))return;
+  }catch{return;}
+  button.hidden=false;
+  const failure=tx('Could not share. Save the file and send it instead.');
+  const initial=status.textContent;
+  button.onclick=async()=>{
+    button.disabled=true;
+    try{
+      await navigator.share(payload);
+      if(status.textContent===failure)status.textContent=initial;
+    }catch(error){
+      if(error.name!=='AbortError')status.textContent=failure;
+    }finally{button.disabled=false;}
+  };
+}
+function snapshotButton(period,minutes,days,awards,top){
+  const title=tx('Send Wrapped');
+  const button=h('button',{type:'button',class:'wr-control wr-send',title,'aria-label':title,onclick:()=>{
+    $('#wrapped .wr[data-playing] .wr-play')?.click();
+    const dlg=h('dialog',{class:'audit wr-send-dialog','aria-label':title});
+    const close=h('button',{type:'button',class:'btn','aria-label':tx('Close'),onclick:()=>dlg.close()},symbol('close'));
+    const card=h('canvas',{role:'img'});
+    const include=h('input',{type:'checkbox',onchange:draw});
+    const status=h('p',{role:'status'});
+    const copy=h('button',{type:'button',class:'send-copy'},symbol('link'),tx('Copy link'));
+    const fallback=h('input',{type:'text',readonly:true,hidden:true,'aria-label':tx('Wrapped link')});
+    const save=h('a',{download:'gameledger-wrapped-'+period+'.png',text:tx('Save image')});
+    const options=h('div',{class:'send-actions'});
+    function draw(){
+      const game=include.checked?Array.from(top).slice(0,96).join(''):'';
+      const total=Math.round(minutes);
+      wrappedSnapshot(card,{period,minutes:total,days,awards,game,lang:LANG});
+      // Keep the exact allowlist in sync with the public reader. Never put a
+      // Home Assistant address, IDs, dates of play or user notes in the URL.
+      const data=encodeURIComponent(JSON.stringify([period,total,days,awards,game,LANG]));
+      const link='https://daredoole.github.io/GameLedger/wrapped/#v1='+data;
+      status.textContent='';
+      fallback.hidden=true;fallback.value='';
+      save.href=card.toDataURL('image/png');
+      const send=h('button',{type:'button',text:tx('Share image'),hidden:true});
+      const feedback=h('p',{role:'status'});
+      options.replaceChildren(copy,save,send,feedback);
+      card.toBlob(blob=>{
+        if(blob&&send.isConnected)offerFile(send,blob,save.download,'GameLedger Wrapped',feedback);
+      });
+      copy.onclick=async()=>{
+        try{
+          await navigator.clipboard.writeText(link);
+          if(send.isConnected)status.textContent=tx('Link copied');
+        }catch{
+          if(!send.isConnected)return;
+          fallback.value=link;fallback.hidden=false;fallback.select();
+          status.textContent=tx('Copy the selected link to send it.');
+        }
+      };
+    }
+    dlg.append(h('header',{},h('h2',{text:title}),close),h('div',{class:'send-body'},card,
+      h('div',{class:'send-choices'},h('label',{},include,tx('Include top game'),h('b',{text:top})),
+        h('p',{text:tx('Anyone with the link can see and forward this card. No login needed. Links cannot be revoked.')}),
+        options,fallback,status)));
+    dlg.onclose=()=>{dlg.remove();button.focus();};
+    document.body.append(dlg);
+    draw();dlg.showModal();
+  }},symbol('send'));
+  return button;
 }
 // Build the preview and the silent export from the same allowlist. No account
 // info, cover art, session dates or free text from the player's goals.
@@ -4095,7 +4195,9 @@ function recapButton(period,slug,minutes,days,awards,game){
           player.onplay=()=>{play.textContent=tx('Pause video');};
           player.onplaying=()=>{status.textContent=ready;};
           player.onpause=()=>{play.textContent=tx('Play video');};
-          output.replaceChildren(player,play,save);
+          const share=h('button',{type:'button',class:'film-action',text:tx('Share video'),hidden:true});
+          offerFile(share,blob,save.download,'GameLedger Wrapped · '+period,status);
+          output.replaceChildren(player,play,save,share);
           play.focus();
         };
         recorder.start();
@@ -6965,7 +7067,8 @@ function monthlyWrapped(month,label,daily,plans,history){
     film.setAttribute('aria-label',film.textContent);film.title=film.textContent;
     film.className='wr-control';film.replaceChildren(symbol('film'));
   }
-  const wr=h('div',{class:'wr wr-month'},h('div',{class:'wr-bar'},h('div',{class:'wr-brand'},symbol('controller'),tx('Monthly Wrapped')),film,close),slides);
+  const wr=h('div',{class:'wr wr-month'},h('div',{class:'wr-bar'},h('div',{class:'wr-brand'},symbol('controller'),tx('Monthly Wrapped')),
+    snapshotButton(first.slice(0,7),minutes,days.size,unlocks,top.name),film,close),slides);
   dlg.setAttribute('aria-label',tx('Monthly Wrapped')+' · '+label);
   dlg.replaceChildren(wr);dlg.showModal();wrappedControls(wr,slides,out);
 }
@@ -7291,7 +7394,7 @@ function remoteKey(key){
     return;
   }
   const active=document.activeElement;
-  const selectable='button:enabled,a[href],summary,select:enabled,.wr-film input[type=checkbox]:enabled';
+  const selectable='button:enabled,a[href],summary,select:enabled,:is(.wr-film,.wr-send-dialog) input[type=checkbox]:enabled';
   if(key==='Enter'){
     if((dialog||wrap).contains(active)&&active.matches(selectable))active.click();
     return;
@@ -7315,7 +7418,7 @@ function remoteKey(key){
 }
 television.onclick=()=>tvMode(!wrap.classList.contains('tv'));
 document.addEventListener('keydown',e=>{
-  if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||!wrap.classList.contains('tv')||e.target.matches('input:not(.wr-film input[type=checkbox]),textarea,select')||!['ArrowRight','ArrowLeft','ArrowDown','ArrowUp','Escape'].includes(e.key))return;
+  if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||!wrap.classList.contains('tv')||e.target.matches('input:not(:is(.wr-film,.wr-send-dialog) input[type=checkbox]),textarea,select')||!['ArrowRight','ArrowLeft','ArrowDown','ArrowUp','Escape'].includes(e.key))return;
   e.preventDefault();remoteKey(e.key);
 });
 

@@ -89,6 +89,8 @@ def section(html: str, tag: str) -> str:
 def build() -> str:
     html = SOURCE.read_text()
     script = section(html, "script")
+    snapshot = (ROOT / "tools/site/wrapped/card.js").read_text(encoding="utf-8")
+    script = script.replace("/*WRAPPED_SNAPSHOT*/", snapshot, 1)
     text = json.dumps(json.loads(TEXT.read_text(encoding="utf-8")), ensure_ascii=False, separators=(",", ":"))
     script = script.replace("/*TEXT*/{}/*END TEXT*/", text, 1)
     script = re.sub(
