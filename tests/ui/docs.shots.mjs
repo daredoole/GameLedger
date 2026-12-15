@@ -29,6 +29,17 @@ test("year on year", async ({ page }) => {
   await panel.screenshot({ path: OUT("year-on-year"), animations: "disabled" });
 });
 
+test("unfinished recommendations", async ({ page }) => {
+  await open(page, { data: demo(), now, views: true });
+  await page.selectOption("#pick-mood", "unfinished");
+  await page.selectOption("#pick-time", "60");
+  const picks = page.locator("#picks");
+  await expect(picks.locator(".pick-game").first()).toBeVisible();
+  await picks.scrollIntoViewIfNeeded();
+  await picks.locator("img").evaluateAll(images => Promise.all(images.map(img => img.decode())));
+  await picks.screenshot({ path: OUT("unfinished"), animations: "disabled" });
+});
+
 test("wrapped highlight", async ({ page }) => {
   // A fresh demo in early January can be too short for a highlight.
   const fixture = data(d => {
