@@ -133,7 +133,10 @@ test("a blocked clipboard keeps manual copy available and a cancelled share stay
 test("TV navigation reaches the title switch even when file sharing is blocked",async({page})=>{
   await page.addInitScript(()=>{
     navigator.share=async()=>{};
-    navigator.canShare=()=>{throw new Error("not supported");};
+    navigator.canShare=({files:[file]})=>{
+      window.probedType=file.type;
+      throw new Error("not supported");
+    };
   });
   await open(page,{data:report()});
   const press=await tvController(page);
@@ -145,7 +148,11 @@ test("TV navigation reaches the title switch even when file sharing is blocked",
   await expect(panel(page).getByRole("checkbox")).toBeChecked();
   await page.keyboard.press("ArrowDown");
   await expect(button(page,"Copy link")).toBeFocused();
+  // The action starts hidden while the canvas encodes. Wait for the real
+  // support check before asserting that its exception leaves sharing off.
+  await expect.poll(()=>page.evaluate(()=>window.probedType)).toBe("image/png");
   await expect(button(page,"Share image")).toHaveCount(0);
+  await expect(panel(page).getByRole("link")).toHaveAttribute("download",/\.png$/);
   await noErrors(page);
 });
 
