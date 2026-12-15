@@ -19,6 +19,14 @@ for (const [name, opts] of [
   ["dark", {}],
   ["light", { themes: { darkMode: false }, storage: { glLook: JSON.stringify({ theme: "light" }) } }],
 ]) {
+  test(`history explorer passes axe in ${name}`, async ({ page }) => {
+    await open(page, opts);
+    await page.click("#explore-history");
+    await expect(page.locator(".chron-grid")).toBeVisible();
+    await noViolations(page, "#studio");
+    await noErrors(page);
+  });
+
   test(`session preview controls pass axe in ${name}`, async ({ page }) => {
     const fixture = data(d => {
       d.import_steam_log = {

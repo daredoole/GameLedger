@@ -1614,6 +1614,80 @@ body:has(#modal[open] .game-detail){overflow:hidden}
 details.archive>summary{font-weight:750;cursor:pointer;padding:6px 0}
 .archive input{width:100%;margin-top:12px}
 #studio{width:min(640px,96vw)}
+#studio:has(.chronicle){width:min(884px,100vw)}
+.chronicle{font-variant-numeric:tabular-nums;overflow-wrap:anywhere;container-type:inline-size}
+.chron-nav,.chron-totals,.chron-award{display:flex;align-items:center;gap:12px}
+.chron-nav{flex-wrap:wrap;color:var(--text-2)}
+.chron-nav select{font-weight:750;color:var(--text);font-size:17px}
+.chron-nav span{flex:1;min-width:102px}
+.chron-nav button{color:var(--link);font-weight:660}
+.chron-totals{margin:16px 0;align-items:start;gap:24px}
+.chron-totals small{display:flex;align-items:center;gap:7px;color:var(--text-2);font-size:13px}
+.chron-totals strong{display:block;font-size:clamp(18px,3.5cqw,29px);letter-spacing:-.04em}
+.chron-totals small:before,.chronicle i.gap{content:"";flex:none;width:10px;height:10px;border-radius:2px}
+.chron-totals .tracked small:before,.chron-year i.tracked{background:var(--link)}
+.chron-totals .inferred small:before,.chron-year i.inferred{background:repeating-linear-gradient(-45deg,var(--text-2) 0 2px,transparent 2px 5px)}
+.chron-totals .gap small:before,.chronicle i.gap{background:var(--warn);transform:rotate(45deg);width:8px;height:8px}
+.chron-year,.chron-grid{display:grid;gap:5px;text-align:center}
+.chron-year{grid-template-columns:repeat(12,minmax(0,1fr));margin-bottom:20px}
+.chronicle button{cursor:pointer}
+.chronicle button:focus-visible{outline:2px solid var(--link);outline-offset:1px}
+.chron-year button,.chron-grid button{position:relative;min-width:0;border:1px solid transparent;border-radius:9px;background:var(--surface-2);color:var(--text-2);padding:0}
+.chron-year button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 0 15px}
+.chron-year button span{display:flex;flex-direction:column;justify-content:end;height:78px;width:58%;border-bottom:1px solid var(--axis)}
+.chron-year span i{flex-shrink:0;border-radius:5px 5px 0 0}
+.chron-year b{font-size:12px;font-weight:600}
+.chron-year i.gap{position:absolute;bottom:6px}
+.chron-body{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.chron-body>*{min-width:0}
+.chronicle .chron-body h3{font-size:18px;margin:0 0 12px}
+.chron-grid{grid-template-columns:repeat(7,minmax(0,1fr))}
+.chron-grid small{color:var(--text-2);font-size:12px}
+.chron-grid button{min-height:44px;font-weight:550;font-size:14px}
+.chron-grid button.tracked{background:var(--patch-bg);color:var(--patch-fg);font-weight:800}
+.chron-grid button.inferred:before{content:"";position:absolute;bottom:3px;left:25%;right:25%;height:5px;background:repeating-linear-gradient(-45deg,currentColor 0 1px,transparent 1px 3px)}
+.chron-grid i.gap{position:absolute;top:4px;right:4px;width:6px;height:6px}
+.chronicle button:is(:hover,[aria-pressed=true]):enabled{border-color:var(--link);color:var(--text)}
+.chronicle [aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--link)}
+.chronicle button:disabled{cursor:default}
+.chronicle :is(.chron-grid,.chron-year) button:disabled{opacity:.4}
+.chron-detail{border-inline-start:1px solid var(--ring);padding-inline-start:24px}
+.chron-detail p{color:var(--text-2);margin:10px 0}
+.chron-detail .chron-note{padding:10px 14px;border-inline-start:3px solid var(--warn);background:var(--surface-2);border-radius:3px 10px 10px 3px}
+.chron-game{display:grid;align-items:center;text-align:start;grid-template-columns:36px minmax(0,1fr) auto;gap:12px;
+  width:100%;padding:8px 0;background:none;border:1px solid transparent;border-bottom-color:var(--ring);border-radius:8px}
+.chron-game .cover{height:46px;border-radius:6px}
+.chron-game .fallback{font-size:6px}
+.chron-game small{display:block;color:var(--text-2);font-size:12px}
+.chron-game strong{font-size:15px}
+.chron-award .symbol{color:var(--warn)}
+@media(prefers-reduced-motion:no-preference){
+  .chronicle button{transition:background .15s,border-color .15s}
+  .chron-detail h3{animation:gl-reveal .16s ease-out}
+}
+@container (width<650px){
+  .chron-body{grid-template-columns:1fr;gap:16px}
+  .chron-detail{border-inline-start:0;border-top:1px solid var(--ring);padding:12px 0 0}
+  .chron-year{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .chron-year button span{height:32px}
+  .chron-totals{gap:10px;justify-content:space-between}
+  .chron-totals small{font-size:12px;gap:5px}
+  .chron-grid button{min-height:40px}
+}
+.chron-heading{display:flex;align-items:baseline;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;margin-bottom:12px}
+.chronicle .chron-body .chron-heading h3{margin:0}
+.chron-sum{display:flex;flex-wrap:wrap;gap:0 10px;color:var(--text-2);font-size:13px}
+.chron-sum b{color:var(--link)}
+.chronicle i.gap{width:6px;height:6px}
+@container (width<440px){
+  .chron-nav{gap:8px}
+  .chron-nav span{order:3;flex:1 1 100%;font-size:12px}
+  .chron-nav button{margin-left:auto}
+  .chron-totals{margin:10px 0 14px;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;align-items:end}
+  .chron-totals small{display:block}
+  .chron-totals small:before{display:inline-block;margin-right:6px}
+  .chron-totals strong{font-size:clamp(14px,5.6cqw,20px)}
+}
 #studio:has(.lanes){width:min(1380px,96vw)}
 .studio-body header{display:flex;align-items:center;justify-content:space-between;padding:16px 22px;border-bottom:1px solid var(--ring)}
 .studio-body h2,.studio-body h3{margin:0;letter-spacing:-.025em}
@@ -2258,6 +2332,7 @@ button.exhibit:is(:hover,:focus-visible){border-color:var(--prism)}
         </form>
         <div id="recap" class="tools-line"></div>
         <div class="tools-line">
+          <button class="btn" id="explore-history" disabled>Explore history</button>
           <button class="btn" id="story">Monthly story</button>
           <button class="btn" id="year-to-date">Year to date</button>
           <button class="btn" id="compare-play">Compare play time</button>
@@ -6278,6 +6353,7 @@ function drawTrend(){
 }
 
 function renderPeriod(){
+  $('#explore-history').disabled=false;
   const start=rangeStart(),end=rangeEnd();
   for(const el of [from,until]){
     el.max=dkey(today());el.min=dkey(addDays(today(),-9199));
@@ -7243,6 +7319,176 @@ function monthlyWrapped(month,label,daily,plans,history){
   dlg.setAttribute('aria-label',tx('Monthly Wrapped')+' · '+label);
   dlg.replaceChildren(wr);dlg.showModal();wrappedControls(wr,slides,out);
 }
+// A last-played timestamp is a clue for one copy. An unlock count only identifies
+// a platform and day. Neither can supply minutes or a session start time.
+function indexHistory(rows,summary,games,unlocks){
+  let clock;
+  try{clock=new Intl.DateTimeFormat('sv-SE',{timeZone:summary.tz});}
+  catch{clock=new Intl.DateTimeFormat('sv-SE');}
+  const local=stamp=>clock.format(stamp*1000);
+  const end=local(summary.now),start=dkey(addDays(parseDay(end),-9199));
+  const dates=new Map(),library=new Map(games.map(g=>[gamePath(g),g]));
+  function day(key){
+    if(!dates.has(key))dates.set(key,{key,rows:[],clues:[],awards:[],measured:0,estimated:0});
+    return dates.get(key);
+  }
+  const measured=new Set(),platforms=new Set();
+  for(const r of rows){
+    if(!pOk(r.platform)||!eOk(r)||r.day<start||r.day>end)continue;
+    const d=day(r.day);
+    if(r.est){
+      d.estimated+=r.minutes;
+    }else{
+      measured.add(r.day+gamePath(r));
+      platforms.add(r.day+r.platform);
+      d.measured+=r.minutes;
+    }
+    d.rows.push(r);
+  }
+  for(const g of games){
+    if(!pOk(g.platform)||g.excluded||!g.minutes||!g.last_played)continue;
+    const k=local(g.last_played);
+    if(k>=start&&k<=end&&!measured.has(k+gamePath(g)))day(k).clues.push(g);
+  }
+  for(const a of unlocks){
+    if(!pOk(a.platform)||a.day<start||a.day>end)continue;
+    day(a.day).awards.push({...a,gap:!platforms.has(a.day+a.platform)});
+  }
+  const gaps=[],years=new Map();
+  for(const d of dates.values()){
+    d.gap=!!d.clues.length||d.awards.some(a=>a.gap);
+    if(d.gap)gaps.push(d.key);
+    const year=d.key.slice(0,4);
+    if(!years.has(year))years.set(year,[]);
+    years.get(year).push(d);
+  }
+  return {start,end,dates,library,years,gaps:gaps.sort()};
+}
+
+async function exploreHistory(){
+  const root=h('div',{class:'chronicle'},h('p',{role:'status',text:tx('Loading')}));
+  showSheet(tx('Explore history'),root);
+  const {summary,games,timeline}=D;
+  let rows;
+  try{rows=D.loadedDays===9200?D.daily:await ws('daily',{days:9200});}
+  catch{
+    root.replaceChildren(h('p',{role:'alert',text:tx('History could not load.')}),toolBtn(tx('Retry'),exploreHistory));
+    return;
+  }
+  if(!sheet.open||!root.isConnected)return;
+  const {start,end,dates,library,years,gaps}=indexHistory(rows,summary,games,timeline);
+  const available=[...dates.keys()].sort();
+  const first=available[0],last=available.at(-1);
+  const empty=state.est==='on'&&state.platform==='all'?tx('No known activity'):tx('No activity for these filters');
+  let selected=interval?dkey(rangeEnd()):last||end;
+  if(selected>end)selected=end;
+  if(selected<start)selected=start;
+  const year=h('select',{class:'btn','aria-label':tx('Year'),onchange:()=>jump(year.value)});
+  const earliest=Math.min(+(first||end).slice(0,4),+selected.slice(0,4));
+  for(let y=+end.slice(0,4);y>=earliest;y--)
+    year.append(h('option',{text:y,value:y}));
+  const gapButton=toolBtn(tx('Next gap'),()=>{
+    choose(gaps.find(k=>k>selected)||gaps[0]);
+    detail.querySelector('h3').scrollIntoView({block:'nearest'});
+  });
+  const metrics=h('div',{class:'chron-totals'});
+  const months=h('div',{class:'chron-year',role:'group','aria-label':tx('Month')});
+  const calendar=h('div',{class:'chron-calendar'});
+  const detail=h('div',{class:'chron-detail','aria-live':'polite'});
+  const scope=state.platform==='all'?tx('All platforms'):PL[state.platform];
+  root.replaceChildren(h('div',{class:'chron-nav'},year,h('span',{text:scope+' · '+(state.est==='on'?tx('With estimates'):tx('Tracked only'))}),
+    gapButton),metrics,months,h('div',{class:'chron-body'},calendar,detail));
+  function jump(prefix){
+    const fallback=prefix+(prefix.length===4?'-01-01':'-01');
+    choose(available.findLast(k=>k.startsWith(prefix))||(fallback<start?start:fallback));
+  }
+  const parts=d=>[tx('Measured play')+' '+fmtDur(d.measured),...(state.est==='on'?[tx('Estimated')+' '+fmtDur(d.estimated)]:[])];
+  const monthly=h('span',{class:'chron-sum',title:tx('Month total')});
+  function choose(key){
+    selected=key;
+    gapButton.hidden=!gaps.length;
+    gapButton.disabled=gaps.length===1&&gaps[0]===key;
+    year.value=key.slice(0,4);
+    const month=key.slice(0,7),date=parseDay(key);
+    const bins=Array.from({length:12},(_,i)=>({key:year.value+'-'+pad2(i+1),measured:0,estimated:0,gaps:0}));
+    for(const d of years.get(year.value)||[]){
+      const bin=bins[+d.key.slice(5,7)-1];
+      bin.measured+=d.measured;bin.estimated+=d.estimated;bin.gaps+=+d.gap;
+    }
+    const sum=k=>bins.reduce((n,b)=>n+b[k],0);
+    const stat=(kind,label,value)=>h('div',{class:kind},h('small',{text:label}),h('strong',{text:value}));
+    metrics.replaceChildren(stat('tracked',tx('Measured play'),fmtDur(sum('measured'))),
+      state.est==='on'?stat('inferred',tx('Estimated'),fmtDur(sum('estimated'))):null,
+      stat('gap',tx('Possible gap days'),fmtInt(sum('gaps'))));
+    const peak=Math.max(1,...bins.map(b=>b.measured+b.estimated));
+    months.replaceChildren(...bins.map(b=>{
+      const label=[fmtDay(b.key+'-01',{month:'long'}),...parts(b),tx('Possible gap days')+' '+b.gaps].join(' · ');
+      const bar=(n,cls)=>h('i',{class:cls,style:{height:100*n/peak+'%'}});
+      return h('button',{type:'button',disabled:b.key>end.slice(0,7)||b.key<start.slice(0,7),
+        'aria-label':label,title:label,'aria-pressed':String(b.key===month),onclick:()=>{jump(b.key);months.querySelector('[aria-pressed=true]').focus({preventScroll:true});}},
+        h('span',{},bar(b.estimated,'inferred'),bar(b.measured,'tracked')),
+        h('b',{text:fmtDay(b.key+'-01',{month:'short'})}),b.gaps?h('i',{class:'gap'}):null);
+    }));
+    const current=bins[date.getMonth()];
+    monthly.replaceChildren(h('b',{text:fmtDur(current.measured)}));
+    if(current.estimated)monthly.append(h('span',{text:tx('~{time} estimated',{time:fmtDur(current.estimated)})}));
+    drawDays(date,month);
+    showDay(dates.get(key),key);
+  }
+  function drawDays(date,month){
+    const first=parseDay(month+'-01');
+    const grid=h('div',{class:'chron-grid',role:'group','aria-label':tx('Day')},
+      Array.from({length:7},(_,i)=>h('small',{text:wd(i)})));
+    const title=fmtDay(dkey(first),{month:'long',year:'numeric'});
+    for(let cursor=first;cursor.getMonth()===date.getMonth();cursor=addDays(cursor,1)){
+      const key=dkey(cursor),d=dates.get(key);
+      const info=d?[...parts(d),d.gap?tx('Possible gap'):''].join(' '):empty;
+      const label=fmtDay(key,{dateStyle:'long'})+' · '+info;
+      const button=h('button',{type:'button',text:cursor.getDate(),'data-day':key,disabled:key<start||key>end,
+        'aria-label':label,title:label,'aria-pressed':String(key===selected),onclick:()=>{
+          choose(key);
+          calendar.querySelector('[aria-pressed=true]').focus({preventScroll:true});
+          detail.querySelector('h3').scrollIntoView({block:'nearest'});
+        }});
+      if(cursor===first)button.style.gridColumnStart=(first.getDay()+6)%7+1;
+      if(d){
+        button.classList.toggle('tracked',d.measured>0);
+        button.classList.toggle('inferred',d.estimated>0);
+        if(d.gap)button.append(h('i',{class:'gap'}));
+      }
+      grid.append(button);
+    }
+    calendar.replaceChildren(h('div',{class:'chron-heading'},h('h3',{text:title}),monthly),grid);
+  }
+  function showDay(d,key){
+    const title=fmtDay(key,{weekday:'short',month:'short',day:'numeric',year:'numeric'});
+    detail.replaceChildren(h('h3',{text:title}));
+    if(!d){detail.append(h('p',{text:empty}));return;}
+    if(d.gap)detail.append(h('p',{class:'chron-note',text:tx('Possible gap')+' · '+tx('Activity without measured time. This adds no minutes.')}));
+    function item(g,name,source,value){
+      const line=h('button',{class:'chron-game',disabled:!g},cover(g,name),
+        h('span',{},h('b',{text:name}),h('small',{text:source})),h('strong',{text:value}));
+      if(g)line.onclick=()=>openGame([g]);
+      detail.append(line);
+    }
+    const seen=new Set(),unplaced=new Set(d.clues.map(gamePath));
+    for(const r of d.rows){
+      seen.add(gamePath(r));
+      const source=[PL[r.platform]];
+      if(r.est)source.push(r.kind==='month'?tx('Steam Replay monthly total, days estimated'):tx('Estimated'));
+      else if(r.pc_seconds)source.push(tx('PC play history')+' · '+pcDuration(r.pc_seconds));
+      else source.push(r.src?tx('imported history'):tx('Tracked'));
+      if(r.est&&unplaced.has(gamePath(r)))source.push(tx('Last played'));
+      item(library.get(gamePath(r)),r.name||tx('Unknown game'),source.join(' · '),fmtDur(r.minutes));
+    }
+    for(const g of d.clues)if(!seen.has(gamePath(g)))item(g,g.name,PL[g.platform]+' · '+tx('Last played')+' · '+tx('No measured time'),'—');
+    for(const a of d.awards)detail.append(h('p',{class:'chron-award'},symbol('trophy'),
+      h('span',{text:PL[a.platform]+' · '+tn(a.count,'{n} achievement','{n} achievements')+(a.gap?' · '+tx('No measured time'):'')})));
+  }
+  choose(selected);
+}
+$('#explore-history').onclick=exploreHistory;
+
 async function monthBook(){
   const history={daily:D.daily,sessions:D.sessions,loadedDays:D.loadedDays};
   if(history.loadedDays<9200&&D.summary.history_years?.length){

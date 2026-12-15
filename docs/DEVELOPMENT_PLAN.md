@@ -9,7 +9,7 @@ Work in this order. Mark each step complete after its checks pass. Keep the acco
 ### 1. History intelligence
 
 - [x] Make missing durations actionable. Show the store’s last activity date, separate copies by platform and suggest the appropriate recovery source. Never credit time from a last-played date alone.
-- [ ] Add an interactive timeline where players can zoom from a year to a day, inspect source evidence and distinguish gaps from days with no known activity.
+- [x] Add an interactive timeline where players can zoom from a year to a day, inspect source evidence and distinguish gaps from days with no known activity.
 - [ ] Explain the accuracy of each period with measured, estimated, excluded and undated breakdowns. Verify that reviewing and importing gaps preserves lifetime totals.
 
 ### 2. Wrapped 2.0

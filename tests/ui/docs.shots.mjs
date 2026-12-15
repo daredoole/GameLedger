@@ -370,3 +370,11 @@ test("wrapped recovery sources", async ({page})=>{
   await heading.evaluate(el=>el.closest("details").scrollIntoView({block:"center"}));
   await dialog.screenshot({path:OUT("wrapped-recovery"),animations:"disabled"});
 });
+
+test("history explorer",async({page})=>{
+  await page.setViewportSize({width:1200,height:1040});
+  await open(page,{data:demo(),now});
+  await page.click("#explore-history");
+  await expect(page.locator(".chron-grid")).toBeVisible();
+  await page.locator("#studio").screenshot({path:OUT("history-explorer"),animations:"disabled"});
+});
