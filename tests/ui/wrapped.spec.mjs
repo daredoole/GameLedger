@@ -435,3 +435,41 @@ for (const role of ["admin","viewer","disconnected"]) {
     await noErrors(page);
   });
 }
+
+test("the poster preserves type proportions and reserves room for artwork and long genres", async ({page})=>{
+  await page.addInitScript(()=>{
+    const draw=CanvasRenderingContext2D.prototype.fillText;
+    window.poster=[];
+    CanvasRenderingContext2D.prototype.fillText=function(text,left,y,...limits){
+      if(this.canvas.width===1080&&this.canvas.height===1350){
+        const m=this.measureText(text);
+        window.poster.push({text,left:left-m.actualBoundingBoxLeft,right:left+m.actualBoundingBoxRight,
+          top:y-m.actualBoundingBoxAscent,bottom:y+m.actualBoundingBoxDescent,limits});
+      }
+      return draw.call(this,text,left,y,...limits);
+    };
+  });
+  const accuracy={missing:[],long_days:{},measured_seconds:478560,pc_seconds:0,estimated_seconds:0,
+    undated_minutes:0,games:[],estimates:[],stream_overlap_seconds:0,overlap_seconds:0,overlap_days:{},excluded:[]};
+  await open(page,{data:data(d=>{
+    d.wrapped={[YEAR]:{...REVIEW,accuracy,minutes:7976,days_played:105,
+      genres:[{name:"Action & adventure"}],top_games:[{...REVIEW.top_games[0],name:"Velocity Arena®"}]}};
+  })});
+  await openIt(page);
+  await page.keyboard.press("End");
+  await expect(page.locator(".wr-poster")).toHaveAttribute("src",/^blob:/);
+  const rows=await page.evaluate(()=>window.poster);
+  const time=rows.find(row=>row.text==="132h 56m");
+  expect(time.right).toBeLessThan(610);
+  expect(time.bottom-time.top).toBeGreaterThan(55);
+  const genre=rows.filter(row=>row.left>660&&row.top>949&&row.bottom<1080);
+  expect(genre.map(row=>row.text).join(" ")).toBe("Action & adventure");
+  expect(genre).toHaveLength(2);
+  expect(genre[0].bottom).toBeLessThan(genre[1].top);
+  for(const row of rows){
+    expect(row.limits).toEqual([]);
+    expect(row.left).toBeGreaterThan(24);
+    expect(row.right).toBeLessThan(1056);
+  }
+  await noErrors(page);
+});

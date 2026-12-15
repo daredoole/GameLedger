@@ -1,5 +1,55 @@
 // The panel embeds this same renderer so the preview and the public card agree.
 // Use only the fields in the share link. Never load artwork or account data.
+// Canvas fillText's optional maxWidth distorts glyphs on many browsers.
+// Measure in the user's actual font, then fit with type size and line breaks.
+function wrappedFont(x,size,weight){
+  x.font=weight+' '+size+'px system-ui,sans-serif';
+  x.letterSpacing=-size*.025+'px';
+}
+const wrappedSegments=new Intl.Segmenter();
+function wrappedChars(text){
+  return Array.from(wrappedSegments.segment(text),s=>s.segment);
+}
+function wrappedText(x,value,left,baseline,size,width,color,weight,secondLine=0){
+  const text=String(value);
+  wrappedFont(x,size,weight);
+  const measure=t=>x.measureText(t).width;
+  let lines=[text];
+  if(secondLine&&measure(text)>width*1.25){
+    // Prefer a word boundary near the middle. A title can also be a single word.
+    const chars=wrappedChars(text);
+    const mid=Math.ceil(chars.length/2);
+    let cut=mid;
+    for(let n=0;n<mid/2;n++){
+      if(chars[mid+n]===' '){cut=mid+n;break;}
+      if(chars[mid-n]===' '){cut=mid-n;break;}
+    }
+    lines=[chars.slice(0,cut).join('').trim(),chars.slice(cut).join('').trim()];
+    baseline-=secondLine/2;
+    size=Math.floor(secondLine*.86);
+    wrappedFont(x,size,weight);
+  }
+  const widest=Math.max(...lines.map(measure));
+  if(widest>width){
+    size=Math.max(Math.min(size*.6,28),Math.floor(size*width/widest));
+    wrappedFont(x,size,weight);
+  }
+  x.fillStyle=color;
+  lines.forEach((line,i)=>{
+    if(measure(line)>width){
+      // Very long titles still need a readable minimum. Never cut inside an emoji.
+      const chars=wrappedChars(line);
+      let lo=0,hi=chars.length;
+      while(hi-lo>1){
+        const mid=Math.floor((lo+hi)/2);
+        if(measure(chars.slice(0,mid).join('')+'…')<=width)lo=mid;
+        else hi=mid;
+      }
+      line=chars.slice(0,lo).join('')+'…';
+    }
+    x.fillText(line,left,baseline+i*secondLine);
+  });
+}
 function wrappedSnapshot(canvas, {period, minutes, days, awards, game, lang}) {
   const words = {
     en: ['Play time', 'Days played', 'Achievements', 'Top game'],
@@ -15,11 +65,8 @@ function wrappedSnapshot(canvas, {period, minutes, days, awards, game, lang}) {
   const ink='#171332', pink='#ff82cc', yellow='#ffdf54', mint='#65f6d0', paper='#fff9ef', lilac='#beb0ff';
   canvas.width=1080;
   canvas.height=1350;
-  function type(text, left, baseline, size, width, color, weight=900) {
-    x.fillStyle=color;
-    x.font=weight+' '+size+'px system-ui,sans-serif';
-    x.letterSpacing=-size*.045+'px';
-    x.fillText(text,left,baseline,width);
+  function type(text,left,baseline,size,width,color,weight=900,secondLine=0){
+    wrappedText(x,text,left,baseline,size,width,color,weight,secondLine);
   }
   function box(left,top,w,h,r,color) {
     x.fillStyle=color;
@@ -78,12 +125,7 @@ function wrappedSnapshot(canvas, {period, minutes, days, awards, game, lang}) {
   if(game){
     box(30,1082,1020,238,34,yellow);
     type(words[3],62,1152,42,930,ink,700);
-    const chars=Array.from(game);
-    if(chars.length>24){
-      const cut=Math.ceil(chars.length/2);
-      type(chars.slice(0,cut).join(''),60,1220,59,955,ink);
-      type(chars.slice(cut).join(''),60,1288,59,955,ink);
-    }else type(game,60,1270,90,955,ink);
+    type(game,60,1256,90,955,ink,900,68);
   }
   const labels=stats.map((value,i)=>words[i]+' · '+value);
   if(game)labels.push(words[3]+' · '+game);

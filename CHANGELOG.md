@@ -6,6 +6,12 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.31.1] - 2026-12-15
+
+### Fixed
+
+- Wrapped keeps play time clear of the joystick and gives long genres and game titles room to wrap. Posters, share cards, PDF stories, milestone badges and videos keep the natural shape of the lettering.
+
 ## [0.31.0] - 2026-12-15
 
 ### Added
