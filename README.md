@@ -136,6 +136,17 @@ Open **Data accuracy** to see where your hours came from. Expand a game to check
 </table>
 
 <details>
+<summary>Save a Wrapped video</summary>
+
+<img src="docs/images/wrapped-video.webp" width="360" alt="Local video preview with play time, days played and achievements. The top game is optional.">
+
+Choose **Preview video** on the final annual slide or the film button at the top of Monthly Wrapped. The cards show exactly what goes into the silent portrait video. Your top game is optional and starts off. No profile names, notes, exact dates, microphone or screen capture are used.
+
+Choose **Create video** and keep the page visible for about 8 seconds, or 10 with the game included. Watch the result, then choose **Save video**. Close the preview to discard the recording. Your browser makes the file locally in WebM or MP4 format. If recording is unavailable, you can still save the annual poster.
+
+</details>
+
+<details>
 <summary>How GameLedger calculates Wrapped</summary>
 
 <img src="docs/images/wrapped-highlight.webp" width="620" alt="A 13-day streak with its dates and 32 hours 44 minutes of recorded play">
