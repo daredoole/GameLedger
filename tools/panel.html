@@ -593,7 +593,7 @@ dialog.wr-send-dialog{width:min(780px,96vw)}
   .wr-months small{font-size:13px}
   .wr-disc strong{font-size:8cqh}
   .wr-slide[data-scene=share] .wr-visual{max-width:43cqh}
-  .wr-poster{width:auto;height:53cqh}
+  .wr-poster{width:min(100%,42cqh);height:auto}
 }
 @media(prefers-reduced-motion:no-preference){
   .wr{transition:background-color .22s ease-out}
@@ -4107,8 +4107,8 @@ function wrappedPrint(x,scene,value){
     x.save();x.translate(7,12);shape(ticket,ink);x.restore();shape(ticket,white);
     x.setLineDash([8,11]);x.lineWidth=5;x.strokeStyle=ink;
     x.stroke(new Path2D('M-192 -71V71M192 -71V71'));x.setLineDash([]);
-    x.font='950 116px system-ui,sans-serif';x.textAlign='center';x.fillStyle=ink;
-    x.fillText(value,0,40,342);
+    x.textAlign='center';x.textBaseline='middle';
+    wrappedText(x,value,0,0,116,342,ink,950);
     spark(-205,-154,69,white);spark(163,190,70,white);spark(240,-115,35,pink);spark(-238,117,35,mint);
   }
   x.restore();
@@ -4334,14 +4334,11 @@ function storyStrip(page,index,total,poster){
   function rect(left,top,width,height,color,radius=0){
     x.fillStyle=color;x.beginPath();x.roundRect(left,top,width,height,radius);x.fill();
   }
-  function font(size,weight){
-    x.font=weight+' '+size+'px system-ui,sans-serif';x.letterSpacing=-size*.036+'px';
-  }
   function label(text,left,top,size,width,color=ink,weight=850){
-    font(size,weight);x.fillStyle=color;x.fillText(text,left,top+size*.86,width);
+    wrappedText(x,text,left,top+size*.86,size,width,color,weight);
   }
   function line(text,size,weight=800,width=632){
-    font(size,weight);
+    wrappedFont(x,size,weight);
     const words=text.split(' '),rows=[];let row='';
     // Balance a two-line heading instead of leaving a date or short word alone.
     if(size>=54&&x.measureText(text).width>width){
@@ -4415,7 +4412,7 @@ function storyStrip(page,index,total,poster){
       if(el.matches('.wr-big')){
         line(text,scene==='games'?72:110,950);
       }else if(el.matches('.wr-stamp')){
-        font(28,800);const w=Math.min(632,x.measureText(text).width+42);
+        wrappedFont(x,28,800);const w=Math.min(632,x.measureText(text).width+42);
         commands.push(()=>{rect(44,top,w,56,ink,12);label(text,65,top+13,28,w-42,paper,800);});
         y+=74;
       }else if(el.matches('.wr-list,.wr-platforms')){
@@ -4672,10 +4669,9 @@ function recapFrame(canvas,period,scenes,i,phase,still){
   const x=canvas.getContext('2d'),s=scenes[i],scale=canvas.width/720;
   x.setTransform(scale,0,0,scale,0,0);
   x.fillStyle=s.paper;x.fillRect(0,0,720,1280);
-  function text(value,y,size,width,color){
-    x.font='950 '+size+'px system-ui,sans-serif';
-    x.letterSpacing=-size*.045+'px';
-    x.fillStyle=color;x.textAlign='center';x.fillText(value,360,y,width);
+  function text(value,y,size,width,color,secondLine=0){
+    x.textAlign='center';
+    wrappedText(x,value,360,y,size,width,color,950,secondLine);
   }
   text('GameLedger Wrapped',113,43,618,WR_INK);
   text(period,197,64,624,WR_INK);
@@ -4689,18 +4685,7 @@ function recapFrame(canvas,period,scenes,i,phase,still){
   x.fillStyle=WR_INK;x.fillRect(0,855,720,425);
   text(s.key,952,47,630,WR_WHITE);
   const lift=55*(1-entry);
-  if(s.art==='style'&&s.value.length>12){
-    // Keep a long game title readable in portrait, even without spaces.
-    const chars=Array.from(s.value);
-    const middle=Math.floor(chars.length/2);
-    let split=middle;
-    for(let n=0;n<middle/2;n++){
-      if(chars[middle+n]===' '){split=middle+n;break;}
-      if(chars[middle-n]===' '){split=middle-n;break;}
-    }
-    text(chars.slice(0,split).join('').trim(),1056+lift,76,630,s.paper);
-    text(chars.slice(split).join('').trim(),1140+lift,76,630,s.paper);
-  }else text(s.value,1115+lift,134,630,s.paper);
+  text(s.value,1094+lift,134,630,s.paper,s.art==='style'?84:0);
   const w=608/scenes.length;
   for(let j=0;j<scenes.length;j++){
     x.fillStyle=j===i?s.paper:'#534f69';
@@ -4710,31 +4695,32 @@ function recapFrame(canvas,period,scenes,i,phase,still){
 function wrappedCard(r){
   const c=document.createElement('canvas');c.width=1080;c.height=1350;const x=c.getContext('2d');
   function rect(color,a,b,w,h){x.fillStyle=color;x.fillRect(a,b,w,h);}
-  function text(t,a,b,size,max,weight=850,color=WR_INK){
-    x.font=weight+' '+size+'px system-ui,sans-serif';x.fillStyle=color;
-    x.letterSpacing=-size*.045+'px';x.fillText(t,a,b,max);
+  function text(t,a,b,size,max,weight=850,color=WR_INK,secondLine=0){
+    wrappedText(x,t,a,b,size,max,color,weight,secondLine);
   }
   rect(WR_PINK,0,0,1080,1350);
-  text('GameLedger Wrapped',56,90,43,570);
-  text(r.year,855,90,54,170,950);
+  text('GameLedger Wrapped',56,90,43,720);
+  x.textAlign='right';text(r.year,1024,90,54,190,950);x.textAlign='left';
   rect(WR_INK,56,123,968,6);
-  text(tx('My {year} in games',{year:r.year}),50,241,82,970,950);
-  text(r.accuracy?fmtDur(r.minutes):fmtH(r.minutes),40,488,211,559,950);
-  if(r.accuracy)text(tx('Measured play only'),57,621,32,500,760);
-  text(tn(r.days_played,'of play over {n} day','of play over {n} days'),57,560,43,510,750);
+  text(tx('My {year} in games',{year:r.year}),52,235,78,970,950);
+  // Reserve the right side for artwork, including the joystick's leftmost spark.
+  text(r.accuracy?fmtDur(r.minutes):fmtH(r.minutes),48,453,170,548,950);
+  text(tn(r.days_played,'of play over {n} day','of play over {n} days'),56,540,43,545,750);
+  if(r.accuracy)text(tx('Measured play only'),56,604,34,545,700);
   rect(WR_SUN,0,667,1080,207);rect(WR_INK,0,667,1080,6);
-  x.save();x.translate(547,212);x.scale(.87,.87);wrappedPrint(x,'intro');x.restore();
-  text(tx('Top game'),56,742,38,650,650);
+  x.save();x.translate(608,237);x.scale(.72,.72);wrappedPrint(x,'intro');x.restore();
   const top=r.top_games[0];
-  text(top.name||tx('Unknown game'),50,833,84,750,950);
-  text(fmtH(top.minutes),832,830,60,192);
+  text(tx('Top game'),56,728,36,650,650);
+  x.textAlign='right';text(fmtH(top.minutes),1024,728,40,306,900);x.textAlign='left';
+  text(top.name||tx('Unknown game'),52,817,80,970,950,WR_INK,57);
   rect(WR_INK,0,867,1080,483);
   const rows=[[tx('Longest streak'),r.longest_streak?tn(r.longest_streak.days,'{n} day','{n} days'):'—'],
     [tx('Achievements'),fmtInt(r.achievements)],...(r.genres.length?[[tx('Top genre'),r.genres[0].name]]:[])];
-  const gap=998/rows.length;
+  const gap=rows.length===3?310:500;
   rows.forEach(([k,v],i)=>{
-    text(k,54+i*gap,955,34,gap-32,620,WR_WHITE);
-    text(v,52+i*gap,1037,65,gap-32,900,WR_MINT);
+    const left=56+i*gap,width=i===rows.length-1?1024-left:gap-26;
+    text(k,left,941,34,width,620,WR_WHITE);
+    text(v,left,1024,64,width,900,WR_MINT,52);
   });
   const peak=Math.max(...r.months);
   r.months.forEach((m,i)=>{
