@@ -431,7 +431,7 @@ body:has(#wrapped[open]){overflow:hidden}
 .wr-film .film-action:not([hidden]){display:block;width:100%;cursor:pointer;text-align:center;text-decoration:none;background:#65f6d0;
   border:2px solid;border-radius:24px;padding:12px;color:#171332;font-size:16px;font-weight:800}
 .wr-film .film-action:hover{background:#ffdf54}
-.wr-film :is(a,input):focus-visible{outline:3px dashed;outline-offset:3px}
+.wr-film :is(button,a,input):focus-visible{outline:3px dashed;outline-offset:3px}
 .wr-film .film-output{display:grid;justify-items:center;gap:10px}
 .wr-film :is(.film-output canvas,video){max-width:100%;height:min(45dvh,420px);border-radius:12px;aspect-ratio:9/16}
 .wr-film progress{width:100%;accent-color:#171332}
@@ -4070,8 +4070,14 @@ function recapButton(period,slug,minutes,days,awards,game){
           const save=h('a',{class:'film-action',text:tx('Save video'),href:url,
             download:'gameledger-wrapped-'+slug+'.'+mime.split('/')[1].split(';')[0]});
           status.textContent=tx('Watch before saving. Nothing has been uploaded.');
-          output.replaceChildren(player,save);
-          save.focus({preventScroll:true});
+          const play=h('button',{type:'button',class:'film-action',text:tx('Play video'),onclick:()=>{
+            if(player.paused)player.play().catch(()=>{status.textContent=tx('Video unavailable on this device.');});
+            else player.pause();
+          }});
+          player.onplay=()=>{play.textContent=tx('Pause video');};
+          player.onpause=()=>{play.textContent=tx('Play video');};
+          output.replaceChildren(player,play,save);
+          play.focus();
         };
         recorder.start();
         // A suspended tab must not jump straight to a partial download.
@@ -7228,8 +7234,9 @@ function remoteKey(key){
     return;
   }
   const active=document.activeElement;
+  const selectable='button:enabled,a[href],summary,select:enabled,.wr-film input[type=checkbox]:enabled';
   if(key==='Enter'){
-    if((dialog||wrap).contains(active)&&active.matches('button:enabled,a[href],summary,select:enabled'))active.click();
+    if((dialog||wrap).contains(active)&&active.matches(selectable))active.click();
     return;
   }
   const step=viewerSteps.get(dialog?.firstElementChild);
@@ -7243,7 +7250,7 @@ function remoteKey(key){
     game.scrollIntoView({block:'nearest',inline:'nearest'});
     return;
   }
-  const controls=[...(dialog||wrap).querySelectorAll('button:enabled,a[href],summary,select:enabled')].filter(b=>b.getClientRects().length);
+  const controls=[...(dialog||wrap).querySelectorAll(selectable)].filter(b=>b.getClientRects().length);
   const i=controls.indexOf(active),direction=['ArrowLeft','ArrowUp'].includes(key)?-1:1;
   if(!controls.length)return;
   const next=controls[i<0?(direction>0?0:controls.length-1):(i+direction+controls.length)%controls.length];
@@ -7251,7 +7258,7 @@ function remoteKey(key){
 }
 television.onclick=()=>tvMode(!wrap.classList.contains('tv'));
 document.addEventListener('keydown',e=>{
-  if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||!wrap.classList.contains('tv')||e.target.matches('input,textarea,select')||!['ArrowRight','ArrowLeft','ArrowDown','ArrowUp','Escape'].includes(e.key))return;
+  if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||!wrap.classList.contains('tv')||e.target.matches('input:not(.wr-film input[type=checkbox]),textarea,select')||!['ArrowRight','ArrowLeft','ArrowDown','ArrowUp','Escape'].includes(e.key))return;
   e.preventDefault();remoteKey(e.key);
 });
 

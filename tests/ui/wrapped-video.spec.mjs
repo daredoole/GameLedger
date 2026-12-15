@@ -1,4 +1,4 @@
-import { data, expect, noErrors, open, test } from "./fixtures.mjs";
+import { data, expect, noErrors, open, test, tvController } from "./fixtures.mjs";
 
 const report = () => data(d => {
   d.daily[371] = [{ day: "2026-12-01", platform: "steam", id: "900001", name: "Starfall Tactics", minutes: 125 }];
@@ -40,8 +40,11 @@ test("a local video contains only the selected cards and plays before saving", a
   await expect(save).toBeVisible({ timeout: 20000 });
   const player = page.locator(".film-output video");
   await expect.poll(() => player.evaluate(el => [el.videoWidth, el.videoHeight])).toEqual([720, 1280]);
-  await player.evaluate(el => el.play());
+  await expect(player).toHaveAttribute("controls", "");
+  await button(page, "Play video").click();
   await expect.poll(() => player.evaluate(el => el.currentTime)).toBeGreaterThan(0);
+  await button(page, "Pause video").click();
+  await expect(button(page, "Play video")).toBeVisible();
   const wait = page.waitForEvent("download");
   await save.click();
   const download = await wait;
@@ -135,4 +138,56 @@ test("optional game cards support long names with or without spaces", async ({ p
     await page.keyboard.press("Escape");
     await noErrors(page);
   }
+});
+
+test("TV controls can include a title, play the preview, pause and reach Save", async ({ page }) => {
+  await open(page, { data: report() });
+  const press = await tvController(page);
+  await page.click("#television");
+  await page.click("#wrapped-open");
+  await page.keyboard.press("End");
+  await button(page, "Preview video").click();
+  const opt = page.getByRole("checkbox", { name: /Include top game/ });
+  await press(13);
+  await expect(opt).toBeFocused();
+  await press(0);
+  await expect(opt).toBeChecked();
+  await page.keyboard.press("ArrowDown");
+  await expect(button(page, "Create video")).toBeFocused();
+  await press(0);
+  await page.clock.resume();
+  const play = button(page, "Play video");
+  await expect(play).toBeFocused({ timeout: 20000 });
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+  await press(0);
+  await expect(button(page, "Pause video")).toBeFocused();
+  await press(0);
+  await expect(play).toBeFocused();
+  await press(13);
+  await expect(page.getByRole("link", { name: "Save video" })).toBeFocused();
+  await press(1);
+  await expect(button(page, "Preview video")).toBeFocused();
+  await noErrors(page);
+});
+
+test("a device that blocks playback still offers the local file", async ({ page }) => {
+  await page.addInitScript(() => {
+    HTMLVideoElement.prototype.play = () => Promise.reject(new Error("disabled"));
+    window.MediaRecorder = class {
+      static isTypeSupported() { return true; }
+      start() {}
+      stop() {
+        this.ondataavailable({data:new Blob(["sample"])});
+        this.onstop();
+      }
+    };
+  });
+  await share(page);
+  await button(page, "Preview video").click();
+  await button(page, "Create video").click();
+  await page.clock.runFor(8050);
+  await button(page, "Play video").click();
+  await expect(page.locator(".wr-film [role=status]")).toContainText("Video unavailable");
+  await expect(page.getByRole("link", { name: "Save video" })).toBeVisible();
+  await noErrors(page);
 });
