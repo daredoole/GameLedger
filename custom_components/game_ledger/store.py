@@ -1613,8 +1613,8 @@ class Store:
             "accuracy": audit,
             "months": [round(m) for m in months],
             # Keep the crossing date independent of rounded game and month totals.
-            "story_seconds": {d: round(m * 60) for d, m in days.items()},
-            "previous_story_seconds": {d: round(m * 60) for d, m in prior_days.items()},
+            "story_seconds": {d: m * 60 for d, m in days.items()},
+            "previous_story_seconds": {d: m * 60 for d, m in prior_days.items()},
             "longest_streak": {"days": streak[0], "ended": streak[1]} if streak else None,
             "genres": [
                 {"name": n, "minutes": round(m)} for n, m in sorted(genres.items(), key=lambda kv: (-kv[1], kv[0]))[:3]

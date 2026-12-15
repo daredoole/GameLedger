@@ -4434,7 +4434,7 @@ function monthlyWrapped(month,label,daily,plans,history){
     for(const r of list)totals.set(r.day,(totals.get(r.day)||0)+r.minutes);
     return totals;
   };
-  const seconds=map=>Object.fromEntries([...map].map(([d,m])=>[d,Math.round(m*60)]));
+  const seconds=map=>Object.fromEntries([...map].map(([d,m])=>[d,m*60]));
   const days=byDay(daily),games=new Map();
   for(const r of daily){
     const key=recapKey(r);

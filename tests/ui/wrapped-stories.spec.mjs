@@ -84,7 +84,7 @@ test("monthly Wrapped compares matching days, ignoring estimates and the rest of
 
 test("monthly streaks combine copies, take the latest tie and skip days under five minutes", async ({ page }) => {
   await monthly(page, [
-    row("2026-12-01", 10), row("2026-12-02", 10), row("2026-12-03", 10), row("2026-12-04", 299/60),
+    row("2026-12-01", 10), row("2026-12-02", 10), row("2026-12-03", 10), row("2026-12-04", 299.6/60),
     row("2026-12-05", 2), row("2026-12-05", 3, { platform: "xbox", src: "imported" }),
     row("2026-12-06", 12), row("2026-12-07", 15),
   ]);

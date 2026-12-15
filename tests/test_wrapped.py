@@ -196,3 +196,13 @@ def test_recap_retains_short_imports_and_clamps_the_import_share(store: Store):
     assert result["minutes"] == 40
     assert result["accuracy"]["pc_seconds"] == 600
     assert len(result["accuracy"]["games"]) == 2  # unnamed copies stay separate
+
+
+def test_story_keeps_subsecond_imports_below_streak_cutoff(store: Store):
+    for year in (2025, 2026):
+        for day in range(1, 4):
+            store.run("INSERT INTO daily VALUES('steam','1',?,?,'pc_history')", f"{year}-01-0{day}", 299.6 / 60)
+    report = store.year_review(2026, at=ts("2026-01-10 12:00"))
+    assert report["longest_streak"] is None
+    for key in ("story_seconds", "previous_story_seconds"):
+        assert sorted(report[key].values()) == [299.6] * 3
