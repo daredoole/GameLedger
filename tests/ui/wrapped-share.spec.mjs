@@ -133,8 +133,8 @@ test("a blocked clipboard keeps manual copy available and a cancelled share stay
 test("TV navigation reaches the title switch even when file sharing is blocked",async({page})=>{
   await page.addInitScript(()=>{
     navigator.share=async()=>{};
-    navigator.canShare=({files:[file]})=>{
-      window.probedType=file.type;
+    navigator.canShare=({files:[file],title})=>{
+      if(title==="GameLedger Wrapped")window.probedType=file.type;
       throw new Error("not supported");
     };
   });
@@ -232,4 +232,30 @@ test("the public page rejects malformed and out of range cards and handles a new
     await expect(page.locator("canvas")).toBeHidden();
   }
   expect({missing,errors}).toEqual({missing:[],errors:[]});
+});
+
+test("a late image export cannot offer the previous card, and unsupported images stay downloadable",async({page})=>{
+  await page.addInitScript(()=>{
+    const encode=HTMLCanvasElement.prototype.toBlob;
+    window.exportsReady=[];
+    HTMLCanvasElement.prototype.toBlob=function(done,...args){
+      if(this.getAttribute("role")!=="img")return encode.call(this,done,...args);
+      const index=window.exportsReady.length;
+      window.exportsReady.push(null);
+      encode.call(this,blob=>{window.exportsReady[index]=()=>done(blob);},...args);
+    };
+    window.probes=[];
+    navigator.share=async()=>{};
+    navigator.canShare=({files:[file],title})=>{if(title==="GameLedger Wrapped")window.probes.push(file.type);return false;};
+  });
+  await annual(page);
+  await panel(page).getByRole("checkbox").check();
+  await expect.poll(()=>page.evaluate(()=>window.exportsReady.filter(Boolean).length)).toBe(2);
+  await page.evaluate(()=>window.exportsReady[0]());
+  expect(await page.evaluate(()=>window.probes)).toEqual([]);
+  await page.evaluate(()=>window.exportsReady[1]());
+  expect(await page.evaluate(()=>window.probes)).toEqual(["image/png"]);
+  await expect(button(page,"Share image")).toHaveCount(0);
+  await expect(panel(page).getByRole("link")).toHaveAttribute("href",/^data:image\/png/);
+  await noErrors(page);
 });
