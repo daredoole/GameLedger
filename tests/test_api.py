@@ -325,3 +325,25 @@ async def test_epic_get_retries_once_on_401(clock):
     client, _ = epic_client({"/playtime/": FakeResponse(exc=TimeoutError())})
     with pytest.raises(ApiError, match="TimeoutError"):
         await client.playtime()
+
+
+async def test_replay_requires_matching_steam_account_and_year():
+    stats = {
+        "year": 2024,
+        "account_id": int(STEAMID) - 76561197960265728,
+        "playtime_stats": {
+            "months": [{"rtime_month": 1704067200, "appid": [{"appid": 10, "stats": {"total_playtime_seconds": 70}}]}]
+        },
+    }
+    session = FakeSession(routes({"GetUserYearInReview": {"response": {"stats": stats}}}))
+    client = SteamClient(session, "k", STEAMID)
+    assert (await client.replay(2024))["months"] == {"10": {"2024-01": [70, 0]}}
+    assert session.calls[-1][2]["params"]["steamid"] == STEAMID
+    with pytest.raises(ApiError, match="account or year"):
+        await client.replay(2025)
+    stats["account_id"] += 1
+    with pytest.raises(ApiError, match="account or year"):
+        await client.replay(2024)
+    del stats["account_id"]
+    with pytest.raises(ApiError, match="account or year"):
+        await client.replay(2024)

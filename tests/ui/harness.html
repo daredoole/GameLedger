@@ -47,6 +47,14 @@ const answer = (msg) => {
       options: { show_panel: true, idle_minutes: 10, track_friends: true, weekly_report: true, person: null,
         workday: null, chores: null, chore_minutes: 15, devices: [] },
     };
+  if (kind === "replay_exclusion") {
+    const recap = data.wrapped[msg.month.slice(0,4)];
+    const row = recap.accuracy.replay_months.find(r=>r.month===msg.month && r.game_id===msg.game_id);
+    row.excluded=msg.exclude;
+    recap.accuracy.verified_seconds=msg.exclude?0:msg.seconds;
+    recap.minutes=(recap.accuracy.measured_seconds+recap.accuracy.verified_seconds)/60;
+    return {};
+  }
   if (kind === "wrapped") return (data.wrapped ?? {})[String(msg.year)] ?? null;
   // The player's notes: kept in the data, so reopening a game shows them.
   // Achievements across every game in the data, as the ledger's search finds them.

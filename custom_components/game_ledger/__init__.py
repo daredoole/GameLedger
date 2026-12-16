@@ -242,6 +242,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: GameLedgerConfigEntry) -
     data = entry.data
     sources = data.get(CONF_SOURCES, [])
 
+    if STEAM in sources:
+        await hass.async_add_executor_job(store.bind_replay, data[CONF_STEAM_ID])
+
     def saver(key: str) -> Callable[[dict[str, Any]], Awaitable[None]]:
         async def save(token: dict[str, Any]) -> None:
             hass.config_entries.async_update_entry(entry, data={**entry.data, key: token})

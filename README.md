@@ -138,7 +138,7 @@ The regular Steam sync checks older saved Replays once for these fields. Previou
 
 Open **Wrapped** under **Year on year** and choose a year. Press Play to watch, or use the arrows, swipe or scroll to move at your own pace. Select a month to see its total. **Reduce motion** turns effects off for both recaps until you reload the page. Wrapped also follows your device’s motion setting. Save the final poster or share it on supported devices. GameLedger draws the image locally without your account name, avatar or notes.
 
-Open **Data accuracy** to see where your hours came from. Expand a game to check its store copies, or look up excluded apps, simultaneous sessions and games with a last-played date but no measured duration. Estimates and undated hours stay out of the recap. Undated time covers all years.
+Open **Data accuracy** to see where your hours came from. Expand a game to check its store copies, or look up excluded apps, simultaneous sessions and games with a last-played date but no measured duration. The annual recap separates **Measured** play on known dates from **Steam verified** time known only to the month. Estimates and undated hours stay out of the recap. Undated time covers all years.
 
 [Try Wrapped with fictional games](https://daredoole.github.io/GameLedger/demo/#wrapped)
 
@@ -186,6 +186,9 @@ Annual and Monthly Wrapped pick one highlight when there are at least three date
 
 Open **Missing durations** to find copies with a last activity date in the selected year but no measured time that year. Each date uses Home Assistant’s time zone. It helps you locate records and adds no minutes on its own. Admins with connected sources can open **PC play history** for Steam or Epic, **Steam process log**, or **Playnite history** for GameActivity files. Choose a file to preview it before confirming an import.
 
+- Annual Wrapped checks Steam Replay records from 2022 onward against the connected account and requested year. Saved results from earlier versions need a successful refresh first. Only per-game monthly seconds qualify. Annual percentages and dates inferred from monthly totals remain estimates.
+- For each Steam game, GameLedger subtracts recorded play, including corrected or overlapping intervals, and checks adjacent local dates near UTC month boundaries. Months through the first store reading can fill gaps. The first reading and current lifetime total limit how much can be added across **all years**. Later months rely on regular tracking.
+- Steam month totals can change hours, rankings and the monthly chart. Only measured dates count toward days, streaks and sessions. Monthly Wrapped still uses dated play. Steam totals alone cannot reveal whether two games ran together. In **Data accuracy → Review Steam months**, users with correction access can exclude or restore a game’s extra time for one month without changing recorded history or lifetime totals.
 - For each game and local day, GameLedger uses the larger of the recorded store increase and the combined session time. Where timed sessions overlap, the game that started first gets the shared seconds. Recognized utilities, launchers, media and streaming apps are excluded. Streaming overlap is already part of excluded app time.
 - Matching titles share a rank across stores. The most played copy supplies the artwork. Different games can share a title, so check the copies in the report. Each store keeps its own library entry and lifetime total.
 - A day counts toward a streak at five measured minutes. First recorded play means the earliest measured date available. The current year is compared with the same dates last year.

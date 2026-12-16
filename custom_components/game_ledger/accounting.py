@@ -240,9 +240,11 @@ def first_games(store: Store, start: str, end: str, rows: list[Row]) -> list[Row
     return result
 
 
-def accuracy(store: Store, first: str, last: str, audit: Row, rows: list[Row], estimates: list[Row]) -> None:
+def accuracy(
+    store: Store, first: str, last: str, audit: Row, rows: list[Row], estimates: list[Row], credits: list[Row]
+) -> None:
     """Explain the annual total without assigning undated store minutes to a year."""
-    played = {(r["platform"], r["id"]) for r in rows}
+    played = {(r["platform"], r["id"]) for r in rows + credits}
     missing = []
     lo = store.day_start(first)
     hi = store.day_start((datetime.fromisoformat(last).date() + timedelta(days=1)).isoformat())
@@ -266,6 +268,8 @@ def accuracy(store: Store, first: str, last: str, audit: Row, rows: list[Row], e
         estimated_seconds=round(sum(r["minutes"] for r in estimates) * 60),
         undated_minutes=sum(info["undated"].values()) if "undated" in info else None,
         missing=missing,
-        games=ranked(rows),
+        games=ranked(rows + credits),
+        verified_seconds=round(sum(r["minutes"] for r in credits) * 60),
+        verified_games=ranked(credits),
         estimates=ranked(estimates),
     )

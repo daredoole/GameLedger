@@ -50,12 +50,16 @@ def test_steam_replay():
                     ],
                     "months": [
                         {"rtime_month": 0},
+                        {"rtime_month": 1735689600, "appid": [{"appid": 10, "stats": {"total_playtime_seconds": 90}}]},
                         {
                             "rtime_month": 1704067200,  # 2024-01
                             "appid": [
                                 {"appid": 10, "stats": {"total_playtime_seconds": 3600, "total_sessions": 2}},
                                 {"appid": 30, "stats": {"total_playtime_seconds": 0}},
                                 {"appid": 40},
+                                {"appid": 10, "stats": {"total_playtime_seconds": True}},
+                                {"appid": 10, "stats": {"total_playtime_seconds": -120}},
+                                {"appid": 10, "stats": {"total_playtime_seconds": 32 * 86400}},
                             ],
                         },
                     ],

@@ -6,6 +6,12 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.32.0] - 2026-12-15
+
+### Added
+
+- **Annual Wrapped** can fill gaps with monthly playtime from Steam Replay after checking the account, year and time already recorded across all years. Monthly totals leave days, streaks and sessions unchanged. Open **Data accuracy → Review Steam months** to exclude or restore a game’s contribution for one month.
+
 ## [0.31.2] - 2026-12-15
 
 ### Added

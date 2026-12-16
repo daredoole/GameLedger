@@ -48,7 +48,7 @@ function show(){
     const [period, minutes, days, awards, game, lang]=value;
     if(typeof period!=='string'||!/^[1-9]\d{3}(-(?:0[1-9]|1[0-2]))?$/.test(period))return;
     const max=period.length===4?366:new Date(+period.slice(0,4),+period.slice(5),0).getDate();
-    if(![minutes,days,awards].every(n=>Number.isSafeInteger(n)&&n>=0)||days<1||days>max||
+    if(![minutes,days,awards].every(n=>Number.isSafeInteger(n)&&n>=0)||(days<1&&period.length!==4)||days>max||
        minutes>9999999||awards>9999999||typeof game!=='string'||Array.from(game).length>96||
        !['en','de','es','fr'].includes(lang))return;
     wrappedSnapshot(canvas,{period,minutes,days,awards,game,lang});
