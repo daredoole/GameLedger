@@ -15,6 +15,7 @@ All notable changes to GameLedger are listed here. The format follows
 
 ### Fixed
 
+- Xbox uses the detailed achievement count when the list accounts for all available gamerscore points.
 - Xbox sync preserves earned achievements and gamerscore when a title refresh returns zero or an incomplete list.
 - Reconfiguring an existing Epic sign-in now checks the account ID before saving a replacement.
 - Xbox device sign-in now opens the Microsoft verification page issued with the code.

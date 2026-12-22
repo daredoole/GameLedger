@@ -526,3 +526,31 @@ def test_partial_xbox_results_preserve_unlocks(store):
     assert store.put_achievements(XBOX, "42", [item]) == []
     store.upsert_game(XBOX, "42", ach_unlocked=2, score_unlocked=15)
     assert store.xbox_achievement_queue(1)[0]["sig"] == "2/15"
+
+
+def test_xbox_title_summary_respects_complete_detail(store):
+    title = dict(
+        game_id="1",
+        name="Racing",
+        cover=[],
+        hero=[],
+        last_played=None,
+        devices=[],
+        score_total=100,
+        score_unlocked=50,
+        ach_total=8,
+        ach_unlocked=1,
+    )
+    store.apply_xbox_titles([title])
+    store.put_achievements(XBOX, "1", [{"id": "a", "score": 50, "unlocked": True}, {"id": "b", "score": 50}])
+
+    def refreshed_total(**changes):
+        store.apply_xbox_titles([{**title, **changes}])
+        return store.one("SELECT ach_total FROM games WHERE platform=? AND game_id=?", XBOX, "1")["ach_total"]
+
+    assert refreshed_total() == 2
+    assert refreshed_total(score_total=150) == 8
+    assert refreshed_total(ach_unlocked=3) == 8
+    assert refreshed_total() == 2
+    store.put_achievements(XBOX, "1", [{"id": "bonus", "score": None}])
+    assert refreshed_total() == 3

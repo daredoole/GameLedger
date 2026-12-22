@@ -719,7 +719,21 @@ class Store:
     def apply_xbox_titles(self, titles: list[dict[str, Any]]) -> None:
         """Xbox title history: names, art, devices, last played, achievement totals."""
         with self.lock:
+            # Title history can count challenges that aren't achievements. Only
+            # prefer a detailed list when it accounts for the full gamerscore.
+            detailed = {
+                (row["game_id"], row["points"]): row["amount"]
+                for row in self.q(
+                    "SELECT game_id, SUM(score) AS points, COUNT(*) AS amount FROM achievements "
+                    "WHERE platform=? GROUP BY game_id HAVING SUM(score)>0",
+                    XBOX,
+                )
+            }
             for title in titles:
+                total = title["ach_total"]
+                count = detailed.get((title["game_id"], title["score_total"]))
+                if count and count >= (title["ach_unlocked"] or 0):
+                    total = count
                 self.upsert_game(
                     XBOX,
                     title["game_id"],
@@ -730,7 +744,7 @@ class Store:
                     devices=title["devices"],
                     score_total=title["score_total"],
                     score_unlocked=title["score_unlocked"],
-                    ach_total=title["ach_total"],
+                    ach_total=total,
                     ach_unlocked=title["ach_unlocked"],
                 )
 
