@@ -40,13 +40,16 @@
       },
       "xbox": {
         "title": "Xbox",
-        "description": "Wähle den Microsoft-Gerätecode, falls verfügbar, und lass das Schlüsselfeld leer. Für deine eigene Microsoft-App [Anmeldedaten einrichten]({xbox_url}). Für OpenXBL einen Schlüssel von [xbl.io]({xbox_key_url}) einfügen.",
+        "description": "Wähle **Microsoft-Gerätecode**, um im nächsten Schritt einen Code zu erhalten. Für deine eigene Microsoft-App [Anmeldedaten einrichten]({xbox_url}).",
         "data": {
-          "xbox_method": "Anmelden mit",
+          "xbox_method": "Anmelden mit"
+        }
+      },
+      "openxbl": {
+        "title": "OpenXBL",
+        "description": "Gib deinen API-Schlüssel von [xbl.io]({xbox_key_url}) ein. Lass das Feld nur leer, wenn du den bisherigen Schlüssel behalten möchtest.",
+        "data": {
           "xbox_api_key": "OpenXBL-API-Schlüssel"
-        },
-        "data_description": {
-          "xbox_api_key": "Nur für OpenXBL. Leer lassen, um den aktuellen Schlüssel zu behalten."
         }
       },
       "pick_implementation": {

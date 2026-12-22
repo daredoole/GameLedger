@@ -370,7 +370,6 @@ class GameLedgerConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
 
     async def async_step_xbox(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Choose a GameLedger Microsoft sign-in or an OpenXBL key."""
-        errors: dict[str, str] = {}
         methods = ["microsoft", OPENXBL]
         default = OPENXBL
         if XBOX_DEVICE_CLIENT_ID:
@@ -389,6 +388,20 @@ class GameLedgerConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
             if method == "keep":
                 self._done(XBOX)
                 return await self._next()
+            return await self.async_step_openxbl()
+        fields = {
+            vol.Required(CONF_XBOX_METHOD, default=default): SelectSelector(
+                SelectSelectorConfig(options=methods, mode=SelectSelectorMode.LIST, translation_key=CONF_XBOX_METHOD)
+            ),
+        }
+        return self.async_show_form(
+            step_id=XBOX, data_schema=vol.Schema(fields), description_placeholders={"xbox_url": XBOX_URL}
+        )
+
+    async def async_step_openxbl(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Ask for a key only after the player explicitly chooses OpenXBL."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
             key = user_input.get(CONF_XBOX_API_KEY) or self.data.get(CONF_XBOX_API_KEY, "")
             if not key:
                 errors["base"] = "xbox_key_required"
@@ -401,14 +414,11 @@ class GameLedgerConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
                 self.data[CONF_XBOX_API_KEY] = key
                 self._done(XBOX)
                 return await self._next()
-        fields = {
-            vol.Required(CONF_XBOX_METHOD, default=default): SelectSelector(
-                SelectSelectorConfig(options=methods, mode=SelectSelectorMode.LIST, translation_key=CONF_XBOX_METHOD)
-            ),
-            vol.Optional(CONF_XBOX_API_KEY): SECRET,
-        }
         return self.async_show_form(
-            step_id=XBOX, data_schema=vol.Schema(fields), errors=errors, description_placeholders=PLACEHOLDERS
+            step_id=OPENXBL,
+            data_schema=vol.Schema({vol.Optional(CONF_XBOX_API_KEY): SECRET}),
+            errors=errors,
+            description_placeholders={"xbox_key_url": XBOX_KEY_URL},
         )
 
     async def async_step_xbox_device(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:

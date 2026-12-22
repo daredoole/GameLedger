@@ -93,7 +93,7 @@ async def submit(hass: HomeAssistant, result: dict[str, Any], data: dict[str, An
     return await hass.config_entries.flow.async_configure(result["flow_id"], data)
 
 
-async def test_full_setup_in_four_screens(hass, sources):
+async def test_full_setup_with_openxbl(hass, sources):
     result = await start(hass)
     assert result["type"] is FlowResultType.FORM and result["step_id"] == "user"
     assert "https://steamcommunity.com/dev/apikey" in result["description_placeholders"]["steam_key_url"]
@@ -102,7 +102,13 @@ async def test_full_setup_in_four_screens(hass, sources):
     assert result["step_id"] == STEAM
     result = await submit(hass, result, {CONF_STEAM_API_KEY: "steam-key", CONF_STEAM_ID: STEAMID})
     assert result["step_id"] == XBOX
-    result = await submit(hass, result, {"xbox_method": "openxbl", CONF_XBOX_API_KEY: "xbox-key"})
+    assert set(result["data_schema"].schema) == {"xbox_method"}
+    result = await submit(hass, result, {"xbox_method": "openxbl"})
+    assert result["step_id"] == "openxbl"
+    assert set(result["data_schema"].schema) == {CONF_XBOX_API_KEY}
+    result = await submit(hass, result, {})
+    assert result["errors"] == {"base": "xbox_key_required"}
+    result = await submit(hass, result, {CONF_XBOX_API_KEY: "xbox-key"})
     assert result["step_id"] == EPIC
     result = await submit(hass, result, {CONF_EPIC_CODE: "code"})
     assert result["type"] is FlowResultType.CREATE_ENTRY
@@ -148,7 +154,8 @@ async def test_steam_errors(hass, sources, error, code):
 async def test_xbox_errors(hass, sources, error, code):
     result = await submit(hass, await start(hass), {CONF_SOURCES: [XBOX]})
     sources.xbox = error
-    result = await submit(hass, result, {"xbox_method": "openxbl", CONF_XBOX_API_KEY: "k"})
+    result = await submit(hass, result, {"xbox_method": "openxbl"})
+    result = await submit(hass, result, {CONF_XBOX_API_KEY: "k"})
     assert result["errors"] == {"base": code}
 
 
@@ -222,9 +229,11 @@ async def test_reauth(hass, sources):
     result = await submit(hass, result, {CONF_STEAM_ID: STEAMID})
     sources.xbox = AuthError("still bad")
     result = await submit(hass, result, {})
-    assert result["step_id"] == XBOX and result["errors"] == {"base": "xbox_auth"}
+    assert result["step_id"] == "openxbl"
+    result = await submit(hass, result, {})
+    assert result["errors"] == {"base": "xbox_auth"}
     sources.xbox = None
-    result = await submit(hass, result, {"xbox_method": "openxbl", CONF_XBOX_API_KEY: "new-xbox"})
+    result = await submit(hass, result, {CONF_XBOX_API_KEY: "new-xbox"})
     result = await submit(hass, result, {CONF_EPIC_CODE: "fresh"})
     assert result["type"] is FlowResultType.ABORT and result["reason"] == "reauth_successful"
     assert entry.data[CONF_XBOX_API_KEY] == "new-xbox"

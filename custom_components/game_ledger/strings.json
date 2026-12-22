@@ -30,13 +30,16 @@
       },
       "xbox": {
         "title": "Xbox",
-        "description": "Choose Microsoft device code when available and leave the key blank. For your own Microsoft app, [set up application credentials]({xbox_url}). For OpenXBL, paste a key from [xbl.io]({xbox_key_url}).",
+        "description": "Choose **Microsoft device code** to get a code on the next screen. If you registered your own Microsoft app, [set up application credentials]({xbox_url}).",
         "data": {
-          "xbox_method": "Sign in with",
+          "xbox_method": "Sign in with"
+        }
+      },
+      "openxbl": {
+        "title": "OpenXBL",
+        "description": "Enter your API key from [xbl.io]({xbox_key_url}). Leave blank only to keep an existing key.",
+        "data": {
           "xbox_api_key": "OpenXBL API key"
-        },
-        "data_description": {
-          "xbox_api_key": "Only for OpenXBL. Leave blank to keep the current key."
         }
       },
       "pick_implementation": {

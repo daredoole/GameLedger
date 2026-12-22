@@ -227,8 +227,10 @@ async def test_device_reconnect_rejects_wrong_player_before_replacing_credential
         login.return_value.wait = wait
         flow = (await entry.start_reconfigure_flow(hass))["flow_id"]
         configure = hass.config_entries.flow.async_configure
-        await configure(flow, {"sources": ["xbox"]})
-        await configure(flow, {"xbox_method": "device"})
+        choice = await configure(flow, {"sources": ["xbox"]})
+        assert set(choice["data_schema"].schema) == {"xbox_method"}
+        progress = await configure(flow, {"xbox_method": "device"})
+        assert progress["step_id"] == "xbox_device"
         ready.set()
         await hass.async_block_till_done(wait_background_tasks=True)
         assert (await configure(flow))["reason"] == "xbox_wrong_player"

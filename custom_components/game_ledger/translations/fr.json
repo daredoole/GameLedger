@@ -40,13 +40,16 @@
       },
       "xbox": {
         "title": "Xbox",
-        "description": "Choisissez le code d’appareil Microsoft si disponible et laissez la clé vide. Pour votre propre application Microsoft, [configurez les identifiants]({xbox_url}). Pour OpenXBL, collez une clé de [xbl.io]({xbox_key_url}).",
+        "description": "Choisissez **Code d’appareil Microsoft** pour obtenir un code à l’écran suivant. Pour votre propre application Microsoft, [configurez les identifiants]({xbox_url}).",
         "data": {
-          "xbox_method": "Se connecter avec",
+          "xbox_method": "Se connecter avec"
+        }
+      },
+      "openxbl": {
+        "title": "OpenXBL",
+        "description": "Saisissez la clé API de [xbl.io]({xbox_key_url}). Laissez ce champ vide uniquement pour conserver la clé actuelle.",
+        "data": {
           "xbox_api_key": "Clé API OpenXBL"
-        },
-        "data_description": {
-          "xbox_api_key": "Uniquement pour OpenXBL. Laissez vide pour garder la clé actuelle."
         }
       },
       "pick_implementation": {

@@ -40,13 +40,16 @@
       },
       "xbox": {
         "title": "Xbox",
-        "description": "Elige el código de dispositivo de Microsoft si está disponible y deja la clave en blanco. Para tu propia aplicación de Microsoft, [configura las credenciales]({xbox_url}). Para OpenXBL, pega una clave de [xbl.io]({xbox_key_url}).",
+        "description": "Elige **Código de dispositivo de Microsoft** para obtener un código en la siguiente pantalla. Para tu propia aplicación de Microsoft, [configura las credenciales]({xbox_url}).",
         "data": {
-          "xbox_method": "Iniciar sesión con",
+          "xbox_method": "Iniciar sesión con"
+        }
+      },
+      "openxbl": {
+        "title": "OpenXBL",
+        "description": "Introduce la clave API de [xbl.io]({xbox_key_url}). Deja el campo vacío solo si quieres conservar la clave actual.",
+        "data": {
           "xbox_api_key": "Clave API de OpenXBL"
-        },
-        "data_description": {
-          "xbox_api_key": "Solo para OpenXBL. Déjala en blanco para conservar la clave actual."
         }
       },
       "pick_implementation": {

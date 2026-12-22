@@ -297,7 +297,8 @@ async def test_shared_xbox_upgrade_preserves_other_sources_and_entities(hass, de
         flow = result["flow_id"]
         await configure(flow, {CONF_SOURCES: DATA[CONF_SOURCES]})
         await configure(flow, {CONF_STEAM_ID: DATA[CONF_STEAM_ID]})
-        await configure(flow, {"xbox_method": "openxbl", CONF_XBOX_API_KEY: "new"})
+        await configure(flow, {"xbox_method": "openxbl"})
+        await configure(flow, {CONF_XBOX_API_KEY: "new"})
         result = await configure(flow, {})
         assert result["reason"] == "reconfigure_successful"
         await hass.async_block_till_done(wait_background_tasks=True)
