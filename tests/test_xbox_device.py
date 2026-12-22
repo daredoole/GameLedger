@@ -208,7 +208,7 @@ async def test_existing_openxbl_keeps_default(hass, deps, app):
     entry.add_to_hass(hass)
     with patch("custom_components.game_ledger.config_flow.XBOX_DEVICE_CLIENT_ID", app):
         flow = (await entry.start_reconfigure_flow(hass))["flow_id"]
-        result = await hass.config_entries.flow.async_configure(flow, {"sources": ["xbox"]})
+        result = await hass.config_entries.flow.async_configure(flow, {"sources": ["xbox"], "reconnect": ["xbox"]})
         schema = result["data_schema"]
         assert schema({})["xbox_method"] == "openxbl"
         assert ("device" in schema.schema["xbox_method"].config["options"]) == bool(app)
@@ -235,7 +235,7 @@ async def test_device_reconnect_rejects_wrong_player_before_replacing_credential
         login.return_value.wait = wait
         flow = (await entry.start_reconfigure_flow(hass))["flow_id"]
         configure = hass.config_entries.flow.async_configure
-        choice = await configure(flow, {"sources": ["xbox"]})
+        choice = await configure(flow, {"sources": ["xbox"], "reconnect": ["xbox"]})
         assert set(choice["data_schema"].schema) == {"xbox_method"}
         progress = await configure(flow, {"xbox_method": "device"})
         assert progress["step_id"] == "xbox_device"

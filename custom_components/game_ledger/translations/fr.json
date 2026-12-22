@@ -21,10 +21,8 @@
       },
       "reconfigure": {
         "title": "Modifier les comptes",
-        "description": "Ajoutez ou retirez des comptes. Les clés laissées vides sur les écrans suivants sont conservées.",
-        "data": {
-          "sources": "Comptes"
-        }
+        "description": "Dans la première liste, gardez cochés les comptes à conserver. En dessous, sélectionnez uniquement ceux à modifier. Les autres restent connectés.",
+        "data": { "sources": "Comptes actifs", "reconnect": "Reconnecter ou modifier" }
       },
       "steam": {
         "title": "Steam",
@@ -127,7 +125,8 @@
       },
       "reauth_confirm": {
         "title": "Se reconnecter",
-        "description": "Une clé a été refusée ou une connexion a expiré. Sur les écrans suivants, collez une nouvelle clé ou un nouveau code si nécessaire ; tout ce qui reste vide est conservé."
+        "description": "Sélectionnez uniquement les comptes à reconnecter. Les autres restent connectés.",
+        "data": { "reconnect": "Reconnecter ou modifier" }
       }
     },
     "error": {

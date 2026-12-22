@@ -720,7 +720,9 @@ async def test_psn_reconfigure_keeps_the_live_token_unless_replaced(hass, deps):
     entry.add_to_hass(hass)
     with patch("custom_components.game_ledger.async_setup_entry", AsyncMock(return_value=True)):
         result = await entry.start_reconfigure_flow(hass)
-        result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_SOURCES: [PSN]})
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {CONF_SOURCES: [PSN], "reconnect": [PSN]}
+        )
         assert result["step_id"] == PSN
         rotated = {**PSN_TOKEN, "refresh_token": "rotated-meanwhile"}
         hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_PSN_TOKEN: rotated})
@@ -730,7 +732,9 @@ async def test_psn_reconfigure_keeps_the_live_token_unless_replaced(hass, deps):
         await hass.async_block_till_done()
 
         result = await entry.start_reconfigure_flow(hass)
-        result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_SOURCES: [PSN]})
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {CONF_SOURCES: [PSN], "reconnect": [PSN]}
+        )
         fresh = {**PSN_TOKEN, "refresh_token": "fresh"}
         with patch("custom_components.game_ledger.config_flow.PsnClient.sign_in", AsyncMock(return_value=fresh)):
             result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_PSN_NPSSO: NPSSO})

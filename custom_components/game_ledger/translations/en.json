@@ -16,8 +16,8 @@
       },
       "reconfigure": {
         "title": "Change accounts",
-        "description": "Add or remove accounts. Keys you leave blank on the next screens are kept.",
-        "data": { "sources": "Accounts" }
+        "description": "Keep your accounts checked in the first list. Unchecking one removes its connection. In the second list, select only the accounts to change. All other sign-ins are kept.",
+        "data": { "sources": "Accounts to track", "reconnect": "Reconnect or edit" }
       },
       "steam": {
         "title": "Steam",
@@ -93,7 +93,8 @@
       },
       "reauth_confirm": {
         "title": "Sign in again",
-        "description": "A key was rejected, or a sign-in expired. On the next screens, paste a new key or code where needed; anything left blank is kept."
+        "description": "Choose only the accounts to reconnect. GameLedger keeps all other sign-ins.",
+        "data": { "reconnect": "Reconnect or edit" }
       }
     },
     "error": {

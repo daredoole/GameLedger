@@ -21,10 +21,8 @@
       },
       "reconfigure": {
         "title": "Konten ändern",
-        "description": "Konten hinzufügen oder entfernen. Schlüssel, die du auf den nächsten Seiten leer lässt, bleiben erhalten.",
-        "data": {
-          "sources": "Konten"
-        }
+        "description": "Lass alle gewünschten Konten in der ersten Liste aktiviert. Wähle unten nur die Konten aus, die du ändern möchtest. Andere Anmeldungen bleiben erhalten.",
+        "data": { "sources": "Aktive Konten", "reconnect": "Erneut anmelden oder bearbeiten" }
       },
       "steam": {
         "title": "Steam",
@@ -127,7 +125,8 @@
       },
       "reauth_confirm": {
         "title": "Erneut anmelden",
-        "description": "Ein Schlüssel wurde abgelehnt oder eine Anmeldung ist abgelaufen. Füge auf den nächsten Seiten bei Bedarf einen neuen Schlüssel oder Code ein; leer gelassene Felder bleiben erhalten."
+        "description": "Wähle nur die Konten aus, bei denen du dich erneut anmelden möchtest. Alle anderen bleiben verbunden.",
+        "data": { "reconnect": "Erneut anmelden oder bearbeiten" }
       }
     },
     "error": {

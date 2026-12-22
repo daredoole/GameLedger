@@ -288,7 +288,9 @@ async def test_setup_and_reconfigure(hass: HomeAssistant, loaded):
         entry = MockConfigEntry(domain=DOMAIN, unique_id="other", data=GOG_DATA)
         entry.add_to_hass(hass)
         result = await entry.start_reconfigure_flow(hass)
-        result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_SOURCES: [GOG]})
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {CONF_SOURCES: [GOG], "reconnect": [GOG]}
+        )
         rotated = {**TOKEN, "refresh_token": "rotated"}
         hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_GOG_TOKEN: rotated})
         result = await hass.config_entries.flow.async_configure(result["flow_id"], {})  # keep the sign-in

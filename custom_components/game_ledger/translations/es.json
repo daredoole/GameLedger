@@ -21,10 +21,8 @@
       },
       "reconfigure": {
         "title": "Cambiar cuentas",
-        "description": "Añade o quita cuentas. Las claves que dejes en blanco en las siguientes pantallas se conservan.",
-        "data": {
-          "sources": "Cuentas"
-        }
+        "description": "Mantén seleccionadas las cuentas que quieras conservar en la primera lista. Abajo, elige solo las que quieras cambiar. Se mantienen las demás sesiones.",
+        "data": { "sources": "Cuentas activas", "reconnect": "Volver a conectar o editar" }
       },
       "steam": {
         "title": "Steam",
@@ -127,7 +125,8 @@
       },
       "reauth_confirm": {
         "title": "Volver a iniciar sesión",
-        "description": "Se rechazó una clave o caducó un inicio de sesión. En las siguientes pantallas, pega una clave o un código nuevo donde haga falta; lo que dejes en blanco se conserva."
+        "description": "Selecciona solo las cuentas que quieras volver a conectar. Las demás seguirán conectadas.",
+        "data": { "reconnect": "Volver a conectar o editar" }
       }
     },
     "error": {

@@ -302,7 +302,7 @@ async def test_keep_rotated_token_then_switch_to_key(hass, deps):
     for method in ("keep", "openxbl"):
         result = await entry.start_reconfigure_flow(hass)
         flow = result["flow_id"]
-        await configure(flow, {CONF_SOURCES: [XBOX]})
+        await configure(flow, {CONF_SOURCES: [XBOX], "reconnect": [XBOX]})
         hass.config_entries.async_update_entry(entry, data={**entry.data, "token": {"access_token": "new"}})
         with (
             patch.object(XboxClient, "account", return_value={"xuid": XUID}),
@@ -353,7 +353,7 @@ async def test_upgrade_protects_player_history(hass, deps, clients, method):
     for xuid in ("999", "2535"):
         result = await entry.start_reconfigure_flow(hass)
         flow = result["flow_id"]
-        await configure(flow, {CONF_SOURCES: [XBOX]})
+        await configure(flow, {CONF_SOURCES: [XBOX], "reconnect": [XBOX]})
         if method == "openxbl":
             with patch.object(XboxClient, "account", return_value={"xuid": xuid}):
                 await configure(flow, {"xbox_method": "openxbl"})
@@ -408,7 +408,7 @@ async def test_xbox_check_fails_safely(hass, deps):
     result = await entry.start_reauth_flow(hass)
     flow = result["flow_id"]
     configure = hass.config_entries.flow.async_configure
-    await configure(flow, {})
+    await configure(flow, {"reconnect": list(entry.data[CONF_SOURCES])})
     await hass.async_add_executor_job(Path(hass.config.path(DB_FILE)).write_bytes, b"invalid test database")
     await configure(flow, {"xbox_method": "openxbl"})
     for xuid, reason in (("None", "cannot_connect"), (XUID, "xbox_history_unavailable")):

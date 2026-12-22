@@ -235,7 +235,7 @@ For Steam achievements and play time, your profile's **Game details** must be **
 
 ## Xbox sign-in
 
-**Upgrading from the built-in Xbox sign-in?** Xbox sync pauses until you open **Settings → Devices & services → GameLedger** and choose **⋮ → Reconfigure** on the existing player row and choose one of the options below. GameLedger checks the saved Xbox ID to prevent mixing histories. To track another Xbox account, add a separate GameLedger player. Existing OpenXBL users can keep their keys.
+**Upgrading from the built-in Xbox sign-in?** Xbox sync pauses until you open **Settings → Devices & services → GameLedger** and choose **⋮ → Reconfigure** on the existing player row. Select **Xbox** under **Reconnect or edit** and choose one of the options below. GameLedger checks the saved Xbox ID to prevent mixing histories. To track another Xbox account, add a separate GameLedger player. Existing OpenXBL users can keep their keys.
 
 **Microsoft device code** is the default for new Xbox connections. Each player signs in separately. GameLedger handles the app registration, so you can skip Application Credentials.
 
@@ -619,7 +619,7 @@ Each session records the device it was played on when that is known, shown in th
 - **Chore list** and **Minutes per chore**: a to-do list whose ticked-off items earn bonus time (see [Screen time](#screen-time)).
 - **Track friends**: show your Steam, Xbox and PlayStation friends and compare games with them (on by default). Turning it off deletes the friend data GameLedger has stored.
 
-To add or remove an account or replace a key, use **⋮ → Reconfigure**. If a key stops working, the Epic sign-in expires (after about three weeks without Home Assistant running) or the PlayStation sign-in ends (about two months), Home Assistant asks you to sign in again.
+Use **⋮ → Reconfigure** on the player row. Keep all accounts you want under **Accounts to track**. Under **Reconnect or edit**, select only the connections you want to change. For example, select just Epic to renew Epic without signing in to Steam or Xbox. New accounts always open setup. Unchecking an account in the first list removes its connection. If a key stops working, the Epic sign-in expires (after about three weeks without Home Assistant running) or the PlayStation sign-in ends (about two months), Home Assistant asks you to sign in again.
 
 ## Privacy
 
