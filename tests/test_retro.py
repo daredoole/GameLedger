@@ -380,6 +380,7 @@ async def test_setup_step(hass: HomeAssistant, loaded):
             DOMAIN, context={"source": config_entries.SOURCE_RECONFIGURE, "entry_id": entry.entry_id}
         )
         result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_SOURCES: [RETRO]})
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {RETRO: "update"})
         result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_RETRO_USER: "ledger_tester"})
         assert result["reason"] == "reconfigure_successful" and entry.data[CONF_RETRO_KEY] == KEY
         await hass.async_block_till_done()

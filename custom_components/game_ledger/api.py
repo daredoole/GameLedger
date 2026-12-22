@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import base64
 from collections import deque
 from collections.abc import Awaitable, Callable
@@ -11,12 +12,12 @@ import time
 from typing import Any
 
 import aiohttp
-from homeassistant.config_entries import ConfigEntryState
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceNotFound
-from homeassistant.helpers import config_entry_oauth2_flow, device_registry as dr
+from homeassistant.helpers import config_entry_oauth2_flow
 
-from .const import GOG_CLIENT_ID, GOG_REDIRECT, NINTENDO_DOMAIN, XBOX_DOMAIN
+from .const import CONF_XBOX_DEVICE_CLIENT, DOMAIN, GOG_CLIENT_ID, GOG_REDIRECT, MICROSOFT_OAUTH, NINTENDO_DOMAIN
 from .parsers import (
     parse_epic_catalog_item,
     parse_epic_details,
@@ -25,7 +26,6 @@ from .parsers import (
     parse_gog_stats,
     parse_gog_user,
     parse_iso,
-    parse_nintendo_history,
     parse_nintendo_usage,
     parse_psn_details,
     parse_psn_friends,
@@ -432,42 +432,138 @@ class XboxClient:
     friend_batch = 3  # friends' title histories per hour, inside OpenXBL's budget
 
 
-class XboxLiveClient(XboxClient):
-    """Xbox Live itself, signed in through Home Assistant's own Xbox integration.
+class XboxDeviceLogin:
+    """One short-lived Microsoft device grant. Only the user code goes to the UI."""
 
-    That integration holds the Microsoft sign-in (and refreshes it); GameLedger turns its
-    access token into an Xbox Live (XSTS) token and calls the same services OpenXBL wraps,
-    so the payloads and parsers are shared. Xbox Live's limits are per service and far
-    above OpenXBL's hourly cap.
-    """
+    def __init__(self, session: aiohttp.ClientSession, client_id: str) -> None:
+        self.session = session
+        self.client_id = client_id
+
+    async def _request(self, endpoint: str, **fields: str) -> tuple[int, dict[str, Any]]:
+        try:
+            async with self.session.post(
+                f"{MICROSOFT_OAUTH}/{endpoint}",
+                data={"client_id": self.client_id, **fields},
+                allow_redirects=False,
+                timeout=TIMEOUT,
+            ) as response:
+                result = await response.json(content_type=None)
+        except NETWORK_ERRORS:
+            raise ApiError("Microsoft sign-in unavailable") from None
+        if not isinstance(result, dict):
+            raise ApiError("Invalid Microsoft response")
+        return response.status, result
+
+    async def start(self) -> tuple[str, str]:
+        """Return the user code and the matching Microsoft verification page."""
+        started = time.monotonic()
+        status, data = await self._request("devicecode", scope="XboxLive.signin offline_access")
+        code, private = data.get("user_code"), data.get("device_code")
+        # Microsoft personal accounts may use /link rather than /devicelogin.
+        url = data.get("verification_uri")
+        lifetime, interval = data.get("expires_in"), data.get("interval", 5)
+        if not (
+            status == 200
+            and isinstance(url, str)
+            and re.fullmatch(r"https://(?:www\.)?microsoft\.com/(?:link|devicelogin)/?", url)
+            and isinstance(code, str)
+            and re.fullmatch(r"[A-Za-z0-9-]{4,32}", code)
+            and isinstance(private, str)
+            and private
+            and type(lifetime) is int
+            and 0 < lifetime <= 3600
+            and type(interval) is int
+            and interval > 0
+        ):
+            raise ApiError("Microsoft device sign-in unavailable")
+        self._device_code = private
+        self._deadline = started + lifetime
+        self._interval = interval
+        return code, url
+
+    async def wait(self) -> dict[str, Any]:
+        """Respect Microsoft's poll interval and discard the device code on completion."""
+        try:
+            while self._deadline - time.monotonic() > self._interval:
+                await asyncio.sleep(self._interval)
+                if time.monotonic() >= self._deadline:
+                    break
+                status, data = await self._request(
+                    "token", device_code=self._device_code, grant_type="urn:ietf:params:oauth:grant-type:device_code"
+                )
+                if status == 200:
+                    access, refresh, seconds = (
+                        data.get("access_token"),
+                        data.get("refresh_token"),
+                        data.get("expires_in"),
+                    )
+                    if not (
+                        isinstance(access, str)
+                        and access
+                        and isinstance(refresh, str)
+                        and refresh
+                        and type(seconds) is int
+                        and seconds > 0
+                    ):
+                        raise ApiError("Missing Microsoft grant")
+                    return {
+                        "access_token": access,
+                        "refresh_token": refresh,
+                        "expires_in": seconds,
+                        "expires_at": time.time() + seconds,
+                    }
+                error = data.get("error")
+                if status == 400 and error == "authorization_pending":
+                    continue
+                if status == 429 or error == "slow_down":
+                    self._interval += 5
+                    continue
+                if error in ("authorization_declined", "access_denied"):
+                    raise AuthError("Microsoft authorization declined")
+                if error == "expired_token":
+                    break
+                raise ApiError("Microsoft device sign-in failed")
+            raise TimeoutError
+        finally:
+            self._device_code = ""
+
+
+async def microsoft_token(hass: HomeAssistant, entry: ConfigEntry) -> str:
+    """Refresh only the current GameLedger player's Microsoft credentials."""
+    if entry.domain != DOMAIN:
+        raise AuthError("Sign in to Microsoft again for Xbox")
+    try:
+        implementation: config_entry_oauth2_flow.AbstractOAuth2Implementation
+        if client_id := entry.data.get(CONF_XBOX_DEVICE_CLIENT):
+            implementation = config_entry_oauth2_flow.LocalOAuth2Implementation(
+                hass, DOMAIN, client_id, "", f"{MICROSOFT_OAUTH}/authorize", f"{MICROSOFT_OAUTH}/token"
+            )
+        else:
+            implementation = await config_entry_oauth2_flow.async_get_config_entry_implementation(hass, entry)
+        oauth = config_entry_oauth2_flow.OAuth2Session(hass, entry, implementation)
+        await oauth.async_ensure_token_valid()
+    except aiohttp.ClientResponseError as err:
+        if 400 <= err.status < 500:
+            raise AuthError("Sign in to Microsoft again for Xbox") from None
+        raise ApiError(f"Microsoft sign-in HTTP {err.status}") from None
+    except (HomeAssistantError, *NETWORK_ERRORS) as err:
+        raise ApiError(f"Microsoft sign-in: {type(err).__name__}") from None
+    return str(oauth.token["access_token"])
+
+
+class XboxLiveClient(XboxClient):
+    """Exchange GameLedger's Microsoft access token for an Xbox Live session."""
 
     USER_AUTH = "https://user.auth.xboxlive.com/user/authenticate"
     XSTS = "https://xsts.auth.xboxlive.com/xsts/authorize"
     CATALOG = "https://displaycatalog.mp.microsoft.com/v7.0/products"
     friend_batch = 10
 
-    def __init__(self, hass: HomeAssistant, session: aiohttp.ClientSession, entry_id: str) -> None:
-        """The Xbox integration's config entry whose sign-in GameLedger borrows."""
+    def __init__(self, session: aiohttp.ClientSession, get_token: Callable[[], Awaitable[str]]) -> None:
         super().__init__(session, "", budget=1200)
-        self.hass, self.entry_id = hass, entry_id
+        self._microsoft_token = get_token
         self.xsts: tuple[str, str, float] | None = None  # (authorization header, xuid, valid until)
         self.xuid: str | None = None
-
-    async def _microsoft_token(self) -> str:
-        entry = self.hass.config_entries.async_get_entry(self.entry_id)
-        if entry is None or entry.domain != XBOX_DOMAIN:
-            raise NeedsAction("xbox_missing")
-        try:
-            implementation = await config_entry_oauth2_flow.async_get_config_entry_implementation(self.hass, entry)
-            oauth = config_entry_oauth2_flow.OAuth2Session(self.hass, entry, implementation)
-            await oauth.async_ensure_token_valid()
-        except aiohttp.ClientResponseError as err:
-            if 400 <= err.status < 500:
-                raise NeedsAction("xbox_signed_out") from None
-            raise ApiError(f"Microsoft sign-in HTTP {err.status}") from None
-        except (HomeAssistantError, *NETWORK_ERRORS) as err:
-            raise ApiError(f"Microsoft sign-in: {type(err).__name__}") from None
-        return str(oauth.token["access_token"])
 
     async def _post_auth(self, url: str, body: dict[str, Any]) -> dict[str, Any]:
         try:
@@ -478,7 +574,7 @@ class XboxLiveClient(XboxClient):
         except NETWORK_ERRORS as err:
             raise ApiError(f"Xbox Live sign-in: {type(err).__name__}") from None
         if status in (400, 401, 403):
-            raise NeedsAction("xbox_signed_out")
+            raise AuthError("Sign in to Microsoft again for Xbox")
         if status != 200 or not isinstance(data, dict) or not isinstance(data.get("Token"), str):
             raise ApiError(f"Xbox Live sign-in HTTP {status}")
         return data
@@ -1007,31 +1103,6 @@ class NintendoClient:
         for nickname, apps in (await self.report()).items():
             if str(nickname).casefold() == self.player.casefold():
                 return parse_nintendo_usage(apps)
-        return None
-
-    def history(self) -> list[dict[str, Any]] | None:
-        """This player's minutes per game per day for about the last 31 days; None when unavailable.
-
-        The Nintendo integration fetches these daily summaries on every update but offers no action
-        for them, so they are read from its loaded device, the way its own actions find the device.
-        Anything unexpected means no history, never an error.
-        """
-        device = dr.async_get(self.hass).async_get(self.device_id)
-        if device is None:
-            return None
-        ident = next((i[1] for i in device.identifiers if i[0] == NINTENDO_DOMAIN), None)
-        for entry_id in device.config_entries:
-            entry = self.hass.config_entries.async_get_entry(entry_id)
-            if ident is None or entry is None or entry.domain != NINTENDO_DOMAIN:
-                continue
-            if entry.state is not ConfigEntryState.LOADED:
-                continue
-            api = getattr(getattr(entry, "runtime_data", None), "api", None)
-            devices = getattr(api, "devices", None)
-            switch = devices.get(str(ident).split("_")[-1]) if isinstance(devices, dict) else None
-            summaries = getattr(switch, "daily_summaries", None)
-            if isinstance(summaries, list) and summaries:
-                return parse_nintendo_history(summaries, self.player)
         return None
 
 

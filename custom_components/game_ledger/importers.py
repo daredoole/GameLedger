@@ -9,8 +9,6 @@ from .const import MIN_VALID_TS
 from .playnite import game_id as playnite_game_id
 
 GAME_ACTIVITY = "game_activity"
-
-NINTENDO_HISTORY = "nintendo_history"  # daily.source of days from Nintendo's daily summaries
 STEAM_LOG = "steam_log"  # sessions.source of sessions read from gameprocess_log.txt
 IMPORT_MAX_BYTES = 3_000_000  # Home Assistant's websocket takes messages up to 4 MiB
 MERGE_GAP = 60  # seconds: a game relaunched within a minute is one session

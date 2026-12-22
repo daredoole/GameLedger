@@ -6,7 +6,7 @@ from typing import Final
 
 DOMAIN: Final = "game_ledger"
 NAME: Final = "GameLedger"
-VERSION: Final = "0.32.0"
+VERSION: Final = "0.33.0"
 
 STEAM: Final = "steam"
 XBOX: Final = "xbox"
@@ -36,7 +36,7 @@ CONF_SOURCES: Final = "sources"
 CONF_STEAM_API_KEY: Final = "steam_api_key"
 CONF_STEAM_ID: Final = "steam_id"
 CONF_XBOX_API_KEY: Final = "xbox_api_key"
-CONF_XBOX_ENTRY: Final = "xbox_entry"  # Home Assistant's own Xbox integration, instead of an OpenXBL key
+CONF_XBOX_METHOD: Final = "xbox_method"
 CONF_EPIC_CODE: Final = "epic_code"
 CONF_EPIC_TOKEN: Final = "epic_token"  # noqa: S105 - a config key, not a secret
 CONF_PSN_NPSSO: Final = "psn_npsso"
@@ -65,9 +65,12 @@ CONF_WORKDAY: Final = "workday"  # a binary sensor that is off on weekends and h
 
 STEAM_KEY_URL: Final = "https://steamcommunity.com/dev/apikey"
 STEAM_PRIVACY_URL: Final = "https://steamcommunity.com/my/edit/settings"
+# Public Entra application ID for device sign-in. Hide the method until registered.
+XBOX_DEVICE_CLIENT_ID: Final = "62b92d05-589a-4399-aaac-0087d54ccc67"
+CONF_XBOX_DEVICE_CLIENT: Final = "xbox_device_client"
+MICROSOFT_OAUTH: Final = "https://login.microsoftonline.com/consumers/oauth2/v2.0"
 XBOX_KEY_URL: Final = "https://xbl.io/"
-XBOX_DOMAIN: Final = "xbox"
-XBOX_URL: Final = "https://www.home-assistant.io/integrations/xbox/"
+XBOX_URL: Final = "https://github.com/daredoole/GameLedger#xbox-sign-in"
 PSN_SIGN_IN_URL: Final = "https://www.playstation.com/"
 PSN_NPSSO_URL: Final = "https://ca.account.sony.com/api/v1/ssocookie"
 PSN_PRIVACY_URL: Final = "https://www.playstation.com/acct/management"

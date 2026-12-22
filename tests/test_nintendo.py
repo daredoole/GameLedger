@@ -236,6 +236,7 @@ async def test_reconfigure_keeps_the_player_and_removing_nintendo_drops_it(hass:
     with patch("custom_components.game_ledger.async_setup_entry", return_value=True):
         result = await entry.start_reconfigure_flow(hass)
         result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_SOURCES: [NINTENDO]})
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {NINTENDO: "update"})
         result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_NINTENDO_DEVICE: "switch-1"})
         schema = result["data_schema"].schema
         assert next(k for k in schema if k == CONF_NINTENDO_PLAYER).default() == "Alex"
@@ -244,6 +245,7 @@ async def test_reconfigure_keeps_the_player_and_removing_nintendo_drops_it(hass:
         hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_NINTENDO_PLAYER: "Gone"})
         result = await entry.start_reconfigure_flow(hass)
         result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_SOURCES: [NINTENDO]})
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {NINTENDO: "update"})
         result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_NINTENDO_DEVICE: "switch-1"})
         assert next(k for k in result["data_schema"].schema if k == CONF_NINTENDO_PLAYER).default is vol_undefined()
         hass.config_entries.flow.async_abort(result["flow_id"])
@@ -254,3 +256,30 @@ def vol_undefined() -> Any:
     import voluptuous as vol
 
     return vol.UNDEFINED
+
+
+def test_prior_import_survives_restart_and_public_reports(tmp_path):
+    path = tmp_path / "player.db"
+    game_id = "super-mario-odyssey"
+    # Reproduce the stored baseline and imported day from 0.32.0.
+    previous = Store(path, TZ)
+    previous.apply_usage(NINTENDO, games((MARIO, 20)), ts("10:00:00"), "Switch")
+    previous.run("INSERT INTO daily VALUES(?,?,?,?,?)", NINTENDO, game_id, "2026-12-07", 30, "nintendo_history")
+    previous.run("UPDATE games SET minutes_total=minutes_total+30")
+    previous.run("UPDATE samples SET minutes_total=minutes_total+30")
+    previous.set_meta("nintendo_history", {"minutes": 30})
+    before = previous.export()
+    previous.close()
+    current = Store(path, TZ)
+    try:
+        assert current.export()["daily"] == before["daily"]
+        for minutes in (20, 35, 35):
+            current.apply_usage(NINTENDO, games((MARIO, minutes)), ts("11:00:00"), "Switch")
+        current.apply_usage(NINTENDO, games((MARIO, 10)), ts("10:00:00") + 86400, "Switch")
+        assert current.one("SELECT minutes_total m FROM games")["m"] == 75
+        assert current.meta("nintendo_history") == {"minutes": 30}
+        days = current.daily(5, at=ts("11:00:00") + 86400)
+        assert {d["day"]: d["minutes"] for d in days} == {"2026-12-07": 30, "2026-12-09": 35, "2026-12-10": 10}
+        assert next(d for d in days if d["day"] == "2026-12-07")["src"] == "imported"
+    finally:
+        current.close()

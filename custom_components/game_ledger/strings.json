@@ -1,9 +1,12 @@
 {
   "config": {
+    "progress": {
+      "xbox_device": "Open [Microsoft sign-in]({verification_url}) and enter **{code}**. Sign in with your Xbox account and approve GameLedger. Keep this window open and never share your code."
+    },
     "step": {
       "user": {
         "title": "Track your games",
-        "description": "Pick the accounts to track. Each one takes about 30 seconds on the next screens, and GameLedger adds a **Games** page to the sidebar.",
+        "description": "Pick the accounts to track. GameLedger adds a **Games** page to the sidebar.",
         "data": { "sources": "Accounts" }
       },
       "player": {
@@ -13,8 +16,13 @@
       },
       "reconfigure": {
         "title": "Change accounts",
-        "description": "Add or remove accounts. Keys you leave blank on the next screens are kept.",
-        "data": { "sources": "Accounts" }
+        "description": "Select accounts to keep or add. Unchecking an account disconnects it. On the next screen, choose what to do with each connection.",
+        "data": { "sources": "Accounts to track" }
+      },
+      "connections": {
+        "title": "Review connections",
+        "description": "Choose **Keep existing** to leave a connection unchanged or **Update** to edit it. New connections require setup.",
+        "data": { "steam": "Steam", "xbox": "Xbox", "psn": "PlayStation", "epic": "Epic Games", "nintendo": "Nintendo Switch", "gog": "GOG", "retro": "RetroAchievements", "pc": "PC games" }
       },
       "steam": {
         "title": "Steam",
@@ -27,11 +35,22 @@
       },
       "xbox": {
         "title": "Xbox",
-        "description": "If Home Assistant's own [Xbox integration]({xbox_url}) is set up, pick its account: GameLedger uses that Microsoft sign-in and talks to Xbox Live directly, with no key and no hourly limit.\n\nOtherwise GameLedger reads Xbox through OpenXBL, a free Xbox Live API:\n1. Sign in at [{xbox_key_url}]({xbox_key_url}) with your Xbox account.\n2. Create an API key on your profile page and paste it here.",
-        "data": { "xbox_entry": "Sign in with", "xbox_api_key": "OpenXBL API key" },
-        "data_description": {
-          "xbox_entry": "An account from the Xbox integration, or an OpenXBL key.",
-          "xbox_api_key": "Only for OpenXBL. Leave blank to keep the current key."
+        "description": "Choose **Microsoft device code** to get a code on the next screen. If you registered your own Microsoft app, [set up application credentials]({xbox_url}).",
+        "data": {
+          "xbox_method": "Sign in with"
+        }
+      },
+      "openxbl": {
+        "title": "OpenXBL",
+        "description": "Enter your API key from [xbl.io]({xbox_key_url}). Leave blank only to keep an existing key.",
+        "data": {
+          "xbox_api_key": "OpenXBL API key"
+        }
+      },
+      "pick_implementation": {
+        "title": "Application credentials",
+        "data": {
+          "implementation": "Application credentials"
         }
       },
       "psn": {
@@ -63,7 +82,7 @@
       },
       "nintendo": {
         "title": "Nintendo Switch",
-        "description": "GameLedger reads Switch play from Home Assistant's own [Nintendo Switch parental controls]({nintendo_url}) integration, so it needs no Nintendo sign-in of its own. Set that integration up first, then pick the Switch here.\n\nNintendo reports today's play per game; GameLedger turns it into daily history, lifetime totals and sessions from now on.",
+        "description": "Requires Home Assistant 2026.10 or later. GameLedger reads Switch play from Home Assistant's own [Nintendo Switch parental controls]({nintendo_url}) integration, so it needs no Nintendo sign-in of its own. Set that integration up first, then pick the Switch here.\n\nNintendo reports today's play per game; GameLedger turns it into daily history, lifetime totals and sessions from now on.",
         "data": { "nintendo_device": "Nintendo Switch" }
       },
       "nintendo_player": {
@@ -79,20 +98,24 @@
       },
       "reauth_confirm": {
         "title": "Sign in again",
-        "description": "A key was rejected, or a sign-in expired. On the next screens, paste a new key or code where needed; anything left blank is kept."
+        "description": "Choose **Keep existing** to leave a connection unchanged or **Update** to edit it. New connections require setup.",
+        "data": { "steam": "Steam", "xbox": "Xbox", "psn": "PlayStation", "epic": "Epic Games", "nintendo": "Nintendo Switch", "gog": "GOG", "retro": "RetroAchievements", "pc": "PC games" }
       }
     },
     "error": {
+      "choose_update": "Choose Update for at least one connection.",
       "no_sources": "Pick at least one account.",
       "name_required": "Enter a name.",
       "name_taken": "Another player already has that name.",
       "steam_auth": "Steam rejected that Web API key.",
       "steam_not_found": "No Steam profile matches that link or name.",
       "steam_private": "Steam hides this library. Set Game details to Public in your Steam privacy settings, then try again.",
+      "xbox_wrong_player": "This Xbox account belongs to a different player. Sign in with the original account or add a new GameLedger player.",
+      "xbox_history_unavailable": "GameLedger could not check the saved Xbox account. Check the player database and try again.",
       "xbox_auth": "OpenXBL rejected that API key.",
-      "xbox_key_required": "Enter an OpenXBL API key, or pick an account from the Xbox integration.",
-      "xbox_signed_out": "The Xbox integration's sign-in no longer works. Sign in to it again (Reconfigure on the Xbox integration), then try again.",
+      "xbox_key_required": "Enter an OpenXBL API key.",
       "psn_npsso": "PlayStation did not accept that value. Sign in at playstation.com again, then open the link for a fresh one.",
+      "epic_wrong_player": "Sign in with the original Epic account for this player or add a separate GameLedger player.",
       "epic_code": "Epic did not accept that code. Codes work once and expire within minutes: open the link again for a new one.",
       "gog_code": "GOG did not accept that code. Codes work once and expire within minutes: open the link again for a new one.",
       "nintendo_missing": "The Nintendo Switch parental controls integration is not set up or not loaded.",
@@ -103,6 +126,22 @@
       "cannot_connect": "Could not reach the service. Try again in a moment."
     },
     "abort": {
+      "xbox_device_failed": "Microsoft device sign-in failed. Try again or choose another Xbox sign-in method.",
+      "xbox_device_expired": "The code expired. Restart Xbox sign-in for a new code.",
+      "xbox_wrong_player": "This Xbox account belongs to a different player. Sign in with the original account or add a new GameLedger player.",
+      "xbox_history_unavailable": "GameLedger could not check the saved Xbox account. Check the player database and try again.",
+      "xbox_signed_out": "Microsoft sign-in failed. Reconfigure GameLedger and sign in with the Xbox account again.",
+      "cannot_connect": "Could not reach the service. Try again in a moment.",
+      "user_rejected_authorize": "Authorization canceled.",
+      "missing_credentials": "Add Microsoft application credentials for GameLedger first, or choose OpenXBL.",
+      "missing_configuration": "Add Microsoft application credentials for GameLedger first, or choose OpenXBL.",
+      "oauth_implementation_unavailable": "Add Microsoft application credentials for GameLedger first, or choose OpenXBL.",
+      "authorize_url_timeout": "Microsoft sign-in failed. Reconfigure GameLedger and sign in with the Xbox account again.",
+      "oauth_timeout": "Microsoft sign-in failed. Reconfigure GameLedger and sign in with the Xbox account again.",
+      "oauth_error": "Microsoft sign-in failed. Reconfigure GameLedger and sign in with the Xbox account again.",
+      "oauth_failed": "Microsoft sign-in failed. Reconfigure GameLedger and sign in with the Xbox account again.",
+      "oauth_unauthorized": "Microsoft sign-in failed. Reconfigure GameLedger and sign in with the Xbox account again.",
+      "no_url_available": "Microsoft sign-in failed. Reconfigure GameLedger and sign in with the Xbox account again.",
       "already_configured": "GameLedger is already set up.",
       "single_instance_allowed": "GameLedger is already set up.",
       "reconfigure_successful": "Accounts updated.",
@@ -128,6 +167,14 @@
     }
   },
   "selector": {
+    "connection_action": { "options": { "keep": "Keep existing", "update": "Update" } },
+    "xbox_method": {
+      "options": {
+        "device": "Microsoft device code",
+        "microsoft": "Microsoft with application credentials",
+        "openxbl": "OpenXBL"
+      }
+    },
     "sources": {
       "options": { "steam": "Steam", "xbox": "Xbox", "psn": "PlayStation", "epic": "Epic Games", "nintendo": "Nintendo Switch", "gog": "GOG", "retro": "RetroAchievements", "pc": "PC games" }
     }
@@ -145,13 +192,9 @@
       "title": "PlayStation game history is private",
       "description": "PlayStation hides your played games from GameLedger. On playstation.com, open **Privacy settings** and set **Gaming | Media** (Games and Game Activity) so you can see it, at least **Only Me**. This notice clears on the next sync."
     },
-    "xbox_missing": {
-      "title": "Xbox integration is missing",
-      "description": "GameLedger signs in to Xbox Live through Home Assistant's Xbox integration, which has been removed. Set it up again, or switch GameLedger to an OpenXBL key with **Reconfigure**. This notice clears on the next sync."
-    },
-    "xbox_signed_out": {
-      "title": "Xbox sign-in stopped working",
-      "description": "Xbox Live no longer accepts the Xbox integration's Microsoft sign-in. Sign in to the Xbox integration again; GameLedger picks it up on the next sync."
+    "xbox_setup": {
+      "title": "GameLedger needs its own Xbox sign-in",
+      "description": "Xbox sync for {player} is paused. Reconfigure GameLedger and sign in with Microsoft or enter an OpenXBL key."
     },
     "gog_private": {
       "title": "GOG play time is private",

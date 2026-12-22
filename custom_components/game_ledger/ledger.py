@@ -38,6 +38,7 @@ from .api import (
 )
 from .const import (
     ACHIEVEMENT_UNLOCKED,
+    CONF_SOURCES,
     DOMAIN,
     EPIC,
     GOAL_REACHED,
@@ -57,11 +58,9 @@ from .const import (
     TIME_ANSWERED,
     TIME_REQUESTED,
     XBOX,
-    XBOX_URL,
     event_signal,
 )
 from .entity import platform_device
-from .importers import NINTENDO_HISTORY
 from .parsers import steam_device
 from .playnite import PLAYNITE_GAP, game_id as playnite_game_id
 from .store import Store, now
@@ -77,8 +76,6 @@ ISSUE_URLS = {
     "steam_friends_private": STEAM_PRIVACY_URL,
     "psn_private": PSN_PRIVACY_URL,
     "gog_private": GOG_PRIVACY_URL,
-    "xbox_missing": XBOX_URL,
-    "xbox_signed_out": XBOX_URL,
     "nintendo_missing": NINTENDO_URL,
     "nintendo_player": NINTENDO_URL,
 }
@@ -200,7 +197,10 @@ class Ledger:
     @property
     def status(self) -> dict[str, dict[str, Any]]:
         """Per-job status for the panel and diagnostics."""
-        return {name: job.status for name, job in self.jobs.items()}
+        status = {name: job.status for name, job in self.jobs.items()}
+        if self.xbox is None and XBOX in self.entry.data.get(CONF_SOURCES, []):
+            status["xbox_account"] = {"ok": False, "error": "Xbox sign-in required", "action": "reauth"}
+        return status
 
     # ---- scheduling -------------------------------------------------------------
     async def async_tick(self, after: Callable[[], Awaitable[None]] | None = None) -> bool:
@@ -773,7 +773,6 @@ class Ledger:
         self._clear_issue("nintendo_player")
         self._clear_issue("nintendo_missing")
         ts = now()
-        await self._nintendo_history(ts)
         playing, grew_at = await self.db(self.store.apply_usage, NINTENDO, games, ts, "Switch")
         if playing:
             self.nintendo_playing = playing
@@ -783,17 +782,6 @@ class Ledger:
         game_id, name = (game["id"], game["name"]) if game else (None, None)
         await self._presence(NINTENDO, game_id, name, ts, NINTENDO_GAP)
         return name
-
-    async def _nintendo_history(self, ts: int) -> None:
-        """Once: the days before tracking began that Nintendo still has (about a month)."""
-        assert self.nintendo
-        if await self.db(self.store.meta, "nintendo_history"):
-            return
-        games = self.nintendo.history()
-        if games is None:
-            return  # not available yet: try again at the next update
-        minutes = await self.db(self.store.import_daily_history, NINTENDO, games, "Switch", ts, NINTENDO_HISTORY)
-        await self.db(self.store.set_meta, "nintendo_history", {"at": ts, "minutes": minutes})
 
     async def psn_titles(self) -> int:
         """Every PS4 and PS5 game with its lifetime play time."""

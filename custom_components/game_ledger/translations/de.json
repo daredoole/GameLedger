@@ -1,9 +1,12 @@
 {
   "config": {
+    "progress": {
+      "xbox_device": "Öffne die [Microsoft-Anmeldung]({verification_url}) und gib **{code}** ein. Melde dich mit dem Xbox-Konto an und bestätige GameLedger. Lass dieses Fenster offen und gib den Code nicht weiter."
+    },
     "step": {
       "user": {
         "title": "Deine Spiele erfassen",
-        "description": "Wähle die Konten, die erfasst werden sollen. Jedes dauert auf den nächsten Seiten etwa 30 Sekunden, und GameLedger fügt der Seitenleiste eine Seite **Games** hinzu.",
+        "description": "Wähle die Konten, die erfasst werden sollen. GameLedger fügt der Seitenleiste eine Seite **Games** hinzu.",
         "data": {
           "sources": "Konten"
         }
@@ -18,10 +21,13 @@
       },
       "reconfigure": {
         "title": "Konten ändern",
-        "description": "Konten hinzufügen oder entfernen. Schlüssel, die du auf den nächsten Seiten leer lässt, bleiben erhalten.",
-        "data": {
-          "sources": "Konten"
-        }
+        "description": "Wähle die Konten aus, die du behalten oder hinzufügen möchtest. Auf der nächsten Seite kannst du jede Verbindung ändern. Abgewählte Konten werden getrennt.",
+        "data": { "sources": "Aktive Konten" }
+      },
+      "connections": {
+        "title": "Verbindungen prüfen",
+        "description": "Wähle für jedes Konto, ob du die Verbindung behalten oder aktualisieren möchtest. Neue Konten erfordern eine Einrichtung.",
+        "data": { "steam": "Steam", "xbox": "Xbox", "psn": "PlayStation", "epic": "Epic Games", "nintendo": "Nintendo Switch", "gog": "GOG", "retro": "RetroAchievements", "pc": "PC-Spiele" }
       },
       "steam": {
         "title": "Steam",
@@ -37,14 +43,22 @@
       },
       "xbox": {
         "title": "Xbox",
-        "description": "Wenn die [Xbox-Integration]({xbox_url}) von Home Assistant eingerichtet ist, wähle ihr Konto: GameLedger nutzt diese Microsoft-Anmeldung und spricht direkt mit Xbox Live, ohne Schlüssel und ohne Stundenlimit.\n\nSonst liest GameLedger Xbox über OpenXBL, eine kostenlose Xbox-Live-API:\n1. Melde dich unter [{xbox_key_url}]({xbox_key_url}) mit deinem Xbox-Konto an.\n2. Erstelle auf deiner Profilseite einen API-Schlüssel und füge ihn hier ein.",
+        "description": "Wähle **Microsoft-Gerätecode**, um im nächsten Schritt einen Code zu erhalten. Für deine eigene Microsoft-App [Anmeldedaten einrichten]({xbox_url}).",
         "data": {
-          "xbox_entry": "Anmelden mit",
+          "xbox_method": "Anmelden mit"
+        }
+      },
+      "openxbl": {
+        "title": "OpenXBL",
+        "description": "Gib deinen API-Schlüssel von [xbl.io]({xbox_key_url}) ein. Lass das Feld nur leer, wenn du den bisherigen Schlüssel behalten möchtest.",
+        "data": {
           "xbox_api_key": "OpenXBL-API-Schlüssel"
-        },
-        "data_description": {
-          "xbox_entry": "Ein Konto aus der Xbox-Integration oder ein OpenXBL-Schlüssel.",
-          "xbox_api_key": "Nur für OpenXBL. Leer lassen, um den aktuellen Schlüssel zu behalten."
+        }
+      },
+      "pick_implementation": {
+        "title": "Anwendungsanmeldedaten",
+        "data": {
+          "implementation": "Anwendungsanmeldedaten"
         }
       },
       "psn": {
@@ -92,7 +106,7 @@
       },
       "nintendo": {
         "title": "Nintendo Switch",
-        "description": "GameLedger liest die Switch-Spielzeit aus der Home-Assistant-Integration [Nintendo Switch Parental Controls]({nintendo_url}) und braucht daher keine eigene Nintendo-Anmeldung. Richte zuerst diese Integration ein und wähle dann hier die Switch.\n\nNintendo meldet die heutige Spielzeit pro Spiel; GameLedger macht daraus ab jetzt Tagesverlauf, Gesamtzeiten und Sitzungen.",
+        "description": "Erfordert Home Assistant 2026.10 oder neuer. GameLedger liest die Switch-Spielzeit aus der Home-Assistant-Integration [Nintendo Switch Parental Controls]({nintendo_url}) und braucht daher keine eigene Nintendo-Anmeldung. Richte zuerst diese Integration ein und wähle dann hier die Switch.\n\nNintendo meldet die heutige Spielzeit pro Spiel; GameLedger macht daraus ab jetzt Tagesverlauf, Gesamtzeiten und Sitzungen.",
         "data": {
           "nintendo_device": "Nintendo Switch"
         }
@@ -116,20 +130,24 @@
       },
       "reauth_confirm": {
         "title": "Erneut anmelden",
-        "description": "Ein Schlüssel wurde abgelehnt oder eine Anmeldung ist abgelaufen. Füge auf den nächsten Seiten bei Bedarf einen neuen Schlüssel oder Code ein; leer gelassene Felder bleiben erhalten."
+        "description": "Wähle für jedes Konto, ob du die Verbindung behalten oder aktualisieren möchtest. Neue Konten erfordern eine Einrichtung.",
+        "data": { "steam": "Steam", "xbox": "Xbox", "psn": "PlayStation", "epic": "Epic Games", "nintendo": "Nintendo Switch", "gog": "GOG", "retro": "RetroAchievements", "pc": "PC-Spiele" }
       }
     },
     "error": {
+      "choose_update": "Wähle für mindestens ein Konto „Aktualisieren“.",
       "no_sources": "Wähle mindestens ein Konto.",
       "name_required": "Gib einen Namen ein.",
       "name_taken": "Ein anderer Spieler hat bereits diesen Namen.",
       "steam_auth": "Steam hat diesen Web-API-Schlüssel abgelehnt.",
       "steam_not_found": "Kein Steam-Profil passt zu diesem Link oder Namen.",
       "steam_private": "Steam verbirgt diese Bibliothek. Setze Spieldetails in deinen Steam-Privatsphäre-Einstellungen auf Öffentlich und versuche es erneut.",
+      "xbox_wrong_player": "Dieses Xbox-Konto passt nicht zum bisherigen Spieler. Melde dich mit dem ursprünglichen Konto an oder füge einen neuen Spieler hinzu.",
+      "xbox_history_unavailable": "GameLedger konnte das gespeicherte Xbox-Konto nicht prüfen. Prüfe die Spielerdatenbank und versuche es erneut.",
       "xbox_auth": "OpenXBL hat diesen API-Schlüssel abgelehnt.",
-      "xbox_key_required": "Gib einen OpenXBL-API-Schlüssel ein oder wähle ein Konto aus der Xbox-Integration.",
-      "xbox_signed_out": "Die Anmeldung der Xbox-Integration funktioniert nicht mehr. Melde dich dort erneut an (Neu konfigurieren in der Xbox-Integration) und versuche es dann noch einmal.",
+      "xbox_key_required": "Gib einen OpenXBL-API-Schlüssel ein.",
       "psn_npsso": "PlayStation hat diesen Wert nicht akzeptiert. Melde dich erneut bei playstation.com an und öffne den Link für einen neuen Wert.",
+      "epic_wrong_player": "Melde dich mit dem ursprünglichen Epic-Konto dieses Spielers an oder füge einen neuen Spieler hinzu.",
       "epic_code": "Epic hat diesen Code nicht akzeptiert. Codes funktionieren einmal und laufen nach wenigen Minuten ab: Öffne den Link erneut für einen neuen.",
       "gog_code": "GOG hat diesen Code nicht akzeptiert. Codes funktionieren einmal und laufen nach wenigen Minuten ab: Öffne den Link erneut für einen neuen.",
       "nintendo_missing": "Die Integration Nintendo Switch Parental Controls ist nicht eingerichtet oder nicht geladen.",
@@ -140,6 +158,22 @@
       "pc_empty": "Wähle mindestens eine Spiel-Entität oder schalte Playnite ein."
     },
     "abort": {
+      "xbox_device_failed": "Die Anmeldung per Gerätecode ist fehlgeschlagen. Versuche es erneut oder wähle eine andere Xbox-Anmeldemethode.",
+      "xbox_device_expired": "Der Code ist abgelaufen. Starte die Xbox-Anmeldung erneut.",
+      "xbox_wrong_player": "Dieses Xbox-Konto passt nicht zum bisherigen Spieler. Melde dich mit dem ursprünglichen Konto an oder füge einen neuen Spieler hinzu.",
+      "xbox_history_unavailable": "GameLedger konnte das gespeicherte Xbox-Konto nicht prüfen. Prüfe die Spielerdatenbank und versuche es erneut.",
+      "xbox_signed_out": "Microsoft-Anmeldung fehlgeschlagen. Konfiguriere GameLedger neu und melde dich erneut mit dem Xbox-Konto an.",
+      "cannot_connect": "Der Dienst ist nicht erreichbar. Versuche es gleich noch einmal.",
+      "user_rejected_authorize": "Autorisierung abgebrochen.",
+      "missing_credentials": "Füge zuerst Microsoft-Anwendungsanmeldedaten für GameLedger hinzu oder wähle OpenXBL.",
+      "missing_configuration": "Füge zuerst Microsoft-Anwendungsanmeldedaten für GameLedger hinzu oder wähle OpenXBL.",
+      "oauth_implementation_unavailable": "Füge zuerst Microsoft-Anwendungsanmeldedaten für GameLedger hinzu oder wähle OpenXBL.",
+      "authorize_url_timeout": "Microsoft-Anmeldung fehlgeschlagen. Konfiguriere GameLedger neu und melde dich erneut mit dem Xbox-Konto an.",
+      "oauth_timeout": "Microsoft-Anmeldung fehlgeschlagen. Konfiguriere GameLedger neu und melde dich erneut mit dem Xbox-Konto an.",
+      "oauth_error": "Microsoft-Anmeldung fehlgeschlagen. Konfiguriere GameLedger neu und melde dich erneut mit dem Xbox-Konto an.",
+      "oauth_failed": "Microsoft-Anmeldung fehlgeschlagen. Konfiguriere GameLedger neu und melde dich erneut mit dem Xbox-Konto an.",
+      "oauth_unauthorized": "Microsoft-Anmeldung fehlgeschlagen. Konfiguriere GameLedger neu und melde dich erneut mit dem Xbox-Konto an.",
+      "no_url_available": "Microsoft-Anmeldung fehlgeschlagen. Konfiguriere GameLedger neu und melde dich erneut mit dem Xbox-Konto an.",
       "already_configured": "GameLedger ist bereits eingerichtet.",
       "single_instance_allowed": "GameLedger ist bereits eingerichtet.",
       "reconfigure_successful": "Konten aktualisiert.",
@@ -175,6 +209,14 @@
     }
   },
   "selector": {
+    "connection_action": { "options": { "keep": "Bestehende Verbindung behalten", "update": "Aktualisieren" } },
+    "xbox_method": {
+      "options": {
+        "device": "Microsoft-Gerätecode",
+        "microsoft": "Microsoft mit Anwendungsanmeldedaten",
+        "openxbl": "OpenXBL"
+      }
+    },
     "sources": {
       "options": {
         "steam": "Steam",
@@ -201,13 +243,9 @@
       "title": "PlayStation-Spielverlauf ist privat",
       "description": "PlayStation verbirgt deine gespielten Spiele vor GameLedger. Öffne auf playstation.com die **Datenschutzeinstellungen** und stelle **Gaming | Media** (Spiele und Spielaktivität) so ein, dass du sie sehen kannst, mindestens **Nur ich**. Dieser Hinweis verschwindet bei der nächsten Synchronisierung."
     },
-    "xbox_missing": {
-      "title": "Xbox-Integration fehlt",
-      "description": "GameLedger meldet sich über die Xbox-Integration von Home Assistant bei Xbox Live an, die entfernt wurde. Richte sie erneut ein oder stelle GameLedger mit **Neu konfigurieren** auf einen OpenXBL-Schlüssel um. Dieser Hinweis verschwindet bei der nächsten Synchronisierung."
-    },
-    "xbox_signed_out": {
-      "title": "Xbox-Anmeldung funktioniert nicht mehr",
-      "description": "Xbox Live akzeptiert die Microsoft-Anmeldung der Xbox-Integration nicht mehr. Melde dich in der Xbox-Integration erneut an; GameLedger übernimmt das bei der nächsten Synchronisierung."
+    "xbox_setup": {
+      "title": "GameLedger benötigt eine eigene Xbox-Anmeldung",
+      "description": "Die Xbox-Synchronisierung für {player} pausiert. Konfiguriere GameLedger neu und melde dich bei Microsoft an oder gib einen OpenXBL-Schlüssel ein."
     },
     "gog_private": {
       "title": "GOG-Spielzeit ist privat",

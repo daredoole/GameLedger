@@ -21,6 +21,7 @@ from custom_components.game_ledger.const import (
     CONF_IDLE_MINUTES,
     CONF_SHOW_PANEL,
     CONF_SOURCES,
+    CONF_STEAM_ID,
     CONF_XBOX_API_KEY,
     DB_FILE,
     EPIC,
@@ -265,3 +266,44 @@ async def test_a_failing_job_is_logged_once_and_when_it_is_back(hass, deps, clie
         await ledger.run_job(job)
     lines = [r.getMessage() for r in caplog.records if r.name == "custom_components.game_ledger.ledger"]
     assert lines == ["GameLedger steam_library is unavailable: Steam down", "GameLedger steam_library is back"]
+
+
+async def test_shared_xbox_upgrade_preserves_other_sources_and_entities(hass, deps, clients, hass_ws_client):
+    from .conftest import DATA
+
+    data = {**DATA, "xbox_entry": "retired"}
+    data.pop(CONF_XBOX_API_KEY)
+    entry = await setup(hass, data=data)
+    clients.xbox.account.assert_not_awaited()
+    clients.steam.player.assert_awaited()
+    clients.epic.playtime.assert_awaited()
+    sensor = entity(hass, "sensor", f"{XBOX}_gamerscore")
+    assert hass.states.get(sensor) is not None
+    playing = entity(hass, "binary_sensor", f"{XBOX}_playing")
+    assert hass.states.get(playing).state == "unavailable"
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "game_ledger/summary"})
+    summary = (await client.receive_json())["result"]
+    assert summary["configured"][XBOX]
+    assert summary["status"]["xbox_account"]["action"] == "reauth"
+    old_ids = {e.unique_id for e in er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)}
+    # Reconnect with a new OpenXBL credential and reload the same player.
+    with (
+        patch("custom_components.game_ledger.config_flow.validate_steam", return_value=(DATA[CONF_STEAM_ID], None)),
+        patch("custom_components.game_ledger.config_flow.XboxClient", return_value=clients.xbox),
+    ):
+        result = await entry.start_reconfigure_flow(hass)
+        configure = hass.config_entries.flow.async_configure
+        flow = result["flow_id"]
+        await configure(flow, {CONF_SOURCES: DATA[CONF_SOURCES]})
+        await configure(flow, {s: "update" for s in DATA[CONF_SOURCES]})
+        await configure(flow, {CONF_STEAM_ID: DATA[CONF_STEAM_ID]})
+        await configure(flow, {"xbox_method": "openxbl"})
+        await configure(flow, {CONF_XBOX_API_KEY: "new"})
+        result = await configure(flow, {})
+        assert result["reason"] == "reconfigure_successful"
+        await hass.async_block_till_done(wait_background_tasks=True)
+    assert entry.data == {**DATA, CONF_XBOX_API_KEY: "new"}
+    assert old_ids == {e.unique_id for e in er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)}
+    assert hass.states.get(sensor).state == "12000"
+    assert hass.states.get(playing).state == STATE_OFF

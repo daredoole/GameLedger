@@ -47,7 +47,9 @@ class Sources:
 @pytest.fixture(autouse=True)
 def loaded_dependencies(hass: HomeAssistant) -> None:
     """The flow never reaches setup; mark the integration's dependencies as loaded."""
-    hass.config.components.update({"http", "frontend", "panel_custom", "webhook", "websocket_api"})
+    hass.config.components.update(
+        {"application_credentials", "http", "frontend", "panel_custom", "webhook", "websocket_api"}
+    )
 
 
 @pytest.fixture
@@ -91,7 +93,7 @@ async def submit(hass: HomeAssistant, result: dict[str, Any], data: dict[str, An
     return await hass.config_entries.flow.async_configure(result["flow_id"], data)
 
 
-async def test_full_setup_in_four_screens(hass, sources):
+async def test_full_setup_with_openxbl(hass, sources):
     result = await start(hass)
     assert result["type"] is FlowResultType.FORM and result["step_id"] == "user"
     assert "https://steamcommunity.com/dev/apikey" in result["description_placeholders"]["steam_key_url"]
@@ -100,6 +102,12 @@ async def test_full_setup_in_four_screens(hass, sources):
     assert result["step_id"] == STEAM
     result = await submit(hass, result, {CONF_STEAM_API_KEY: "steam-key", CONF_STEAM_ID: STEAMID})
     assert result["step_id"] == XBOX
+    assert set(result["data_schema"].schema) == {"xbox_method"}
+    result = await submit(hass, result, {"xbox_method": "openxbl"})
+    assert result["step_id"] == "openxbl"
+    assert set(result["data_schema"].schema) == {CONF_XBOX_API_KEY}
+    result = await submit(hass, result, {})
+    assert result["errors"] == {"base": "xbox_key_required"}
     result = await submit(hass, result, {CONF_XBOX_API_KEY: "xbox-key"})
     assert result["step_id"] == EPIC
     result = await submit(hass, result, {CONF_EPIC_CODE: "code"})
@@ -146,6 +154,7 @@ async def test_steam_errors(hass, sources, error, code):
 async def test_xbox_errors(hass, sources, error, code):
     result = await submit(hass, await start(hass), {CONF_SOURCES: [XBOX]})
     sources.xbox = error
+    result = await submit(hass, result, {"xbox_method": "openxbl"})
     result = await submit(hass, result, {CONF_XBOX_API_KEY: "k"})
     assert result["errors"] == {"base": code}
 
@@ -183,6 +192,7 @@ async def test_reconfigure_keeps_blank_keys_and_drops_removed_sources(hass, sour
     result = await submit(hass, result, {CONF_SOURCES: []})
     assert result["errors"] == {"base": "no_sources"}
     result = await submit(hass, result, {CONF_SOURCES: [STEAM, EPIC]})
+    result = await submit(hass, result, {s: "update" for s in [STEAM, EPIC]})
     result = await submit(hass, result, {CONF_STEAM_ID: STEAMID})  # key left blank
     assert sources.keys == ["old-steam"]
     rotated = {**TOKEN, "refresh_token": "rotated-meanwhile"}
@@ -204,6 +214,8 @@ async def test_reconfigure_adds_a_source(hass, sources):
     hass.config_entries.async_update_entry(entry, data=del_keys)
     result = await entry.start_reconfigure_flow(hass)
     result = await submit(hass, result, {CONF_SOURCES: [STEAM, EPIC]})
+    assert result["data_schema"]({}) == {STEAM: "keep", EPIC: "update"}
+    result = await submit(hass, result, {STEAM: "update"})
     result = await submit(hass, result, {CONF_STEAM_API_KEY: "new-steam", CONF_STEAM_ID: STEAMID})
     result = await submit(hass, result, {CONF_EPIC_CODE: "c0de"})
     assert result["reason"] == "reconfigure_successful"
@@ -215,12 +227,14 @@ async def test_reauth(hass, sources):
     entry = configured(hass)
     result = await entry.start_reauth_flow(hass)
     assert result["step_id"] == "reauth_confirm"
-    result = await submit(hass, result, {})
+    result = await submit(hass, result, {s: "update" for s in entry.data[CONF_SOURCES]})
     assert result["step_id"] == STEAM
     result = await submit(hass, result, {CONF_STEAM_ID: STEAMID})
     sources.xbox = AuthError("still bad")
     result = await submit(hass, result, {})
-    assert result["step_id"] == XBOX and result["errors"] == {"base": "xbox_auth"}
+    assert result["step_id"] == "openxbl"
+    result = await submit(hass, result, {})
+    assert result["errors"] == {"base": "xbox_auth"}
     sources.xbox = None
     result = await submit(hass, result, {CONF_XBOX_API_KEY: "new-xbox"})
     result = await submit(hass, result, {CONF_EPIC_CODE: "fresh"})
@@ -250,3 +264,54 @@ async def test_options(hass, sources):
         {CONF_SHOW_PANEL: True, CONF_IDLE_MINUTES: 10, CONF_TRACK_FRIENDS: True, "devices": ["binary_sensor.deck"]},
     )
     assert entry.options["devices"] == ["binary_sensor.deck"]
+
+
+async def test_epic_reconfigure_rejects_another_account(hass, sources):
+    original = {**TOKEN, "account_id": "original"}
+    entry = configured(hass, **{CONF_EPIC_TOKEN: original})
+    result = await entry.start_reconfigure_flow(hass)
+    result = await submit(hass, result, {CONF_SOURCES: [EPIC]})
+    result = await submit(hass, result, {EPIC: "update"})
+    result = await submit(hass, result, {CONF_EPIC_CODE: "other"})
+    assert result["errors"] == {"base": "epic_wrong_player"}
+    assert entry.data[CONF_EPIC_TOKEN] == original
+
+
+@pytest.mark.parametrize("reauth", [True, False])
+async def test_only_selected_connection_is_prompted(hass, sources, reauth):
+    from custom_components.game_ledger.const import SOURCES
+
+    entry = configured(hass, **{CONF_SOURCES: list(SOURCES)})
+    if reauth:
+        result = await entry.start_reauth_flow(hass)
+        result = await submit(hass, result, {})
+        assert result["errors"] == {"base": "choose_update"}
+    else:
+        result = await entry.start_reconfigure_flow(hass)
+        result = await submit(hass, result, {CONF_SOURCES: list(SOURCES)})
+        assert result["step_id"] == "connections"
+    assert result["data_schema"]({}) == {key: "keep" for key in SOURCES}
+    result = await submit(hass, result, {EPIC: "update"})
+    assert result["step_id"] == EPIC
+    result = await submit(hass, result, {CONF_EPIC_CODE: "fresh"})
+    assert result["reason"] == ("reauth_successful" if reauth else "reconfigure_successful")
+    assert sources.keys == []
+    assert entry.data[CONF_XBOX_API_KEY] == "old-xbox"
+    assert entry.data[CONF_STEAM_API_KEY] == "old-steam"
+    assert entry.data[CONF_SOURCES] == list(SOURCES)
+    assert entry.data[CONF_EPIC_TOKEN]["refresh_token"] == "new-fresh"
+    assert not set(SOURCES).intersection(entry.data)
+
+
+async def test_keep_every_connection_by_default(hass, sources):
+    entry = configured(hass)
+    saved = dict(entry.data)
+    result = await entry.start_reconfigure_flow(hass)
+    result = await submit(hass, result, {CONF_SOURCES: saved[CONF_SOURCES]})
+    assert result["step_id"] == "connections"
+    assert result["data_schema"]({}) == {STEAM: "keep", XBOX: "keep", EPIC: "keep"}
+    assert entry.data == saved
+    result = await submit(hass, result, {})
+    assert result["reason"] == "reconfigure_successful"
+    assert entry.data == saved
+    assert not sources.keys and not sources.codes

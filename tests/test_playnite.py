@@ -301,6 +301,7 @@ async def test_setup_step(hass: HomeAssistant, loaded):
             DOMAIN, context={"source": config_entries.SOURCE_RECONFIGURE, "entry_id": entry.entry_id}
         )
         result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_SOURCES: [PC]})
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {PC: "update"})
         result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_PLAYNITE: True})
         assert result["description_placeholders"]["playnite_url"].endswith(hook)
         result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
@@ -309,6 +310,7 @@ async def test_setup_step(hass: HomeAssistant, loaded):
             DOMAIN, context={"source": config_entries.SOURCE_RECONFIGURE, "entry_id": entry.entry_id}
         )
         result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_SOURCES: [PC]})
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {PC: "update"})
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"], {CONF_PC_GAMES: ["binary_sensor.game"], CONF_PLAYNITE: False}
         )

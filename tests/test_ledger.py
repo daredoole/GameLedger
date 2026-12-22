@@ -144,7 +144,10 @@ async def test_steam_library(hass, entry, store, clock):
     assert store.games()[0]["minutes"] == 603
 
 
-async def test_steam_achievements(hass, entry, store):
+async def test_steam_achievements(hass, entry, store, monkeypatch):
+    # Executor threads can see real time while the event loop uses the frozen test date.
+    timestamp = int(time.time())
+    monkeypatch.setattr("custom_components.game_ledger.store.now", lambda: timestamp)
     steam = stub_steam()
     ledger = make(hass, entry, store, steam=steam)
     store.apply_steam_owned(

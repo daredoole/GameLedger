@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from bisect import bisect_left, bisect_right, insort
 from collections.abc import Iterable
+from contextlib import closing
 from datetime import UTC, date, datetime, timedelta, tzinfo
 from hashlib import sha256
 from itertools import groupby, pairwise
@@ -185,6 +186,15 @@ def distribute(
     return out, max(0.0, left)
 
 
+def xbox_account_matches(path: Path, xuid: str) -> bool:
+    """Check the player's saved account without creating or migrating a database."""
+    if not path.exists():
+        return True
+    with closing(sqlite3.connect(f"{path.absolute().as_uri()}?mode=ro", uri=True)) as db:
+        row = db.execute("SELECT value FROM meta WHERE key='xbox_xuid'").fetchone()
+        return row is None or str(json.loads(row[0])) == xuid
+
+
 class Store:
     """Play history: lifetime samples, per-day minutes, sessions, achievements, estimates."""
 
@@ -313,7 +323,14 @@ class Store:
                 (platform, game_id, ts, ts),
             )
             if values:
-                sets = ",".join(f"{k}=?" for k in values)
+                # Xbox title history and partial achievement responses can report
+                # zero for games with known unlocks. Earned progress is cumulative.
+                sets = ",".join(
+                    f"{k}=MAX(COALESCE({k},0),?)"
+                    if platform == XBOX and k in ("ach_unlocked", "score_unlocked")
+                    else f"{k}=?"
+                    for k in values
+                )
                 self.db.execute(
                     f"UPDATE games SET {sets},updated=? WHERE platform=? AND game_id=?",  # noqa: S608
                     (*values.values(), ts, platform, game_id),
@@ -609,7 +626,8 @@ class Store:
                     "unlocked_at,rarity,score,tier) VALUES(?,?,?,?,?,?,?,?,?,?,?) "
                     "ON CONFLICT(platform,game_id,ach_id) DO UPDATE SET name=excluded.name, "
                     "description=excluded.description, icon_url=COALESCE(excluded.icon_url, achievements.icon_url), "
-                    "unlocked=excluded.unlocked, unlocked_at=COALESCE(excluded.unlocked_at, achievements.unlocked_at), "
+                    "unlocked=CASE WHEN achievements.platform='xbox' THEN MAX(achievements.unlocked,excluded.unlocked) "
+                    "ELSE excluded.unlocked END, unlocked_at=COALESCE(excluded.unlocked_at, achievements.unlocked_at), "
                     "rarity=COALESCE(excluded.rarity, achievements.rarity), "
                     "score=COALESCE(excluded.score, achievements.score), "
                     "tier=COALESCE(excluded.tier, achievements.tier)",
@@ -701,7 +719,21 @@ class Store:
     def apply_xbox_titles(self, titles: list[dict[str, Any]]) -> None:
         """Xbox title history: names, art, devices, last played, achievement totals."""
         with self.lock:
+            # Title history can count challenges that aren't achievements. Only
+            # prefer a detailed list when it accounts for the full gamerscore.
+            detailed = {
+                (row["game_id"], row["points"]): row["amount"]
+                for row in self.q(
+                    "SELECT game_id, SUM(score) AS points, COUNT(*) AS amount FROM achievements "
+                    "WHERE platform=? GROUP BY game_id HAVING SUM(score)>0",
+                    XBOX,
+                )
+            }
             for title in titles:
+                total = title["ach_total"]
+                count = detailed.get((title["game_id"], title["score_total"]))
+                if count and count >= (title["ach_unlocked"] or 0):
+                    total = count
                 self.upsert_game(
                     XBOX,
                     title["game_id"],
@@ -712,7 +744,7 @@ class Store:
                     devices=title["devices"],
                     score_total=title["score_total"],
                     score_unlocked=title["score_unlocked"],
-                    ach_total=title["ach_total"],
+                    ach_total=total,
                     ach_unlocked=title["ach_unlocked"],
                 )
 
@@ -813,52 +845,6 @@ class Store:
             minutes = {**earlier, **{g["id"]: max(g["minutes"], earlier.get(g["id"], 0)) for g in games}}
             self.set_meta(f"{platform}_usage", {"day": day, "at": ts, "minutes": minutes, "grew_at": grew_at})
         return playing, grew_at
-
-    def import_daily_history(
-        self, platform: str, games: list[dict[str, Any]], device: str, ts: int, source: str
-    ) -> int:
-        """Minutes per game per day from before tracking began; returns the minutes added.
-
-        Only days before the platform's first reading are added, and never a day already recorded.
-        Each game's lifetime total, and every reading of it, grows by what was added, so counting
-        from later readings goes on unchanged.
-        """
-        with self.lock:
-            first = self.one("SELECT MIN(ts) t FROM samples WHERE platform=?", platform) or {}
-            before = self.day_of(first.get("t") or ts)
-            added_total = 0
-            for game in games:
-                key = (platform, game["id"])
-                known = {r["day"] for r in self.q("SELECT day FROM daily WHERE platform=? AND game_id=?", *key)}
-                days = {d: m for d, m in game["days"].items() if d < before and d not in known and m > 0}
-                if not days:
-                    continue
-                self.upsert_game(
-                    *key,
-                    name=game["name"],
-                    cover_urls=[game["image"]] if game["image"] else None,
-                    devices=[device],
-                )
-                self.run(  # midday of the last day played, unless play was seen since
-                    "UPDATE games SET last_played=MAX(COALESCE(last_played,0),?) WHERE platform=? AND game_id=?",
-                    self.day_start(max(days)) + 12 * 3600,
-                    *key,
-                )
-                self.db.executemany(
-                    "INSERT INTO daily(platform, game_id, day, minutes, source) VALUES(?,?,?,?,?)",
-                    [(*key, d, m, source) for d, m in days.items()],
-                )
-                added = sum(days.values())
-                self.run("UPDATE samples SET minutes_total=minutes_total+? WHERE platform=? AND game_id=?", added, *key)
-                if not self.one("SELECT 1 FROM samples WHERE platform=? AND game_id=?", *key):
-                    self.run("INSERT INTO samples(platform,game_id,ts,minutes_total) VALUES(?,?,?,?)", *key, ts, added)
-                self.run(
-                    "UPDATE games SET minutes_total=COALESCE(minutes_total,0)+? WHERE platform=? AND game_id=?",
-                    added,
-                    *key,
-                )
-                added_total += added
-            return added_total
 
     def apply_playnite(self, games: list[dict[str, Any]], ts: int, stopped_id: str | None = None) -> int:
         """Playnite games among the PC games: names, launcher, last played and lifetime minutes.

@@ -9,7 +9,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import CONF_DB, DOMAIN, NAME, SOURCE_NAMES, VERSION
+from .const import CONF_DB, DOMAIN, NAME, SOURCE_NAMES, VERSION, XBOX
 from .coordinator import GameLedgerCoordinator
 
 
@@ -44,6 +44,13 @@ class GameLedgerEntity(CoordinatorEntity[GameLedgerCoordinator]):
                 sw_version=VERSION,
                 entry_type=DeviceEntryType.SERVICE,
             )
+
+    @property
+    def available(self) -> bool:
+        """Keep saved Xbox totals available while live presence awaits sign-in."""
+        if self.source == XBOX and self._attr_translation_key in ("playing", "now_playing"):
+            return self.coordinator.ledger.xbox is not None and super().available
+        return super().available
 
     @property
     def values(self) -> dict[str, Any]:
