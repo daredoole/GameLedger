@@ -15,7 +15,12 @@ from .conftest import FakeResponse, FakeSession
 from .test_xbox_live import start_xbox
 
 APP = "00000000-0000-4000-8000-000000000000"
-DEVICE = {"user_code": "ABC12345", "device_code": "private-device", "expires_in": 900}
+DEVICE = {
+    "verification_uri": "https://www.microsoft.com/link",
+    "user_code": "ABC12345",
+    "device_code": "private-device",
+    "expires_in": 900,
+}
 GRANT = {"access_token": "test", "refresh_token": "renew", "expires_in": 3600}
 
 
@@ -33,7 +38,7 @@ async def test_device_grant_respects_poll_interval_and_does_not_persist_codes():
         FakeResponse(429, {}),
         FakeResponse(body={**GRANT, "device_code": "discard"}),
     )
-    assert await login.start() == DEVICE["user_code"]
+    assert await login.start() == (DEVICE["user_code"], DEVICE["verification_uri"])
     with patch("custom_components.game_ledger.api.asyncio.sleep", new_callable=AsyncMock) as sleep:
         result = await login.wait()
     assert [c.args[0] for c in sleep.await_args_list] == [5, 5, 10, 15]
@@ -135,12 +140,15 @@ async def test_device_flow(hass, deps, clients, failure, reason):
         patch.object(XboxLiveClient, "account", return_value={"xuid": "123"}),
         patch("custom_components.game_ledger.XboxLiveClient", return_value=clients.xbox),
     ):
-        login.return_value.start = AsyncMock(return_value=DEVICE["user_code"])
+        login.return_value.start = AsyncMock(return_value=(DEVICE["user_code"], DEVICE["verification_uri"]))
         login.return_value.wait = wait
         flow = (await start_xbox(hass))["flow_id"]
         configure = hass.config_entries.flow.async_configure
         progress = await configure(flow, {})
-        assert progress["description_placeholders"] == {"code": DEVICE["user_code"]}
+        assert progress["description_placeholders"] == {
+            "code": DEVICE["user_code"],
+            "verification_url": DEVICE["verification_uri"],
+        }
         assert progress["step_id"] == "xbox_device"
         login.return_value.start.assert_awaited_once()
         ready.set()
@@ -168,7 +176,7 @@ async def test_cancel_stops_polling(hass, deps):
         patch("custom_components.game_ledger.config_flow.XBOX_DEVICE_CLIENT_ID", APP),
         patch("custom_components.game_ledger.config_flow.XboxDeviceLogin") as login,
     ):
-        login.return_value.start = AsyncMock(return_value=DEVICE["user_code"])
+        login.return_value.start = AsyncMock(return_value=(DEVICE["user_code"], DEVICE["verification_uri"]))
         login.return_value.wait = wait
         flow = (await start_xbox(hass))["flow_id"]
         await hass.config_entries.flow.async_configure(flow, {"xbox_method": "device"})
@@ -223,7 +231,7 @@ async def test_device_reconnect_rejects_wrong_player_before_replacing_credential
         patch("custom_components.game_ledger.config_flow.XboxDeviceLogin") as login,
         patch.object(XboxLiveClient, "account", return_value={"xuid": "9999"}),
     ):
-        login.return_value.start = AsyncMock(return_value=DEVICE["user_code"])
+        login.return_value.start = AsyncMock(return_value=(DEVICE["user_code"], DEVICE["verification_uri"]))
         login.return_value.wait = wait
         flow = (await entry.start_reconfigure_flow(hass))["flow_id"]
         configure = hass.config_entries.flow.async_configure
@@ -236,3 +244,26 @@ async def test_device_reconnect_rejects_wrong_player_before_replacing_credential
         assert (await configure(flow))["reason"] == "xbox_wrong_player"
         assert entry.data == data
         assert entry.runtime_data.ledger.xbox is clients.xbox
+
+
+@pytest.mark.parametrize(
+    "url", ["https://www.microsoft.com/link", "https://microsoft.com/devicelogin", "https://www.microsoft.com/link/"]
+)
+async def test_microsoft_returns_the_matching_verification_page(url):
+    login, _ = login_with(FakeResponse(body={**DEVICE, "verification_uri": url}))
+    assert await login.start() == (DEVICE["user_code"], url)
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        None,
+        "https://microsoft.com.example.org/link",
+        "http://www.microsoft.com/link",
+        "https://www.microsoft.com/link?redirect=other",
+    ],
+)
+async def test_reject_untrusted_verification_url(url):
+    login, _ = login_with(FakeResponse(body={**DEVICE, "verification_uri": url}))
+    with pytest.raises(ApiError):
+        await login.start()

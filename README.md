@@ -240,7 +240,7 @@ For Steam achievements and play time, your profile's **Game details** must be **
 **Microsoft device code** is the default for new Xbox connections. Each player signs in separately. GameLedger handles the app registration, so you can skip Application Credentials.
 
 1. Choose **Microsoft device code** in the Xbox step and submit. The next screen shows your code.
-2. Keep the setup window open. On a phone or computer, open [Microsoft sign-in](https://microsoft.com/devicelogin) and enter the short code shown in Home Assistant.
+2. Keep the setup window open. On a phone or computer, follow the Microsoft link shown **with the code** in Home Assistant and enter that code. For personal Xbox accounts, Microsoft typically uses [microsoft.com/link](https://www.microsoft.com/link).
 3. Sign in with the player's Xbox account. Confirm the app is **GameLedger** before approving. Only enter a code from a setup you started yourself. Never share the code.
 4. Home Assistant continues automatically after GameLedger verifies the Xbox profile. If the code expires, restart setup for a new code. GameLedger renews the sign-in in the background.
 

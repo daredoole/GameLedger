@@ -212,6 +212,7 @@ class GameLedgerConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
         self.new_tokens: set[str] = set()
         self._device_task: asyncio.Task[dict[str, Any]] | None = None
         self._user_code = ""
+        self._verification_url = ""
         self.player: dict[str, Any] = {}
         self.nintendo_players: list[str] = []
 
@@ -426,7 +427,7 @@ class GameLedgerConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
         if self._device_task is None:
             login = XboxDeviceLogin(async_get_clientsession(self.hass), XBOX_DEVICE_CLIENT_ID)
             try:
-                self._user_code = await login.start()
+                self._user_code, self._verification_url = await login.start()
             except ApiError:
                 return self.async_abort(reason="xbox_device_failed")
             self._device_task = self.hass.async_create_background_task(login.wait(), "GameLedger Xbox sign-in")
@@ -436,7 +437,7 @@ class GameLedgerConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
         return self.async_show_progress(
             step_id="xbox_device",
             progress_action="xbox_device",
-            description_placeholders={"code": self._user_code},
+            description_placeholders={"code": self._user_code, "verification_url": self._verification_url},
             progress_task=self._device_task,
         )
 

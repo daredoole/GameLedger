@@ -1,7 +1,7 @@
 {
   "config": {
     "progress": {
-      "xbox_device": "Open [Microsoft sign-in](https://microsoft.com/devicelogin) and enter **{code}**. Sign in with your Xbox account and approve GameLedger. Keep this window open and never share your code."
+      "xbox_device": "Open [Microsoft sign-in]({verification_url}) and enter **{code}**. Sign in with your Xbox account and approve GameLedger. Keep this window open and never share your code."
     },
     "step": {
       "user": {

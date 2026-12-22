@@ -1,7 +1,7 @@
 {
   "config": {
     "progress": {
-      "xbox_device": "Öffne die [Microsoft-Anmeldung](https://microsoft.com/devicelogin) und gib **{code}** ein. Melde dich mit dem Xbox-Konto an und bestätige GameLedger. Lass dieses Fenster offen und gib den Code nicht weiter."
+      "xbox_device": "Öffne die [Microsoft-Anmeldung]({verification_url}) und gib **{code}** ein. Melde dich mit dem Xbox-Konto an und bestätige GameLedger. Lass dieses Fenster offen und gib den Code nicht weiter."
     },
     "step": {
       "user": {

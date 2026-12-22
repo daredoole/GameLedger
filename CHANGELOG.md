@@ -10,6 +10,10 @@ All notable changes to GameLedger are listed here. The format follows
 
 - **Microsoft device code** lets each Xbox player sign in from a phone or computer without a client secret. New Xbox connections use this option by default.
 
+### Fixed
+
+- Xbox device sign-in now opens the Microsoft verification page issued with the code.
+
 ### Changed
 
 - The Xbox setup form asks for an API key only after you select OpenXBL.

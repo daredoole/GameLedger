@@ -454,14 +454,18 @@ class XboxDeviceLogin:
             raise ApiError("Invalid Microsoft response")
         return response.status, result
 
-    async def start(self) -> str:
-        """Request the Xbox grant only after the player selects device sign-in."""
+    async def start(self) -> tuple[str, str]:
+        """Return the user code and the matching Microsoft verification page."""
         started = time.monotonic()
         status, data = await self._request("devicecode", scope="XboxLive.signin offline_access")
         code, private = data.get("user_code"), data.get("device_code")
+        # Microsoft personal accounts may use /link rather than /devicelogin.
+        url = data.get("verification_uri")
         lifetime, interval = data.get("expires_in"), data.get("interval", 5)
         if not (
             status == 200
+            and isinstance(url, str)
+            and re.fullmatch(r"https://(?:www\.)?microsoft\.com/(?:link|devicelogin)/?", url)
             and isinstance(code, str)
             and re.fullmatch(r"[A-Za-z0-9-]{4,32}", code)
             and isinstance(private, str)
@@ -475,7 +479,7 @@ class XboxDeviceLogin:
         self._device_code = private
         self._deadline = started + lifetime
         self._interval = interval
-        return code
+        return code, url
 
     async def wait(self) -> dict[str, Any]:
         """Respect Microsoft's poll interval and discard the device code on completion."""
