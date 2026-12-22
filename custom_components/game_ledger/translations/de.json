@@ -21,8 +21,13 @@
       },
       "reconfigure": {
         "title": "Konten ändern",
-        "description": "Lass alle gewünschten Konten in der ersten Liste aktiviert. Wähle unten nur die Konten aus, die du ändern möchtest. Andere Anmeldungen bleiben erhalten.",
-        "data": { "sources": "Aktive Konten", "reconnect": "Erneut anmelden oder bearbeiten" }
+        "description": "Wähle die Konten aus, die du behalten oder hinzufügen möchtest. Auf der nächsten Seite kannst du jede Verbindung ändern. Abgewählte Konten werden getrennt.",
+        "data": { "sources": "Aktive Konten" }
+      },
+      "connections": {
+        "title": "Verbindungen prüfen",
+        "description": "Wähle für jedes Konto, ob du die Verbindung behalten oder aktualisieren möchtest. Neue Konten erfordern eine Einrichtung.",
+        "data": { "steam": "Steam", "xbox": "Xbox", "psn": "PlayStation", "epic": "Epic Games", "nintendo": "Nintendo Switch", "gog": "GOG", "retro": "RetroAchievements", "pc": "PC-Spiele" }
       },
       "steam": {
         "title": "Steam",
@@ -125,11 +130,12 @@
       },
       "reauth_confirm": {
         "title": "Erneut anmelden",
-        "description": "Wähle nur die Konten aus, bei denen du dich erneut anmelden möchtest. Alle anderen bleiben verbunden.",
-        "data": { "reconnect": "Erneut anmelden oder bearbeiten" }
+        "description": "Wähle für jedes Konto, ob du die Verbindung behalten oder aktualisieren möchtest. Neue Konten erfordern eine Einrichtung.",
+        "data": { "steam": "Steam", "xbox": "Xbox", "psn": "PlayStation", "epic": "Epic Games", "nintendo": "Nintendo Switch", "gog": "GOG", "retro": "RetroAchievements", "pc": "PC-Spiele" }
       }
     },
     "error": {
+      "choose_update": "Wähle für mindestens ein Konto „Aktualisieren“.",
       "no_sources": "Wähle mindestens ein Konto.",
       "name_required": "Gib einen Namen ein.",
       "name_taken": "Ein anderer Spieler hat bereits diesen Namen.",
@@ -203,12 +209,12 @@
     }
   },
   "selector": {
+    "connection_action": { "options": { "keep": "Bestehende Verbindung behalten", "update": "Aktualisieren" } },
     "xbox_method": {
       "options": {
         "device": "Microsoft-Gerätecode",
         "microsoft": "Microsoft mit Anwendungsanmeldedaten",
-        "openxbl": "OpenXBL",
-        "keep": "Microsoft-Anmeldung behalten"
+        "openxbl": "OpenXBL"
       }
     },
     "sources": {

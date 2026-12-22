@@ -21,8 +21,13 @@
       },
       "reconfigure": {
         "title": "Modifier les comptes",
-        "description": "Dans la première liste, gardez cochés les comptes à conserver. En dessous, sélectionnez uniquement ceux à modifier. Les autres restent connectés.",
-        "data": { "sources": "Comptes actifs", "reconnect": "Reconnecter ou modifier" }
+        "description": "Cochez les comptes à conserver ou à ajouter. Vous pourrez modifier chaque connexion à la prochaine étape. Les comptes décochés seront déconnectés.",
+        "data": { "sources": "Comptes actifs" }
+      },
+      "connections": {
+        "title": "Vérifier les connexions",
+        "description": "Choisissez de conserver ou de modifier chaque connexion. Les nouveaux comptes nécessitent une configuration.",
+        "data": { "steam": "Steam", "xbox": "Xbox", "psn": "PlayStation", "epic": "Epic Games", "nintendo": "Nintendo Switch", "gog": "GOG", "retro": "RetroAchievements", "pc": "Jeux PC" }
       },
       "steam": {
         "title": "Steam",
@@ -125,11 +130,12 @@
       },
       "reauth_confirm": {
         "title": "Se reconnecter",
-        "description": "Sélectionnez uniquement les comptes à reconnecter. Les autres restent connectés.",
-        "data": { "reconnect": "Reconnecter ou modifier" }
+        "description": "Choisissez de conserver ou de modifier chaque connexion. Les nouveaux comptes nécessitent une configuration.",
+        "data": { "steam": "Steam", "xbox": "Xbox", "psn": "PlayStation", "epic": "Epic Games", "nintendo": "Nintendo Switch", "gog": "GOG", "retro": "RetroAchievements", "pc": "Jeux PC" }
       }
     },
     "error": {
+      "choose_update": "Choisissez Modifier pour au moins un compte.",
       "no_sources": "Choisissez au moins un compte.",
       "name_required": "Saisissez un nom.",
       "name_taken": "Un autre joueur porte déjà ce nom.",
@@ -203,12 +209,12 @@
     }
   },
   "selector": {
+    "connection_action": { "options": { "keep": "Conserver la connexion", "update": "Modifier" } },
     "xbox_method": {
       "options": {
         "device": "Code d’appareil Microsoft",
         "microsoft": "Microsoft avec identifiants d’application",
-        "openxbl": "OpenXBL",
-        "keep": "Conserver la connexion Microsoft"
+        "openxbl": "OpenXBL"
       }
     },
     "sources": {

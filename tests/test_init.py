@@ -295,7 +295,8 @@ async def test_shared_xbox_upgrade_preserves_other_sources_and_entities(hass, de
         result = await entry.start_reconfigure_flow(hass)
         configure = hass.config_entries.flow.async_configure
         flow = result["flow_id"]
-        await configure(flow, {CONF_SOURCES: DATA[CONF_SOURCES], "reconnect": DATA[CONF_SOURCES]})
+        await configure(flow, {CONF_SOURCES: DATA[CONF_SOURCES]})
+        await configure(flow, {s: "update" for s in DATA[CONF_SOURCES]})
         await configure(flow, {CONF_STEAM_ID: DATA[CONF_STEAM_ID]})
         await configure(flow, {"xbox_method": "openxbl"})
         await configure(flow, {CONF_XBOX_API_KEY: "new"})

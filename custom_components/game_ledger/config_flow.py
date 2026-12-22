@@ -209,6 +209,7 @@ class GameLedgerConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
         super().__init__()
         self.data: dict[str, Any] = {}
         self.pending: list[str] = []
+        self.required_setup: set[str] = set()
         self.new_tokens: set[str] = set()
         self._device_task: asyncio.Task[dict[str, Any]] | None = None
         self._user_code = ""
@@ -231,10 +232,7 @@ class GameLedgerConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
         )
 
     def _sources_schema(self, chosen: list[str]) -> vol.Schema:
-        fields: dict[Any, SelectSelector] = {vol.Required(CONF_SOURCES, default=chosen): self._accounts(list(SOURCES))}
-        if self.source == "reconfigure":
-            fields[vol.Optional("reconnect", default=[])] = self._accounts(chosen)
-        return vol.Schema(fields)
+        return vol.Schema({vol.Required(CONF_SOURCES, default=chosen): self._accounts(list(SOURCES))})
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Which accounts to track; another player first gives their name."""
@@ -277,15 +275,10 @@ class GameLedgerConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
             chosen = [s for s in SOURCES if s in user_input[CONF_SOURCES]]
             if chosen:
                 self.data[CONF_SOURCES] = chosen
-                # Existing connections are kept unless explicitly selected for editing.
-                self.pending = [
-                    s
-                    for s in chosen
-                    if step == "user"
-                    or s not in default
-                    or s in user_input.get("reconnect", [])
-                    or (s == XBOX and not (self.data.get("token") or self.data.get(CONF_XBOX_API_KEY)))
-                ]
+                if step == "reconfigure":
+                    self.required_setup = set(chosen) - set(default)
+                    return await self.async_step_connections()
+                self.pending = list(chosen)
                 return await self._next()
             errors["base"] = "no_sources"
         return self.async_show_form(
@@ -293,6 +286,30 @@ class GameLedgerConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
             data_schema=self._sources_schema(default),
             errors=errors,
             description_placeholders=PLACEHOLDERS,
+        )
+
+    async def async_step_connections(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Always review each selected connection before committing a reconfiguration."""
+        return await self._connection_choices("connections", user_input)
+
+    async def _connection_choices(self, step: str, user_input: dict[str, Any] | None) -> ConfigFlowResult:
+        chosen = self.data[CONF_SOURCES]
+        if XBOX in chosen and not (self.data.get("token") or self.data.get(CONF_XBOX_API_KEY)):
+            self.required_setup.add(XBOX)
+        if user_input is not None:
+            self.pending = [s for s in chosen if s in self.required_setup or user_input[s] == "update"]
+            if self.pending or step == "connections":
+                return await self._next()
+        fields = {}
+        for source in chosen:
+            choices = ["update"] if source in self.required_setup else ["keep", "update"]
+            fields[vol.Required(source, default=choices[0])] = SelectSelector(
+                SelectSelectorConfig(options=choices, mode=SelectSelectorMode.LIST, translation_key="connection_action")
+            )
+        return self.async_show_form(
+            step_id=step,
+            data_schema=vol.Schema(fields),
+            errors={"base": "choose_update"} if user_input is not None else {},
         )
 
     async def _next(self) -> ConfigFlowResult:
@@ -385,18 +402,12 @@ class GameLedgerConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
             methods.insert(0, "device")
             if not self.data.get(CONF_XBOX_API_KEY):
                 default = "device"
-        if "token" in self.data:
-            methods.insert(0, "keep")
-            default = "keep"
         if user_input is not None:
             method = user_input[CONF_XBOX_METHOD]
             if method == "device":
                 return await self.async_step_xbox_device()
             if method == "microsoft":
                 return await self.async_step_pick_implementation()
-            if method == "keep":
-                self._done(XBOX)
-                return await self._next()
             return await self.async_step_openxbl()
         fields = {
             vol.Required(CONF_XBOX_METHOD, default=default): SelectSelector(
@@ -678,16 +689,7 @@ class GameLedgerConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
 
     async def async_step_reauth_confirm(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Only prompt for the connections the player wants to renew."""
-        configured = list(self.data[CONF_SOURCES])
-        if user_input and user_input.get("reconnect"):
-            self.pending = [s for s in configured if s in user_input["reconnect"]]
-            return await self._next()
-        return self.async_show_form(
-            step_id="reauth_confirm",
-            data_schema=vol.Schema({vol.Required("reconnect", default=[]): self._accounts(configured)}),
-            errors={"base": "no_sources"} if user_input is not None else {},
-            description_placeholders=PLACEHOLDERS,
-        )
+        return await self._connection_choices("reauth_confirm", user_input)
 
 
 def clean_options(values: dict[str, Any]) -> dict[str, Any]:

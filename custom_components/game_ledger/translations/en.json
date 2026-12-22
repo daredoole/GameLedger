@@ -16,8 +16,13 @@
       },
       "reconfigure": {
         "title": "Change accounts",
-        "description": "Keep your accounts checked in the first list. Unchecking one removes its connection. In the second list, select only the accounts to change. All other sign-ins are kept.",
-        "data": { "sources": "Accounts to track", "reconnect": "Reconnect or edit" }
+        "description": "Select accounts to keep or add. Unchecking an account disconnects it. On the next screen, choose what to do with each connection.",
+        "data": { "sources": "Accounts to track" }
+      },
+      "connections": {
+        "title": "Review connections",
+        "description": "Choose **Keep existing** to leave a connection unchanged or **Update** to edit it. New connections require setup.",
+        "data": { "steam": "Steam", "xbox": "Xbox", "psn": "PlayStation", "epic": "Epic Games", "nintendo": "Nintendo Switch", "gog": "GOG", "retro": "RetroAchievements", "pc": "PC games" }
       },
       "steam": {
         "title": "Steam",
@@ -93,11 +98,12 @@
       },
       "reauth_confirm": {
         "title": "Sign in again",
-        "description": "Choose only the accounts to reconnect. GameLedger keeps all other sign-ins.",
-        "data": { "reconnect": "Reconnect or edit" }
+        "description": "Choose **Keep existing** to leave a connection unchanged or **Update** to edit it. New connections require setup.",
+        "data": { "steam": "Steam", "xbox": "Xbox", "psn": "PlayStation", "epic": "Epic Games", "nintendo": "Nintendo Switch", "gog": "GOG", "retro": "RetroAchievements", "pc": "PC games" }
       }
     },
     "error": {
+      "choose_update": "Choose Update for at least one connection.",
       "no_sources": "Pick at least one account.",
       "name_required": "Enter a name.",
       "name_taken": "Another player already has that name.",
@@ -161,12 +167,12 @@
     }
   },
   "selector": {
+    "connection_action": { "options": { "keep": "Keep existing", "update": "Update" } },
     "xbox_method": {
       "options": {
         "device": "Microsoft device code",
         "microsoft": "Microsoft with application credentials",
-        "openxbl": "OpenXBL",
-        "keep": "Keep Microsoft sign-in"
+        "openxbl": "OpenXBL"
       }
     },
     "sources": {

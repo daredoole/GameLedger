@@ -235,9 +235,8 @@ async def test_reconfigure_keeps_the_player_and_removing_nintendo_drops_it(hass:
     entry.add_to_hass(hass)
     with patch("custom_components.game_ledger.async_setup_entry", return_value=True):
         result = await entry.start_reconfigure_flow(hass)
-        result = await hass.config_entries.flow.async_configure(
-            result["flow_id"], {CONF_SOURCES: [NINTENDO], "reconnect": [NINTENDO]}
-        )
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_SOURCES: [NINTENDO]})
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {NINTENDO: "update"})
         result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_NINTENDO_DEVICE: "switch-1"})
         schema = result["data_schema"].schema
         assert next(k for k in schema if k == CONF_NINTENDO_PLAYER).default() == "Alex"
@@ -245,9 +244,8 @@ async def test_reconfigure_keeps_the_player_and_removing_nintendo_drops_it(hass:
         assert result["reason"] == "reconfigure_successful"
         hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_NINTENDO_PLAYER: "Gone"})
         result = await entry.start_reconfigure_flow(hass)
-        result = await hass.config_entries.flow.async_configure(
-            result["flow_id"], {CONF_SOURCES: [NINTENDO], "reconnect": [NINTENDO]}
-        )
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_SOURCES: [NINTENDO]})
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {NINTENDO: "update"})
         result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_NINTENDO_DEVICE: "switch-1"})
         assert next(k for k in result["data_schema"].schema if k == CONF_NINTENDO_PLAYER).default is vol_undefined()
         hass.config_entries.flow.async_abort(result["flow_id"])

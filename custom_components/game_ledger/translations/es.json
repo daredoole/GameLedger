@@ -21,8 +21,13 @@
       },
       "reconfigure": {
         "title": "Cambiar cuentas",
-        "description": "Mantén seleccionadas las cuentas que quieras conservar en la primera lista. Abajo, elige solo las que quieras cambiar. Se mantienen las demás sesiones.",
-        "data": { "sources": "Cuentas activas", "reconnect": "Volver a conectar o editar" }
+        "description": "Selecciona las cuentas que quieras mantener o añadir. En el siguiente paso podrás cambiar cada conexión. Se desconectarán las cuentas desmarcadas.",
+        "data": { "sources": "Cuentas activas" }
+      },
+      "connections": {
+        "title": "Revisar conexiones",
+        "description": "Elige si quieres mantener o actualizar cada conexión. Las cuentas nuevas requieren configuración.",
+        "data": { "steam": "Steam", "xbox": "Xbox", "psn": "PlayStation", "epic": "Epic Games", "nintendo": "Nintendo Switch", "gog": "GOG", "retro": "RetroAchievements", "pc": "Juegos de PC" }
       },
       "steam": {
         "title": "Steam",
@@ -125,11 +130,12 @@
       },
       "reauth_confirm": {
         "title": "Volver a iniciar sesión",
-        "description": "Selecciona solo las cuentas que quieras volver a conectar. Las demás seguirán conectadas.",
-        "data": { "reconnect": "Volver a conectar o editar" }
+        "description": "Elige si quieres mantener o actualizar cada conexión. Las cuentas nuevas requieren configuración.",
+        "data": { "steam": "Steam", "xbox": "Xbox", "psn": "PlayStation", "epic": "Epic Games", "nintendo": "Nintendo Switch", "gog": "GOG", "retro": "RetroAchievements", "pc": "Juegos de PC" }
       }
     },
     "error": {
+      "choose_update": "Elige Actualizar para al menos una cuenta.",
       "no_sources": "Elige al menos una cuenta.",
       "name_required": "Escribe un nombre.",
       "name_taken": "Otro jugador ya tiene ese nombre.",
@@ -203,12 +209,12 @@
     }
   },
   "selector": {
+    "connection_action": { "options": { "keep": "Mantener conexión actual", "update": "Actualizar" } },
     "xbox_method": {
       "options": {
         "device": "Código de dispositivo de Microsoft",
         "microsoft": "Microsoft con credenciales de aplicación",
-        "openxbl": "OpenXBL",
-        "keep": "Conservar la sesión de Microsoft"
+        "openxbl": "OpenXBL"
       }
     },
     "sources": {

@@ -10,7 +10,7 @@ All notable changes to GameLedger are listed here. The format follows
 
 ### Added
 
-- Choose which connections to edit or renew. Reconfigure keeps all other selected connections by default.
+- Reconfigure shows a separate **Keep existing** or **Update** choice for each saved connection before saving changes.
 - **Microsoft device code** lets each Xbox player sign in from a phone or computer without a client secret. New Xbox connections use this option by default.
 
 ### Fixed

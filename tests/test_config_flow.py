@@ -191,7 +191,8 @@ async def test_reconfigure_keeps_blank_keys_and_drops_removed_sources(hass, sour
     assert result["step_id"] == "reconfigure"
     result = await submit(hass, result, {CONF_SOURCES: []})
     assert result["errors"] == {"base": "no_sources"}
-    result = await submit(hass, result, {CONF_SOURCES: [STEAM, EPIC], "reconnect": [STEAM, EPIC]})
+    result = await submit(hass, result, {CONF_SOURCES: [STEAM, EPIC]})
+    result = await submit(hass, result, {s: "update" for s in [STEAM, EPIC]})
     result = await submit(hass, result, {CONF_STEAM_ID: STEAMID})  # key left blank
     assert sources.keys == ["old-steam"]
     rotated = {**TOKEN, "refresh_token": "rotated-meanwhile"}
@@ -212,7 +213,9 @@ async def test_reconfigure_adds_a_source(hass, sources):
     del_keys = {k: v for k, v in entry.data.items() if k not in (CONF_XBOX_API_KEY, CONF_EPIC_TOKEN)}
     hass.config_entries.async_update_entry(entry, data=del_keys)
     result = await entry.start_reconfigure_flow(hass)
-    result = await submit(hass, result, {CONF_SOURCES: [STEAM, EPIC], "reconnect": [STEAM]})
+    result = await submit(hass, result, {CONF_SOURCES: [STEAM, EPIC]})
+    assert result["data_schema"]({}) == {STEAM: "keep", EPIC: "update"}
+    result = await submit(hass, result, {STEAM: "update"})
     result = await submit(hass, result, {CONF_STEAM_API_KEY: "new-steam", CONF_STEAM_ID: STEAMID})
     result = await submit(hass, result, {CONF_EPIC_CODE: "c0de"})
     assert result["reason"] == "reconfigure_successful"
@@ -224,7 +227,7 @@ async def test_reauth(hass, sources):
     entry = configured(hass)
     result = await entry.start_reauth_flow(hass)
     assert result["step_id"] == "reauth_confirm"
-    result = await submit(hass, result, {"reconnect": list(entry.data[CONF_SOURCES])})
+    result = await submit(hass, result, {s: "update" for s in entry.data[CONF_SOURCES]})
     assert result["step_id"] == STEAM
     result = await submit(hass, result, {CONF_STEAM_ID: STEAMID})
     sources.xbox = AuthError("still bad")
@@ -267,7 +270,8 @@ async def test_epic_reconfigure_rejects_another_account(hass, sources):
     original = {**TOKEN, "account_id": "original"}
     entry = configured(hass, **{CONF_EPIC_TOKEN: original})
     result = await entry.start_reconfigure_flow(hass)
-    result = await submit(hass, result, {CONF_SOURCES: [EPIC], "reconnect": [EPIC]})
+    result = await submit(hass, result, {CONF_SOURCES: [EPIC]})
+    result = await submit(hass, result, {EPIC: "update"})
     result = await submit(hass, result, {CONF_EPIC_CODE: "other"})
     assert result["errors"] == {"base": "epic_wrong_player"}
     assert entry.data[CONF_EPIC_TOKEN] == original
@@ -280,14 +284,14 @@ async def test_only_selected_connection_is_prompted(hass, sources, reauth):
     entry = configured(hass, **{CONF_SOURCES: list(SOURCES)})
     if reauth:
         result = await entry.start_reauth_flow(hass)
-        result = await submit(hass, result, {"reconnect": []})
-        assert result["errors"] == {"base": "no_sources"}
-        data = {}
+        result = await submit(hass, result, {})
+        assert result["errors"] == {"base": "choose_update"}
     else:
         result = await entry.start_reconfigure_flow(hass)
-        data = result["data_schema"]({})
-        assert data == {CONF_SOURCES: list(SOURCES), "reconnect": []}
-    result = await submit(hass, result, {**data, "reconnect": [EPIC]})
+        result = await submit(hass, result, {CONF_SOURCES: list(SOURCES)})
+        assert result["step_id"] == "connections"
+    assert result["data_schema"]({}) == {key: "keep" for key in SOURCES}
+    result = await submit(hass, result, {EPIC: "update"})
     assert result["step_id"] == EPIC
     result = await submit(hass, result, {CONF_EPIC_CODE: "fresh"})
     assert result["reason"] == ("reauth_successful" if reauth else "reconfigure_successful")
@@ -296,7 +300,7 @@ async def test_only_selected_connection_is_prompted(hass, sources, reauth):
     assert entry.data[CONF_STEAM_API_KEY] == "old-steam"
     assert entry.data[CONF_SOURCES] == list(SOURCES)
     assert entry.data[CONF_EPIC_TOKEN]["refresh_token"] == "new-fresh"
-    assert "reconnect" not in entry.data
+    assert not set(SOURCES).intersection(entry.data)
 
 
 async def test_keep_every_connection_by_default(hass, sources):
@@ -304,6 +308,10 @@ async def test_keep_every_connection_by_default(hass, sources):
     saved = dict(entry.data)
     result = await entry.start_reconfigure_flow(hass)
     result = await submit(hass, result, {CONF_SOURCES: saved[CONF_SOURCES]})
+    assert result["step_id"] == "connections"
+    assert result["data_schema"]({}) == {STEAM: "keep", XBOX: "keep", EPIC: "keep"}
+    assert entry.data == saved
+    result = await submit(hass, result, {})
     assert result["reason"] == "reconfigure_successful"
     assert entry.data == saved
     assert not sources.keys and not sources.codes
