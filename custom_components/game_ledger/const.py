@@ -66,7 +66,7 @@ CONF_WORKDAY: Final = "workday"  # a binary sensor that is off on weekends and h
 STEAM_KEY_URL: Final = "https://steamcommunity.com/dev/apikey"
 STEAM_PRIVACY_URL: Final = "https://steamcommunity.com/my/edit/settings"
 # Public Entra application ID for device sign-in. Hide the method until registered.
-XBOX_DEVICE_CLIENT_ID: Final = ""
+XBOX_DEVICE_CLIENT_ID: Final = "62b92d05-589a-4399-aaac-0087d54ccc67"
 CONF_XBOX_DEVICE_CLIENT: Final = "xbox_device_client"
 MICROSOFT_OAUTH: Final = "https://login.microsoftonline.com/consumers/oauth2/v2.0"
 XBOX_KEY_URL: Final = "https://xbl.io/"

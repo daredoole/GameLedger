@@ -220,7 +220,7 @@ Open **Missing durations** to find copies with a last activity date in the selec
    | Account | You paste | Where it comes from |
    |---|---|---|
    | Steam | A Web API key and your profile link | [steamcommunity.com/dev/apikey](https://steamcommunity.com/dev/apikey) (any domain, for example `localhost`) |
-   | Xbox | An Xbox account | Choose [Microsoft device code](#xbox-sign-in) when available, use your own Microsoft app, or enter an OpenXBL key. |
+   | Xbox | An Xbox account | Choose [Microsoft device code](#xbox-sign-in), use your own Microsoft app, or enter an OpenXBL key. |
    | PlayStation | Your NPSSO value | Sign in at [playstation.com](https://www.playstation.com/), then open [this page](https://ca.account.sony.com/api/v1/ssocookie) and copy the `npsso` value. It is the same sign-in Home Assistant's built-in PlayStation Network integration uses. |
    | Epic Games | A one-time code | The setup screen links to Epic's sign-in page. Copy the `authorizationCode` value, or paste the whole page. |
    | GOG (preview) | The address GOG shows after you sign in | The setup screen links to GOG's sign-in page. After signing in GOG shows a blank page: copy its whole address (it contains `code=`). |
@@ -237,7 +237,7 @@ For Steam achievements and play time, your profile's **Game details** must be **
 
 **Upgrading from the built-in Xbox sign-in?** Xbox sync pauses until you open **Settings → Devices & services → GameLedger → Reconfigure** for that player and choose one of the options below. GameLedger checks the saved Xbox ID to prevent mixing histories. To track another Xbox account, add a separate GameLedger player. Existing OpenXBL users can keep their keys.
 
-**Microsoft device code** is available in builds with a registered GameLedger public client ID. Each player signs in separately.
+**Microsoft device code** is the default for new Xbox connections. Each player signs in separately. GameLedger handles the app registration, so you can skip Application Credentials.
 
 1. Choose **Microsoft device code** in the Xbox step. Leave the OpenXBL field blank and submit.
 2. Keep the setup window open. On a phone or computer, open [Microsoft sign-in](https://microsoft.com/devicelogin) and enter the short code shown in Home Assistant.

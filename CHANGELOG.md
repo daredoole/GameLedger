@@ -8,7 +8,7 @@ All notable changes to GameLedger are listed here. The format follows
 
 ### Added
 
-- **Microsoft device code** lets each Xbox player sign in from a phone or computer without a client secret. This option appears in builds configured with GameLedger’s public Microsoft app ID.
+- **Microsoft device code** lets each Xbox player sign in from a phone or computer without a client secret. New Xbox connections use this option by default.
 
 ### Changed
 
