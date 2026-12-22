@@ -489,6 +489,12 @@ class GameLedgerConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
             token, error = await validate_epic(self.hass, code)
             if error:
                 errors["base"] = error
+            elif (
+                signed_in
+                and self.data[CONF_EPIC_TOKEN].get("account_id")
+                and (not token or token.get("account_id") != self.data[CONF_EPIC_TOKEN]["account_id"])
+            ):
+                errors["base"] = "epic_wrong_player"
             else:
                 self.data[CONF_EPIC_TOKEN] = token
                 self.new_tokens.add(EPIC)

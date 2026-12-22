@@ -261,3 +261,13 @@ async def test_options(hass, sources):
         {CONF_SHOW_PANEL: True, CONF_IDLE_MINUTES: 10, CONF_TRACK_FRIENDS: True, "devices": ["binary_sensor.deck"]},
     )
     assert entry.options["devices"] == ["binary_sensor.deck"]
+
+
+async def test_epic_reconfigure_rejects_another_account(hass, sources):
+    original = {**TOKEN, "account_id": "original"}
+    entry = configured(hass, **{CONF_EPIC_TOKEN: original})
+    result = await entry.start_reconfigure_flow(hass)
+    result = await submit(hass, result, {CONF_SOURCES: [EPIC]})
+    result = await submit(hass, result, {CONF_EPIC_CODE: "other"})
+    assert result["errors"] == {"base": "epic_wrong_player"}
+    assert entry.data[CONF_EPIC_TOKEN] == original

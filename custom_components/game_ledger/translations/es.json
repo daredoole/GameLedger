@@ -142,6 +142,7 @@
       "xbox_auth": "OpenXBL rechazó esa clave API.",
       "xbox_key_required": "Introduce una clave API de OpenXBL.",
       "psn_npsso": "PlayStation no aceptó ese valor. Vuelve a iniciar sesión en playstation.com y abre el enlace para obtener uno nuevo.",
+      "epic_wrong_player": "Inicia sesión con la cuenta de Epic original de este jugador o añade un jugador nuevo.",
       "epic_code": "Epic no aceptó ese código. Los códigos funcionan una vez y caducan en pocos minutos: abre el enlace otra vez para obtener uno nuevo.",
       "gog_code": "GOG no aceptó ese código. Los códigos funcionan una vez y caducan en pocos minutos: abre el enlace otra vez para obtener uno nuevo.",
       "nintendo_missing": "La integración Nintendo Switch Parental Controls no está configurada o no está cargada.",

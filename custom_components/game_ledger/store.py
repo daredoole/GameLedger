@@ -323,7 +323,14 @@ class Store:
                 (platform, game_id, ts, ts),
             )
             if values:
-                sets = ",".join(f"{k}=?" for k in values)
+                # Xbox title history and partial achievement responses can report
+                # zero for games with known unlocks. Earned progress is cumulative.
+                sets = ",".join(
+                    f"{k}=MAX(COALESCE({k},0),?)"
+                    if platform == XBOX and k in ("ach_unlocked", "score_unlocked")
+                    else f"{k}=?"
+                    for k in values
+                )
                 self.db.execute(
                     f"UPDATE games SET {sets},updated=? WHERE platform=? AND game_id=?",  # noqa: S608
                     (*values.values(), ts, platform, game_id),
@@ -619,7 +626,8 @@ class Store:
                     "unlocked_at,rarity,score,tier) VALUES(?,?,?,?,?,?,?,?,?,?,?) "
                     "ON CONFLICT(platform,game_id,ach_id) DO UPDATE SET name=excluded.name, "
                     "description=excluded.description, icon_url=COALESCE(excluded.icon_url, achievements.icon_url), "
-                    "unlocked=excluded.unlocked, unlocked_at=COALESCE(excluded.unlocked_at, achievements.unlocked_at), "
+                    "unlocked=CASE WHEN achievements.platform='xbox' THEN MAX(achievements.unlocked,excluded.unlocked) "
+                    "ELSE excluded.unlocked END, unlocked_at=COALESCE(excluded.unlocked_at, achievements.unlocked_at), "
                     "rarity=COALESCE(excluded.rarity, achievements.rarity), "
                     "score=COALESCE(excluded.score, achievements.score), "
                     "tier=COALESCE(excluded.tier, achievements.tier)",

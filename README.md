@@ -235,14 +235,14 @@ For Steam achievements and play time, your profile's **Game details** must be **
 
 ## Xbox sign-in
 
-**Upgrading from the built-in Xbox sign-in?** Xbox sync pauses until you open **Settings → Devices & services → GameLedger → Reconfigure** for that player and choose one of the options below. GameLedger checks the saved Xbox ID to prevent mixing histories. To track another Xbox account, add a separate GameLedger player. Existing OpenXBL users can keep their keys.
+**Upgrading from the built-in Xbox sign-in?** Xbox sync pauses until you open **Settings → Devices & services → GameLedger** and choose **⋮ → Reconfigure** on the existing player row and choose one of the options below. GameLedger checks the saved Xbox ID to prevent mixing histories. To track another Xbox account, add a separate GameLedger player. Existing OpenXBL users can keep their keys.
 
 **Microsoft device code** is the default for new Xbox connections. Each player signs in separately. GameLedger handles the app registration, so you can skip Application Credentials.
 
 1. Choose **Microsoft device code** in the Xbox step and submit. The next screen shows your code.
 2. Keep the setup window open. On a phone or computer, follow the Microsoft link shown **with the code** in Home Assistant and enter that code. For personal Xbox accounts, Microsoft typically uses [microsoft.com/link](https://www.microsoft.com/link).
 3. Sign in with the player's Xbox account. Confirm the app is **GameLedger** before approving. Only enter a code from a setup you started yourself. Never share the code.
-4. Home Assistant continues automatically after GameLedger verifies the Xbox profile. If the code expires, restart setup for a new code. GameLedger renews the sign-in in the background.
+4. Home Assistant continues automatically after GameLedger verifies the Xbox profile. Complete the remaining setup steps to save your changes. If Epic is already connected, leave its code blank and press **Submit** to keep the same account. If the code expires, restart setup for a new code. GameLedger renews the sign-in in the background.
 
 **OpenXBL** works without a Microsoft app registration. Select **OpenXBL** and submit. On the next screen, paste your API key from [xbl.io](https://xbl.io/), and submit. You can leave the field blank to keep an existing key.
 

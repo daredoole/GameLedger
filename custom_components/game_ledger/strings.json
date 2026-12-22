@@ -108,6 +108,7 @@
       "xbox_auth": "OpenXBL rejected that API key.",
       "xbox_key_required": "Enter an OpenXBL API key.",
       "psn_npsso": "PlayStation did not accept that value. Sign in at playstation.com again, then open the link for a fresh one.",
+      "epic_wrong_player": "Sign in with the original Epic account for this player or add a separate GameLedger player.",
       "epic_code": "Epic did not accept that code. Codes work once and expire within minutes: open the link again for a new one.",
       "gog_code": "GOG did not accept that code. Codes work once and expire within minutes: open the link again for a new one.",
       "nintendo_missing": "The Nintendo Switch parental controls integration is not set up or not loaded.",
