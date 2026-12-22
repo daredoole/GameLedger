@@ -6,23 +6,22 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-12-22
+
 ### Added
 
 - Choose which connections to edit or renew. Reconfigure keeps all other selected connections by default.
-
 - **Microsoft device code** lets each Xbox player sign in from a phone or computer without a client secret. New Xbox connections use this option by default.
 
 ### Fixed
 
 - Xbox sync preserves earned achievements and gamerscore when a title refresh returns zero or an incomplete list.
 - Reconfiguring an existing Epic sign-in now checks the account ID before saving a replacement.
-
 - Xbox device sign-in now opens the Microsoft verification page issued with the code.
 
 ### Changed
 
 - The Xbox setup form asks for an API key only after you select OpenXBL.
-
 - **Xbox** now uses GameLedger’s own Microsoft sign-in. If you used Home Assistant’s Xbox integration, open **Reconfigure** and [set up Microsoft sign-in](README.md#xbox-sign-in) or enter an OpenXBL key to resume syncing. Existing OpenXBL keys keep working. GameLedger checks the saved Xbox account ID before switching sign-in methods to keep different players’ histories separate.
 - **Nintendo Switch** tracks play from today’s public usage report. The previous month is no longer imported. Days already recorded stay in your history. The public report requires Home Assistant 2026.10 or later.
 
