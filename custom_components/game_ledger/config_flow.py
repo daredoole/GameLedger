@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Awaitable, Callable, Mapping
 import logging
 from pathlib import Path
@@ -46,6 +47,7 @@ from .api import (
     RetroClient,
     SteamClient,
     XboxClient,
+    XboxDeviceLogin,
     XboxLiveClient,
 )
 from .const import (
@@ -76,6 +78,7 @@ from .const import (
     CONF_WEEKLY_REPORT,
     CONF_WORKDAY,
     CONF_XBOX_API_KEY,
+    CONF_XBOX_DEVICE_CLIENT,
     CONF_XBOX_METHOD,
     DB_FILE,
     DEFAULT_CHORE_MINUTES,
@@ -100,6 +103,7 @@ from .const import (
     STEAM_KEY_URL,
     STEAM_PRIVACY_URL,
     XBOX,
+    XBOX_DEVICE_CLIENT_ID,
     XBOX_KEY_URL,
     XBOX_URL,
 )
@@ -206,6 +210,8 @@ class GameLedgerConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
         self.data: dict[str, Any] = {}
         self.pending: list[str] = []
         self.new_tokens: set[str] = set()
+        self._device_task: asyncio.Task[dict[str, Any]] | None = None
+        self._user_code = ""
         self.player: dict[str, Any] = {}
         self.nintendo_players: list[str] = []
 
@@ -287,7 +293,7 @@ class GameLedgerConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
         self.data.pop("xbox_entry", None)  # Retired reference to the core integration.
         for source, keys in (
             (STEAM, (CONF_STEAM_API_KEY, CONF_STEAM_ID)),
-            (XBOX, (CONF_XBOX_API_KEY, "token", "auth_implementation")),
+            (XBOX, (CONF_XBOX_API_KEY, "token", "auth_implementation", CONF_XBOX_DEVICE_CLIENT)),
             (EPIC, (CONF_EPIC_TOKEN,)),
             (PSN, (CONF_PSN_TOKEN,)),
             (NINTENDO, (CONF_NINTENDO_DEVICE, CONF_NINTENDO_PLAYER)),
@@ -366,10 +372,18 @@ class GameLedgerConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
         """Choose a GameLedger Microsoft sign-in or an OpenXBL key."""
         errors: dict[str, str] = {}
         methods = ["microsoft", OPENXBL]
+        default = OPENXBL
+        if XBOX_DEVICE_CLIENT_ID:
+            methods.insert(0, "device")
+            if not self.data.get(CONF_XBOX_API_KEY):
+                default = "device"
         if "token" in self.data:
             methods.insert(0, "keep")
+            default = "keep"
         if user_input is not None:
             method = user_input[CONF_XBOX_METHOD]
+            if method == "device":
+                return await self.async_step_xbox_device()
             if method == "microsoft":
                 return await self.async_step_pick_implementation()
             if method == "keep":
@@ -383,11 +397,12 @@ class GameLedgerConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
             else:
                 self.data.pop("token", None)
                 self.data.pop("auth_implementation", None)
+                self.data.pop(CONF_XBOX_DEVICE_CLIENT, None)
                 self.data[CONF_XBOX_API_KEY] = key
                 self._done(XBOX)
                 return await self._next()
         fields = {
-            vol.Required(CONF_XBOX_METHOD, default="keep" if "token" in self.data else OPENXBL): SelectSelector(
+            vol.Required(CONF_XBOX_METHOD, default=default): SelectSelector(
                 SelectSelectorConfig(options=methods, mode=SelectSelectorMode.LIST, translation_key=CONF_XBOX_METHOD)
             ),
             vol.Optional(CONF_XBOX_API_KEY): SECRET,
@@ -395,6 +410,41 @@ class GameLedgerConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
         return self.async_show_form(
             step_id=XBOX, data_schema=vol.Schema(fields), errors=errors, description_placeholders=PLACEHOLDERS
         )
+
+    async def async_step_xbox_device(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Show only the short code. Home Assistant cancels the task if setup closes."""
+        if self._device_task is None:
+            login = XboxDeviceLogin(async_get_clientsession(self.hass), XBOX_DEVICE_CLIENT_ID)
+            try:
+                self._user_code = await login.start()
+            except ApiError:
+                return self.async_abort(reason="xbox_device_failed")
+            self._device_task = self.hass.async_create_background_task(login.wait(), "GameLedger Xbox sign-in")
+        if self._device_task.done():
+            self._user_code = ""
+            return self.async_show_progress_done(next_step_id="xbox_device_finish")
+        return self.async_show_progress(
+            step_id="xbox_device",
+            progress_action="xbox_device",
+            description_placeholders={"code": self._user_code},
+            progress_task=self._device_task,
+        )
+
+    async def async_step_xbox_device_finish(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Continue the player setup only after Microsoft approval."""
+        if self._device_task is None:
+            return self.async_abort(reason="xbox_device_failed")
+        try:
+            token = self._device_task.result()
+        except TimeoutError:
+            return self.async_abort(reason="xbox_device_expired")
+        except AuthError:
+            return self.async_abort(reason="user_rejected_authorize")
+        except ApiError:
+            return self.async_abort(reason="xbox_device_failed")
+        finally:
+            self._device_task = None
+        return await self.async_oauth_create_entry({"token": token, CONF_XBOX_DEVICE_CLIENT: XBOX_DEVICE_CLIENT_ID})
 
     async def async_oauth_create_entry(self, data: dict[str, Any]) -> ConfigFlowResult:
         """Verify Xbox Live before saving the Microsoft grant for this player."""
@@ -409,6 +459,8 @@ class GameLedgerConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
         if error := await self._check_xbox(client):
             return self.async_abort(reason="xbox_signed_out" if error == "xbox_auth" else error)
         self.data.pop(CONF_XBOX_API_KEY, None)
+        self.data.pop("auth_implementation", None)
+        self.data.pop(CONF_XBOX_DEVICE_CLIENT, None)
         self.data.update(data)
         self.new_tokens.add(XBOX)
         self._done(XBOX)

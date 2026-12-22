@@ -1,5 +1,8 @@
 {
   "config": {
+    "progress": {
+      "xbox_device": "Abre [Microsoft](https://microsoft.com/devicelogin) e introduce **{code}**. Inicia sesión con tu cuenta de Xbox y autoriza GameLedger. Mantén esta ventana abierta y no compartas el código."
+    },
     "step": {
       "user": {
         "title": "Registra tus juegos",
@@ -37,7 +40,7 @@
       },
       "xbox": {
         "title": "Xbox",
-        "description": "Para Microsoft, [añade las credenciales de aplicación de GameLedger]({xbox_url}) e inicia sesión con la cuenta Xbox del jugador. Para OpenXBL, crea una clave en [xbl.io]({xbox_key_url}) y pégala abajo.",
+        "description": "Elige el código de dispositivo de Microsoft si está disponible y deja la clave en blanco. Para tu propia aplicación de Microsoft, [configura las credenciales]({xbox_url}). Para OpenXBL, pega una clave de [xbl.io]({xbox_key_url}).",
         "data": {
           "xbox_method": "Iniciar sesión con",
           "xbox_api_key": "Clave API de OpenXBL"
@@ -146,6 +149,8 @@
       "pc_empty": "Elige al menos una entidad de juego o activa Playnite."
     },
     "abort": {
+      "xbox_device_failed": "No se pudo iniciar sesión con el código. Inténtalo de nuevo o elige otro método de acceso a Xbox.",
+      "xbox_device_expired": "El código ha caducado. Vuelve a iniciar sesión en Xbox para obtener uno nuevo.",
       "xbox_wrong_player": "La cuenta de Xbox no coincide. Usa la cuenta original o añade un jugador nuevo en GameLedger.",
       "xbox_history_unavailable": "No se pudo comprobar la cuenta Xbox guardada. Revisa la base de datos del jugador e inténtalo de nuevo.",
       "xbox_signed_out": "Falló el acceso a Microsoft. Reconfigura GameLedger y vuelve a iniciar sesión con la cuenta de Xbox.",
@@ -197,7 +202,8 @@
   "selector": {
     "xbox_method": {
       "options": {
-        "microsoft": "Microsoft",
+        "device": "Código de dispositivo de Microsoft",
+        "microsoft": "Microsoft con credenciales de aplicación",
         "openxbl": "OpenXBL",
         "keep": "Conservar la sesión de Microsoft"
       }

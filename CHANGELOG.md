@@ -6,6 +6,10 @@ All notable changes to GameLedger are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Microsoft device code** lets each Xbox player sign in from a phone or computer without a client secret. This option appears in builds configured with GameLedger’s public Microsoft app ID.
+
 ### Changed
 
 - **Xbox** now uses GameLedger’s own Microsoft sign-in. If you used Home Assistant’s Xbox integration, open **Reconfigure** and [set up Microsoft sign-in](README.md#xbox-sign-in) or enter an OpenXBL key to resume syncing. Existing OpenXBL keys keep working. GameLedger checks the saved Xbox account ID before switching sign-in methods to keep different players’ histories separate.

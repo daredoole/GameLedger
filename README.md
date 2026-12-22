@@ -215,12 +215,12 @@ Open **Missing durations** to find copies with a last activity date in the selec
    - **Manual install** — Extract `game_ledger.zip` from the [latest release](https://github.com/daredoole/GameLedger/releases/latest) into `config/custom_components/game_ledger/` so that `manifest.json` is directly inside that folder. Restart Home Assistant.
 
 2. **Add the integration.** Go to **Settings → Devices & services → Add integration** and pick **GameLedger**.
-3. **Pick your accounts.** Choose any of Steam, Xbox, PlayStation, Epic Games, Nintendo Switch, GOG, RetroAchievements and PC games. Each one is a single short screen:
+3. **Pick your accounts.** Choose any of Steam, Xbox, PlayStation, Epic Games, Nintendo Switch, GOG, RetroAchievements and PC games. Follow the setup steps for each account.
 
    | Account | You paste | Where it comes from |
    |---|---|---|
    | Steam | A Web API key and your profile link | [steamcommunity.com/dev/apikey](https://steamcommunity.com/dev/apikey) (any domain, for example `localhost`) |
-   | Xbox | Microsoft application credentials or an OpenXBL API key | [Set up Microsoft sign-in](#xbox-sign-in) for GameLedger, or sign in at [xbl.io](https://xbl.io/) with your Xbox account and create a key. |
+   | Xbox | An Xbox account | Choose [Microsoft device code](#xbox-sign-in) when available, use your own Microsoft app, or enter an OpenXBL key. |
    | PlayStation | Your NPSSO value | Sign in at [playstation.com](https://www.playstation.com/), then open [this page](https://ca.account.sony.com/api/v1/ssocookie) and copy the `npsso` value. It is the same sign-in Home Assistant's built-in PlayStation Network integration uses. |
    | Epic Games | A one-time code | The setup screen links to Epic's sign-in page. Copy the `authorizationCode` value, or paste the whole page. |
    | GOG (preview) | The address GOG shows after you sign in | The setup screen links to GOG's sign-in page. After signing in GOG shows a blank page: copy its whole address (it contains `code=`). |
@@ -237,15 +237,22 @@ For Steam achievements and play time, your profile's **Game details** must be **
 
 **Upgrading from the built-in Xbox sign-in?** Xbox sync pauses until you open **Settings → Devices & services → GameLedger → Reconfigure** for that player and choose one of the options below. GameLedger checks the saved Xbox ID to prevent mixing histories. To track another Xbox account, add a separate GameLedger player. Existing OpenXBL users can keep their keys.
 
-**OpenXBL** is the quickest option. Select **OpenXBL**, paste your API key from [xbl.io](https://xbl.io/), and submit. You can leave the field blank to keep an existing key.
+**Microsoft device code** is available in builds with a registered GameLedger public client ID. Each player signs in separately.
 
-**Microsoft** connects GameLedger directly to Xbox Live. Register an app once per Home Assistant installation, then sign in separately for each player.
+1. Choose **Microsoft device code** in the Xbox step. Leave the OpenXBL field blank and submit.
+2. Keep the setup window open. On a phone or computer, open [Microsoft sign-in](https://microsoft.com/devicelogin) and enter the short code shown in Home Assistant.
+3. Sign in with the player's Xbox account. Confirm the app is **GameLedger** before approving. Only enter a code from a setup you started yourself. Never share the code.
+4. Home Assistant continues automatically after GameLedger verifies the Xbox profile. If the code expires, restart setup for a new code. GameLedger renews the sign-in in the background.
+
+**OpenXBL** works without a Microsoft app registration. Select **OpenXBL**, paste your API key from [xbl.io](https://xbl.io/), and submit. You can leave the field blank to keep an existing key.
+
+**Microsoft with application credentials** is an alternative for administrators who want to use their own Microsoft app. Only this method requires the following web app setup.
 
 1. In [Microsoft Entra](https://entra.microsoft.com/), go to **App registrations → New registration**. Name it **GameLedger** and choose **Personal Microsoft accounts only**. See [Microsoft's Xbox sign-in guide](https://learn.microsoft.com/en-us/xbox/gdk/docs/services/fundamentals/s2s-auth-calls/service-authentication/live-website-authentication).
 2. Choose **Web** and enter `https://my.home-assistant.io/redirect/oauth` as the redirect URI. If you disabled My Home Assistant, use your Home Assistant HTTPS address followed by `/auth/external/callback`. Select **Register**.
 3. Copy the **Application (client) ID**. Under **Certificates & secrets → New client secret**, create a secret and copy its **Value**. Keep it private and note its expiry.
 4. In Home Assistant, open **Settings → Devices & services → ⋮ → [Application credentials](https://www.home-assistant.io/integrations/application_credentials/) → Add**. Select **GameLedger**, give the credentials a name, and enter the client ID and secret value.
-5. In GameLedger's **Xbox** step choose **Microsoft**, leave the OpenXBL field blank, and submit. Choose the credentials if prompted. Sign in with the player's Microsoft account and approve Xbox access for background sync.
+5. In GameLedger's **Xbox** step choose **Microsoft with application credentials**, leave the OpenXBL field blank, and submit. Choose the credentials if prompted. Sign in with the player's Microsoft account and approve Xbox access for background sync.
 
 GameLedger refreshes only its own Microsoft sign-in. The built-in Xbox integration is independent.
 

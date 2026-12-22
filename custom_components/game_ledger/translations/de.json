@@ -1,5 +1,8 @@
 {
   "config": {
+    "progress": {
+      "xbox_device": "Öffne die [Microsoft-Anmeldung](https://microsoft.com/devicelogin) und gib **{code}** ein. Melde dich mit dem Xbox-Konto an und bestätige GameLedger. Lass dieses Fenster offen und gib den Code nicht weiter."
+    },
     "step": {
       "user": {
         "title": "Deine Spiele erfassen",
@@ -37,7 +40,7 @@
       },
       "xbox": {
         "title": "Xbox",
-        "description": "Für Microsoft zuerst [Anmeldedaten für GameLedger hinzufügen]({xbox_url}), dann mit dem Xbox-Konto des Spielers anmelden. Für OpenXBL auf [xbl.io]({xbox_key_url}) einen Schlüssel erstellen und unten einfügen.",
+        "description": "Wähle den Microsoft-Gerätecode, falls verfügbar, und lass das Schlüsselfeld leer. Für deine eigene Microsoft-App [Anmeldedaten einrichten]({xbox_url}). Für OpenXBL einen Schlüssel von [xbl.io]({xbox_key_url}) einfügen.",
         "data": {
           "xbox_method": "Anmelden mit",
           "xbox_api_key": "OpenXBL-API-Schlüssel"
@@ -146,6 +149,8 @@
       "pc_empty": "Wähle mindestens eine Spiel-Entität oder schalte Playnite ein."
     },
     "abort": {
+      "xbox_device_failed": "Die Anmeldung per Gerätecode ist fehlgeschlagen. Versuche es erneut oder wähle eine andere Xbox-Anmeldemethode.",
+      "xbox_device_expired": "Der Code ist abgelaufen. Starte die Xbox-Anmeldung erneut.",
       "xbox_wrong_player": "Dieses Xbox-Konto passt nicht zum bisherigen Spieler. Melde dich mit dem ursprünglichen Konto an oder füge einen neuen Spieler hinzu.",
       "xbox_history_unavailable": "GameLedger konnte das gespeicherte Xbox-Konto nicht prüfen. Prüfe die Spielerdatenbank und versuche es erneut.",
       "xbox_signed_out": "Microsoft-Anmeldung fehlgeschlagen. Konfiguriere GameLedger neu und melde dich erneut mit dem Xbox-Konto an.",
@@ -197,7 +202,8 @@
   "selector": {
     "xbox_method": {
       "options": {
-        "microsoft": "Microsoft",
+        "device": "Microsoft-Gerätecode",
+        "microsoft": "Microsoft mit Anwendungsanmeldedaten",
         "openxbl": "OpenXBL",
         "keep": "Microsoft-Anmeldung behalten"
       }

@@ -272,7 +272,7 @@ async def test_microsoft_flow(hass, deps, failure):
     result = await start_xbox(hass)
     configure = hass.config_entries.flow.async_configure
     flow = result["flow_id"]
-    result = await configure(flow, {})
+    result = await configure(flow, {"xbox_method": "openxbl"})
     assert result["errors"] == {"base": "xbox_key_required"}
     with patch(
         "homeassistant.helpers.config_entry_oauth2_flow.async_get_implementations", return_value={impl.domain: impl}
@@ -355,7 +355,7 @@ async def test_upgrade_protects_player_history(hass, deps, clients, method):
         await configure(flow, {CONF_SOURCES: [XBOX]})
         if method == "openxbl":
             with patch.object(XboxClient, "account", return_value={"xuid": xuid}):
-                result = await configure(flow, {"xbox_api_key": "new"})
+                result = await configure(flow, {"xbox_method": "openxbl", "xbox_api_key": "new"})
             if xuid == "999":
                 assert result["errors"] == {"base": "xbox_wrong_player"}
                 hass.config_entries.flow.async_abort(flow)
@@ -410,6 +410,6 @@ async def test_xbox_check_fails_safely(hass, deps):
     await hass.async_add_executor_job(Path(hass.config.path(DB_FILE)).write_bytes, b"invalid test database")
     for xuid, reason in (("None", "cannot_connect"), (XUID, "xbox_history_unavailable")):
         with patch.object(XboxClient, "account", return_value={"xuid": xuid}):
-            result = await configure(flow, {"xbox_api_key": "test"})
+            result = await configure(flow, {"xbox_method": "openxbl", "xbox_api_key": "test"})
         assert result["errors"] == {"base": reason}
     assert entry.data["xbox_entry"] == "legacy"

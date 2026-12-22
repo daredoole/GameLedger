@@ -9,7 +9,7 @@ not in public issues. You can expect a reply within a week.
 ## What GameLedger stores
 
 - **Credentials**: the Steam Web API key, OpenXBL API key, Microsoft OAuth tokens and Epic Games sign-in (a refresh token that rotates on every use) are stored in Home Assistant's config entry. They are sent only to the service they belong to, over HTTPS.
-- **Microsoft sign-in** uses GameLedger’s own Home Assistant Application Credentials. Each player authorizes Xbox access separately.
+- **Microsoft sign-in** uses a public client ID for device authorization or the administrator’s own Home Assistant Application Credentials for web authorization. Each player authorizes Xbox access separately. The short code is displayed only during setup. GameLedger stores the resulting grant in its own config entry and excludes it from diagnostics.
 - **Epic Games sign-in** uses the same public launcher client as the Epic Games Launcher and open-source launchers such as Legendary. The one-time authorization code is exchanged immediately and never stored.
 - **Your notes** (status, rating, price paid and notes per game) are stored in the same local database. Only the player's linked Home Assistant user or an admin can change a linked player's notes; notes are capped at 2,000 characters and always shown as text.
 - **Play history** is stored locally in `game_ledger.db` in the Home Assistant config folder and deleted when the integration is removed.

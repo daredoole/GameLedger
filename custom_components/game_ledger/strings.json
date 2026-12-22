@@ -1,5 +1,8 @@
 {
   "config": {
+    "progress": {
+      "xbox_device": "Open [Microsoft sign-in](https://microsoft.com/devicelogin) and enter **{code}**. Sign in with your Xbox account and approve GameLedger. Keep this window open and never share your code."
+    },
     "step": {
       "user": {
         "title": "Track your games",
@@ -27,7 +30,7 @@
       },
       "xbox": {
         "title": "Xbox",
-        "description": "For Microsoft, first [add GameLedger application credentials]({xbox_url}), then sign in with the player's Xbox account. For OpenXBL, create a key at [xbl.io]({xbox_key_url}) and paste it below.",
+        "description": "Choose Microsoft device code when available and leave the key blank. For your own Microsoft app, [set up application credentials]({xbox_url}). For OpenXBL, paste a key from [xbl.io]({xbox_key_url}).",
         "data": {
           "xbox_method": "Sign in with",
           "xbox_api_key": "OpenXBL API key"
@@ -112,6 +115,8 @@
       "cannot_connect": "Could not reach the service. Try again in a moment."
     },
     "abort": {
+      "xbox_device_failed": "Microsoft device sign-in failed. Try again or choose another Xbox sign-in method.",
+      "xbox_device_expired": "The code expired. Restart Xbox sign-in for a new code.",
       "xbox_wrong_player": "This Xbox account belongs to a different player. Sign in with the original account or add a new GameLedger player.",
       "xbox_history_unavailable": "GameLedger could not check the saved Xbox account. Check the player database and try again.",
       "xbox_signed_out": "Microsoft sign-in failed. Reconfigure GameLedger and sign in with the Xbox account again.",
@@ -153,7 +158,8 @@
   "selector": {
     "xbox_method": {
       "options": {
-        "microsoft": "Microsoft",
+        "device": "Microsoft device code",
+        "microsoft": "Microsoft with application credentials",
         "openxbl": "OpenXBL",
         "keep": "Keep Microsoft sign-in"
       }

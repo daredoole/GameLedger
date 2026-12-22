@@ -1,5 +1,8 @@
 {
   "config": {
+    "progress": {
+      "xbox_device": "Ouvrez [Microsoft](https://microsoft.com/devicelogin) et saisissez **{code}**. Connectez-vous avec votre compte Xbox et autorisez GameLedger. Gardez cette fenêtre ouverte et ne partagez jamais le code."
+    },
     "step": {
       "user": {
         "title": "Suivre vos jeux",
@@ -37,7 +40,7 @@
       },
       "xbox": {
         "title": "Xbox",
-        "description": "Pour Microsoft, [ajoutez les identifiants d’application de GameLedger]({xbox_url}), puis connectez-vous avec le compte Xbox du joueur. Pour OpenXBL, créez une clé sur [xbl.io]({xbox_key_url}) et collez-la ci-dessous.",
+        "description": "Choisissez le code d’appareil Microsoft si disponible et laissez la clé vide. Pour votre propre application Microsoft, [configurez les identifiants]({xbox_url}). Pour OpenXBL, collez une clé de [xbl.io]({xbox_key_url}).",
         "data": {
           "xbox_method": "Se connecter avec",
           "xbox_api_key": "Clé API OpenXBL"
@@ -146,6 +149,8 @@
       "pc_empty": "Choisis au moins une entité de jeu, ou active Playnite."
     },
     "abort": {
+      "xbox_device_failed": "La connexion par code a échoué. Réessayez ou choisissez une autre méthode de connexion Xbox.",
+      "xbox_device_expired": "Le code a expiré. Relancez la connexion Xbox pour en obtenir un autre.",
       "xbox_wrong_player": "Ce compte Xbox ne correspond pas au joueur. Utilisez le compte initial ou ajoutez un autre joueur dans GameLedger.",
       "xbox_history_unavailable": "Impossible de vérifier le compte Xbox enregistré. Vérifiez la base de données du joueur et réessayez.",
       "xbox_signed_out": "Échec de la connexion Microsoft. Reconfigurez GameLedger et reconnectez-vous avec le compte Xbox.",
@@ -197,7 +202,8 @@
   "selector": {
     "xbox_method": {
       "options": {
-        "microsoft": "Microsoft",
+        "device": "Code d’appareil Microsoft",
+        "microsoft": "Microsoft avec identifiants d’application",
         "openxbl": "OpenXBL",
         "keep": "Conserver la connexion Microsoft"
       }

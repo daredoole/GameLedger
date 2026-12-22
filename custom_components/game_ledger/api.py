@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import base64
 from collections import deque
 from collections.abc import Awaitable, Callable
@@ -16,7 +17,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceNotFound
 from homeassistant.helpers import config_entry_oauth2_flow
 
-from .const import DOMAIN, GOG_CLIENT_ID, GOG_REDIRECT, NINTENDO_DOMAIN
+from .const import CONF_XBOX_DEVICE_CLIENT, DOMAIN, GOG_CLIENT_ID, GOG_REDIRECT, MICROSOFT_OAUTH, NINTENDO_DOMAIN
 from .parsers import (
     parse_epic_catalog_item,
     parse_epic_details,
@@ -431,12 +432,110 @@ class XboxClient:
     friend_batch = 3  # friends' title histories per hour, inside OpenXBL's budget
 
 
+class XboxDeviceLogin:
+    """One short-lived Microsoft device grant. Only the user code goes to the UI."""
+
+    def __init__(self, session: aiohttp.ClientSession, client_id: str) -> None:
+        self.session = session
+        self.client_id = client_id
+
+    async def _request(self, endpoint: str, **fields: str) -> tuple[int, dict[str, Any]]:
+        try:
+            async with self.session.post(
+                f"{MICROSOFT_OAUTH}/{endpoint}",
+                data={"client_id": self.client_id, **fields},
+                allow_redirects=False,
+                timeout=TIMEOUT,
+            ) as response:
+                result = await response.json(content_type=None)
+        except NETWORK_ERRORS:
+            raise ApiError("Microsoft sign-in unavailable") from None
+        if not isinstance(result, dict):
+            raise ApiError("Invalid Microsoft response")
+        return response.status, result
+
+    async def start(self) -> str:
+        """Request the Xbox grant only after the player selects device sign-in."""
+        started = time.monotonic()
+        status, data = await self._request("devicecode", scope="XboxLive.signin offline_access")
+        code, private = data.get("user_code"), data.get("device_code")
+        lifetime, interval = data.get("expires_in"), data.get("interval", 5)
+        if not (
+            status == 200
+            and isinstance(code, str)
+            and re.fullmatch(r"[A-Za-z0-9-]{4,32}", code)
+            and isinstance(private, str)
+            and private
+            and type(lifetime) is int
+            and 0 < lifetime <= 3600
+            and type(interval) is int
+            and interval > 0
+        ):
+            raise ApiError("Microsoft device sign-in unavailable")
+        self._device_code = private
+        self._deadline = started + lifetime
+        self._interval = interval
+        return code
+
+    async def wait(self) -> dict[str, Any]:
+        """Respect Microsoft's poll interval and discard the device code on completion."""
+        try:
+            while self._deadline - time.monotonic() > self._interval:
+                await asyncio.sleep(self._interval)
+                if time.monotonic() >= self._deadline:
+                    break
+                status, data = await self._request(
+                    "token", device_code=self._device_code, grant_type="urn:ietf:params:oauth:grant-type:device_code"
+                )
+                if status == 200:
+                    access, refresh, seconds = (
+                        data.get("access_token"),
+                        data.get("refresh_token"),
+                        data.get("expires_in"),
+                    )
+                    if not (
+                        isinstance(access, str)
+                        and access
+                        and isinstance(refresh, str)
+                        and refresh
+                        and type(seconds) is int
+                        and seconds > 0
+                    ):
+                        raise ApiError("Missing Microsoft grant")
+                    return {
+                        "access_token": access,
+                        "refresh_token": refresh,
+                        "expires_in": seconds,
+                        "expires_at": time.time() + seconds,
+                    }
+                error = data.get("error")
+                if status == 400 and error == "authorization_pending":
+                    continue
+                if status == 429 or error == "slow_down":
+                    self._interval += 5
+                    continue
+                if error in ("authorization_declined", "access_denied"):
+                    raise AuthError("Microsoft authorization declined")
+                if error == "expired_token":
+                    break
+                raise ApiError("Microsoft device sign-in failed")
+            raise TimeoutError
+        finally:
+            self._device_code = ""
+
+
 async def microsoft_token(hass: HomeAssistant, entry: ConfigEntry) -> str:
     """Refresh only the current GameLedger player's Microsoft credentials."""
     if entry.domain != DOMAIN:
         raise AuthError("Sign in to Microsoft again for Xbox")
     try:
-        implementation = await config_entry_oauth2_flow.async_get_config_entry_implementation(hass, entry)
+        implementation: config_entry_oauth2_flow.AbstractOAuth2Implementation
+        if client_id := entry.data.get(CONF_XBOX_DEVICE_CLIENT):
+            implementation = config_entry_oauth2_flow.LocalOAuth2Implementation(
+                hass, DOMAIN, client_id, "", f"{MICROSOFT_OAUTH}/authorize", f"{MICROSOFT_OAUTH}/token"
+            )
+        else:
+            implementation = await config_entry_oauth2_flow.async_get_config_entry_implementation(hass, entry)
         oauth = config_entry_oauth2_flow.OAuth2Session(hass, entry, implementation)
         await oauth.async_ensure_token_valid()
     except aiohttp.ClientResponseError as err:
