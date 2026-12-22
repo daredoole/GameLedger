@@ -1,7 +1,8 @@
-"""Xbox Live directly, signed in through Home Assistant's own Xbox integration."""
+"""GameLedger Microsoft OAuth and Xbox Live."""
 
 from __future__ import annotations
 
+from functools import partial
 import time
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -9,20 +10,23 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import aiohttp
 from homeassistant import config_entries
 from homeassistant.core import HomeAssistant
-from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.game_ledger.api import ApiError, AuthError, NeedsAction, XboxClient, XboxLiveClient
+from custom_components.game_ledger.api import (
+    ApiError,
+    AuthError,
+    XboxClient,
+    XboxLiveClient,
+    microsoft_token,
+)
+from custom_components.game_ledger.application_credentials import async_get_authorization_server
 from custom_components.game_ledger.const import (
     CONF_SOURCES,
-    CONF_XBOX_API_KEY,
-    CONF_XBOX_ENTRY,
     DOMAIN,
     XBOX,
-    XBOX_DOMAIN,
 )
 
 from .conftest import FakeResponse, FakeSession, setup, stub_xbox
@@ -39,7 +43,9 @@ PATCH_IMPL = "homeassistant.helpers.config_entry_oauth2_flow.async_get_config_en
 def xbox_entry(hass: HomeAssistant, expires_at: float | None = None) -> MockConfigEntry:
     token = {"access_token": "ms-access", "refresh_token": "r", "expires_in": 3600}
     token["expires_at"] = expires_at if expires_at is not None else time.time() + 3600
-    entry = MockConfigEntry(domain=XBOX_DOMAIN, title="Gamer", data={"auth_implementation": "xbox", "token": token})
+    entry = MockConfigEntry(
+        domain=DOMAIN, title="Gamer", data={"auth_implementation": "game_ledger_test", "token": token}
+    )
     entry.add_to_hass(hass)
     return entry
 
@@ -66,10 +72,10 @@ def live(table: dict[str, Any]):
 
 async def make(hass: HomeAssistant, table: dict[str, Any], **entry: Any) -> tuple[XboxLiveClient, FakeSession]:
     session = FakeSession(live(table))
-    return XboxLiveClient(hass, session, xbox_entry(hass, **entry).entry_id), session
+    return XboxLiveClient(session, partial(microsoft_token, hass, xbox_entry(hass, **entry))), session
 
 
-async def test_signs_in_through_the_xbox_integration_and_routes_every_call(hass: HomeAssistant):
+async def test_signs_in_with_gameledger_and_routes_every_call(hass: HomeAssistant):
     profile = {"profileUsers": [{"id": XUID, "settings": [{"id": "Gamertag", "value": "Gamer"}]}]}
     client, session = await make(
         hass,
@@ -153,18 +159,12 @@ async def test_the_xsts_token_is_renewed(hass: HomeAssistant, clock):
 
 
 async def test_sign_in_problems(hass: HomeAssistant):
-    gone = XboxLiveClient(hass, FakeSession(live({})), "missing")
-    with pytest.raises(NeedsAction) as err:
-        await gone.account()
-    assert err.value.issue == "xbox_missing"
-    other = MockConfigEntry(domain=DOMAIN)
-    other.add_to_hass(hass)
-    with pytest.raises(NeedsAction):
-        await XboxLiveClient(hass, FakeSession(live({})), other.entry_id).account()
+    with pytest.raises(AuthError):
+        await microsoft_token(hass, MockConfigEntry(domain="xbox"))
 
     expired = time.time() - 10
     for refresh, kind in (
-        (aiohttp.ClientResponseError(MagicMock(), (), status=400), NeedsAction),
+        (aiohttp.ClientResponseError(MagicMock(), (), status=400), AuthError),
         (aiohttp.ClientResponseError(MagicMock(), (), status=503), ApiError),
         (HomeAssistantError("no implementation"), ApiError),
         (aiohttp.ClientError(), ApiError),
@@ -174,8 +174,8 @@ async def test_sign_in_problems(hass: HomeAssistant):
             await client.account()
 
     for table, kind in (
-        ({"user.auth": FakeResponse(401, None)}, NeedsAction),
-        ({"xsts.auth": FakeResponse(403, None)}, NeedsAction),
+        ({"user.auth": FakeResponse(401, None)}, AuthError),
+        ({"xsts.auth": FakeResponse(403, None)}, AuthError),
         ({"user.auth": FakeResponse(500, None)}, ApiError),
         ({"user.auth": FakeResponse(200, {"Token": 1})}, ApiError),
         ({"user.auth": FakeResponse(exc=TimeoutError())}, ApiError),
@@ -208,23 +208,48 @@ async def test_call_errors(hass: HomeAssistant):
 # ---- setup -----------------------------------------------------------------------------------------
 
 
-async def test_setup_uses_the_xbox_integration(hass: HomeAssistant, deps, clients):
-    entry_id = xbox_entry(hass).entry_id
-    client = stub_xbox()
-    client.friend_batch = 10
-    with patch("custom_components.game_ledger.XboxLiveClient", return_value=client) as made:
-        entry = await setup(hass, data={CONF_SOURCES: [XBOX], CONF_XBOX_ENTRY: entry_id})
-    assert made.call_args.args[2] == entry_id
-    assert entry.runtime_data.ledger.xbox is client
-    ledger = entry.runtime_data.ledger
-    client.titles.side_effect = NeedsAction("xbox_signed_out")
-    await ledger.run_job(ledger.jobs["xbox_titles"])
-    assert ir.async_get(hass).async_get_issue(DOMAIN, "xbox_signed_out")
+async def test_legacy_reference_pauses_xbox(hass, deps, clients):
+    entry = await setup(hass, data={CONF_SOURCES: [XBOX], "xbox_entry": "old"})
+    assert entry.runtime_data.ledger.xbox is None
+    assert ir.async_get(hass).async_get_issue(DOMAIN, f"xbox_setup_{entry.entry_id}")
 
 
-@pytest.fixture
-def loaded(hass: HomeAssistant) -> None:
-    hass.config.components.update({"frontend", "panel_custom", "webhook"})
+async def test_setup_uses_own_grant(hass, deps, clients):
+    with patch("custom_components.game_ledger.XboxLiveClient", return_value=stub_xbox()) as made:
+        entry = await setup(
+            hass,
+            data={CONF_SOURCES: [XBOX], "token": {"access_token": "test"}, "auth_implementation": "game_ledger_test"},
+        )
+    assert made.call_args.args[1].args[1] is entry
+    from custom_components.game_ledger.diagnostics import async_get_config_entry_diagnostics
+
+    diag = await async_get_config_entry_diagnostics(hass, entry)
+    assert "access_token" not in str(diag) and "game_ledger_test" not in str(diag)
+
+
+async def test_refresh_updates_only_gameledger(hass):
+    other = MockConfigEntry(domain="xbox", data={"token": {"access_token": "unrelated"}})
+    other.add_to_hass(hass)
+    entry = xbox_entry(hass, expires_at=0)
+    impl = implementation()
+    impl.async_refresh_token.return_value = {"access_token": "rotated", "expires_at": time.time() + 3600}
+    with patch(PATCH_IMPL, return_value=impl) as resolve:
+        assert await microsoft_token(hass, entry) == "rotated"
+    resolve.assert_awaited_once_with(hass, entry)
+    assert entry.data["token"]["access_token"] == "rotated"
+    assert other.data["token"]["access_token"] == "unrelated"
+
+
+@pytest.mark.parametrize("token", [{"access_token": "test"}, {"refresh_token": "test"}])
+async def test_incomplete_grant(hass, token):
+    from custom_components.game_ledger.config_flow import GameLedgerConfigFlow
+
+    flow = GameLedgerConfigFlow()
+    flow.hass = hass
+    flow.flow_id = "test"
+    flow.context = {}
+    result = await flow.async_oauth_create_entry({"token": token})
+    assert result["reason"] == "oauth_error"
 
 
 async def start_xbox(hass: HomeAssistant) -> dict[str, Any]:
@@ -232,54 +257,83 @@ async def start_xbox(hass: HomeAssistant) -> dict[str, Any]:
     return await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_SOURCES: [XBOX]})
 
 
-async def test_setup_offers_the_xbox_integration_or_a_key(hass: HomeAssistant, loaded):
-    result = await start_xbox(hass)
-    assert list(result["data_schema"].schema) == [CONF_XBOX_API_KEY]  # no Xbox integration: a key only
-    hass.config_entries.flow.async_abort(result["flow_id"])
-
-    entry_id = xbox_entry(hass).entry_id
-    answers = iter(
-        [NeedsAction("xbox_signed_out"), ApiError("down"), AuthError("bad key"), {"xuid": "1"}, {"xuid": "1"}]
+@pytest.mark.parametrize("failure", [None, AuthError("xbox_signed_out"), ApiError("offline")])
+async def test_microsoft_flow(hass, deps, failure):
+    server = await async_get_authorization_server(hass)
+    assert server.authorize_url.endswith("/consumers/oauth2/v2.0/authorize")
+    assert server.token_url.endswith("/consumers/oauth2/v2.0/token")
+    impl = implementation()
+    impl.domain = "game_ledger_test"
+    impl.name = "GameLedger"
+    impl.async_generate_authorize_url = AsyncMock(return_value=server.authorize_url)
+    impl.async_resolve_external_data = AsyncMock(
+        return_value={"access_token": "test", "refresh_token": "renew", "expires_in": 3600}
     )
-
-    async def account(client: XboxClient) -> dict[str, Any]:
-        answer = next(answers)
-        if isinstance(answer, Exception):
-            raise answer
-        return answer
-
+    result = await start_xbox(hass)
+    configure = hass.config_entries.flow.async_configure
+    flow = result["flow_id"]
+    result = await configure(flow, {})
+    assert result["errors"] == {"base": "xbox_key_required"}
+    with patch(
+        "homeassistant.helpers.config_entry_oauth2_flow.async_get_implementations", return_value={impl.domain: impl}
+    ):
+        result = await configure(flow, {"xbox_method": "microsoft"})
+        assert result["step_id"] == "pick_implementation"
+        result = await configure(flow, {"implementation": impl.domain})
+    assert "XboxLive.signin" in result["url"] and "XboxLive.offline_access" in result["url"]
+    await configure(flow, {"code": "test"})
     with (
-        patch.object(XboxClient, "account", account),
-        patch.object(XboxLiveClient, "account", account),
+        patch("custom_components.game_ledger.config_flow.XboxLiveClient") as client,
         patch("custom_components.game_ledger.async_setup_entry", return_value=True),
     ):
-        result = await start_xbox(hass)
-        schema = result["data_schema"].schema
-        assert next(k for k in schema if k == CONF_XBOX_ENTRY).default() == entry_id
-        configure = hass.config_entries.flow.async_configure
-        result = await configure(result["flow_id"], {CONF_XBOX_ENTRY: entry_id})
-        assert result["errors"] == {"base": "xbox_signed_out"}
-        result = await configure(result["flow_id"], {CONF_XBOX_ENTRY: entry_id})
-        assert result["errors"] == {"base": "cannot_connect"}
-        result = await configure(result["flow_id"], {CONF_XBOX_ENTRY: "openxbl"})
-        assert result["errors"] == {"base": "xbox_key_required"}
-        result = await configure(result["flow_id"], {CONF_XBOX_ENTRY: "openxbl", CONF_XBOX_API_KEY: "k"})
-        assert result["errors"] == {"base": "xbox_auth"}
-        result = await configure(result["flow_id"], {CONF_XBOX_ENTRY: entry_id})
-        assert result["type"] is FlowResultType.CREATE_ENTRY
-        assert result["data"] == {CONF_SOURCES: [XBOX], CONF_XBOX_ENTRY: entry_id}
+        client.return_value.account = AsyncMock(side_effect=failure)
+        result = await configure(flow)
+        assert await client.call_args.args[1]() == "test"
+    if failure:
+        assert result["reason"] == ("xbox_signed_out" if isinstance(failure, AuthError) else "cannot_connect")
+    else:
+        assert result["data"]["auth_implementation"] == impl.domain
+        assert result["data"]["token"]["access_token"] == "test"
 
-        # Switching an existing player from the Xbox integration to a key, and back.
-        mine = MockConfigEntry(domain=DOMAIN, unique_id="p2", data={CONF_SOURCES: [XBOX], CONF_XBOX_ENTRY: entry_id})
-        mine.add_to_hass(hass)
-        result = await mine.start_reconfigure_flow(hass)
-        result = await configure(result["flow_id"], {CONF_SOURCES: [XBOX]})
-        assert next(k for k in result["data_schema"].schema if k == CONF_XBOX_ENTRY).default() == entry_id
-        result = await configure(result["flow_id"], {CONF_XBOX_ENTRY: "openxbl", CONF_XBOX_API_KEY: "key"})
-        assert result["reason"] == "reconfigure_successful"
-        assert mine.data == {CONF_SOURCES: [XBOX], CONF_XBOX_API_KEY: "key"}
-        await hass.async_block_till_done()
-        result = await mine.start_reconfigure_flow(hass)
-        result = await configure(result["flow_id"], {CONF_SOURCES: [XBOX]})
-        assert next(k for k in result["data_schema"].schema if k == CONF_XBOX_ENTRY).default() == "openxbl"
-        hass.config_entries.flow.async_abort(result["flow_id"])
+
+async def test_keep_rotated_token_then_switch_to_key(hass, deps):
+    entry = xbox_entry(hass)
+    hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_SOURCES: [XBOX]})
+    configure = hass.config_entries.flow.async_configure
+    for method in ("keep", "openxbl"):
+        result = await entry.start_reconfigure_flow(hass)
+        flow = result["flow_id"]
+        await configure(flow, {CONF_SOURCES: [XBOX]})
+        hass.config_entries.async_update_entry(entry, data={**entry.data, "token": {"access_token": "new"}})
+        with (
+            patch("custom_components.game_ledger.config_flow.validate_xbox", return_value=None),
+            patch("custom_components.game_ledger.async_setup_entry", return_value=True),
+        ):
+            await configure(flow, {"xbox_method": method, "xbox_api_key": "key"})
+            await hass.async_block_till_done()
+        if method == "keep":
+            assert entry.data["token"]["access_token"] == "new"
+        else:
+            assert entry.data == {CONF_SOURCES: [XBOX], "xbox_api_key": "key"}
+
+
+async def test_application_credentials_are_scoped_to_gameledger(hass, deps):
+    from homeassistant.components.application_credentials import ClientCredential, async_import_client_credential
+    from homeassistant.setup import async_setup_component
+    from yarl import URL
+
+    hass.config.components.add("my")
+    assert await async_setup_component(hass, "application_credentials", {})
+    await async_import_client_credential(hass, DOMAIN, ClientCredential("gameledger-test", "dummy"))
+    result = await start_xbox(hass)
+    flow = result["flow_id"]
+    configure = hass.config_entries.flow.async_configure
+    result = await configure(flow, {"xbox_method": "microsoft"})
+    assert result["step_id"] == "pick_implementation"
+    result = await configure(flow, {"implementation": DOMAIN})
+    url = URL(result["url"])
+    assert url.host == "login.microsoftonline.com"
+    assert url.query["client_id"] == "gameledger-test"
+    assert url.query["redirect_uri"] == "https://my.home-assistant.io/redirect/oauth"
+    assert "client_secret" not in url.query
+    hass.config_entries.flow.async_abort(flow)

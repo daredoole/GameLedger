@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Suivre vos jeux",
-        "description": "Choisissez les comptes à suivre. Chacun prend environ 30 secondes sur les écrans suivants, et GameLedger ajoute une page **Games** à la barre latérale.",
+        "description": "Choisissez les comptes à suivre. GameLedger ajoute une page **Games** à la barre latérale.",
         "data": {
           "sources": "Comptes"
         }
@@ -37,14 +37,19 @@
       },
       "xbox": {
         "title": "Xbox",
-        "description": "Si l'[intégration Xbox]({xbox_url}) de Home Assistant est configurée, choisissez son compte : GameLedger utilise cette connexion Microsoft et dialogue directement avec Xbox Live, sans clé et sans limite horaire.\n\nSinon, GameLedger lit Xbox via OpenXBL, une API Xbox Live gratuite :\n1. Connectez-vous sur [{xbox_key_url}]({xbox_key_url}) avec votre compte Xbox.\n2. Créez une clé API sur votre page de profil et collez-la ici.",
+        "description": "Pour Microsoft, [ajoutez les identifiants d’application de GameLedger]({xbox_url}), puis connectez-vous avec le compte Xbox du joueur. Pour OpenXBL, créez une clé sur [xbl.io]({xbox_key_url}) et collez-la ci-dessous.",
         "data": {
-          "xbox_entry": "Se connecter avec",
+          "xbox_method": "Se connecter avec",
           "xbox_api_key": "Clé API OpenXBL"
         },
         "data_description": {
-          "xbox_entry": "Un compte de l'intégration Xbox, ou une clé OpenXBL.",
           "xbox_api_key": "Uniquement pour OpenXBL. Laissez vide pour garder la clé actuelle."
+        }
+      },
+      "pick_implementation": {
+        "title": "Identifiants d’application",
+        "data": {
+          "implementation": "Identifiants d’application"
         }
       },
       "psn": {
@@ -127,8 +132,7 @@
       "steam_not_found": "Aucun profil Steam ne correspond à ce lien ou à ce nom.",
       "steam_private": "Steam masque cette bibliothèque. Réglez Détails des jeux sur Public dans vos paramètres de confidentialité Steam, puis réessayez.",
       "xbox_auth": "OpenXBL a refusé cette clé API.",
-      "xbox_key_required": "Saisissez une clé API OpenXBL, ou choisissez un compte de l'intégration Xbox.",
-      "xbox_signed_out": "La connexion de l'intégration Xbox ne fonctionne plus. Reconnectez-vous-y (Reconfigurer dans l'intégration Xbox), puis réessayez.",
+      "xbox_key_required": "Saisissez une clé API OpenXBL.",
       "psn_npsso": "PlayStation n'a pas accepté cette valeur. Reconnectez-vous à playstation.com, puis ouvrez le lien pour en obtenir une nouvelle.",
       "epic_code": "Epic n'a pas accepté ce code. Les codes ne fonctionnent qu'une fois et expirent en quelques minutes : rouvrez le lien pour en obtenir un nouveau.",
       "gog_code": "GOG n'a pas accepté ce code. Les codes ne fonctionnent qu'une fois et expirent en quelques minutes : rouvrez le lien pour en obtenir un nouveau.",
@@ -140,6 +144,18 @@
       "pc_empty": "Choisis au moins une entité de jeu, ou active Playnite."
     },
     "abort": {
+      "xbox_signed_out": "Échec de la connexion Microsoft. Reconfigurez GameLedger et reconnectez-vous avec le compte Xbox.",
+      "cannot_connect": "Impossible de joindre le service. Réessayez dans un instant.",
+      "user_rejected_authorize": "Autorisation annulée.",
+      "missing_credentials": "Ajoutez les identifiants d’application Microsoft pour GameLedger ou choisissez OpenXBL.",
+      "missing_configuration": "Ajoutez les identifiants d’application Microsoft pour GameLedger ou choisissez OpenXBL.",
+      "oauth_implementation_unavailable": "Ajoutez les identifiants d’application Microsoft pour GameLedger ou choisissez OpenXBL.",
+      "authorize_url_timeout": "Échec de la connexion Microsoft. Reconfigurez GameLedger et reconnectez-vous avec le compte Xbox.",
+      "oauth_timeout": "Échec de la connexion Microsoft. Reconfigurez GameLedger et reconnectez-vous avec le compte Xbox.",
+      "oauth_error": "Échec de la connexion Microsoft. Reconfigurez GameLedger et reconnectez-vous avec le compte Xbox.",
+      "oauth_failed": "Échec de la connexion Microsoft. Reconfigurez GameLedger et reconnectez-vous avec le compte Xbox.",
+      "oauth_unauthorized": "Échec de la connexion Microsoft. Reconfigurez GameLedger et reconnectez-vous avec le compte Xbox.",
+      "no_url_available": "Échec de la connexion Microsoft. Reconfigurez GameLedger et reconnectez-vous avec le compte Xbox.",
       "already_configured": "GameLedger est déjà configuré.",
       "single_instance_allowed": "GameLedger est déjà configuré.",
       "reconfigure_successful": "Comptes mis à jour.",
@@ -175,6 +191,13 @@
     }
   },
   "selector": {
+    "xbox_method": {
+      "options": {
+        "microsoft": "Microsoft",
+        "openxbl": "OpenXBL",
+        "keep": "Conserver la connexion Microsoft"
+      }
+    },
     "sources": {
       "options": {
         "steam": "Steam",
@@ -201,13 +224,9 @@
       "title": "L'historique de jeu PlayStation est privé",
       "description": "PlayStation masque vos jeux à GameLedger. Sur playstation.com, ouvrez les **Paramètres de confidentialité** et réglez **Gaming | Media** (Jeux et activité de jeu) pour que vous puissiez le voir, au minimum **Moi uniquement**. Cet avis disparaît à la prochaine synchronisation."
     },
-    "xbox_missing": {
-      "title": "L'intégration Xbox est absente",
-      "description": "GameLedger se connecte à Xbox Live via l'intégration Xbox de Home Assistant, qui a été supprimée. Configurez-la à nouveau, ou passez GameLedger à une clé OpenXBL avec **Reconfigurer**. Cet avis disparaît à la prochaine synchronisation."
-    },
-    "xbox_signed_out": {
-      "title": "La connexion Xbox ne fonctionne plus",
-      "description": "Xbox Live n'accepte plus la connexion Microsoft de l'intégration Xbox. Reconnectez-vous à l'intégration Xbox ; GameLedger la reprendra à la prochaine synchronisation."
+    "xbox_setup": {
+      "title": "GameLedger nécessite sa propre connexion Xbox",
+      "description": "La synchronisation Xbox de {player} est en pause. Reconfigurez GameLedger et connectez-vous avec Microsoft ou saisissez une clé OpenXBL."
     },
     "gog_private": {
       "title": "Le temps de jeu GOG est privé",

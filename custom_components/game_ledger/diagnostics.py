@@ -24,6 +24,8 @@ if TYPE_CHECKING:
     from . import GameLedgerConfigEntry
 
 REDACT = {
+    "token",
+    "auth_implementation",
     CONF_PLAYNITE_WEBHOOK,
     CONF_STEAM_API_KEY,
     CONF_STEAM_ID,

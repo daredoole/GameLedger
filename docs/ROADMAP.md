@@ -59,7 +59,7 @@ The [development plan](DEVELOPMENT_PLAN.md#next-seven-priorities) tracks individ
 Real play time, not estimates, from sources that keep history. Each import is idempotent, never overlaps tracked sessions, and records where its data came from.
 
 - [x] Steam process log import: the Steam client's `gameprocess_log.txt` records game starts and exits on that computer, but Steam trims it as it grows, so it usually covers weeks to a few months, not years. Upload it on the Games page; sessions become real tracked history.
-- [x] Nintendo Switch history: the last month of daily play per player and game, from Home Assistant's Nintendo integration.
+- [ ] Nintendo Switch history import, once Home Assistant exposes daily summaries through a public action or helper.
 - [ ] Nintendo monthly reports (up to 12 months back), once their format is checked on a live Switch.
 - [x] Data source on every session and day (tracked, Steam log, Nintendo history), shown in the daily chart and a game's sessions; exports follow with 1.0.
 - [x] Steam Replay session counts: a month's hours go on about as many days as it had sessions.

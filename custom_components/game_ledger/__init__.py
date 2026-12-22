@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -12,7 +13,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
 from homeassistant.exceptions import ServiceValidationError, Unauthorized
-from homeassistant.helpers import config_validation as cv, device_registry as dr
+from homeassistant.helpers import config_validation as cv, device_registry as dr, issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.event import async_track_time_change, async_track_time_interval
 from homeassistant.helpers.typing import ConfigType
@@ -30,6 +31,7 @@ from .api import (
     SteamClient,
     XboxClient,
     XboxLiveClient,
+    microsoft_token,
 )
 from .const import (
     ADD_BONUS_TIME,
@@ -56,7 +58,6 @@ from .const import (
     CONF_TRACK_FRIENDS,
     CONF_WEEKLY_REPORT,
     CONF_XBOX_API_KEY,
-    CONF_XBOX_ENTRY,
     DB_FILE,
     DEFAULT_CHORE_MINUTES,
     DEFAULT_IDLE_MINUTES,
@@ -251,18 +252,32 @@ async def async_setup_entry(hass: HomeAssistant, entry: GameLedgerConfigEntry) -
 
         return save
 
+    xbox: XboxClient | None = None
+    if XBOX in sources:
+        if data.get("token"):
+            xbox = XboxLiveClient(session, partial(microsoft_token, hass, entry))
+        elif data.get(CONF_XBOX_API_KEY):
+            xbox = XboxClient(session, data[CONF_XBOX_API_KEY])
+        else:
+            # Older players referenced a separate Xbox entry. Leave other sources running.
+            issue_id = f"xbox_setup_{entry.entry_id}"
+            ir.async_create_issue(
+                hass,
+                DOMAIN,
+                issue_id,
+                is_fixable=False,
+                severity=ir.IssueSeverity.WARNING,
+                translation_key="xbox_setup",
+                translation_placeholders={"player": entry.title},
+            )
+            entry.async_on_unload(lambda: ir.async_delete_issue(hass, DOMAIN, issue_id))
+
     ledger = Ledger(
         hass,
         entry,
         store,
         steam=SteamClient(session, data[CONF_STEAM_API_KEY], data[CONF_STEAM_ID]) if STEAM in sources else None,
-        xbox=(
-            None
-            if XBOX not in sources
-            else XboxLiveClient(hass, session, data[CONF_XBOX_ENTRY])
-            if data.get(CONF_XBOX_ENTRY)
-            else XboxClient(session, data[CONF_XBOX_API_KEY])
-        ),
+        xbox=xbox,
         epic=EpicClient(session, data.get(CONF_EPIC_TOKEN), saver(CONF_EPIC_TOKEN)) if EPIC in sources else None,
         psn=PsnClient(session, data.get(CONF_PSN_TOKEN), saver(CONF_PSN_TOKEN)) if PSN in sources else None,
         nintendo=NintendoClient(hass, data[CONF_NINTENDO_DEVICE], data[CONF_NINTENDO_PLAYER])

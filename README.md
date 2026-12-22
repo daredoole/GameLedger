@@ -220,7 +220,7 @@ Open **Missing durations** to find copies with a last activity date in the selec
    | Account | You paste | Where it comes from |
    |---|---|---|
    | Steam | A Web API key and your profile link | [steamcommunity.com/dev/apikey](https://steamcommunity.com/dev/apikey) (any domain, for example `localhost`) |
-   | Xbox | Nothing, or an OpenXBL API key | If Home Assistant's own [Xbox integration](https://www.home-assistant.io/integrations/xbox/) is set up, pick its account: GameLedger uses that Microsoft sign-in and talks to Xbox Live directly. Otherwise sign in at [xbl.io](https://xbl.io/) with your Xbox account and create a key. OpenXBL is a free Xbox Live API. |
+   | Xbox | Microsoft application credentials or an OpenXBL API key | [Set up Microsoft sign-in](#xbox-sign-in) for GameLedger, or sign in at [xbl.io](https://xbl.io/) with your Xbox account and create a key. |
    | PlayStation | Your NPSSO value | Sign in at [playstation.com](https://www.playstation.com/), then open [this page](https://ca.account.sony.com/api/v1/ssocookie) and copy the `npsso` value. It is the same sign-in Home Assistant's built-in PlayStation Network integration uses. |
    | Epic Games | A one-time code | The setup screen links to Epic's sign-in page. Copy the `authorizationCode` value, or paste the whole page. |
    | GOG (preview) | The address GOG shows after you sign in | The setup screen links to GOG's sign-in page. After signing in GOG shows a blank page: copy its whole address (it contains `code=`). |
@@ -233,6 +233,22 @@ Open **Missing durations** to find copies with a last activity date in the selec
 
 For Steam achievements and play time, your profile's **Game details** must be **Public** ([privacy settings](https://steamcommunity.com/my/edit/settings)). If it isn't, GameLedger raises a repair notice that tells you exactly that.
 
+## Xbox sign-in
+
+**Upgrading from the built-in Xbox sign-in?** Xbox sync pauses until you open **Settings → Devices & services → GameLedger → Reconfigure** for that player and choose one of the options below. Use the same Xbox profile to keep that player's history consistent. Existing OpenXBL users can keep their keys.
+
+**OpenXBL** is the quickest option. Select **OpenXBL**, paste your API key from [xbl.io](https://xbl.io/), and submit. You can leave the field blank to keep an existing key.
+
+**Microsoft** connects GameLedger directly to Xbox Live. Register an app once per Home Assistant installation, then sign in separately for each player.
+
+1. In [Microsoft Entra](https://entra.microsoft.com/), go to **App registrations → New registration**. Name it **GameLedger** and choose **Personal Microsoft accounts only**. See [Microsoft's Xbox sign-in guide](https://learn.microsoft.com/en-us/xbox/gdk/docs/services/fundamentals/s2s-auth-calls/service-authentication/live-website-authentication).
+2. Choose **Web** and enter `https://my.home-assistant.io/redirect/oauth` as the redirect URI. If you disabled My Home Assistant, use your Home Assistant HTTPS address followed by `/auth/external/callback`. Select **Register**.
+3. Copy the **Application (client) ID**. Under **Certificates & secrets → New client secret**, create a secret and copy its **Value**. Keep it private and note its expiry.
+4. In Home Assistant, open **Settings → Devices & services → ⋮ → [Application credentials](https://www.home-assistant.io/integrations/application_credentials/) → Add**. Select **GameLedger**, give the credentials a name, and enter the client ID and secret value.
+5. In GameLedger's **Xbox** step choose **Microsoft**, leave the OpenXBL field blank, and submit. Choose the credentials if prompted. Sign in with the player's Microsoft account and approve Xbox access for background sync.
+
+GameLedger refreshes only its own Microsoft sign-in. The built-in Xbox integration is independent.
+
 ## How accurate is it?
 
 GameLedger keeps every reading and works out the change since the last one, so daily and weekly totals build up from the day you install it.
@@ -242,7 +258,7 @@ GameLedger keeps every reading and works out the change since the last one, so d
 | Steam | Presence every minute, library every 15 minutes | Sessions to the minute while the game is running. Daily and weekly totals. |
 | Xbox | Presence every 2 to 4 minutes, play time hourly | Sessions to a few minutes. Daily and weekly totals. |
 | PlayStation | Presence every 2 minutes, play time every 30 minutes | Daily and weekly totals for PS4 and PS5 games. Sessions follow presence while you are online. |
-| Nintendo Switch | Every 5 minutes | Daily and weekly totals per game. Nintendo reports play a few minutes late, so a session ends 15 minutes after the count stops growing. When you add it, the last month of daily play per game that Nintendo keeps is added too. |
+| Nintendo Switch | Every 5 minutes | Daily and weekly totals per game. Nintendo reports play a few minutes late, so a session ends 15 minutes after the count stops growing. GameLedger uses the public `device_usage_report` action. Tracking begins with today's report. Previously imported days stay in your history. |
 | GOG (preview) | Every 30 minutes | Daily and weekly totals from GOG's lifetime play time per game, which GOG Galaxy counts. Your GOG profile's game stats must be visible. |
 | RetroAchievements | Presence every 2 minutes, games hourly, achievements every 15 minutes | Sessions and totals while an emulator reports rich presence (RetroArch and other RetroAchievements emulators send it about every 2 minutes, so a session ends about 5 minutes after the last update). Play from before you add it is not known. |
 | PC games | Every minute | Sessions and totals to the minute while the entity is on. |
@@ -602,7 +618,7 @@ To add or remove an account or replace a key, use **⋮ → Reconfigure**. If a 
 
 Library filters, collections, favorites, pins, journal entries, personal reviews, custom covers, Home layout and goals sync through Home Assistant’s per-user frontend storage for each player. The browser also caches a copy. If another device saves while you are editing, **Review changes** lets you compare both copies. You can download either copy before you choose one for both devices. This replaces the entire set of personal settings for that player. Unsent edits stay in your browser when local storage is available. Refresh older tabs after updating so they use the same checks. **Library tools → Download settings** saves a separate JSON backup. Keep it private. Restoring it replaces personal settings for the selected player. Standard GameLedger exports still cover shared player records, including game notes and prices. Demo changes last only while the page is open.
 
-- Keys and the Epic and PlayStation sign-ins are stored in Home Assistant's config entry, like any other integration's credentials. They are only sent to the service they belong to.
+- Keys and the Microsoft, Epic, GOG and PlayStation sign-ins are stored in Home Assistant's config entry, like any other integration's credentials. They are only sent to the service they belong to.
 - A Steam log you import is read in Home Assistant and not kept: only the game sessions found in it are stored.
 - Play history and your notes on games are kept in `game_ledger.db` in your config folder and never leave Home Assistant. Removing the integration deletes it.
 - **Settings → Export** downloads your games, play per day (tracked and estimated), sessions, achievements and notes: everything as JSON, or one table at a time as CSV in your local time. Friends are left out, since that is other people's data. A player linked to a person can export only their own history, unless they are an admin.
@@ -626,7 +642,7 @@ Setup, options, repairs, entity names and services are available in English, Ger
 - **PlayStation is a preview.** It follows the community-documented PlayStation app API and is fully tested against simulated responses, but has not yet been checked on a live account. If something looks wrong, please open an issue with diagnostics.
 - **"PlayStation did not accept that NPSSO value"**: sign in at playstation.com again and copy a fresh value. Signing out there invalidates it.
 - **"PlayStation game history is private"**: on playstation.com, open **Privacy settings** and set **Gaming | Media** to at least **Only Me**.
-- **Xbox shows "hourly limit reached"**: OpenXBL's free plan allows 150 calls an hour. GameLedger stays under it on its own, but other tools using the same key count too. It recovers by itself. Signing in through Home Assistant's Xbox integration instead avoids the limit.
+- **Xbox shows "hourly limit reached"**: OpenXBL's free plan allows 150 calls an hour. GameLedger stays under it on its own, but other tools using the same key count too. It recovers by itself. You can switch to [Microsoft sign-in](#xbox-sign-in) to bypass the OpenXBL quota.
 - **GOG is a preview** as well, built on the endpoints GOG Galaxy and open-source GOG tools use. **"GOG play time is private"**: let others see your profile's game stats in GOG's privacy settings.
 - **Nintendo Switch shows nothing**: check that Home Assistant's Nintendo Switch parental controls integration reports play for the player, and that the player's nickname has not changed (**Reconfigure** picks it again).
 - **A PC game never shows as playing**: open the entity you picked and check it turns on while the game runs. System Monitor only creates process sensors for the processes listed in its options.
@@ -634,7 +650,7 @@ Setup, options, repairs, entity names and services are available in English, Ger
 
 ## Known limitations
 
-- **History starts when you add an account.** Lifetime totals from before are estimated onto likely days (hatched in the charts) where there is evidence; Nintendo Switch adds the last month Nintendo keeps; GOG and PC games have no such evidence, so their history starts on the day you add them.
+- **History starts when you add an account.** Lifetime totals from before are estimated onto likely days (hatched in the charts) where there is evidence. Nintendo Switch, GOG and PC history start on the day you add them.
 - **Live sessions depend on presence.** Epic Games and GOG only report lifetime totals, so their play shows up in daily totals but not as live sessions.
 - **PlayStation and GOG are previews**: they could not be checked against live accounts during development.
 - **One GameLedger player per person.** Shared consoles count for whoever's account is signed in.
@@ -651,7 +667,7 @@ Setup, options, repairs, entity names and services are available in English, Ger
 
 1. Go to **Settings → Devices & services → GameLedger**, open **⋮** on each player and choose **Delete**. GameLedger deletes that player's history database with it.
 2. To remove the code too, uninstall **GameLedger** from **Settings → Marketplace** (or HACS on older versions). For a manual install, remove `custom_components/game_ledger`. Restart Home Assistant.
-3. Sign-ins you created for GameLedger can be revoked at the source: the OpenXBL key at xbl.io, the Steam Web API key on Steam's key page, and the Epic, PlayStation and GOG sign-ins from each account's connected-apps or security page.
+3. Sign-ins you created for GameLedger can be revoked at the source: the Microsoft grant in your Microsoft account permissions, the OpenXBL key at xbl.io, the Steam Web API key on Steam's key page, and the Epic, PlayStation and GOG sign-ins from each account's connected-apps or security page.
 
 ## Support the project
 

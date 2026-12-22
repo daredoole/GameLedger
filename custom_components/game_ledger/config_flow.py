@@ -3,15 +3,17 @@
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable, Mapping
+import logging
 import re
 import secrets
 from typing import Any
 from uuid import uuid4
 
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult, OptionsFlow
+from homeassistant.config_entries import ConfigFlowResult, OptionsFlow
 from homeassistant.const import CONF_NAME
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.config_entry_oauth2_flow import AbstractOAuth2FlowHandler
 from homeassistant.helpers.selector import (
     BooleanSelector,
     DeviceSelector,
@@ -21,7 +23,6 @@ from homeassistant.helpers.selector import (
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
-    SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
     SelectSelectorMode,
@@ -73,7 +74,7 @@ from .const import (
     CONF_WEEKLY_REPORT,
     CONF_WORKDAY,
     CONF_XBOX_API_KEY,
-    CONF_XBOX_ENTRY,
+    CONF_XBOX_METHOD,
     DEFAULT_CHORE_MINUTES,
     DEFAULT_IDLE_MINUTES,
     DOMAIN,
@@ -96,7 +97,6 @@ from .const import (
     STEAM_KEY_URL,
     STEAM_PRIVACY_URL,
     XBOX,
-    XBOX_DOMAIN,
     XBOX_KEY_URL,
     XBOX_URL,
 )
@@ -134,16 +134,14 @@ async def validate_steam(hass: Any, key: str, steam_id: str) -> tuple[str | None
     return client.steamid, None
 
 
-async def validate_xbox(hass: Any, key: str, entry_id: str | None = None) -> str | None:
-    """None when the OpenXBL key (or the Xbox integration's sign-in) works, else an error key."""
+async def validate_xbox(hass: Any, key: str) -> str | None:
+    """None when the OpenXBL key works, else an error key."""
     session = async_get_clientsession(hass)
-    client = XboxLiveClient(hass, session, entry_id) if entry_id else XboxClient(session, key)
+    client = XboxClient(session, key)
     try:
         await client.account()
     except AuthError:
         return "xbox_auth"
-    except NeedsAction:
-        return "xbox_signed_out"
     except ApiError:
         return "cannot_connect"
     return None
@@ -195,13 +193,25 @@ async def validate_psn(hass: Any, npsso: str) -> tuple[dict[str, Any] | None, st
     return token, None
 
 
-class GameLedgerConfigFlow(ConfigFlow, domain=DOMAIN):
+class GameLedgerConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
     """Pick sources, then one short step per source."""
 
+    DOMAIN = DOMAIN
     VERSION = 1
+
+    @property
+    def logger(self) -> logging.Logger:
+        """Return the flow logger."""
+        return logging.getLogger(__name__)
+
+    @property
+    def extra_authorize_data(self) -> dict[str, str]:
+        """Request Xbox access and a refresh token for background sync."""
+        return {"scope": "XboxLive.signin XboxLive.offline_access", "prompt": "select_account"}
 
     def __init__(self) -> None:
         """Start empty."""
+        super().__init__()
         self.data: dict[str, Any] = {}
         self.pending: list[str] = []
         self.new_tokens: set[str] = set()
@@ -283,9 +293,10 @@ class GameLedgerConfigFlow(ConfigFlow, domain=DOMAIN):
         if self.pending:
             step: Callable[[], Awaitable[ConfigFlowResult]] = getattr(self, f"async_step_{self.pending[0]}")
             return await step()
+        self.data.pop("xbox_entry", None)  # Retired reference to the core integration.
         for source, keys in (
             (STEAM, (CONF_STEAM_API_KEY, CONF_STEAM_ID)),
-            (XBOX, (CONF_XBOX_API_KEY, CONF_XBOX_ENTRY)),
+            (XBOX, (CONF_XBOX_API_KEY, "token", "auth_implementation")),
             (EPIC, (CONF_EPIC_TOKEN,)),
             (PSN, (CONF_PSN_TOKEN,)),
             (NINTENDO, (CONF_NINTENDO_DEVICE, CONF_NINTENDO_PLAYER)),
@@ -298,6 +309,8 @@ class GameLedgerConfigFlow(ConfigFlow, domain=DOMAIN):
                     self.data.pop(key, None)
         if self.source in ("reconfigure", "reauth"):
             entry = self._get_reconfigure_entry() if self.source == "reconfigure" else self._get_reauth_entry()
+            if "token" in self.data and XBOX not in self.new_tokens:
+                self.data["token"] = entry.data["token"]
             for source, key in ((EPIC, CONF_EPIC_TOKEN), (PSN, CONF_PSN_TOKEN), (GOG, CONF_GOG_TOKEN)):
                 if source in self.data[CONF_SOURCES] and source not in self.new_tokens:
                     # The running integration may have rotated the token while this flow was open.
@@ -338,45 +351,59 @@ class GameLedgerConfigFlow(ConfigFlow, domain=DOMAIN):
         )
 
     async def async_step_xbox(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Home Assistant's own Xbox sign-in, when there is one, or an OpenXBL API key."""
+        """Choose a GameLedger Microsoft sign-in or an OpenXBL key."""
         errors: dict[str, str] = {}
-        accounts = {e.entry_id: e.title for e in self.hass.config_entries.async_entries(XBOX_DOMAIN)}
-        have_key = bool(self.data.get(CONF_XBOX_API_KEY))
+        methods = ["microsoft", OPENXBL]
+        if "token" in self.data:
+            methods.insert(0, "keep")
         if user_input is not None:
-            via = user_input.get(CONF_XBOX_ENTRY, OPENXBL)
-            key = user_input.get(CONF_XBOX_API_KEY) or self.data.get(CONF_XBOX_API_KEY, "")
-            if via == OPENXBL and not key:
-                errors["base"] = "xbox_key_required"
-            elif error := await validate_xbox(self.hass, key, None if via == OPENXBL else via):
-                errors["base"] = error
-            else:
-                if via == OPENXBL:
-                    self.data.pop(CONF_XBOX_ENTRY, None)
-                    self.data[CONF_XBOX_API_KEY] = key
-                else:
-                    self.data.pop(CONF_XBOX_API_KEY, None)
-                    self.data[CONF_XBOX_ENTRY] = via
+            method = user_input[CONF_XBOX_METHOD]
+            if method == "microsoft":
+                return await self.async_step_pick_implementation()
+            if method == "keep":
                 self._done(XBOX)
                 return await self._next()
-        fields: dict[Any, Any] = {}
-        if accounts:
-            current = self.data.get(CONF_XBOX_ENTRY)
-            options = [
-                *(SelectOptionDict(value=k, label=v) for k, v in accounts.items()),
-                SelectOptionDict(value=OPENXBL, label="An OpenXBL API key"),
-            ]
-            default = current if current in accounts else OPENXBL if have_key else next(iter(accounts))
-            fields[vol.Required(CONF_XBOX_ENTRY, default=default)] = SelectSelector(
-                SelectSelectorConfig(options=options, mode=SelectSelectorMode.LIST)
-            )
-        key_field = vol.Optional(CONF_XBOX_API_KEY) if have_key or accounts else vol.Required(CONF_XBOX_API_KEY)
-        fields[key_field] = SECRET
+            key = user_input.get(CONF_XBOX_API_KEY) or self.data.get(CONF_XBOX_API_KEY, "")
+            if not key:
+                errors["base"] = "xbox_key_required"
+            elif error := await validate_xbox(self.hass, key):
+                errors["base"] = error
+            else:
+                self.data.pop("token", None)
+                self.data.pop("auth_implementation", None)
+                self.data[CONF_XBOX_API_KEY] = key
+                self._done(XBOX)
+                return await self._next()
+        fields = {
+            vol.Required(CONF_XBOX_METHOD, default="keep" if "token" in self.data else OPENXBL): SelectSelector(
+                SelectSelectorConfig(options=methods, mode=SelectSelectorMode.LIST, translation_key=CONF_XBOX_METHOD)
+            ),
+            vol.Optional(CONF_XBOX_API_KEY): SECRET,
+        }
         return self.async_show_form(
-            step_id=XBOX,
-            data_schema=vol.Schema(fields),
-            errors=errors,
-            description_placeholders=PLACEHOLDERS,
+            step_id=XBOX, data_schema=vol.Schema(fields), errors=errors, description_placeholders=PLACEHOLDERS
         )
+
+    async def async_oauth_create_entry(self, data: dict[str, Any]) -> ConfigFlowResult:
+        """Verify Xbox Live before saving the Microsoft grant for this player."""
+        token = data["token"]
+        if not token.get("access_token") or not token.get("refresh_token"):
+            return self.async_abort(reason="oauth_error")
+
+        async def access_token() -> str:
+            return str(token["access_token"])
+
+        try:
+            await XboxLiveClient(async_get_clientsession(self.hass), access_token).account()
+        except AuthError:
+            return self.async_abort(reason="xbox_signed_out")
+        except ApiError:
+            return self.async_abort(reason="cannot_connect")
+        self.data.pop(CONF_XBOX_API_KEY, None)
+        self.data.update(data)
+        self.new_tokens.add(XBOX)
+        self._done(XBOX)
+        return await self._next()
 
     async def async_step_epic(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """One-time Epic authorization code."""

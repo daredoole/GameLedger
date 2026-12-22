@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Track your games",
-        "description": "Pick the accounts to track. Each one takes about 30 seconds on the next screens, and GameLedger adds a **Games** page to the sidebar.",
+        "description": "Pick the accounts to track. GameLedger adds a **Games** page to the sidebar.",
         "data": { "sources": "Accounts" }
       },
       "player": {
@@ -27,11 +27,19 @@
       },
       "xbox": {
         "title": "Xbox",
-        "description": "If Home Assistant's own [Xbox integration]({xbox_url}) is set up, pick its account: GameLedger uses that Microsoft sign-in and talks to Xbox Live directly, with no key and no hourly limit.\n\nOtherwise GameLedger reads Xbox through OpenXBL, a free Xbox Live API:\n1. Sign in at [{xbox_key_url}]({xbox_key_url}) with your Xbox account.\n2. Create an API key on your profile page and paste it here.",
-        "data": { "xbox_entry": "Sign in with", "xbox_api_key": "OpenXBL API key" },
+        "description": "For Microsoft, first [add GameLedger application credentials]({xbox_url}), then sign in with the player's Xbox account. For OpenXBL, create a key at [xbl.io]({xbox_key_url}) and paste it below.",
+        "data": {
+          "xbox_method": "Sign in with",
+          "xbox_api_key": "OpenXBL API key"
+        },
         "data_description": {
-          "xbox_entry": "An account from the Xbox integration, or an OpenXBL key.",
           "xbox_api_key": "Only for OpenXBL. Leave blank to keep the current key."
+        }
+      },
+      "pick_implementation": {
+        "title": "Application credentials",
+        "data": {
+          "implementation": "Application credentials"
         }
       },
       "psn": {
@@ -90,8 +98,7 @@
       "steam_not_found": "No Steam profile matches that link or name.",
       "steam_private": "Steam hides this library. Set Game details to Public in your Steam privacy settings, then try again.",
       "xbox_auth": "OpenXBL rejected that API key.",
-      "xbox_key_required": "Enter an OpenXBL API key, or pick an account from the Xbox integration.",
-      "xbox_signed_out": "The Xbox integration's sign-in no longer works. Sign in to it again (Reconfigure on the Xbox integration), then try again.",
+      "xbox_key_required": "Enter an OpenXBL API key.",
       "psn_npsso": "PlayStation did not accept that value. Sign in at playstation.com again, then open the link for a fresh one.",
       "epic_code": "Epic did not accept that code. Codes work once and expire within minutes: open the link again for a new one.",
       "gog_code": "GOG did not accept that code. Codes work once and expire within minutes: open the link again for a new one.",
@@ -103,6 +110,18 @@
       "cannot_connect": "Could not reach the service. Try again in a moment."
     },
     "abort": {
+      "xbox_signed_out": "Microsoft sign-in failed. Reconfigure GameLedger and sign in with the Xbox account again.",
+      "cannot_connect": "Could not reach the service. Try again in a moment.",
+      "user_rejected_authorize": "Authorization canceled.",
+      "missing_credentials": "Add Microsoft application credentials for GameLedger first, or choose OpenXBL.",
+      "missing_configuration": "Add Microsoft application credentials for GameLedger first, or choose OpenXBL.",
+      "oauth_implementation_unavailable": "Add Microsoft application credentials for GameLedger first, or choose OpenXBL.",
+      "authorize_url_timeout": "Microsoft sign-in failed. Reconfigure GameLedger and sign in with the Xbox account again.",
+      "oauth_timeout": "Microsoft sign-in failed. Reconfigure GameLedger and sign in with the Xbox account again.",
+      "oauth_error": "Microsoft sign-in failed. Reconfigure GameLedger and sign in with the Xbox account again.",
+      "oauth_failed": "Microsoft sign-in failed. Reconfigure GameLedger and sign in with the Xbox account again.",
+      "oauth_unauthorized": "Microsoft sign-in failed. Reconfigure GameLedger and sign in with the Xbox account again.",
+      "no_url_available": "Microsoft sign-in failed. Reconfigure GameLedger and sign in with the Xbox account again.",
       "already_configured": "GameLedger is already set up.",
       "single_instance_allowed": "GameLedger is already set up.",
       "reconfigure_successful": "Accounts updated.",
@@ -128,6 +147,13 @@
     }
   },
   "selector": {
+    "xbox_method": {
+      "options": {
+        "microsoft": "Microsoft",
+        "openxbl": "OpenXBL",
+        "keep": "Keep Microsoft sign-in"
+      }
+    },
     "sources": {
       "options": { "steam": "Steam", "xbox": "Xbox", "psn": "PlayStation", "epic": "Epic Games", "nintendo": "Nintendo Switch", "gog": "GOG", "retro": "RetroAchievements", "pc": "PC games" }
     }
@@ -145,13 +171,9 @@
       "title": "PlayStation game history is private",
       "description": "PlayStation hides your played games from GameLedger. On playstation.com, open **Privacy settings** and set **Gaming | Media** (Games and Game Activity) so you can see it, at least **Only Me**. This notice clears on the next sync."
     },
-    "xbox_missing": {
-      "title": "Xbox integration is missing",
-      "description": "GameLedger signs in to Xbox Live through Home Assistant's Xbox integration, which has been removed. Set it up again, or switch GameLedger to an OpenXBL key with **Reconfigure**. This notice clears on the next sync."
-    },
-    "xbox_signed_out": {
-      "title": "Xbox sign-in stopped working",
-      "description": "Xbox Live no longer accepts the Xbox integration's Microsoft sign-in. Sign in to the Xbox integration again; GameLedger picks it up on the next sync."
+    "xbox_setup": {
+      "title": "GameLedger needs its own Xbox sign-in",
+      "description": "Xbox sync for {player} is paused. Reconfigure GameLedger and sign in with Microsoft or enter an OpenXBL key."
     },
     "gog_private": {
       "title": "GOG play time is private",
