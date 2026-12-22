@@ -8,8 +8,8 @@ All notable changes to GameLedger are listed here. The format follows
 
 ### Changed
 
-- **Xbox** now uses GameLedger’s own Microsoft sign-in. If you used Home Assistant’s Xbox integration, open **Reconfigure** and [set up Microsoft sign-in](README.md#xbox-sign-in) or enter an OpenXBL key to resume syncing. Existing OpenXBL keys keep working.
-- **Nintendo Switch** tracks play from today’s public usage report. The previous month is no longer imported. Days already recorded stay in your history.
+- **Xbox** now uses GameLedger’s own Microsoft sign-in. If you used Home Assistant’s Xbox integration, open **Reconfigure** and [set up Microsoft sign-in](README.md#xbox-sign-in) or enter an OpenXBL key to resume syncing. Existing OpenXBL keys keep working. GameLedger checks the saved Xbox account ID before switching sign-in methods to keep different players’ histories separate.
+- **Nintendo Switch** tracks play from today’s public usage report. The previous month is no longer imported. Days already recorded stay in your history. The public report requires Home Assistant 2026.10 or later.
 
 ## [0.32.0] - 2026-12-15
 

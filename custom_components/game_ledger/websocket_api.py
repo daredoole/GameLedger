@@ -26,6 +26,7 @@ from .const import (
     CONF_PERSON,
     CONF_PLAYNITE_WEBHOOK,
     CONF_SHOW_PANEL,
+    CONF_SOURCES,
     CONF_TRACK_FRIENDS,
     CONF_WEEKLY_REPORT,
     CONF_WORKDAY,
@@ -201,7 +202,8 @@ async def ws_summary(hass: HomeAssistant, connection: Any, msg: dict[str, Any], 
     """Profiles, live play, totals, estimates and sync status."""
     summary = await hass.async_add_executor_job(data.store.summary)
     ledger = data.ledger
-    summary["configured"] = {source: getattr(ledger, source) is not None for source in SOURCES}
+    configured = ledger.entry.data.get(CONF_SOURCES, [])
+    summary["configured"] = {source: source in configured for source in SOURCES}
     summary["playnite"] = bool(ledger.entry.data.get(CONF_PLAYNITE_WEBHOOK))
     summary["status"] = ledger.status
     summary["players"] = _players(hass)

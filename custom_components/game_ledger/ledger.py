@@ -38,6 +38,7 @@ from .api import (
 )
 from .const import (
     ACHIEVEMENT_UNLOCKED,
+    CONF_SOURCES,
     DOMAIN,
     EPIC,
     GOAL_REACHED,
@@ -196,7 +197,10 @@ class Ledger:
     @property
     def status(self) -> dict[str, dict[str, Any]]:
         """Per-job status for the panel and diagnostics."""
-        return {name: job.status for name, job in self.jobs.items()}
+        status = {name: job.status for name, job in self.jobs.items()}
+        if self.xbox is None and XBOX in self.entry.data.get(CONF_SOURCES, []):
+            status["xbox_account"] = {"ok": False, "error": "Xbox sign-in required", "action": "reauth"}
+        return status
 
     # ---- scheduling -------------------------------------------------------------
     async def async_tick(self, after: Callable[[], Awaitable[None]] | None = None) -> bool:

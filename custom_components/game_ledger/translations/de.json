@@ -97,7 +97,7 @@
       },
       "nintendo": {
         "title": "Nintendo Switch",
-        "description": "GameLedger liest die Switch-Spielzeit aus der Home-Assistant-Integration [Nintendo Switch Parental Controls]({nintendo_url}) und braucht daher keine eigene Nintendo-Anmeldung. Richte zuerst diese Integration ein und wähle dann hier die Switch.\n\nNintendo meldet die heutige Spielzeit pro Spiel; GameLedger macht daraus ab jetzt Tagesverlauf, Gesamtzeiten und Sitzungen.",
+        "description": "Erfordert Home Assistant 2026.10 oder neuer. GameLedger liest die Switch-Spielzeit aus der Home-Assistant-Integration [Nintendo Switch Parental Controls]({nintendo_url}) und braucht daher keine eigene Nintendo-Anmeldung. Richte zuerst diese Integration ein und wähle dann hier die Switch.\n\nNintendo meldet die heutige Spielzeit pro Spiel; GameLedger macht daraus ab jetzt Tagesverlauf, Gesamtzeiten und Sitzungen.",
         "data": {
           "nintendo_device": "Nintendo Switch"
         }
@@ -131,6 +131,8 @@
       "steam_auth": "Steam hat diesen Web-API-Schlüssel abgelehnt.",
       "steam_not_found": "Kein Steam-Profil passt zu diesem Link oder Namen.",
       "steam_private": "Steam verbirgt diese Bibliothek. Setze Spieldetails in deinen Steam-Privatsphäre-Einstellungen auf Öffentlich und versuche es erneut.",
+      "xbox_wrong_player": "Dieses Xbox-Konto passt nicht zum bisherigen Spieler. Melde dich mit dem ursprünglichen Konto an oder füge einen neuen Spieler hinzu.",
+      "xbox_history_unavailable": "GameLedger konnte das gespeicherte Xbox-Konto nicht prüfen. Prüfe die Spielerdatenbank und versuche es erneut.",
       "xbox_auth": "OpenXBL hat diesen API-Schlüssel abgelehnt.",
       "xbox_key_required": "Gib einen OpenXBL-API-Schlüssel ein.",
       "psn_npsso": "PlayStation hat diesen Wert nicht akzeptiert. Melde dich erneut bei playstation.com an und öffne den Link für einen neuen Wert.",
@@ -144,6 +146,8 @@
       "pc_empty": "Wähle mindestens eine Spiel-Entität oder schalte Playnite ein."
     },
     "abort": {
+      "xbox_wrong_player": "Dieses Xbox-Konto passt nicht zum bisherigen Spieler. Melde dich mit dem ursprünglichen Konto an oder füge einen neuen Spieler hinzu.",
+      "xbox_history_unavailable": "GameLedger konnte das gespeicherte Xbox-Konto nicht prüfen. Prüfe die Spielerdatenbank und versuche es erneut.",
       "xbox_signed_out": "Microsoft-Anmeldung fehlgeschlagen. Konfiguriere GameLedger neu und melde dich erneut mit dem Xbox-Konto an.",
       "cannot_connect": "Der Dienst ist nicht erreichbar. Versuche es gleich noch einmal.",
       "user_rejected_authorize": "Autorisierung abgebrochen.",

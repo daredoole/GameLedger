@@ -71,7 +71,7 @@
       },
       "nintendo": {
         "title": "Nintendo Switch",
-        "description": "GameLedger reads Switch play from Home Assistant's own [Nintendo Switch parental controls]({nintendo_url}) integration, so it needs no Nintendo sign-in of its own. Set that integration up first, then pick the Switch here.\n\nNintendo reports today's play per game; GameLedger turns it into daily history, lifetime totals and sessions from now on.",
+        "description": "Requires Home Assistant 2026.10 or later. GameLedger reads Switch play from Home Assistant's own [Nintendo Switch parental controls]({nintendo_url}) integration, so it needs no Nintendo sign-in of its own. Set that integration up first, then pick the Switch here.\n\nNintendo reports today's play per game; GameLedger turns it into daily history, lifetime totals and sessions from now on.",
         "data": { "nintendo_device": "Nintendo Switch" }
       },
       "nintendo_player": {
@@ -97,6 +97,8 @@
       "steam_auth": "Steam rejected that Web API key.",
       "steam_not_found": "No Steam profile matches that link or name.",
       "steam_private": "Steam hides this library. Set Game details to Public in your Steam privacy settings, then try again.",
+      "xbox_wrong_player": "This Xbox account belongs to a different player. Sign in with the original account or add a new GameLedger player.",
+      "xbox_history_unavailable": "GameLedger could not check the saved Xbox account. Check the player database and try again.",
       "xbox_auth": "OpenXBL rejected that API key.",
       "xbox_key_required": "Enter an OpenXBL API key.",
       "psn_npsso": "PlayStation did not accept that value. Sign in at playstation.com again, then open the link for a fresh one.",
@@ -110,6 +112,8 @@
       "cannot_connect": "Could not reach the service. Try again in a moment."
     },
     "abort": {
+      "xbox_wrong_player": "This Xbox account belongs to a different player. Sign in with the original account or add a new GameLedger player.",
+      "xbox_history_unavailable": "GameLedger could not check the saved Xbox account. Check the player database and try again.",
       "xbox_signed_out": "Microsoft sign-in failed. Reconfigure GameLedger and sign in with the Xbox account again.",
       "cannot_connect": "Could not reach the service. Try again in a moment.",
       "user_rejected_authorize": "Authorization canceled.",

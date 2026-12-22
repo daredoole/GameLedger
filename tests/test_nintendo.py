@@ -254,3 +254,30 @@ def vol_undefined() -> Any:
     import voluptuous as vol
 
     return vol.UNDEFINED
+
+
+def test_prior_import_survives_restart_and_public_reports(tmp_path):
+    path = tmp_path / "player.db"
+    game_id = "super-mario-odyssey"
+    # Reproduce the stored baseline and imported day from 0.32.0.
+    previous = Store(path, TZ)
+    previous.apply_usage(NINTENDO, games((MARIO, 20)), ts("10:00:00"), "Switch")
+    previous.run("INSERT INTO daily VALUES(?,?,?,?,?)", NINTENDO, game_id, "2026-12-07", 30, "nintendo_history")
+    previous.run("UPDATE games SET minutes_total=minutes_total+30")
+    previous.run("UPDATE samples SET minutes_total=minutes_total+30")
+    previous.set_meta("nintendo_history", {"minutes": 30})
+    before = previous.export()
+    previous.close()
+    current = Store(path, TZ)
+    try:
+        assert current.export()["daily"] == before["daily"]
+        for minutes in (20, 35, 35):
+            current.apply_usage(NINTENDO, games((MARIO, minutes)), ts("11:00:00"), "Switch")
+        current.apply_usage(NINTENDO, games((MARIO, 10)), ts("10:00:00") + 86400, "Switch")
+        assert current.one("SELECT minutes_total m FROM games")["m"] == 75
+        assert current.meta("nintendo_history") == {"minutes": 30}
+        days = current.daily(5, at=ts("11:00:00") + 86400)
+        assert {d["day"]: d["minutes"] for d in days} == {"2026-12-07": 30, "2026-12-09": 35, "2026-12-10": 10}
+        assert next(d for d in days if d["day"] == "2026-12-07")["src"] == "imported"
+    finally:
+        current.close()

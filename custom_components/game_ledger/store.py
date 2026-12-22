@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from bisect import bisect_left, bisect_right, insort
 from collections.abc import Iterable
+from contextlib import closing
 from datetime import UTC, date, datetime, timedelta, tzinfo
 from hashlib import sha256
 from itertools import groupby, pairwise
@@ -183,6 +184,15 @@ def distribute(
             placed += add
         left -= placed
     return out, max(0.0, left)
+
+
+def xbox_account_matches(path: Path, xuid: str) -> bool:
+    """Check the player's saved account without creating or migrating a database."""
+    if not path.exists():
+        return True
+    with closing(sqlite3.connect(f"{path.absolute().as_uri()}?mode=ro", uri=True)) as db:
+        row = db.execute("SELECT value FROM meta WHERE key='xbox_xuid'").fetchone()
+        return row is None or str(json.loads(row[0])) == xuid
 
 
 class Store:

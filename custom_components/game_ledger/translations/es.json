@@ -97,7 +97,7 @@
       },
       "nintendo": {
         "title": "Nintendo Switch",
-        "description": "GameLedger lee el tiempo de juego de la Switch desde la integración [Nintendo Switch Parental Controls]({nintendo_url}) de Home Assistant, así que no necesita un inicio de sesión de Nintendo propio. Configura primero esa integración y luego elige aquí la Switch.\n\nNintendo informa del tiempo de juego de hoy por juego; GameLedger lo convierte desde ahora en historial diario, totales y sesiones.",
+        "description": "Requiere Home Assistant 2026.10 o posterior. GameLedger lee el tiempo de juego de la Switch desde la integración [Nintendo Switch Parental Controls]({nintendo_url}) de Home Assistant, así que no necesita un inicio de sesión de Nintendo propio. Configura primero esa integración y luego elige aquí la Switch.\n\nNintendo informa del tiempo de juego de hoy por juego; GameLedger lo convierte desde ahora en historial diario, totales y sesiones.",
         "data": {
           "nintendo_device": "Nintendo Switch"
         }
@@ -131,6 +131,8 @@
       "steam_auth": "Steam rechazó esa clave Web API.",
       "steam_not_found": "Ningún perfil de Steam coincide con ese enlace o nombre.",
       "steam_private": "Steam oculta esta biblioteca. Pon Detalles de juego en Público en tu configuración de privacidad de Steam y vuelve a intentarlo.",
+      "xbox_wrong_player": "La cuenta de Xbox no coincide. Usa la cuenta original o añade un jugador nuevo en GameLedger.",
+      "xbox_history_unavailable": "No se pudo comprobar la cuenta Xbox guardada. Revisa la base de datos del jugador e inténtalo de nuevo.",
       "xbox_auth": "OpenXBL rechazó esa clave API.",
       "xbox_key_required": "Introduce una clave API de OpenXBL.",
       "psn_npsso": "PlayStation no aceptó ese valor. Vuelve a iniciar sesión en playstation.com y abre el enlace para obtener uno nuevo.",
@@ -144,6 +146,8 @@
       "pc_empty": "Elige al menos una entidad de juego o activa Playnite."
     },
     "abort": {
+      "xbox_wrong_player": "La cuenta de Xbox no coincide. Usa la cuenta original o añade un jugador nuevo en GameLedger.",
+      "xbox_history_unavailable": "No se pudo comprobar la cuenta Xbox guardada. Revisa la base de datos del jugador e inténtalo de nuevo.",
       "xbox_signed_out": "Falló el acceso a Microsoft. Reconfigura GameLedger y vuelve a iniciar sesión con la cuenta de Xbox.",
       "cannot_connect": "No se pudo contactar con el servicio. Vuelve a intentarlo en un momento.",
       "user_rejected_authorize": "Autorización cancelada.",

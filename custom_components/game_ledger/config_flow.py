@@ -4,8 +4,10 @@ from __future__ import annotations
 
 from collections.abc import Awaitable, Callable, Mapping
 import logging
+from pathlib import Path
 import re
 import secrets
+import sqlite3
 from typing import Any
 from uuid import uuid4
 
@@ -75,6 +77,7 @@ from .const import (
     CONF_WORKDAY,
     CONF_XBOX_API_KEY,
     CONF_XBOX_METHOD,
+    DB_FILE,
     DEFAULT_CHORE_MINUTES,
     DEFAULT_IDLE_MINUTES,
     DOMAIN,
@@ -100,6 +103,7 @@ from .const import (
     XBOX_KEY_URL,
     XBOX_URL,
 )
+from .store import xbox_account_matches
 
 SECRET = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 TEXT = TextSelector()
@@ -132,19 +136,6 @@ async def validate_steam(hass: Any, key: str, steam_id: str) -> tuple[str | None
     except ApiError as err:
         return None, "steam_not_found" if "not found" in str(err) else "cannot_connect"
     return client.steamid, None
-
-
-async def validate_xbox(hass: Any, key: str) -> str | None:
-    """None when the OpenXBL key works, else an error key."""
-    session = async_get_clientsession(hass)
-    client = XboxClient(session, key)
-    try:
-        await client.account()
-    except AuthError:
-        return "xbox_auth"
-    except ApiError:
-        return "cannot_connect"
-    return None
 
 
 async def validate_epic(hass: Any, code: str) -> tuple[dict[str, Any] | None, str | None]:
@@ -350,6 +341,27 @@ class GameLedgerConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
             step_id=STEAM, data_schema=schema, errors=errors, description_placeholders=PLACEHOLDERS
         )
 
+    async def _check_xbox(self, client: XboxClient) -> str | None:
+        """Protect a player's existing history when changing the Xbox sign-in."""
+        try:
+            account = await client.account()
+        except AuthError:
+            return "xbox_auth"
+        except ApiError:
+            return "cannot_connect"
+        xuid = str(account["xuid"])
+        if not xuid.isdecimal():
+            return "cannot_connect"
+        if self.source in ("reconfigure", "reauth"):
+            path = Path(self.hass.config.path(self.data.get(CONF_DB, DB_FILE)))
+            try:
+                matches = await self.hass.async_add_executor_job(xbox_account_matches, path, xuid)
+            except (OSError, sqlite3.Error, ValueError):
+                return "xbox_history_unavailable"
+            if not matches:
+                return "xbox_wrong_player"
+        return None
+
     async def async_step_xbox(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Choose a GameLedger Microsoft sign-in or an OpenXBL key."""
         errors: dict[str, str] = {}
@@ -366,7 +378,7 @@ class GameLedgerConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
             key = user_input.get(CONF_XBOX_API_KEY) or self.data.get(CONF_XBOX_API_KEY, "")
             if not key:
                 errors["base"] = "xbox_key_required"
-            elif error := await validate_xbox(self.hass, key):
+            elif error := await self._check_xbox(XboxClient(async_get_clientsession(self.hass), key)):
                 errors["base"] = error
             else:
                 self.data.pop("token", None)
@@ -393,12 +405,9 @@ class GameLedgerConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
         async def access_token() -> str:
             return str(token["access_token"])
 
-        try:
-            await XboxLiveClient(async_get_clientsession(self.hass), access_token).account()
-        except AuthError:
-            return self.async_abort(reason="xbox_signed_out")
-        except ApiError:
-            return self.async_abort(reason="cannot_connect")
+        client = XboxLiveClient(async_get_clientsession(self.hass), access_token)
+        if error := await self._check_xbox(client):
+            return self.async_abort(reason="xbox_signed_out" if error == "xbox_auth" else error)
         self.data.pop(CONF_XBOX_API_KEY, None)
         self.data.update(data)
         self.new_tokens.add(XBOX)

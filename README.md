@@ -226,7 +226,7 @@ Open **Missing durations** to find copies with a last activity date in the selec
    | GOG (preview) | The address GOG shows after you sign in | The setup screen links to GOG's sign-in page. After signing in GOG shows a blank page: copy its whole address (it contains `code=`). |
    | RetroAchievements | Your username and Web API key | Your [RetroAchievements settings](https://retroachievements.org/settings), under **Authentication**. |
    | PC games | Nothing | Pick one entity per game that is on while it runs, such as System Monitor's `binary_sensor.system_monitor_process_eldenring_exe`. The game takes the entity's name. Or turn on **Playnite reports here** and copy the address it shows into the [Playnite add-on](#playnite); then no entities are needed. |
-   | Nintendo Switch | Nothing | Set up Home Assistant's [Nintendo Switch parental controls](https://www.home-assistant.io/integrations/nintendo_parental_controls/) integration first (Home Assistant 2025.11 or later), then pick the Switch and the player. |
+   | Nintendo Switch | Nothing | Set up Home Assistant's [Nintendo Switch parental controls](https://www.home-assistant.io/integrations/nintendo_parental_controls/) integration first (Home Assistant 2026.10 or later), then pick the Switch and the player. |
 
    Every key and code is checked as you enter it, so a typo shows up straight away.
 4. **Done.** Open **Games** in the sidebar. The first sync takes a minute.
@@ -235,7 +235,7 @@ For Steam achievements and play time, your profile's **Game details** must be **
 
 ## Xbox sign-in
 
-**Upgrading from the built-in Xbox sign-in?** Xbox sync pauses until you open **Settings → Devices & services → GameLedger → Reconfigure** for that player and choose one of the options below. Use the same Xbox profile to keep that player's history consistent. Existing OpenXBL users can keep their keys.
+**Upgrading from the built-in Xbox sign-in?** Xbox sync pauses until you open **Settings → Devices & services → GameLedger → Reconfigure** for that player and choose one of the options below. GameLedger checks the saved Xbox ID to prevent mixing histories. To track another Xbox account, add a separate GameLedger player. Existing OpenXBL users can keep their keys.
 
 **OpenXBL** is the quickest option. Select **OpenXBL**, paste your API key from [xbl.io](https://xbl.io/), and submit. You can leave the field blank to keep an existing key.
 
@@ -644,7 +644,7 @@ Setup, options, repairs, entity names and services are available in English, Ger
 - **"PlayStation game history is private"**: on playstation.com, open **Privacy settings** and set **Gaming | Media** to at least **Only Me**.
 - **Xbox shows "hourly limit reached"**: OpenXBL's free plan allows 150 calls an hour. GameLedger stays under it on its own, but other tools using the same key count too. It recovers by itself. You can switch to [Microsoft sign-in](#xbox-sign-in) to bypass the OpenXBL quota.
 - **GOG is a preview** as well, built on the endpoints GOG Galaxy and open-source GOG tools use. **"GOG play time is private"**: let others see your profile's game stats in GOG's privacy settings.
-- **Nintendo Switch shows nothing**: check that Home Assistant's Nintendo Switch parental controls integration reports play for the player, and that the player's nickname has not changed (**Reconfigure** picks it again).
+- **Nintendo Switch shows nothing**: confirm that Home Assistant offers the `nintendo_parental_controls.device_usage_report` action under **Developer tools → Actions**, then check that Home Assistant's Nintendo Switch parental controls integration reports play for the player, and that the player's nickname has not changed (**Reconfigure** picks it again).
 - **A PC game never shows as playing**: open the entity you picked and check it turns on while the game runs. System Monitor only creates process sensors for the processes listed in its options.
 - **Something else**: open an [issue](https://github.com/daredoole/GameLedger/issues) and attach diagnostics (**⋮ → Download diagnostics**).
 

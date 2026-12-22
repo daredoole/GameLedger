@@ -17,7 +17,7 @@ from homeassistant.const import PERCENTAGE, UnitOfTime
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import GOG, NINTENDO, PC, PSN, RETRO, SOURCES, STEAM, XBOX
+from .const import CONF_SOURCES, GOG, NINTENDO, PC, PSN, RETRO, SOURCES, STEAM, XBOX
 from .entity import GameLedgerEntity
 
 if TYPE_CHECKING:
@@ -127,10 +127,10 @@ async def async_setup_entry(
 ) -> None:
     """Overall sensors plus a set per configured source."""
     coordinator = entry.runtime_data.coordinator
-    ledger = entry.runtime_data.ledger
+    configured = entry.data.get(CONF_SOURCES, [])
     entities: list[LedgerSensor] = [LedgerSensor(coordinator, d) for d in OVERALL]
     for source in SOURCES:
-        if getattr(ledger, source) is None:
+        if source not in configured:
             continue
         entities += [LedgerSensor(coordinator, d, source) for d in PER_SOURCE if source in d.sources]
     async_add_entities(entities)

@@ -286,7 +286,7 @@ async def test_microsoft_flow(hass, deps, failure):
         patch("custom_components.game_ledger.config_flow.XboxLiveClient") as client,
         patch("custom_components.game_ledger.async_setup_entry", return_value=True),
     ):
-        client.return_value.account = AsyncMock(side_effect=failure)
+        client.return_value.account = AsyncMock(side_effect=failure, return_value={"xuid": XUID})
         result = await configure(flow)
         assert await client.call_args.args[1]() == "test"
     if failure:
@@ -306,7 +306,7 @@ async def test_keep_rotated_token_then_switch_to_key(hass, deps):
         await configure(flow, {CONF_SOURCES: [XBOX]})
         hass.config_entries.async_update_entry(entry, data={**entry.data, "token": {"access_token": "new"}})
         with (
-            patch("custom_components.game_ledger.config_flow.validate_xbox", return_value=None),
+            patch.object(XboxClient, "account", return_value={"xuid": XUID}),
             patch("custom_components.game_ledger.async_setup_entry", return_value=True),
         ):
             await configure(flow, {"xbox_method": method, "xbox_api_key": "key"})
@@ -337,3 +337,79 @@ async def test_application_credentials_are_scoped_to_gameledger(hass, deps):
     assert url.query["redirect_uri"] == "https://my.home-assistant.io/redirect/oauth"
     assert "client_secret" not in url.query
     hass.config_entries.flow.async_abort(flow)
+
+
+@pytest.mark.parametrize("method", ["openxbl", "microsoft"])
+async def test_upgrade_protects_player_history(hass, deps, clients, method):
+    from custom_components.game_ledger.const import CONF_DB
+
+    data = {CONF_SOURCES: [XBOX], "xbox_entry": "legacy", CONF_DB: "game_ledger_second.db"}
+    entry = await setup(hass, data=data)
+    store = entry.runtime_data.store
+    await hass.async_add_executor_job(store.set_meta, "xbox_xuid", "2535")
+    await hass.async_add_executor_job(store.set_notes, XBOX, "1234", None, 4, "My notes", None)
+    configure = hass.config_entries.flow.async_configure
+    for xuid in ("999", "2535"):
+        result = await entry.start_reconfigure_flow(hass)
+        flow = result["flow_id"]
+        await configure(flow, {CONF_SOURCES: [XBOX]})
+        if method == "openxbl":
+            with patch.object(XboxClient, "account", return_value={"xuid": xuid}):
+                result = await configure(flow, {"xbox_api_key": "new"})
+            if xuid == "999":
+                assert result["errors"] == {"base": "xbox_wrong_player"}
+                hass.config_entries.flow.async_abort(flow)
+        else:
+            impl = implementation()
+            impl.domain = "game_ledger_test"
+            impl.name = "GameLedger"
+            impl.async_generate_authorize_url = AsyncMock(return_value="https://example.com/auth")
+            impl.async_resolve_external_data = AsyncMock(
+                return_value={"access_token": "test", "refresh_token": "refresh", "expires_in": 3600}
+            )
+            with patch(
+                "homeassistant.helpers.config_entry_oauth2_flow.async_get_implementations",
+                return_value={impl.domain: impl},
+            ):
+                await configure(flow, {"xbox_method": method})
+                await configure(flow, {"implementation": impl.domain})
+            await configure(flow, {"code": "test"})
+            with (
+                patch.object(XboxLiveClient, "account", return_value={"xuid": xuid}),
+                patch("custom_components.game_ledger.XboxLiveClient", return_value=clients.xbox),
+            ):
+                result = await configure(flow)
+                await hass.async_block_till_done(wait_background_tasks=True)
+            if xuid == "999":
+                assert result["reason"] == "xbox_wrong_player"
+        if xuid == "999":
+            assert entry.data == data
+            assert entry.runtime_data.store is store
+        else:
+            assert result["reason"] == "reconfigure_successful"
+            await hass.async_block_till_done(wait_background_tasks=True)
+            assert "xbox_entry" not in entry.data
+            assert entry.data[CONF_DB] == data[CONF_DB]
+            assert entry.runtime_data.ledger.xbox is clients.xbox
+            assert not ir.async_get(hass).async_get_issue(DOMAIN, f"xbox_setup_{entry.entry_id}")
+            saved = await hass.async_add_executor_job(entry.runtime_data.store.export)
+            assert "My notes" in str(saved)
+
+
+async def test_xbox_check_fails_safely(hass, deps):
+    from pathlib import Path
+
+    from custom_components.game_ledger.const import DB_FILE
+
+    entry = MockConfigEntry(domain=DOMAIN, data={CONF_SOURCES: [XBOX], "xbox_entry": "legacy"})
+    entry.add_to_hass(hass)
+    result = await entry.start_reauth_flow(hass)
+    flow = result["flow_id"]
+    configure = hass.config_entries.flow.async_configure
+    await configure(flow, {})
+    await hass.async_add_executor_job(Path(hass.config.path(DB_FILE)).write_bytes, b"invalid test database")
+    for xuid, reason in (("None", "cannot_connect"), (XUID, "xbox_history_unavailable")):
+        with patch.object(XboxClient, "account", return_value={"xuid": xuid}):
+            result = await configure(flow, {"xbox_api_key": "test"})
+        assert result["errors"] == {"base": reason}
+    assert entry.data["xbox_entry"] == "legacy"
